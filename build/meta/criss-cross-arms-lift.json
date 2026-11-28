@@ -1,0 +1,586 @@
+{
+ "exercise": {
+  "id": "criss-cross-arms-lift",
+  "name": "Criss Cross Arms Lift",
+  "aliases": [
+   "Scissor arms raise",
+   "Criss-cross arm raise",
+   "Arm scissors up and down"
+  ],
+  "reference": {
+   "source": "GymVisual",
+   "productRef": "16578",
+   "title": "Criss Cross Arms Lift",
+   "url": "https://gymvisual.com/videos/16578-criss-cross-arms-lift-male.html",
+   "listing": "Video (title and number from the catalog listing; gymvisual.com could not be read from this environment, so the movement follows the exercise name and standard coaching)",
+   "note": "Reference used only to identify the movement. No GymVisual media is stored here; this rig, model and animation are original."
+  },
+  "type": "Strength",
+  "bodyPart": "Chest",
+  "secondaryBodyParts": [
+   "Shoulders"
+  ],
+  "equipment": [
+   "Body weight"
+  ],
+  "difficulty": "Beginner",
+  "mechanics": "Compound (horizontal shoulder adduction and abduction while the arms flex up and down)",
+  "plane": "Multiplanar",
+  "laterality": "Bilateral, alternating",
+  "authoredSide": "bilateral",
+  "muscles": {
+   "target": [
+    "pec_r",
+    "pec_l"
+   ],
+   "synergist": [
+    "ant_deltoid_r",
+    "ant_deltoid_l"
+   ],
+   "stabilizer": [
+    "lat_deltoid_r",
+    "lat_deltoid_l",
+    "serratus_r",
+    "serratus_l",
+    "core"
+   ]
+  },
+  "breathing": {
+   "pattern": "Breathe steadily: out on the way up, in on the way down.",
+   "cadence": "About 0.5 s per cross"
+  },
+  "prescription": {
+   "sets": "2-3",
+   "reps": "20-30 s",
+   "tempo": "Quick, controlled crosses",
+   "frequency": "3-5 times a week",
+   "progression": "Longer sets, then light wrist weights"
+  },
+  "cues": [
+   {
+    "id": "c1",
+    "phase": "setup",
+    "text": "Stand tall; arms straight forward and down, palms down."
+   },
+   {
+    "id": "c2",
+    "phase": "lift",
+    "text": "Scissor the arms over each other as they rise to above head height."
+   },
+   {
+    "id": "c3",
+    "phase": "lower",
+    "text": "Keep crossing as the arms come back down."
+   },
+   {
+    "id": "c4",
+    "phase": "reset",
+    "text": "Reset and go again."
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "m1",
+    "mistake": "Bending the elbows",
+    "fix": "Keep the arms long."
+   },
+   {
+    "id": "m2",
+    "mistake": "Arching the back as the arms rise",
+    "fix": "Keep the ribs down."
+   },
+   {
+    "id": "m3",
+    "mistake": "Shrugging",
+    "fix": "Keep the shoulders down."
+   },
+   {
+    "id": "m4",
+    "mistake": "Tiny crosses",
+    "fix": "Cross at the wrists each time."
+   }
+  ],
+  "kinematics": [
+   {
+    "measure": "Crossing",
+    "setup": "",
+    "peak": "",
+    "norm": "Arms cross at the wrists on every scissor (clinical opinion)",
+    "sources": []
+   },
+   {
+    "measure": "Shoulder flexion",
+    "setup": "",
+    "peak": "",
+    "norm": "From below the shoulders to above the head (clinical opinion)",
+    "sources": []
+   }
+  ],
+  "sources": [
+   {
+    "id": "gymvisual",
+    "title": "GymVisual #16578, Criss Cross Arms Lift, video (movement reference)",
+    "url": "https://gymvisual.com/videos/16578-criss-cross-arms-lift-male.html"
+   }
+  ],
+  "safety": {
+   "cautions": [
+    "Shoulder pain overhead: stop the lift at shoulder height.",
+    "Muscle glow colours and activation curves are illustrative, not measured EMG."
+   ],
+   "modify": [],
+   "regressions": [
+    "Cross at shoulder height only."
+   ],
+   "progressions": [
+    "Longer sets.",
+    "Light wrist weights."
+   ]
+  },
+  "muscleNotes": {
+   "pec": "Main target: crosses the arms over each other (horizontal adduction) on every scissor.",
+   "ant_deltoid": "Raises the straight arms in front and holds them up.",
+   "lat_deltoid": "Holds the arms up as they open.",
+   "serratus": "Rotates the shoulder blades up as the arms rise.",
+   "core": "Keeps the ribs down as the arms rise."
+  }
+ },
+ "camera": {
+  "default": "threeQuarter",
+  "presets": {
+   "threeQuarter": {
+    "yaw": 42,
+    "pitch": 16,
+    "label": "3/4"
+   },
+   "side": {
+    "yaw": 0,
+    "pitch": 4,
+    "label": "Side"
+   },
+   "front": {
+    "yaw": 90,
+    "pitch": 14,
+    "label": "Front"
+   },
+   "back": {
+    "yaw": -60,
+    "pitch": 30,
+    "label": "Back"
+   },
+   "top": {
+    "yaw": 20,
+    "pitch": 72,
+    "label": "Top"
+   }
+  }
+ },
+ "props": [],
+ "timeline": {
+  "duration": 8.1,
+  "fps": 60,
+  "loop": true,
+  "interpolation": "monotoneCubic",
+  "phases": [
+   {
+    "id": "setup",
+    "label": "Arms forward and down",
+    "start": 0,
+    "end": 0.5,
+    "breath": "natural",
+    "cue": "c1"
+   },
+   {
+    "id": "lift",
+    "label": "Cross and lift",
+    "start": 0.5,
+    "end": 4.1,
+    "breath": "exhale",
+    "cue": "c2"
+   },
+   {
+    "id": "lower",
+    "label": "Cross and lower",
+    "start": 4.1,
+    "end": 7.7,
+    "breath": "inhale",
+    "cue": "c3"
+   },
+   {
+    "id": "reset",
+    "label": "Reset",
+    "start": 7.7,
+    "end": 8.1,
+    "breath": "natural",
+    "cue": "c4"
+   }
+  ]
+ },
+ "activation": {
+  "pec_r": [
+   [
+    0,
+    0.11
+   ],
+   [
+    0.3,
+    0.18
+   ],
+   [
+    0.5,
+    0.18
+   ],
+   [
+    2.66,
+    0.54
+   ],
+   [
+    4.1,
+    0.54
+   ],
+   [
+    6.26,
+    0.43
+   ],
+   [
+    7.7,
+    0.43
+   ],
+   [
+    7.94,
+    0.18
+   ],
+   [
+    8.1,
+    0.11
+   ]
+  ],
+  "pec_l": [
+   [
+    0,
+    0.11
+   ],
+   [
+    0.3,
+    0.18
+   ],
+   [
+    0.5,
+    0.18
+   ],
+   [
+    2.66,
+    0.54
+   ],
+   [
+    4.1,
+    0.54
+   ],
+   [
+    6.26,
+    0.43
+   ],
+   [
+    7.7,
+    0.43
+   ],
+   [
+    7.94,
+    0.18
+   ],
+   [
+    8.1,
+    0.11
+   ]
+  ],
+  "ant_deltoid_r": [
+   [
+    0,
+    0.06
+   ],
+   [
+    0.3,
+    0.1
+   ],
+   [
+    0.5,
+    0.1
+   ],
+   [
+    2.66,
+    0.32
+   ],
+   [
+    4.1,
+    0.32
+   ],
+   [
+    6.26,
+    0.25
+   ],
+   [
+    7.7,
+    0.25
+   ],
+   [
+    7.94,
+    0.1
+   ],
+   [
+    8.1,
+    0.06
+   ]
+  ],
+  "ant_deltoid_l": [
+   [
+    0,
+    0.06
+   ],
+   [
+    0.3,
+    0.1
+   ],
+   [
+    0.5,
+    0.1
+   ],
+   [
+    2.66,
+    0.32
+   ],
+   [
+    4.1,
+    0.32
+   ],
+   [
+    6.26,
+    0.25
+   ],
+   [
+    7.7,
+    0.25
+   ],
+   [
+    7.94,
+    0.1
+   ],
+   [
+    8.1,
+    0.06
+   ]
+  ],
+  "lat_deltoid_r": [
+   [
+    0,
+    0.03
+   ],
+   [
+    0.3,
+    0.06
+   ],
+   [
+    0.5,
+    0.06
+   ],
+   [
+    2.66,
+    0.17
+   ],
+   [
+    4.1,
+    0.17
+   ],
+   [
+    6.26,
+    0.13
+   ],
+   [
+    7.7,
+    0.13
+   ],
+   [
+    7.94,
+    0.06
+   ],
+   [
+    8.1,
+    0.03
+   ]
+  ],
+  "lat_deltoid_l": [
+   [
+    0,
+    0.03
+   ],
+   [
+    0.3,
+    0.06
+   ],
+   [
+    0.5,
+    0.06
+   ],
+   [
+    2.66,
+    0.17
+   ],
+   [
+    4.1,
+    0.17
+   ],
+   [
+    6.26,
+    0.13
+   ],
+   [
+    7.7,
+    0.13
+   ],
+   [
+    7.94,
+    0.06
+   ],
+   [
+    8.1,
+    0.03
+   ]
+  ],
+  "serratus_r": [
+   [
+    0,
+    0.03
+   ],
+   [
+    0.3,
+    0.06
+   ],
+   [
+    0.5,
+    0.06
+   ],
+   [
+    2.66,
+    0.17
+   ],
+   [
+    4.1,
+    0.17
+   ],
+   [
+    6.26,
+    0.13
+   ],
+   [
+    7.7,
+    0.13
+   ],
+   [
+    7.94,
+    0.06
+   ],
+   [
+    8.1,
+    0.03
+   ]
+  ],
+  "serratus_l": [
+   [
+    0,
+    0.03
+   ],
+   [
+    0.3,
+    0.06
+   ],
+   [
+    0.5,
+    0.06
+   ],
+   [
+    2.66,
+    0.17
+   ],
+   [
+    4.1,
+    0.17
+   ],
+   [
+    6.26,
+    0.13
+   ],
+   [
+    7.7,
+    0.13
+   ],
+   [
+    7.94,
+    0.06
+   ],
+   [
+    8.1,
+    0.03
+   ]
+  ],
+  "core": [
+   [
+    0,
+    0.03
+   ],
+   [
+    0.3,
+    0.06
+   ],
+   [
+    0.5,
+    0.06
+   ],
+   [
+    2.66,
+    0.17
+   ],
+   [
+    4.1,
+    0.17
+   ],
+   [
+    6.26,
+    0.13
+   ],
+   [
+    7.7,
+    0.13
+   ],
+   [
+    7.94,
+    0.06
+   ],
+   [
+    8.1,
+    0.03
+   ]
+  ]
+ },
+ "guides": [
+  {
+   "id": "handPath",
+   "kind": "path",
+   "joint": "wrist_r",
+   "from": 0.5,
+   "to": 4.1,
+   "label": "Arms scissor as they rise"
+  }
+ ],
+ "checks": {
+  "stillJoints": [],
+  "plantedContacts": [
+   "leg_r",
+   "leg_l"
+  ],
+  "measure": {
+   "name": "trunkFlexion",
+   "min": 0,
+   "max": 0
+  },
+  "floorTolerance": 0.5
+ }
+}
