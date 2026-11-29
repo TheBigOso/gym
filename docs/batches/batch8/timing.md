@@ -13,3 +13,13 @@ Batch 8 had no timing log; these figures come from agent durations, the CI API a
 | CI, PR #102 (8b) | 2 min, then 2 h 56 min, then 2 h 51 min | Run 1: the 128 KB shell limit. Run 2: 7 citation titles out of date. Run 3 passed. |
 
 The fixes for the next batch: exports and renders on Ryan's PC (`tools/batch/local/`), the sharded incremental CI (`build/ci.mjs`), and re-running new authors in `authors.txt` order before the first CI run.
+
+## CI after the split (same 2,871 exercises, full run)
+
+| Run | Shape | Wall time |
+| --- | --- | --- |
+| PR #102 run 3 (before) | 1 job: every author, every GLB, verify | 2 h 51 min |
+| ci-test run 46291581085 | 10 contiguous shards + verify | 56 min (slowest shard 47 min) |
+| ci-test run 46297169999 | 16 round-robin shards + verify | 30 min (shards 8 to 21 min, verify 9 min) |
+
+A batch PR that only adds exercises runs in incremental mode (its own authors and GLBs only), so it should finish well under the full-run time.
