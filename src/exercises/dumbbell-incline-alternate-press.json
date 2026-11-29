@@ -1,0 +1,4259 @@
+{
+  "schemaVersion": "1.0.0",
+  "rig": {
+    "ref": "reprig-studio-clay-v2"
+  },
+  "exercise": {
+    "id": "dumbbell-incline-alternate-press",
+    "name": "Dumbbell Incline Alternate Press",
+    "aliases": [
+      "Alternating incline dumbbell press",
+      "Incline alternate dumbbell bench press"
+    ],
+    "reference": {
+      "source": "GymVisual",
+      "productRef": "11680",
+      "title": "Dumbbell Incline Alternate Press",
+      "url": "https://gymvisual.com/videos/11680-dumbbell-incline-alternate-press.html",
+      "listing": "Video (title and number from the catalog link; the page could not be read from this environment, so the movement follows the exercise name and standard coaching)",
+      "note": "Reference used only to identify the movement. No GymVisual media is stored here; this rig, model and animation are original."
+    },
+    "type": "Strength",
+    "bodyPart": "Chest",
+    "secondaryBodyParts": [
+      "Front of the shoulders",
+      "Triceps"
+    ],
+    "equipment": [
+      "Dumbbell",
+      "Adjustable bench"
+    ],
+    "difficulty": "Intermediate",
+    "mechanics": "Compound (shoulder and elbow)",
+    "plane": "Transverse",
+    "laterality": "Alternating",
+    "authoredSide": "bilateral",
+    "muscles": {
+      "target": [
+        "pec_r",
+        "pec_l",
+        "ant_deltoid_r",
+        "ant_deltoid_l",
+        "triceps_r",
+        "triceps_l"
+      ],
+      "synergist": [
+        "serratus_r",
+        "serratus_l"
+      ],
+      "stabilizer": [
+        "biceps_r",
+        "biceps_l",
+        "forearm_flexors_r",
+        "forearm_flexors_l",
+        "infraspinatus_r",
+        "infraspinatus_l",
+        "rhomboids_midtrap_r",
+        "rhomboids_midtrap_l",
+        "core"
+      ]
+    },
+    "breathing": {
+      "pattern": "Inhale as you lower the dumbbells, exhale as you press them up.",
+      "cadence": "About 2.0 s down, 0.3 s pause, 1.2 s up"
+    },
+    "prescription": {
+      "sets": "3-4",
+      "reps": "8-12 per arm",
+      "tempo": "2-0-1-0 (2 s down, no pause, 1 s up)",
+      "frequency": "1-3 times a week",
+      "load": "Dumbbell load is user-chosen: pick a weight you can lift for the target reps with 1-3 reps in reserve (RIR 1-3, about RPE 7-9).",
+      "progression": "Add reps up to the top of the range, then move to the next dumbbell (usually 1-2.5 kg per hand)."
+    },
+    "cues": [
+      {
+        "id": "c1",
+        "phase": "setup",
+        "text": "Back pad at 30 degrees, glutes in the crease, upper back and head on the pad, feet planted; both dumbbells pressed up over the upper chest."
+      },
+      {
+        "id": "c2",
+        "phase": "lowerR",
+        "text": "Breathe in and lower the right dumbbell under control, elbow 45-60 degrees from the side; the left arm stays locked out."
+      },
+      {
+        "id": "c3",
+        "phase": "bottomR",
+        "text": "Dumbbell beside the chest, feel the stretch, no bounce."
+      },
+      {
+        "id": "c4",
+        "phase": "pressR",
+        "text": "Breathe out and press the right dumbbell back up over the shoulder."
+      },
+      {
+        "id": "c5",
+        "phase": "switch",
+        "text": "Both arms up, then switch."
+      },
+      {
+        "id": "c6",
+        "phase": "lowerL",
+        "text": "Breathe in and lower the left dumbbell under control, elbow 45-60 degrees from the side; the right arm stays locked out."
+      },
+      {
+        "id": "c7",
+        "phase": "bottomL",
+        "text": "Dumbbell beside the chest, feel the stretch, no bounce."
+      },
+      {
+        "id": "c8",
+        "phase": "pressL",
+        "text": "Breathe out and press the left dumbbell back up over the shoulder."
+      },
+      {
+        "id": "c9",
+        "phase": "reset",
+        "text": "Both arms up, shoulder blades pinned; repeat."
+      }
+    ],
+    "mistakes": [
+      {
+        "id": "m1",
+        "mistake": "Letting the top arm drift down or out",
+        "fix": "Keep the holding arm straight over the shoulder."
+      },
+      {
+        "id": "m2",
+        "mistake": "Rolling the trunk toward the working side",
+        "fix": "Keep both shoulder blades pinned on the pad."
+      },
+      {
+        "id": "m3",
+        "mistake": "Bouncing at the bottom",
+        "fix": "Pause briefly beside the chest, then press."
+      }
+    ],
+    "kinematics": [
+      {
+        "measure": "Bench angle",
+        "setup": "30° back pad, flat seat",
+        "peak": "Glutes on the seat, upper back and head on the pad (skinned mesh within about 1 cm, measured with b2/chest_mesh.mjs)",
+        "norm": "Back pad at 30 degrees, seat flat. 30 degrees gave the highest upper-pectoralis activity; above it the anterior deltoid took over (Rodríguez-Ridao 2020, barbell, 0-60 degrees); Lauver 2016 recommends 30 degrees with the flat bench",
+        "sources": [
+          "rodriguez2020",
+          "lauver2016"
+        ]
+      },
+      {
+        "measure": "Elbow flexion",
+        "setup": "≈7° (arms straight, not locked)",
+        "peak": "≈114° at the bottom",
+        "norm": "Arms straight but not locked at the top; at the bottom the dumbbells reach the sides of the chest with the elbows at roughly 90-110 degrees (clinical opinion; no measured dumbbell norm found)",
+        "sources": []
+      },
+      {
+        "measure": "Elbow flare (upper arm from the trunk)",
+        "setup": "Arms vertical over the shoulders",
+        "peak": "≈55° at the bottom",
+        "norm": "About 45-60 degrees from the body at the bottom, not a 90-degree \"T\" (clinical opinion)",
+        "sources": []
+      },
+      {
+        "measure": "Upper arm depth",
+        "setup": "–",
+        "peak": "≈12° below the back plane; dumbbell centre 22.9 cm above the shoulder joint",
+        "norm": "Upper arms reach about level with, or a little below, the back (clinical opinion)",
+        "sources": []
+      },
+      {
+        "measure": "Dumbbell path",
+        "setup": "Top: dumbbells 13.7 cm apart over the shoulders",
+        "peak": "Bottom: centres 79 cm apart beside the chest, rise 34.3 cm",
+        "norm": "Forearms vertical under the dumbbells; the dumbbells rise and come slightly together over the shoulders (clinical opinion)",
+        "sources": []
+      },
+      {
+        "measure": "Knee flexion (feet planted)",
+        "setup": "≈85°, feet 48 cm apart",
+        "peak": "Unchanged (feet planted)",
+        "norm": "Feet flat on the floor with the knees bent about 90 degrees, like the bench set-up in Solstad 2020 (head, shoulders and hips on the bench, about 90 degrees of knee flexion)",
+        "sources": [
+          "solstad2020"
+        ]
+      },
+      {
+        "measure": "Tempo",
+        "setup": "Pause 0.8 s at the top",
+        "peak": "2 s down, 0.3 s pause, 1.2 s up per arm, 0.3 s between arms",
+        "norm": "Controlled: about 2 s down and 1-2 s up. Rodríguez-Ridao 2020 used 2 s down and 2 s up at 60% of 1RM",
+        "sources": [
+          "rodriguez2020"
+        ]
+      },
+      {
+        "measure": "Alternation",
+        "setup": "Both dumbbells pressed up",
+        "peak": "One arm lowers and presses while the other holds at the top",
+        "norm": "Clinical opinion",
+        "sources": []
+      }
+    ],
+    "sources": [
+      {
+        "id": "gymvisual",
+        "title": "GymVisual #11680, Dumbbell Incline Alternate Press (movement reference only)",
+        "url": "https://gymvisual.com/videos/11680-dumbbell-incline-alternate-press.html"
+      },
+      {
+        "id": "rodriguez2020",
+        "title": "Rodríguez-Ridao, Antequera-Vique, Martín-Fuentes and Muyor 2020, effect of five bench inclinations on the electromyographic activity of the pectoralis major, anterior deltoid and triceps brachii during the bench press exercise (Int J Environ Res Public Health 17(19):7339; PMC7579505)",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505/"
+      },
+      {
+        "id": "lauver2016",
+        "title": "Lauver, Cayot and Scheuermann, influence of bench angle on upper extremity muscular activation during bench press exercise (Eur J Sport Sci, 2016; PubMed 25799093)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25799093/"
+      },
+      {
+        "id": "saeterbakken2011",
+        "title": "Saeterbakken, van den Tillaar and Fimland 2011, a comparison of muscle activity and 1-RM strength of three chest-press exercises with different stability requirements (J Sports Sci 29(5):533-538; PubMed 21225489)",
+        "url": "https://read.qxmd.com/read/21225489/a-comparison-of-muscle-activity-and-1-rm-strength-of-three-chest-press-exercises-with-different-stability-requirements"
+      }
+    ],
+    "safety": {
+      "cautions": [
+        "Get into position safely: sit on the end of the bench with the dumbbells on the thighs, then lie back and kick them up one knee at a time; at the end of the set bring them back to the thighs or lower them to the floor beside the bench rather than dropping them (clinical opinion).",
+        "Shoulder pain: shorten the range at the bottom and keep the upper arms out of the fully stretched position until it settles (clinical opinion).",
+        "Keep the wrists straight over the forearms; bent-back wrists under a heavy dumbbell strain the wrist.",
+        "Stop if sharp pain, numbness or tingling occurs.",
+        "Muscle glow colours and activation curves are illustrative, not measured EMG."
+      ],
+      "modify": [
+        "Shoulder discomfort: use a neutral grip (palms facing each other) and tuck the elbows a little more.",
+        "Lower back arching too much: put the feet on a low step or the end of the bench."
+      ],
+      "regressions": [
+        "Floor press with dumbbells (the floor limits the depth).",
+        "Push-up or incline push-up."
+      ],
+      "progressions": [
+        "Heavier dumbbells.",
+        "Slower lowering (3-4 s).",
+        "Single-arm dumbbell press (adds a trunk anti-rotation demand)."
+      ]
+    },
+    "muscleNotes": {
+      "pec_r": "Main pusher, with a shift toward the upper (clavicular) fibres: a 30-degree incline gave the highest upper-pectoralis activity, while the middle and lower fibres fell as the bench was raised (Rodríguez-Ridao 2020, barbell); Lauver 2016 also recommends a 30-degree incline for the pectoralis major.",
+      "pec_l": "Main pusher, with a shift toward the upper (clavicular) fibres: a 30-degree incline gave the highest upper-pectoralis activity, while the middle and lower fibres fell as the bench was raised (Rodríguez-Ridao 2020, barbell); Lauver 2016 also recommends a 30-degree incline for the pectoralis major.",
+      "ant_deltoid_r": "Works harder as the bench rises: at 30 degrees it was about as active as the upper chest, and it became the most active muscle at 45 and 60 degrees (Rodríguez-Ridao 2020).",
+      "ant_deltoid_l": "Works harder as the bench rises: at 30 degrees it was about as active as the upper chest, and it became the most active muscle at 45 and 60 degrees (Rodríguez-Ridao 2020).",
+      "triceps_r": "Straightens the elbows; triceps activity did not change with bench angle (Rodríguez-Ridao 2020) and is lower with dumbbells than with a barbell (Saeterbakken 2011).",
+      "triceps_l": "Straightens the elbows; triceps activity did not change with bench angle (Rodríguez-Ridao 2020) and is lower with dumbbells than with a barbell (Saeterbakken 2011).",
+      "serratus_r": "Holds the shoulder blades against the rib cage while each arm moves on its own.",
+      "serratus_l": "Holds the shoulder blades against the rib cage while each arm moves on its own.",
+      "biceps_r": "Works as a stabiliser: biceps activity rose with the stability demand, highest with dumbbells (Saeterbakken 2011).",
+      "biceps_l": "Works as a stabiliser: biceps activity rose with the stability demand, highest with dumbbells (Saeterbakken 2011).",
+      "forearm_flexors_r": "Grip the dumbbell handles.",
+      "forearm_flexors_l": "Grip the dumbbell handles.",
+      "infraspinatus_r": "Rotator cuff: centres the head of the upper arm while the dumbbells balance freely (clinical opinion).",
+      "infraspinatus_l": "Rotator cuff: centres the head of the upper arm while the dumbbells balance freely (clinical opinion).",
+      "rhomboids_midtrap_r": "Keep the shoulder blades drawn back and down on the bench.",
+      "rhomboids_midtrap_l": "Keep the shoulder blades drawn back and down on the bench.",
+      "core": "Bracing keeps the ribs down and the pelvis on the seat."
+    }
+  },
+  "camera": {
+    "default": "threeQuarter",
+    "presets": {
+      "threeQuarter": {
+        "yaw": 40,
+        "pitch": 22,
+        "label": "3/4"
+      },
+      "side": {
+        "yaw": 0,
+        "pitch": 6,
+        "label": "Side"
+      },
+      "front": {
+        "yaw": 90,
+        "pitch": 14,
+        "label": "Front"
+      },
+      "back": {
+        "yaw": -60,
+        "pitch": 28,
+        "label": "Back"
+      },
+      "top": {
+        "yaw": 10,
+        "pitch": 70,
+        "label": "Top"
+      }
+    }
+  },
+  "props": [
+    {
+      "id": "bench",
+      "kind": "bench",
+      "center": [
+        20,
+        0,
+        0
+      ],
+      "size": [
+        40,
+        45,
+        30
+      ],
+      "backAngle": 30,
+      "backLength": 80,
+      "backSide": -1
+    },
+    {
+      "id": "dbR",
+      "kind": "dumbbell",
+      "size": [
+        32,
+        12,
+        12
+      ],
+      "attach": {
+        "joint": "wrist_r",
+        "grip": "handle"
+      }
+    },
+    {
+      "id": "dbL",
+      "kind": "dumbbell",
+      "size": [
+        32,
+        12,
+        12
+      ],
+      "attach": {
+        "joint": "wrist_l",
+        "grip": "handle"
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "id": "leg_r",
+      "label": "Right foot",
+      "chain": [
+        "hip_r",
+        "knee_r",
+        "ankle_r",
+        "toe_r"
+      ],
+      "pole": [
+        1,
+        0.25,
+        0.25
+      ],
+      "bend": "forward",
+      "handRot": [
+        0.994522,
+        0,
+        -0.104528,
+        0
+      ]
+    },
+    {
+      "id": "leg_l",
+      "label": "Left foot",
+      "chain": [
+        "hip_l",
+        "knee_l",
+        "ankle_l",
+        "toe_l"
+      ],
+      "pole": [
+        1,
+        0.25,
+        -0.25
+      ],
+      "bend": "forward",
+      "handRot": [
+        0.994522,
+        0,
+        0.104528,
+        0
+      ]
+    }
+  ],
+  "timeline": {
+    "duration": 8.7,
+    "fps": 60,
+    "loop": true,
+    "interpolation": "monotoneCubic",
+    "phases": [
+      {
+        "id": "setup",
+        "label": "Set up",
+        "start": 0,
+        "end": 0.8,
+        "breath": "natural",
+        "cue": "c1"
+      },
+      {
+        "id": "lowerR",
+        "label": "Lower (right)",
+        "start": 0.8,
+        "end": 2.8,
+        "breath": "inhale",
+        "cue": "c2"
+      },
+      {
+        "id": "bottomR",
+        "label": "Dumbbells beside the chest (right)",
+        "start": 2.8,
+        "end": 3.1,
+        "breath": "hold",
+        "cue": "c3"
+      },
+      {
+        "id": "pressR",
+        "label": "Press up (right)",
+        "start": 3.1,
+        "end": 4.3,
+        "breath": "exhale",
+        "cue": "c4"
+      },
+      {
+        "id": "switch",
+        "label": "Switch arms",
+        "start": 4.3,
+        "end": 4.6,
+        "breath": "natural",
+        "cue": "c5"
+      },
+      {
+        "id": "lowerL",
+        "label": "Lower (left)",
+        "start": 4.6,
+        "end": 6.6,
+        "breath": "inhale",
+        "cue": "c6"
+      },
+      {
+        "id": "bottomL",
+        "label": "Dumbbells beside the chest (left)",
+        "start": 6.6,
+        "end": 6.9,
+        "breath": "hold",
+        "cue": "c7"
+      },
+      {
+        "id": "pressL",
+        "label": "Press up (left)",
+        "start": 6.9,
+        "end": 8.1,
+        "breath": "exhale",
+        "cue": "c8"
+      },
+      {
+        "id": "reset",
+        "label": "Reset",
+        "start": 8.1,
+        "end": 8.7,
+        "breath": "natural",
+        "cue": "c9"
+      }
+    ]
+  },
+  "poses": {
+    "rest": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_down1": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 72.8,
+          "elev": 109.8,
+          "axial": -32.5
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 24.8
+        },
+        "wrist_r": {
+          "pron": 114.1,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_down1": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 72.8,
+          "elev": 109.8,
+          "axial": -32.5
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 24.8
+        },
+        "wrist_l": {
+          "pron": 114.1,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_down2": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 58.3,
+          "elev": 98.6,
+          "axial": -37.6
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 42.7
+        },
+        "wrist_r": {
+          "pron": 115.9,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_down2": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 58.3,
+          "elev": 98.6,
+          "axial": -37.6
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 42.7
+        },
+        "wrist_l": {
+          "pron": 115.9,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_down3": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 44.7,
+          "elev": 86.9,
+          "axial": -38.8
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 60.6
+        },
+        "wrist_r": {
+          "pron": 116.8,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_down3": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 44.7,
+          "elev": 86.9,
+          "axial": -38.8
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 60.6
+        },
+        "wrist_l": {
+          "pron": 116.8,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_down4": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 30.7,
+          "elev": 75.5,
+          "axial": -36.8
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 78.5
+        },
+        "wrist_r": {
+          "pron": 117.4,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_down4": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 30.7,
+          "elev": 75.5,
+          "axial": -36.8
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 78.5
+        },
+        "wrist_l": {
+          "pron": 117.4,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_down5": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 15.3,
+          "elev": 64.9,
+          "axial": -31.6
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 96.4
+        },
+        "wrist_r": {
+          "pron": 117.9,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_down5": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 15.3,
+          "elev": 64.9,
+          "axial": -31.6
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 96.4
+        },
+        "wrist_l": {
+          "pron": 117.9,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_bottom": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": -2.7,
+          "elev": 56.2,
+          "axial": -22.5
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 114.3
+        },
+        "wrist_r": {
+          "pron": 118.5,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_bottom": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": -2.7,
+          "elev": 56.2,
+          "axial": -22.5
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 114.3
+        },
+        "wrist_l": {
+          "pron": 118.5,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_bottomHold": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": -0.9,
+          "elev": 56.2,
+          "axial": -23.3
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 112.9
+        },
+        "wrist_r": {
+          "pron": 119.1,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_bottomHold": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": -0.9,
+          "elev": 56.2,
+          "axial": -23.3
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 112.9
+        },
+        "wrist_l": {
+          "pron": 119.1,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_up1": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 15.3,
+          "elev": 64.9,
+          "axial": -31.6
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 96.4
+        },
+        "wrist_r": {
+          "pron": 117.9,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_up1": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 15.3,
+          "elev": 64.9,
+          "axial": -31.6
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 96.4
+        },
+        "wrist_l": {
+          "pron": 117.9,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_up2": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 30.7,
+          "elev": 75.5,
+          "axial": -36.8
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 78.5
+        },
+        "wrist_r": {
+          "pron": 117.4,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_up2": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 30.7,
+          "elev": 75.5,
+          "axial": -36.8
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 78.5
+        },
+        "wrist_l": {
+          "pron": 117.4,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_up3": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 44.7,
+          "elev": 86.9,
+          "axial": -38.8
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 60.6
+        },
+        "wrist_r": {
+          "pron": 116.8,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_up3": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 44.7,
+          "elev": 86.9,
+          "axial": -38.8
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 60.6
+        },
+        "wrist_l": {
+          "pron": 116.8,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_up4": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 58.3,
+          "elev": 98.6,
+          "axial": -37.6
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 42.7
+        },
+        "wrist_r": {
+          "pron": 115.9,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_up4": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 58.3,
+          "elev": 98.6,
+          "axial": -37.6
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 42.7
+        },
+        "wrist_l": {
+          "pron": 115.9,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "R_up5": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 72.8,
+          "elev": 109.8,
+          "axial": -32.5
+        },
+        "shoulder_l": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 24.8
+        },
+        "wrist_r": {
+          "pron": 114.1,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 7.1
+        },
+        "wrist_l": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "L_up5": {
+      "root": {
+        "pos": [
+          3.3,
+          53.7,
+          0
+        ],
+        "rot": {
+          "pitch": 59.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": -6.7,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 3.2,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 4.5,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -8.4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -3
+        },
+        "hip_r": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "hip_l": {
+          "flex": 24.5,
+          "abd": 15.2,
+          "rot": 2.3
+        },
+        "knee_r": {
+          "flex": 85
+        },
+        "knee_l": {
+          "flex": 85
+        },
+        "ankle_r": {
+          "dorsi": 1.1
+        },
+        "ankle_l": {
+          "dorsi": 1.1
+        },
+        "shoulder_r": {
+          "plane": 89.3,
+          "elev": 119.6,
+          "axial": -19
+        },
+        "shoulder_l": {
+          "plane": 72.8,
+          "elev": 109.8,
+          "axial": -32.5
+        },
+        "sc_r": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "sc_l": {
+          "protract": -6,
+          "elevate": -2
+        },
+        "elbow_r": {
+          "flex": 7.1
+        },
+        "wrist_r": {
+          "pron": 107.3,
+          "flex": 0,
+          "dev": 0
+        },
+        "elbow_l": {
+          "flex": 24.8
+        },
+        "wrist_l": {
+          "pron": 114.1,
+          "flex": 0,
+          "dev": 0
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            40.8,
+            6.8,
+            24
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            40.8,
+            6.8,
+            -24
+          ],
+          "weight": 1
+        }
+      }
+    }
+  },
+  "keyframes": [
+    {
+      "t": 0,
+      "pose": "rest"
+    },
+    {
+      "t": 0.8,
+      "pose": "rest"
+    },
+    {
+      "t": 1.133,
+      "pose": "R_down1"
+    },
+    {
+      "t": 1.467,
+      "pose": "R_down2"
+    },
+    {
+      "t": 1.8,
+      "pose": "R_down3"
+    },
+    {
+      "t": 2.133,
+      "pose": "R_down4"
+    },
+    {
+      "t": 2.467,
+      "pose": "R_down5"
+    },
+    {
+      "t": 2.8,
+      "pose": "R_bottom"
+    },
+    {
+      "t": 2.95,
+      "pose": "R_bottomHold"
+    },
+    {
+      "t": 3.1,
+      "pose": "R_bottom"
+    },
+    {
+      "t": 3.3,
+      "pose": "R_up1"
+    },
+    {
+      "t": 3.5,
+      "pose": "R_up2"
+    },
+    {
+      "t": 3.7,
+      "pose": "R_up3"
+    },
+    {
+      "t": 3.9,
+      "pose": "R_up4"
+    },
+    {
+      "t": 4.1,
+      "pose": "R_up5"
+    },
+    {
+      "t": 4.3,
+      "pose": "rest"
+    },
+    {
+      "t": 4.6,
+      "pose": "rest"
+    },
+    {
+      "t": 4.933,
+      "pose": "L_down1"
+    },
+    {
+      "t": 5.267,
+      "pose": "L_down2"
+    },
+    {
+      "t": 5.6,
+      "pose": "L_down3"
+    },
+    {
+      "t": 5.933,
+      "pose": "L_down4"
+    },
+    {
+      "t": 6.267,
+      "pose": "L_down5"
+    },
+    {
+      "t": 6.6,
+      "pose": "L_bottom"
+    },
+    {
+      "t": 6.75,
+      "pose": "L_bottomHold"
+    },
+    {
+      "t": 6.9,
+      "pose": "L_bottom"
+    },
+    {
+      "t": 7.1,
+      "pose": "L_up1"
+    },
+    {
+      "t": 7.3,
+      "pose": "L_up2"
+    },
+    {
+      "t": 7.5,
+      "pose": "L_up3"
+    },
+    {
+      "t": 7.7,
+      "pose": "L_up4"
+    },
+    {
+      "t": 7.9,
+      "pose": "L_up5"
+    },
+    {
+      "t": 8.1,
+      "pose": "rest"
+    },
+    {
+      "t": 8.7,
+      "pose": "rest"
+    }
+  ],
+  "activation": {
+    "pec_r": [
+      [
+        0,
+        0.28
+      ],
+      [
+        0.8,
+        0.28
+      ],
+      [
+        2.8,
+        0.62
+      ],
+      [
+        3.1,
+        0.65
+      ],
+      [
+        3.7,
+        0.85
+      ],
+      [
+        4.3,
+        0.33
+      ],
+      [
+        4.6,
+        0.28
+      ],
+      [
+        6.6,
+        0.28
+      ],
+      [
+        6.9,
+        0.28
+      ],
+      [
+        7.5,
+        0.28
+      ],
+      [
+        8.1,
+        0.28
+      ],
+      [
+        8.7,
+        0.28
+      ]
+    ],
+    "pec_l": [
+      [
+        0,
+        0.28
+      ],
+      [
+        0.8,
+        0.28
+      ],
+      [
+        2.8,
+        0.28
+      ],
+      [
+        3.1,
+        0.28
+      ],
+      [
+        3.7,
+        0.28
+      ],
+      [
+        4.3,
+        0.28
+      ],
+      [
+        4.6,
+        0.28
+      ],
+      [
+        6.6,
+        0.62
+      ],
+      [
+        6.9,
+        0.65
+      ],
+      [
+        7.5,
+        0.85
+      ],
+      [
+        8.1,
+        0.33
+      ],
+      [
+        8.7,
+        0.28
+      ]
+    ],
+    "ant_deltoid_r": [
+      [
+        0,
+        0.33
+      ],
+      [
+        0.8,
+        0.33
+      ],
+      [
+        2.8,
+        0.61
+      ],
+      [
+        3.1,
+        0.64
+      ],
+      [
+        3.7,
+        0.88
+      ],
+      [
+        4.3,
+        0.39
+      ],
+      [
+        4.6,
+        0.33
+      ],
+      [
+        6.6,
+        0.33
+      ],
+      [
+        6.9,
+        0.33
+      ],
+      [
+        7.5,
+        0.33
+      ],
+      [
+        8.1,
+        0.33
+      ],
+      [
+        8.7,
+        0.33
+      ]
+    ],
+    "ant_deltoid_l": [
+      [
+        0,
+        0.33
+      ],
+      [
+        0.8,
+        0.33
+      ],
+      [
+        2.8,
+        0.33
+      ],
+      [
+        3.1,
+        0.33
+      ],
+      [
+        3.7,
+        0.33
+      ],
+      [
+        4.3,
+        0.33
+      ],
+      [
+        4.6,
+        0.33
+      ],
+      [
+        6.6,
+        0.61
+      ],
+      [
+        6.9,
+        0.64
+      ],
+      [
+        7.5,
+        0.88
+      ],
+      [
+        8.1,
+        0.39
+      ],
+      [
+        8.7,
+        0.33
+      ]
+    ],
+    "triceps_r": [
+      [
+        0,
+        0.3
+      ],
+      [
+        0.8,
+        0.3
+      ],
+      [
+        2.8,
+        0.45
+      ],
+      [
+        3.1,
+        0.48
+      ],
+      [
+        3.7,
+        0.8
+      ],
+      [
+        4.3,
+        0.35
+      ],
+      [
+        4.6,
+        0.3
+      ],
+      [
+        6.6,
+        0.3
+      ],
+      [
+        6.9,
+        0.3
+      ],
+      [
+        7.5,
+        0.3
+      ],
+      [
+        8.1,
+        0.3
+      ],
+      [
+        8.7,
+        0.3
+      ]
+    ],
+    "triceps_l": [
+      [
+        0,
+        0.3
+      ],
+      [
+        0.8,
+        0.3
+      ],
+      [
+        2.8,
+        0.3
+      ],
+      [
+        3.1,
+        0.3
+      ],
+      [
+        3.7,
+        0.3
+      ],
+      [
+        4.3,
+        0.3
+      ],
+      [
+        4.6,
+        0.3
+      ],
+      [
+        6.6,
+        0.45
+      ],
+      [
+        6.9,
+        0.48
+      ],
+      [
+        7.5,
+        0.8
+      ],
+      [
+        8.1,
+        0.35
+      ],
+      [
+        8.7,
+        0.3
+      ]
+    ],
+    "serratus_r": [
+      [
+        0,
+        0.25
+      ],
+      [
+        0.8,
+        0.25
+      ],
+      [
+        2.8,
+        0.35
+      ],
+      [
+        3.1,
+        0.38
+      ],
+      [
+        3.7,
+        0.5
+      ],
+      [
+        4.3,
+        0.3
+      ],
+      [
+        4.6,
+        0.25
+      ],
+      [
+        6.6,
+        0.25
+      ],
+      [
+        6.9,
+        0.25
+      ],
+      [
+        7.5,
+        0.25
+      ],
+      [
+        8.1,
+        0.25
+      ],
+      [
+        8.7,
+        0.25
+      ]
+    ],
+    "serratus_l": [
+      [
+        0,
+        0.25
+      ],
+      [
+        0.8,
+        0.25
+      ],
+      [
+        2.8,
+        0.25
+      ],
+      [
+        3.1,
+        0.25
+      ],
+      [
+        3.7,
+        0.25
+      ],
+      [
+        4.3,
+        0.25
+      ],
+      [
+        4.6,
+        0.25
+      ],
+      [
+        6.6,
+        0.35
+      ],
+      [
+        6.9,
+        0.38
+      ],
+      [
+        7.5,
+        0.5
+      ],
+      [
+        8.1,
+        0.3
+      ],
+      [
+        8.7,
+        0.25
+      ]
+    ],
+    "biceps_r": [
+      [
+        0,
+        0.15
+      ],
+      [
+        0.8,
+        0.15
+      ],
+      [
+        2.8,
+        0.35
+      ],
+      [
+        3.1,
+        0.38
+      ],
+      [
+        3.7,
+        0.3
+      ],
+      [
+        4.3,
+        0.2
+      ],
+      [
+        4.6,
+        0.15
+      ],
+      [
+        6.6,
+        0.15
+      ],
+      [
+        6.9,
+        0.15
+      ],
+      [
+        7.5,
+        0.15
+      ],
+      [
+        8.1,
+        0.15
+      ],
+      [
+        8.7,
+        0.15
+      ]
+    ],
+    "biceps_l": [
+      [
+        0,
+        0.15
+      ],
+      [
+        0.8,
+        0.15
+      ],
+      [
+        2.8,
+        0.15
+      ],
+      [
+        3.1,
+        0.15
+      ],
+      [
+        3.7,
+        0.15
+      ],
+      [
+        4.3,
+        0.15
+      ],
+      [
+        4.6,
+        0.15
+      ],
+      [
+        6.6,
+        0.35
+      ],
+      [
+        6.9,
+        0.38
+      ],
+      [
+        7.5,
+        0.3
+      ],
+      [
+        8.1,
+        0.2
+      ],
+      [
+        8.7,
+        0.15
+      ]
+    ],
+    "forearm_flexors_r": [
+      [
+        0,
+        0.35
+      ],
+      [
+        0.8,
+        0.35
+      ],
+      [
+        2.8,
+        0.4
+      ],
+      [
+        3.1,
+        0.43
+      ],
+      [
+        3.7,
+        0.45
+      ],
+      [
+        4.3,
+        0.4
+      ],
+      [
+        4.6,
+        0.35
+      ],
+      [
+        6.6,
+        0.35
+      ],
+      [
+        6.9,
+        0.35
+      ],
+      [
+        7.5,
+        0.35
+      ],
+      [
+        8.1,
+        0.35
+      ],
+      [
+        8.7,
+        0.35
+      ]
+    ],
+    "forearm_flexors_l": [
+      [
+        0,
+        0.35
+      ],
+      [
+        0.8,
+        0.35
+      ],
+      [
+        2.8,
+        0.35
+      ],
+      [
+        3.1,
+        0.35
+      ],
+      [
+        3.7,
+        0.35
+      ],
+      [
+        4.3,
+        0.35
+      ],
+      [
+        4.6,
+        0.35
+      ],
+      [
+        6.6,
+        0.4
+      ],
+      [
+        6.9,
+        0.43
+      ],
+      [
+        7.5,
+        0.45
+      ],
+      [
+        8.1,
+        0.4
+      ],
+      [
+        8.7,
+        0.35
+      ]
+    ],
+    "infraspinatus_r": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.8,
+        0.2
+      ],
+      [
+        2.8,
+        0.35
+      ],
+      [
+        3.1,
+        0.38
+      ],
+      [
+        3.7,
+        0.35
+      ],
+      [
+        4.3,
+        0.25
+      ],
+      [
+        4.6,
+        0.2
+      ],
+      [
+        6.6,
+        0.2
+      ],
+      [
+        6.9,
+        0.2
+      ],
+      [
+        7.5,
+        0.2
+      ],
+      [
+        8.1,
+        0.2
+      ],
+      [
+        8.7,
+        0.2
+      ]
+    ],
+    "infraspinatus_l": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.8,
+        0.2
+      ],
+      [
+        2.8,
+        0.2
+      ],
+      [
+        3.1,
+        0.2
+      ],
+      [
+        3.7,
+        0.2
+      ],
+      [
+        4.3,
+        0.2
+      ],
+      [
+        4.6,
+        0.2
+      ],
+      [
+        6.6,
+        0.35
+      ],
+      [
+        6.9,
+        0.38
+      ],
+      [
+        7.5,
+        0.35
+      ],
+      [
+        8.1,
+        0.25
+      ],
+      [
+        8.7,
+        0.2
+      ]
+    ],
+    "rhomboids_midtrap_r": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.8,
+        0.2
+      ],
+      [
+        2.8,
+        0.35
+      ],
+      [
+        3.1,
+        0.38
+      ],
+      [
+        3.7,
+        0.3
+      ],
+      [
+        4.3,
+        0.25
+      ],
+      [
+        4.6,
+        0.2
+      ],
+      [
+        6.6,
+        0.2
+      ],
+      [
+        6.9,
+        0.2
+      ],
+      [
+        7.5,
+        0.2
+      ],
+      [
+        8.1,
+        0.2
+      ],
+      [
+        8.7,
+        0.2
+      ]
+    ],
+    "rhomboids_midtrap_l": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.8,
+        0.2
+      ],
+      [
+        2.8,
+        0.2
+      ],
+      [
+        3.1,
+        0.2
+      ],
+      [
+        3.7,
+        0.2
+      ],
+      [
+        4.3,
+        0.2
+      ],
+      [
+        4.6,
+        0.2
+      ],
+      [
+        6.6,
+        0.35
+      ],
+      [
+        6.9,
+        0.38
+      ],
+      [
+        7.5,
+        0.3
+      ],
+      [
+        8.1,
+        0.25
+      ],
+      [
+        8.7,
+        0.2
+      ]
+    ],
+    "core": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.8,
+        0.2
+      ],
+      [
+        2.8,
+        0.25
+      ],
+      [
+        3.1,
+        0.28
+      ],
+      [
+        3.7,
+        0.3
+      ],
+      [
+        4.3,
+        0.25
+      ],
+      [
+        4.6,
+        0.2
+      ],
+      [
+        6.6,
+        0.25
+      ],
+      [
+        6.9,
+        0.28
+      ],
+      [
+        7.5,
+        0.3
+      ],
+      [
+        8.1,
+        0.25
+      ],
+      [
+        8.7,
+        0.2
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "id": "dbPath",
+      "kind": "path",
+      "joint": "wrist_r",
+      "from": 3.1,
+      "to": 4.3,
+      "label": "Press up and slightly in"
+    },
+    {
+      "id": "elbowAngle",
+      "kind": "jointAngle",
+      "joint": "elbow_r",
+      "normBand": [
+        90,
+        110
+      ],
+      "label": "Elbows about 90-110 at the bottom"
+    }
+  ],
+  "checks": {
+    "stillJoints": [],
+    "plantedContacts": [
+      "leg_r",
+      "leg_l"
+    ],
+    "measure": {
+      "name": "trunkFlexion",
+      "min": 62,
+      "max": 71
+    },
+    "floorTolerance": 0.5
+  }
+}
