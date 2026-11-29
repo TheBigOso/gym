@@ -26,7 +26,7 @@ jobs:
       - id: plan
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then BASE=origin/${{ github.base_ref }}; elif [ "${{ github.ref }}" != "refs/heads/main" ]; then BASE=origin/main; else BASE=none; fi
-          node build/ci.mjs plan "$BASE" 10 | tee plan.out
+          node build/ci.mjs plan "$BASE" 16 | tee plan.out
           echo "shards=$(node -e "console.log(JSON.stringify(JSON.parse(require('fs').readFileSync('plan.out','utf8')).shards))")" >> "$GITHUB_OUTPUT"
           echo "mode=$(node -e "console.log(JSON.parse(require('fs').readFileSync('plan.out','utf8')).mode)")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

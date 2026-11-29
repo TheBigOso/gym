@@ -83,13 +83,12 @@ function plan(base, nShards) {
     for (const id of ids0) idSet.add(id);
     ids = allExports ? exerciseIds() : exerciseIds().filter((id) => idSet.has(id));
   }
-  // split: contiguous runs of authors.txt (keeps the run order inside a shard), round-robin for exports
+  // split round-robin: neighbouring authors in authors.txt come from the same package and cost about the same, so
+  // interleaving spreads the slow families (contiguous slices left one shard 3x slower than the rest). Each shard
+  // still runs its authors in authors.txt order.
   const k = Math.max(1, Math.min(nShards, Math.ceil(Math.max(authors.length, ids.length) / 25)));
   const shards = [];
-  for (let i = 0; i < k; i++) {
-    const a0 = Math.floor((authors.length * i) / k), a1 = Math.floor((authors.length * (i + 1)) / k);
-    shards.push({ k: i + 1, authors: authors.slice(a0, a1), ids: ids.filter((_, j) => j % k === i) });
-  }
+  for (let i = 0; i < k; i++) shards.push({ k: i + 1, authors: authors.filter((_, j) => j % k === i), ids: ids.filter((_, j) => j % k === i) });
   const out = { mode, allExports: mode === 'full' || allExports, base, changed: changed.length, authors: authors.length, ids: ids.length, shards };
   fs.mkdirSync(path.join(root, '.ci'), { recursive: true });
   fs.writeFileSync(path.join(root, '.ci/plan.json'), JSON.stringify(out, null, 1));
@@ -102,10 +101,14 @@ function shard(k) {
   if (!s) { console.log(`shard ${k}: nothing to do`); return; }
   const t0 = Date.now(), lap = (what) => console.log(`[time] ${what} ${((Date.now() - t0) / 60000).toFixed(1)} min`);
   console.log(`shard ${k}/${p.shards.length} (${p.mode}): ${s.authors.length} authors, ${s.ids.length} exports`);
+  const slow = [];
   for (let i = 0; i < s.authors.length; i++) {
+    const a0 = Date.now();
     const r = spawnSync(process.execPath, [s.authors[i]], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status !== 0) { console.error(`author failed: ${s.authors[i]} (exit ${r.status ?? r.signal})`); process.exit(r.status || 1); }
+    const sec = (Date.now() - a0) / 1000; if (sec > 20) slow.push([sec, s.authors[i]]);
   }
+  slow.sort((a, b) => b[0] - a[0]).slice(0, 15).forEach(([sec, a]) => console.log(`[slow] ${sec.toFixed(0)} s ${a}`));
   lap('authors');
   if (!s.ids.length) return;
   const run = (args) => { const r = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' }); if (r.status !== 0) process.exit(r.status || 1); };
@@ -119,7 +122,7 @@ function shard(k) {
 
 const [cmd, a, b] = process.argv.slice(2);
 if (cmd === 'plan') {
-  const p = plan(a || 'none', parseInt(b, 10) || 10);
+  const p = plan(a || "none", parseInt(b, 10) || 16);
   console.log(JSON.stringify({ mode: p.mode, changed: p.changed, authors: p.authors, ids: p.ids, shards: p.shards.map((s) => s.k) }));
 } else if (cmd === 'shard') shard(parseInt(a, 10));
 else { console.error('usage: node build/ci.mjs plan <base-ref|none> [shards] | shard <k>'); process.exit(2); }

@@ -103,7 +103,7 @@ The goal is a full batch in a few hours of sandbox time, not 20. Batch 8 (1,411 
 | 4. QA | QA helpers, 3 or 4 packages each, started as soon as packages finish | Parallel; re-renders queue | 2 to 25 min each |
 | 5. Integrate | Integrator: merge, register authors, re-run new authors in order, scoped and full verify, review page | One agent; split checks across processes | 1 to 2 h |
 | 6. Media | Exports and clip renders for review | Best on Ryan's PC (`tools/batch/local/`) | Minutes there, hours in the sandbox |
-| 7. PR and CI | Push through Windows, CI, merge | CI matrix (see CI) | Target under 30 min |
+| 7. PR and CI | Push through Windows, CI, merge | CI matrix (see CI) | About 30 min for a full run, less for a batch PR |
 
 ### Splitting packages
 
@@ -162,7 +162,7 @@ Before asking for approval, the integrator sends:
     - Full run: pushes to main, and pull requests that touch shared code or CI (`src/*.js`, `src/rig.json`, `src/schema.json`, `build/lib.js`, `build/run-authors.mjs`, `build/ci.mjs`, `build/assemble.js`, `build/export-gltf.mjs`, `build/validate.js`, `package*.json`, `test/serve.mjs`, the workflows), or that remove or reorder lines of `build/authors.txt`.
     - Incremental run: otherwise, only the authors reachable from the changed files (a changed author, meta or module; any family a changed file pulls in, followed through `require`; any script naming a changed meta id), plus the GLB exports of those exercises.
     - Gear: a new plug-in in `src/gear/` stays incremental; editing or removing an existing plug-in re-exports every GLB (authors stay incremental).
-2. **shard** (a matrix of up to 10 runners): each runs a contiguous slice of `build/authors.txt` in order, assembles, exports its slice of GLBs and fails if any `src/exercises` file changed.
+2. **shard** (a matrix of up to 16 runners): each runs every 16th author of `build/authors.txt` (round-robin, so slow families spread out), in order, assembles, exports its slice of GLBs and fails if any `src/exercises` file changed.
 3. **verify** (one runner): validate, assemble, build the app, `npm run verify`, upload `player.html`.
 
 Run the planner locally to see what a change will do: `node build/ci.mjs plan origin/main`. Push a branch named `ci-test/<anything>` to run CI without opening a PR.
