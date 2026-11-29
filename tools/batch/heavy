@@ -1,0 +1,12 @@
+#!/bin/bash
+# Run a browser-heavy command (export, clip render, screenshots) in one of N shared slots, so 20 helpers on a small
+# machine never start 20 Chromes at once. Usage: tools/batch/heavy <cmd> [args...]
+# Slots: RR_HEAVY_SLOTS (default 2, one per CPU). Each slot is a lock file /tmp/rr-h<k>.lock.
+N=${RR_HEAVY_SLOTS:-2}
+while true; do
+  for k in $(seq 1 "$N"); do
+    flock -n -E 75 "/tmp/rr-h$k.lock" "$@"; rc=$?
+    [ $rc -ne 75 ] && exit $rc
+  done
+  sleep 4
+done

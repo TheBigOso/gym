@@ -1,0 +1,11 @@
+#!/bin/bash
+# Create the sparse worktree for one helper package.
+# Usage: tools/batch/mkwt <batch> <n> [base-branch]   e.g. tools/batch/mkwt b9 7  -> /home/claude/wt-b9-07 on branch b9-07
+# The checkout leaves out the existing GLBs and reviews (about 1 GB saved per worktree) and links node_modules.
+# Commit inside it with: git add -A --sparse
+set -e
+B=$1; i=$(printf "%02d" $((10#$2))); base=${3:-$B-base}
+REPO=${RR_REPO:-/home/claude/gym}; w=/home/claude/wt-$B-$i
+cd "$REPO" && git worktree add -q -b "$B-$i" "$w" "$base"
+ln -s "$REPO/node_modules" "$w/node_modules"
+cd "$w" && git sparse-checkout set --no-cone '/*' '!/exports/*.glb' '!/reviews/' && mkdir -p exports && echo "ready $w"

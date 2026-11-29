@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The library app (app/dist, built by npm run app:build) served over HTTP, with the same three.js and font routing.
 export async function openApp(opts = {}) {
@@ -36,7 +36,7 @@ export async function openPlayer(opts = {}) {
     route.fulfill({ path: path.join(root, 'node_modules/three', rel), contentType: 'text/javascript' });
   });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
-  await page.goto('file://' + path.join(root, 'player.html'));
+  await page.goto(pathToFileURL(path.join(root, 'player.html')).href); // a proper file URL on Windows too
   await page.waitForFunction(() => window.__rr, null, { timeout: 180000 }); // the page carries every exercise; give it time on slow machines
   await page.waitForTimeout(400);
   return { browser, page, errors, root };
