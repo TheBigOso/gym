@@ -703,20 +703,20 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Storyboard step:** 5 (Your stats card at the bottom of the player) and 8 (Stats page)
 **Build**
 - **In the player,** below the forum and the suggestion box: a Your stats card for that exercise with best set, estimated 1-rep max, sessions this quarter, and a small chart of the top set per week for the last 8 weeks. Tapping it opens the Stats page on that exercise.
-- **Overall weight score** on the Stats page and in the profile: total weight moved across all exercises for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, with the strength ratio beside it. The same ranges as the leaderboard, so your stats and the board always match.
+- **Overall weight score** on the Stats page and in the profile: total weight moved across all exercises for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time, with the strength ratio beside it. The same ranges as the leaderboard, so your stats and the board always match.
 - **Stats page:** Week · Month · Quarter · Year tabs for each exercise. Each shows top weight, total weight moved (weight × reps × sets), strength-to-body-weight ratio, number of sessions, change over the period, and a bar chart (sessions in a week, weeks in a month, months in a quarter or year). The existing this-session-vs-last chart and set table stay below.
 - Weight and reps entered in the player are remembered and prefilled next time (GYM-08), so the history builds itself.
 **Acceptance**
 - [ ] Each period's numbers match the logged sets for that week, month, quarter or year.
 - [ ] Switching tabs updates the numbers and chart immediately, and works offline from cached data.
-- [ ] The overall weight score shows for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time and matches the leaderboard's numbers for the same user and range.
+- [ ] The overall weight score shows for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time and matches the leaderboard's numbers for the same user and range.
 - [ ] The player's Your stats card matches the Stats page for the same exercise.
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-33.1 `skill:postgres` SQL views for per-exercise totals by week, month, quarter and year (top weight, sessions, volume, change)
 - [ ] GYM-33.2 `skill:charts` Period bar chart with labels and the latest period highlighted in orange
 - [ ] GYM-33.3 `skill:expo-app` Week · Month · Quarter · Year tabs on the Stats page
 - [ ] GYM-33.4 `skill:expo-app` Your stats card at the bottom of the player, linking to the Stats page
-- [ ] GYM-33.5 `skill:postgres` Overall weight score views for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time (shared with the leaderboard so the numbers match)
+- [ ] GYM-33.5 `skill:postgres` Overall weight score views for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (shared with the leaderboard so the numbers match)
 - [ ] GYM-33.6 `skill:charts` Overall weight score panel with a range picker (30 days to all time)
 - [ ] GYM-33.7 `skill:research` Stats benchmark: list every stat Hevy, Strong, Fitbod, JEFIT, MuscleWiki and Strava show (starting from `research/stats-benchmark.md`), and propose which to add, as `needs-approval` idea tickets
 
@@ -937,8 +937,11 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
   - **Total weight moved:** weight × reps × sets, added up (e.g. 100 lb × 10 reps × 5 sets = 5,000 lb). Shown per exercise and overall, by week, month and all time.
   - **Strength-to-body-weight ratio:** best lift ÷ the lifter's body weight, shown as "2.75×" (e.g. a 109 lb lifter squatting 300 lb = 2.75×, a 350 lb lifter squatting 300 lb = 0.86×), so people of different sizes compete fairly. Uses only body weight from users who share it; others show "—" and can't rank on this column.
   - Users can sort the board by either column.
-- **Time ranges** on every board: 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time. **The main leaderboard opens on the last 90 days.** Each range shows an **overall weight score** (total weight moved in that range) alongside the strength ratio.
+- **Time ranges** on every board: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. **The main leaderboard opens on the last 90 days.** Each range shows an **overall weight score** (total weight moved in that range) alongside the strength ratio.
 - **Pick an exercise to compare on.** The leaderboard has a "Compare on" picker: All exercises (the default), the user's starred exercises as quick picks, and "Pick an exercise", which searches the whole library. With an exercise picked, the board ranks that one exercise (each row shows the lifter's best set, total weight moved and best set divided by body weight) for the chosen time range, and the Friends / World switch shows the same exercise against friends or against everyone who opted in.
+- **Weight classes.** Below the ranking, a "Weight class" drop-down lists classes from 100 lb to 500 lb in 10 lb steps, named by their top weight like wrestling (the 300 lb class is 291 to 300 lb; the 100 lb class is 100 lb and under; the 500 lb class is 491 lb and over), plus "All weight classes". An "Only my weight class" switch is on by default and uses the user's latest weigh-in; turning it off shows everyone, whatever they weigh. The class applies to both Friends and World, so a 300 lb lifter can see how they rank against every 300 lb lifter in the world.
+- **Time range is a slider** with ten stops: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. It opens on 90 days.
+- **Leaderboard layout, top to bottom:** Friends / World switch, the "Compare on" exercise picker, the time range slider, the ranking, then the weight class control (out of the way but still visible).
 - Badges on the profile for wins and streaks.
 - **No cheating.** Only logged sets count, and suspicious numbers never reach a leaderboard until they're checked:
   - **The 20 lb rule:** if a lift is more than 20 lb (9 kg) above that user's previous best for the exercise in one session, it's held from every leaderboard and the strength ratio until reviewed. It still saves to the user's own log and stats.
@@ -952,14 +955,16 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] Total weight moved matches weight × reps × sets summed over the logged sets (100 lb × 10 × 5 = 5,000 lb).
 - [ ] Strength-to-body-weight ratio = best lift ÷ latest body weight, to two decimals; users not sharing body weight show "—" and aren't ranked on it.
 - [ ] The board sorts by either column.
+- [ ] The weight class drop-down lists 100 lb to 500 lb in 10 lb steps plus "All weight classes"; with "Only my weight class" on, the board shows only lifters in the user's class (from their latest weigh-in), for Friends and for World; turning it off shows everyone.
+- [ ] The time range slider has the ten stops from 1 day to all time, opens on 90 days, and the leaderboard controls appear in this order: Friends / World, exercise picker, time range, ranking, weight class.
 - [ ] Picking an exercise on the leaderboard re-ranks the board for that exercise only; switching Friends / World and the time range keeps the picked exercise; "All exercises" returns to the overall board. Any exercise in the library can be picked.
-- [ ] Every board offers 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, opens on 90 days, and the overall weight score for each range matches the logged sets.
+- [ ] Every board offers 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time, opens on 90 days, and the overall weight score for each range matches the logged sets.
 - [ ] A lift more than 20 lb over the user's previous best is held from all leaderboards until reviewed, but still appears in their own stats.
 - [ ] Out-of-range reps or weights, too-fast sets and body-weight jumps over 10 lb a week are held too; a held entry shows "Pending review", and attaching a video lets the team clear it.
 - [ ] Suspicious entries are flagged and left out of standings until reviewed.
 - [ ] The world ranking shows only users who opted in, by profile name#tag, with weight-class and age filters; turning it off removes the user from every world board immediately.
 **Skill tasks** (each becomes its own issue)
-- [ ] GYM-21.1 `skill:postgres` Leaderboard views and challenge tables, including total weight moved (weight × reps × sets), strength-to-body-weight ratio (best lift ÷ body weight) and an overall weight score for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time
+- [ ] GYM-21.1 `skill:postgres` Leaderboard views and challenge tables, including total weight moved (weight × reps × sets), strength-to-body-weight ratio (best lift ÷ body weight) and an overall weight score for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time
 - [ ] GYM-21.2 `skill:expo-app` Leaderboard and challenge screens per the mockup, with Total weight moved and Strength ratio columns and sorting
 - [ ] GYM-21.3 `skill:postgres` No-cheating checks: the 20 lb rule (lift more than 20 lb over previous best), out-of-range reps and weights, too-fast sets, body-weight jumps over 10 lb a week; hold flagged entries from leaderboards until reviewed
 - [ ] GYM-21.6 `skill:expo-app` "Pending review" label on held entries, optional video proof upload, and an admin review queue (approve or reject)

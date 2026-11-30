@@ -22,7 +22,7 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 4. **Muscle group list:** every exercise in the group, each with a small looping animated preview. Tap one to open the player.
 5. **Exercise page** (opens the exercise you picked; formerly the "RepRig player"): Studio clay animation with muscle highlights, sets and reps from the routine, quick weight and reps entry prefilled with last time's numbers; below it the forum (comments), the suggestion box, and a Your stats card.
 6. **Next exercise:** the routine picks it and the app flows straight into the player.
-7. **Stats:** per exercise, Week · Month · Quarter · Year views (top weight, weight moved, strength ÷ body weight, sessions, change, chart), plus this session vs last and where you left off. An overall weight score for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, the same ranges as the leaderboards.
+7. **Stats:** per exercise, Week · Month · Quarter · Year views (top weight, weight moved, strength ÷ body weight, sessions, change, chart), plus this session vs last and where you left off. An overall weight score for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time, the same ranges as the leaderboards.
 
 ### Navigation (on every screen, no exceptions)
 - **☰ menu:** Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.

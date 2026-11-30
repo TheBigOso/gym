@@ -68,7 +68,7 @@ Storyboard: https://claude.ai/artifact/Twsrp2JE8y8xZVzdYgzkHC · Clickable mocku
 - Routines drive the workout: push-pull alternation, pyramid and reverse pyramid rep targets.
 - Quick weight and reps entry with +/− steppers; the app remembers previous weights and prefills them.
 - Stats per exercise by week, month, quarter and year, plus this session against the last.
-- An overall weight score (total weight moved) and strength ÷ body weight for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, the same ranges as the leaderboard.
+- An overall weight score (total weight moved) and strength ÷ body weight for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time, the same ranges as the leaderboard.
 - **Favorites:** star exercises and muscle groups; they go to the top everywhere.
 - **Profile:** a profile name with a #tag number, like TheBigOso#7777 (names can repeat, the name and number together are unique, and users can pick their number), which is what others see, first and last name kept private, login email, optional phone, custom profile picture, height, body weight tracked over time with a trend chart, and a private progress photo timeline with side-by-side compare.
 

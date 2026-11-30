@@ -103,3 +103,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Home, Social, Workout and Exercises float while I scroll, so I can always click them. They stay fixed in place on every screen at phone, tablet and desktop sizes (GYM-02).
 - The reworked mockups (new design system, real exercise stills, tablet and desktop layouts) look great.
 - On the leaderboard, I can pick a workout (an exercise) and compare on it against my friends and the world (GYM-21).
+- Leaderboard weight classes: someone who is 300 lb should see their friends and also how they rank against everyone in the world who is 300 lb. Classes are divided like wrestling, every 10 lb, in a drop-down from 100 to 500 lb (the class name is the top weight). I can switch "my class" off to see everyone.
+- Leaderboard order: Friends / World, then All exercises / pick an exercise, then the time range, then the ranking, then the weight class below it, out of the way but still visible.
+- Time ranges now start at 1 day and 7 days: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (275 replaces 270), shown as a slider I slide back and forth.
