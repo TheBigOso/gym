@@ -401,6 +401,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
   - **Exercises:** takes you back to the exercise list for the muscle group you're working on (e.g. while doing chest, it opens the chest exercises). If you haven't picked a group yet, it opens the seven muscle group tiles.
 - The active tab is highlighted. Each tab remembers where you were; tapping the active tab again scrolls it back to the top.
 - The tab bar stays visible on every screen, including the player, set logging, profile, settings, AI coach and social pages. It never hides.
+- **The four tabs float while you scroll.** Home, Social, Workout and Exercises stay fixed in place as the page scrolls underneath, so they can always be tapped without scrolling back. This holds at phone, tablet and desktop sizes (see the three "Home while scrolling" screens in the mockups).
 - Router with routes for each storyboard screen.
 **Acceptance**
 - [ ] Drawer opens and closes on every screen.
@@ -408,6 +409,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] Back navigation works from every screen.
 - [ ] The tab bar is visible on every screen in the app (check each one), and all four tabs work from each. During a chest workout, Exercises opens the chest list; with no group chosen, it opens the group tiles.
 - [ ] Workout shows the running workout, or "Start workout" with routine suggestions when none is running.
+- [ ] On a long page (Home, the Exercise page, Profile), scroll to the middle and to the bottom: Home, Social, Workout and Exercises are still on screen and each works, at phone, tablet and desktop sizes.
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-02.1 `skill:expo-app` Top bar with ☰ button and slide-in drawer listing every menu item
 - [ ] GYM-02.2 `skill:expo-app` Bottom tab bar (Home, Social, Workout, Exercises) on every screen, each tab remembering its place

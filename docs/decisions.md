@@ -98,3 +98,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 ## 2026-11-29 (night, push)
 - Ryan approved the GYM-38 update for pushing to TheBigOso/gym.
 - The repo already has a README.md for the animation library, so it stays. The project report goes in as `docs/project-report.md`, and CLAUDE.md links to it.
+
+## 2026-11-30 (voice, after reviewing the reworked mockups)
+- Home, Social, Workout and Exercises float while I scroll, so I can always click them. They stay fixed in place on every screen at phone, tablet and desktop sizes (GYM-02).
+- The reworked mockups (new design system, real exercise stills, tablet and desktop layouts) look great.
