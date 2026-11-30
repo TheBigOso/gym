@@ -108,3 +108,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Time ranges now start at 1 day and 7 days: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (275 replaces 270), shown as a slider I slide back and forth.
 - Sets and reps: I want to add weight without typing. Chose Option A: tap a set to open it, with big plus and minus buttons next to the weight and the reps; weight steps by 5 lb and reps by 1 (GYM-08).
 - The leaderboard's "Pick an exercise" picker (search, body-area chips, starred, recent, then the whole library) looks great (GYM-21).
+- Weight class: I may want to select weight classes close to mine, so more than one can be picked. In the drop-down I can star the classes I want to show up. When it's open there is a Clear weight class button. (This replaces the "only my weight class" switch.)
