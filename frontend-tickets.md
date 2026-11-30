@@ -938,6 +938,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
   - **Strength-to-body-weight ratio:** best lift ÷ the lifter's body weight, shown as "2.75×" (e.g. a 109 lb lifter squatting 300 lb = 2.75×, a 350 lb lifter squatting 300 lb = 0.86×), so people of different sizes compete fairly. Uses only body weight from users who share it; others show "—" and can't rank on this column.
   - Users can sort the board by either column.
 - **Time ranges** on every board: 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time. **The main leaderboard opens on the last 90 days.** Each range shows an **overall weight score** (total weight moved in that range) alongside the strength ratio.
+- **Pick an exercise to compare on.** The leaderboard has a "Compare on" picker: All exercises (the default), the user's starred exercises as quick picks, and "Pick an exercise", which searches the whole library. With an exercise picked, the board ranks that one exercise (each row shows the lifter's best set, total weight moved and best set divided by body weight) for the chosen time range, and the Friends / World switch shows the same exercise against friends or against everyone who opted in.
 - Badges on the profile for wins and streaks.
 - **No cheating.** Only logged sets count, and suspicious numbers never reach a leaderboard until they're checked:
   - **The 20 lb rule:** if a lift is more than 20 lb (9 kg) above that user's previous best for the exercise in one session, it's held from every leaderboard and the strength ratio until reviewed. It still saves to the user's own log and stats.
@@ -951,6 +952,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] Total weight moved matches weight × reps × sets summed over the logged sets (100 lb × 10 × 5 = 5,000 lb).
 - [ ] Strength-to-body-weight ratio = best lift ÷ latest body weight, to two decimals; users not sharing body weight show "—" and aren't ranked on it.
 - [ ] The board sorts by either column.
+- [ ] Picking an exercise on the leaderboard re-ranks the board for that exercise only; switching Friends / World and the time range keeps the picked exercise; "All exercises" returns to the overall board. Any exercise in the library can be picked.
 - [ ] Every board offers 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, opens on 90 days, and the overall weight score for each range matches the logged sets.
 - [ ] A lift more than 20 lb over the user's previous best is held from all leaderboards until reviewed, but still appears in their own stats.
 - [ ] Out-of-range reps or weights, too-fast sets and body-weight jumps over 10 lb a week are held too; a held entry shows "Pending review", and attaching a video lets the team clear it.

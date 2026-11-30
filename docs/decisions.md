@@ -102,3 +102,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 ## 2026-11-30 (voice, after reviewing the reworked mockups)
 - Home, Social, Workout and Exercises float while I scroll, so I can always click them. They stay fixed in place on every screen at phone, tablet and desktop sizes (GYM-02).
 - The reworked mockups (new design system, real exercise stills, tablet and desktop layouts) look great.
+- On the leaderboard, I can pick a workout (an exercise) and compare on it against my friends and the world (GYM-21).
