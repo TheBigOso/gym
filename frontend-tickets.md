@@ -1,0 +1,1108 @@
+# Gym app front end: GitHub tickets
+
+These tickets follow the storyboard (steps 1 to 8). They are grouped into layers, most important first. Finish a layer, ship it, then start the next; within a layer, build in the order listed. Each one is scoped so one agent run can finish it and check it against the acceptance criteria.
+
+Shared rules for every ticket:
+- Platforms: every feature must work on **Chrome and Edge on Windows and Mac**, on **iPhone**, on **Android phones**, and on **tablets** (iPad and Android), from one codebase (see GYM-22). The layout is responsive: it adapts from a phone to a tablet to a desktop window.
+- Backend: **Postgres on Supabase**. Use Supabase Auth for sign-in, Supabase Storage for profile and progress photos, and plain SQL (with views for stats). Use JSONB only for genuinely loose fields.
+- The player screen is called the **Exercise** page and always opens the exercise the user selected.
+- Use the Studio clay character (male only for now). Leave a hook for a male/female switch later.
+- Exercise data and animations are served from your server, not bundled in the app (see GYM-18). Do not rename exercises.
+- Mobile first, but every screen must also work with a mouse and keyboard on desktop. Every tappable card goes somewhere; there are no dead ends.
+- A ticket is done only when every acceptance box is checked and the screen has been opened and looked at.
+- **Proof of every change.** Every change comes with proof: screenshots at all three sizes, phone 390 px, tablet 1024 px and desktop 1440 px, and/or a short screen recording, plus a change document in `docs/changes/` describing it. See "Proof of every change" in CLAUDE.md.
+- **Independent validation before you see it.** A separate validation run that didn't write the code re-tests every change (every button, link, video, selection and document it touches), adds a visual diff, and writes a validation report. Only changes marked `validated` reach Ryan. See GYM-28 and CLAUDE.md.
+- **Steve checks it against what Ryan asked for.** After validation, Steve (the project manager, `.claude/agents/steve.md`) checks every change against `docs/decisions.md`, CLAUDE.md and the ticket. Anything Ryan hasn't decided becomes a one-tap question to Ryan. Only `steve-approved` changes reach Ryan. See GYM-29.
+- **Named specialists, three levels each.** Each skill lane has one named specialist who does only that work (e.g. Database / Dave for `skill:postgres`), in three levels: L1 (Haiku) for simple tasks, L2 (Sonnet, high effort) for most building, L3 (Fable) for design, groundwork and checking the tickets with Steve so no one sits idle. See the team table in CLAUDE.md and `.claude/agents/`.
+- **Dispatch.** Each ticket has a ready-to-paste prompt in `dispatch-prompts.md` for running it from Ryan's phone.
+- **One skill lane per run.** Each sub-task (GYM-xx.n) carries one `skill:` label. A build run picks sub-tasks with one label, loads only that lane's skills (see the routing table in CLAUDE.md), finishes them, then moves to the next lane.
+
+---
+
+## Build order at a glance
+
+| Layer | Goal | Tickets |
+|---|---|---|
+| 0 | Foundation | **Start here, in order:** GYM-30 (update Claude plugins) → GYM-00 (GitHub issues) → GYM-31 (update tickets) → GYM-38 design (workout settings, all three sizes) → GYM-32 (approve the flow and mockups). **Then build:** GYM-24, GYM-29, GYM-37 (daily meetup), GYM-01, GYM-22, GYM-28, GYM-23 |
+| 1 | Browse and play | GYM-02, GYM-18, GYM-05, GYM-06, GYM-07, GYM-35, GYM-13 |
+| 2 | Train and track | GYM-03, GYM-11, GYM-08, GYM-09, GYM-10, GYM-33, GYM-14 |
+| 3 | Quality loop | GYM-16, GYM-17, GYM-15 |
+| 4 | Social and AI | GYM-12, GYM-20, GYM-21, GYM-19, GYM-25, GYM-26, then GYM-36 (stretching) and GYM-34 (cardio) last |
+| 5 | Future | GYM-27 |
+
+## Skill lanes
+
+Every sub-task belongs to exactly one lane. A build run works one lane at a time, with only that lane's skills loaded.
+
+| Label | Covers | Where the skill comes from | Status |
+|---|---|---|---|
+| `skill:postgres` | Supabase Postgres: schema, migrations, row-level security, indexes, SQL views, RPCs, storage buckets, cron | Official Supabase plugin (both Postgres skills + MCP) and Timescale pg-aiguide (migration safety) | Pull in |
+| `skill:design` | Storyboard, mockups canvas, design tokens, screen layouts (design only, no code) | Anthropic Frontend Design, Expo design-system, web-design-guidelines, mobile-accessibility | Pull in |
+| `skill:expo-app` | Screens, Expo Router navigation, tab bar, responsive layouts, design tokens from the mockups | Expo plugin, Anthropic Frontend Design, Vercel React Native and web-design skills, mobile-accessibility, Callstack performance | Pull in + review |
+| `skill:auth` | Email, magic link, Sign in with Apple, Facebook Login, account linking, Meta review | Supabase skill (auth) plus a short custom note on Apple and Meta rules | Pull in + write |
+| `skill:devops` | GitHub labels and Project board, CI, EAS builds, store submission | Expo plugin (eas-workflows, eas-app-stores) | Pull in |
+| `skill:3d-player` | Studio clay GLB models, animation playback, muscle highlights, camera angles, previews, frame rate | Write `gym-3d-player` from the library's lessons; reviewed CloudAI-X threejs-skills and native-three-r3f as reference | Research + write |
+| `skill:gym-domain` | Exercise names, seven everyday groups, muscle mapping, push/pull classification, exercise science | Repo's skills.md and memory.md, plus our own `exercise-science` skill (NSCA/ACSM-based, reviewed by a kinesiologist or physical therapist) | Have most + write |
+| `skill:offline-sync` | Catalog versioning, media cache, downloads, local SQLite, sync queue | Write custom | Research + write |
+| `skill:device` | Contacts hashing, camera and photos, video, share sheet, deep links, notifications, voice | Write custom from Expo module docs | Research + write |
+| `skill:charts` | Stats and trend charts | Write custom (react-native-svg) | Write |
+| `skill:ai` | Claude API from edge functions, coach prompts, safety, limits, daily feedback report | Anthropic claude-api skill (built in) plus our own `ai-features` and `exercise-science` | Have + write |
+| `skill:qa` | Unit tests, Maestro end-to-end on phones, Playwright on Chrome and Edge, visual diffs, independent validation, daily walkthrough, login and data-security checks | Microsoft Playwright CLI and MCP, Maestro MCP, security-guidance, supabase-pentest-skills (test project only), our own `qa` skill | Pull in + write |
+| `skill:research` | Competitor research, web crawling, feasibility studies, writing new skills | Firecrawl and Exa plugins, Anthropic deep research and Skill Creator | Pull in |
+
+---
+
+# Layer 0: Foundation
+Nothing works without these.
+
+## GYM-30 Step 1: update Claude and every Claude plugin
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`
+**Storyboard step:** before anything else
+**Build**
+- Update Claude Code and the Claude desktop app to the latest versions.
+- Refresh every plugin marketplace and update every installed Claude plugin to its latest version (in Claude Code, the `/plugin` menu, or the CLI equivalent).
+- Remove plugins that aren't used for this project, so build runs don't load them.
+- Record what's installed, with versions before and after, in `docs/tooling.md`.
+**Acceptance**
+- [ ] Claude Code, the desktop app and every installed plugin are on their latest versions.
+- [ ] `docs/tooling.md` lists each plugin with its old and new version and why it's kept.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-30.1 `skill:devops` Update Claude Code and the Claude desktop app; note the versions
+- [ ] GYM-30.2 `skill:devops` Refresh all plugin marketplaces and update every installed plugin; remove ones this project doesn't use
+- [ ] GYM-30.3 `skill:devops` Write `docs/tooling.md` with each plugin, old and new version, and why it's kept
+
+---
+
+## GYM-00 Step 2: create the GitHub issues
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`
+**Storyboard step:** before anything else
+**Build**
+- On your PC, open a terminal in the gym repo folder, with this file and `create-issues.sh` in it.
+- Make sure the GitHub CLI is installed and signed in (`gh auth status`).
+- Run `bash create-issues.sh`.
+**Acceptance**
+- [ ] Every ticket and every sub-task (GYM-xx.n) exists in TheBigOso/gym with its layer and `skill:` labels.
+- [ ] Close GYM-00 once the rest are created.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-00.1 `skill:devops` Run create-issues.sh: create the layer and skill labels, milestones, and every ticket and sub-task issue
+- [ ] GYM-00.2 `skill:devops` Create a GitHub Project board with columns Backlog, Ready, In progress, Review, Done, grouped by skill label
+
+---
+
+## GYM-31 Step 3: update the tickets
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:research`
+**Storyboard step:** after the GitHub issues exist
+**Build**
+- Compare `frontend-tickets.md`, CLAUDE.md, `docs/decisions.md` and the GitHub issues. Anything Ryan has said that isn't in a ticket gets added; anything in a ticket he never asked for gets flagged for him.
+- Every ticket is granular and specific: each sub-task has one skill lane, a clear deliverable and a done condition.
+- Make GitHub match the file: missing issues created, changed ones updated, labels and milestones correct.
+**Acceptance**
+- [ ] Every want in `docs/decisions.md` maps to at least one ticket, and every ticket maps back to a want.
+- [ ] GitHub issues match `frontend-tickets.md` exactly (count, titles, labels, milestones).
+- [ ] Ryan has approved the updated ticket list.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-31.1 `skill:research` Cross-check the tickets against `docs/decisions.md` and CLAUDE.md; list gaps and extras for Ryan
+- [ ] GYM-31.2 `skill:research` Tighten any sub-task that isn't specific enough to build from: one lane, one deliverable, one done condition
+- [ ] GYM-31.3 `skill:devops` Sync GitHub issues, labels and milestones to the updated file, and report the differences
+
+---
+
+## GYM-38 Workout settings and weekly focus switch
+**Layer:** 0 (Foundation): the design tasks are done **before GYM-32** (Ryan's flow and mockup review); the build tasks run after his sign-off, alongside Layer 2
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** Profile → Workout settings, ☰ menu → Workout settings, and the Workout tab
+**Why:** Ryan's goal changes week to week, so it shouldn't be asked at sign-in. It lives in settings, with a quick switch where he trains.
+**Build**
+- **Not at sign-in.** Remove the "What is your workout style routine?" question from the sign-in flow entirely (GYM-03).
+- **Workout settings** in Profile, also reachable from the ☰ menu:
+  - Goal question: **"What are you looking for?"** with options: Strength, Endurance, HIIT (high-intensity interval training), One-rep max, Muscle size.
+  - Style options under it: push-pull-legs, upper/lower, full body, bro split, pyramid 10-8-6-4-2, reverse pyramid, 5x5, straight sets, drop sets, supersets.
+  - Until a user picks, the app uses a balanced default (Muscle size, full body, straight sets) and Home shows a small "Set your workout focus" card.
+- **This week's focus** switch at the top of the Workout tab: one tap changes the goal for this week without opening settings. It stays until changed; the style stays as set in Workout settings.
+- Goal and style feed the sequencer and rep targets (GYM-09), the AI coach (GYM-19) and stats.
+- Designed and checked at all three sizes: phone 390 px, tablet 1024 px, desktop 1440 px.
+**Acceptance**
+- [ ] Sign-in never asks about workout goal or routine.
+- [ ] Workout settings is in Profile and in the ☰ menu, with exactly the goals and styles listed above.
+- [ ] The Workout tab's focus switch changes the week's goal in one tap, and the suggestions update.
+- [ ] Mockups show Workout settings and the Workout tab at phone, tablet and desktop sizes before Ryan's review (GYM-32).
+- [ ] Proof screenshots show all three sizes.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-38.1 `skill:design` Mock up Workout settings and the Workout tab focus switch at phone, tablet and desktop; remove the routine step from the sign-in flow (before GYM-32)
+- [ ] GYM-38.2 `skill:design` Update the storyboard flow, menu and ticket table to match (before GYM-32)
+- [ ] GYM-38.3 `skill:postgres` `workout_settings` table (goal, style, weekly focus, when it was set), row-level security, update RPC, default values; replaces the old routine preference
+- [ ] GYM-38.4 `skill:expo-app` Workout settings screen in Profile and the ☰ menu, with the goal and style choices
+- [ ] GYM-38.5 `skill:expo-app` This week's focus switch at the top of the Workout tab, and the "Set your workout focus" card on Home
+- [ ] GYM-38.6 `skill:qa` Tests at 390, 1024 and 1440 px: no routine question at sign-in, settings save and sync, the weekly switch updates suggestions
+
+---
+
+## GYM-32 Step 5: review and approve the flow and mockups before building
+**Layer:** 0 (Foundation)
+**Skills:** `skill:design`, `skill:research`
+**Storyboard step:** all (the storyboard and the mockups canvas linked in CLAUDE.md)
+**Why:** nothing gets built until Ryan has looked over the flow and every screen, moved things around, and signed off.
+**Build**
+- Before the review, the mockups must include every screen at phone (390 px), tablet (1024 px) and desktop (1440 px) sizes, plus GYM-38's Workout settings and weekly focus switch.
+- Walk Ryan through the storyboard (the flow) and the mockups (every screen, all three sizes), and list the open questions for him to decide (app name, look, anything unclear).
+- Make the changes he asks for on the storyboard and in the mockups, not in code.
+- When he approves, log the sign-off in `docs/decisions.md` with the date. Building (GYM-24 skills setup onwards) starts only after this.
+**Acceptance**
+- [ ] Every mockup screen exists at phone, tablet and desktop sizes, including GYM-38's screens, before the review starts.
+- [ ] Ryan has reviewed the storyboard and every mockup screen.
+- [ ] All his requested changes are made on the storyboard and mockups.
+- [ ] His sign-off is recorded in `docs/decisions.md`, and Steve won't approve any build pull request before that date.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-32.1 `skill:research` Write a one-page walkthrough of the storyboard and mockups with the open questions for Ryan
+- [ ] GYM-32.2 `skill:design` Apply Ryan's changes to the mockups canvas and storyboard
+- [ ] GYM-32.3 `skill:research` Record Ryan's sign-off in `docs/decisions.md` and tell Steve building is unlocked
+
+---
+
+## GYM-24 Set up the skills before any build work
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:research`
+**Storyboard step:** all (do right after GYM-00, before any other ticket)
+**Why:** each build run loads only the skills for its ticket's `skill:` label, so it stays focused on one area (e.g. only Postgres for database tickets), then moves on.
+**Build**
+- One skill per lane in the Skill lanes table at the top of this file, saved under `.claude/skills/` in the repo.
+- Use `docs/skills-shortlist.md` (researched picks for UI, Postgres, exercise science, project management, validation, research and more). Pull in the official ones; vet every community skill before installing; write the rest, starting from the lessons already in the repo's skills.md and memory.md.
+- Each skill says when to use it, the rules that matter, commands to run, and how to check the work.
+- CLAUDE.md gets a routing table: label → skills to load.
+**Acceptance**
+- [ ] Every skill lane has a skill in `.claude/skills/` (or an installed plugin), and each ticket's sub-tasks name one lane.
+- [ ] CLAUDE.md routing table lists every `skill:` label.
+- [ ] A test run on one sub-task per lane loads only that lane's skills.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-24.1 `skill:devops` Install the official Supabase plugin (`claude plugin install supabase@claude-plugins-official`: both Supabase Postgres skills plus the Supabase MCP server, scoped to a test project with read-only on) and Timescale's pg-aiguide for migration safety
+- [ ] GYM-24.2 `skill:devops` Install Expo's official Claude Code plugin (`/plugin install expo@claude-plugins-official`), which includes the expo-router, design-system, data-fetching, EAS workflow and app-store skills
+- [ ] GYM-24.3 `skill:research` Evaluate community React Three Fiber / three.js skills; keep the best as reference and write `gym-3d-player` from the animation library's lessons (skills.md, memory.md)
+- [ ] GYM-24.4 `skill:research` Write the `gym-domain` skill: exercise naming rules, the seven everyday groups, muscle mapping, push/pull classification, taken from the library's existing skills.md
+- [ ] GYM-24.5 `skill:research` Write the `offline-sync` skill: content versioning, media cache limits, local SQLite, sync queue and conflict rules
+- [ ] GYM-24.6 `skill:research` Write the `ai-features` skill: Claude API calls only from Supabase edge functions, prompt files, safety rules, per-user limits, cost logging
+- [ ] GYM-24.7 `skill:research` Write the `qa` skill: unit tests, Maestro mobile end-to-end, Playwright for Chrome and Edge, the device test matrix
+- [ ] GYM-24.8 `skill:research` Write the `charts` and `device` skills (react-native-svg charts; contacts, camera, share sheet, notifications, voice)
+- [ ] GYM-24.9 `skill:devops` Add a skill routing table to CLAUDE.md: for each `skill:` label, which skills to load and which to ignore
+- [ ] GYM-24.10 `skill:devops` Install the UI skills from `docs/skills-shortlist.md`: Anthropic Frontend Design, Vercel `vercel-react-native-skills` and `web-design-guidelines`; review and add Community-Access `mobile-accessibility` and Callstack `react-native-best-practices`
+- [ ] GYM-24.11 `skill:devops` Install the validation and security tools: Microsoft Playwright CLI skill and Playwright MCP, the Maestro MCP, and Anthropic security-guidance (with our row-level security and API-key rules in `.claude/claude-security-guidance.md`); review supabase-pentest-skills for a test project only
+- [ ] GYM-24.12 `skill:devops` Install the research plugins: Firecrawl and Exa (both official), plus Anthropic's built-in deep research; competitor app research uses Apple's official search/RSS and manual review, never bulk App Store scraping
+- [ ] GYM-24.13 `skill:research` Write our own `exercise-science` skill grounded in data: free-exercise-db (public domain) to check names and muscles, Uberon for standard muscle names and IDs, ACSM 2026 resistance training guidelines for set and rep defaults, guardrails borrowed from the community exercise-science skill (MIT); then have a qualified kinesiologist or physical therapist review it
+- [ ] GYM-24.14 `skill:devops` Set Steve up: install the official GitHub, code-review and pr-review-toolkit plugins; review CCPM (requirements to issues), gh-pms (board sync and PR gates) and cc-sdd (spec format); write Steve's own project-management skill, using only MIT or Apache PM collections (phuryn or product-on-purpose)
+- [ ] GYM-24.15 `skill:devops` Install Sentry (plugin and `sentry-react-native-sdk` skill) and Anthropic's doc-coauthoring skill; confirm the built-in claude-api skill is available
+- [ ] GYM-24.16 `skill:research` Review CloudAI-X threejs-skills (animation, loaders, react-three-fiber, asset-pipeline, performance only) and native-three-r3f for the 3D player
+- [ ] GYM-24.18 `skill:devops` Finalise the named specialist agents in `.claude/agents/` (one per lane, plus Steve, Nancy, Jane and Rachel), each with an L1 (Haiku, low effort), L2 (Sonnet, high effort) and L3 (Fable) version; check each loads only its own lane's skills and that L3s and Steve keep every worker supplied with ready tickets
+- [ ] GYM-24.17 `skill:research` Review the app-store-compliance skill for Apple privacy labels and Google Play data safety; a privacy lawyer still reviews fitness and photo data
+
+---
+
+## GYM-29 Steve, the project manager
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:qa`, `skill:research`
+**Storyboard step:** all (set up right after GYM-24, before build work starts)
+**Why:** Ryan wants one place that knows everything he has said, checks every push against it, and asks him only when something hasn't been decided.
+**Build**
+- **Steve** is a Claude Code subagent at `.claude/agents/steve.md` (drafted). He doesn't write app code.
+- **Source of truth:** `docs/decisions.md` (seeded with everything Ryan said on 2026-11-29), plus CLAUDE.md, the tickets and the mockups. Newest decision wins.
+- **Review order for every pull request:** builder → independent validation (`validated`) → Steve (`steve-approved`) → Ryan (GitHub's Approve button) → merge. Only Ryan merges.
+- **Steve's review:** does the change do what the ticket asks, match Ryan's decisions, add nothing he didn't ask for, follow the guardrails, and include its proof? Clear problems go back to the builder with the ticket line quoted. Things Ryan hasn't decided go to Ryan.
+- **Asking Ryan:** Steve opens a `Steve asks:` GitHub issue labelled `ask-ryan` that mentions Ryan, so the GitHub mobile app sends a push notification. It has one or two lines of context, Steve's recommendation, and clickable checkboxes (Approve / Approve with changes / No). Several questions are batched into one issue.
+- **After Ryan answers:** Steve adds a dated entry to `docs/decisions.md`, updates CLAUDE.md or the ticket if the plan changed, tells the builder exactly what to do, and removes the hold.
+- **Builders ask Steve first:** any "does Ryan want X?" question goes to Steve, who answers from the sources or asks Ryan. Builders never guess.
+**Acceptance**
+- [ ] `docs/decisions.md` covers every want in CLAUDE.md and the tickets, each with a date and source.
+- [ ] A pull request that matches the plan gets `steve-approved` with a three-line summary for Ryan.
+- [ ] A pull request that adds something Ryan never asked for is held, and Ryan gets a push notification with a one-tap question.
+- [ ] After Ryan ticks Approve, the decision is logged, the builder is told, and the hold is lifted without Ryan doing anything else.
+- [ ] Nothing can be merged without both `validated` and `steve-approved`.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-29.1 `skill:research` Review `docs/decisions.md` against CLAUDE.md, the tickets and the research files; add anything missing with date and source
+- [ ] GYM-29.2 `skill:devops` Finalise `.claude/agents/steve.md` and add Steve to the CLAUDE.md routing and review order
+- [ ] GYM-29.3 `skill:devops` Add Steve's review step to the pull request flow: runs on every `validated` pull request, adds `steve-approved`, `ask-ryan` or change requests
+- [ ] GYM-29.4 `skill:devops` The ask-Ryan flow: `Steve asks:` issue template with checkboxes, mention for push notifications, batching, and a watcher that acts on Ryan's answer
+- [ ] GYM-29.5 `skill:devops` Branch protection: merging needs `validated`, `steve-approved` and Ryan's approval
+- [ ] GYM-29.6 `skill:qa` Test Steve with three pull requests: one on plan, one off plan, one with a guardrail broken, and confirm each is handled right
+
+---
+
+## GYM-01 Postgres data model (Supabase)
+**Layer:** 0 (Foundation)
+**Skills:** `skill:postgres`
+**Storyboard step:** foundation for all steps
+**Build**
+- Create a Supabase project. All tables live in Postgres, created with SQL migration files checked into the repo (`supabase/migrations`).
+- Use proper foreign keys, `timestamptz` for times, and indexes on (user_id, exercise_id, created_at) for history and stats queries.
+- Turn on row-level security: users read and write only their own rows. Exceptions: comments are readable by everyone, and admin-only access to feedback.
+- Tables: `User` (profile_name, tag_number (4 digits; profile_name + tag_number unique together, ignoring capitals), first_name, last_name, email used to log in, phone (optional), profile_photo_url, height, discoverable), `BodyWeightLog` (user, date, weight, unit), `ProgressPhoto` (user, date, image_url, body_weight_at_time, note), `ExerciseComment` (user, exercise_id, text, likes, reported_count, parent_comment_id, is_admin_reply, created_at, updated_at), `ExerciseFeedback` (user, exercise_id, category, details, video_timestamp, status: `new` | `in_report` | `fixed` | `dismissed`, admin_reply, replied_at, created_at), `Notification` (user, type, link, read, created_at), `CoachMessage` (user, role, text, suggested_plan JSONB, created_at), `Friendship` (requester, addressee, status: `pending` | `accepted` | `blocked`), `SharingSettings` (user, share_workouts, share_stats, share_body_weight, share_progress_photos, join_leaderboards; all default false), `Challenge` (creator, type, metric, start, end), `ChallengeEntry` (challenge, user, score), `Favorite` (user, kind: `exercise` | `muscle_group`, target_id, starred_at), `WorkoutSettings` (user, goal: `strength` | `endurance` | `hiit` | `one_rep_max` | `muscle_size`, style: one of push-pull-legs, upper/lower, full body, bro split, pyramid 10-8-6-4-2, reverse pyramid, 5x5, straight sets, drop sets, supersets, weekly_focus (a goal, or null to use the default goal), focus_set_at), `WorkoutSession` (user, started_at, finished_at, goal and style used), `SetLog` (session, exercise_id, set_number, target_reps, reps_done, weight, unit).
+- A function to read a user's last session for a given exercise.
+**Acceptance**
+- [ ] Migrations run cleanly on a fresh Supabase project and create every table above.
+- [ ] Row-level security tests pass: user A can't read user B's sets, photos or suggestions, but can read B's public comments.
+- [ ] `getLastSession(userId, exerciseId)` returns the previous session's sets, or empty.
+- [ ] Unit tests cover create, read, and last-session lookup.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-01.1 `skill:postgres` Create the Supabase project, `supabase/migrations` folder and local dev setup (`supabase start`)
+- [ ] GYM-01.2 `skill:postgres` Migration: core tables `users`, `workout_settings`, `workout_sessions`, `set_logs`
+- [ ] GYM-01.3 `skill:postgres` Migration: profile tables `body_weight_logs`, `progress_photos`
+- [ ] GYM-01.4 `skill:postgres` Migration: social and feedback tables `friendships`, `sharing_settings`, `challenges`, `challenge_entries`, `exercise_comments`, `exercise_feedback`, `favorites`, `notifications`, `coach_messages`
+- [ ] GYM-01.5 `skill:postgres` Row-level security policies for every table, with pgTAP tests for own-rows, public comments and admin-only feedback
+- [ ] GYM-01.6 `skill:postgres` Indexes on (user_id, exercise_id, created_at) and SQL views for stats
+- [ ] GYM-01.7 `skill:postgres` Seed script that imports the exercise catalog from the library into an `exercises` table
+
+---
+
+## GYM-22 One app on every device (do right after GYM-01)
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- One codebase that ships to:
+  - **Web:** Chrome and Edge, latest two versions, on Windows 10/11 and macOS.
+  - **iPhone:** App Store app, iOS 16 and newer.
+  - **Android:** Play Store app, Android 8.0 (API 26) and newer, across phone screen sizes from small to large.
+  - **Tablets:** iPad (iPadOS 16 and newer) and Android tablets, in portrait and landscape.
+- Recommended stack: React Native with Expo (Expo Router), exporting the same app to the web. An alternative is a web app wrapped with Capacitor for the stores. Pick one and record the choice in the repo README before GYM-02 starts.
+- Responsive layout with three breakpoints, recalculated live when the window resizes or the device rotates:
+  - **Phone** (under 600 px wide): single column, bottom tab bar.
+  - **Tablet** (600 to 1024 px): two panes where it helps, e.g. the muscle group list on the left and the player on the right, and stats with the graph beside the set list. Muscle group tiles grow to 3 or 4 per row. Bottom tab bar.
+  - **Desktop** (over 1024 px): wider content area, centred to a readable maximum width; the tab bar can become a left sidebar with the same four tabs.
+- Touch targets at least 44 px on every size; text and the player animation scale with the screen instead of staying phone-sized on a tablet.
+- Desktop input: every action works with mouse and keyboard; hover states; Enter submits forms; the search bar focuses with "/".
+- Features that differ by platform (each must degrade cleanly, never crash):
+  - Phone contacts (GYM-20): iPhone and Android apps only. On desktop browsers, hide the button and show invite links instead.
+  - Offline downloads (GYM-18): full in the phone apps; on desktop browsers, cache through a service worker within the browser's storage limits, with the size shown.
+  - Camera for photos (GYM-11/12): camera or file picker on phones; file picker on desktop.
+  - Push notifications: phone apps, plus browser notifications on desktop if the user allows them.
+  - Sign in with Apple and Facebook (GYM-03): available on all platforms.
+- CI builds all three targets on every pull request (web, iOS, Android).
+**Acceptance**
+- [ ] The app builds and runs on Chrome and Edge (Windows and Mac), an iPhone on the oldest supported iOS, and an Android phone on the oldest supported version.
+- [ ] A test matrix in the repo lists every screen × every platform (including iPad and Android tablet), and each cell is checked before release.
+- [ ] Layout has no horizontal scrolling or cut-off buttons from a small phone (360 px wide) through tablets up to a 1920 px desktop window.
+- [ ] On an iPad and an Android tablet, in both portrait and landscape, the two-pane layouts appear and rotating keeps your place.
+- [ ] Platform-only features hide or fall back cleanly where unsupported.
+- [ ] CI produces a web build, an iOS build and an Android build on every pull request.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-22.1 `skill:expo-app` Create the Expo app (TypeScript, Expo Router) with web export enabled; record the stack choice in README
+- [ ] GYM-22.2 `skill:design` Design tokens from the mockups: colours (black, white, bright orange), Space Grotesk and Inter type scale, spacing, radii
+- [ ] GYM-22.3 `skill:expo-app` Responsive layout hook with phone, tablet and desktop breakpoints, plus two-pane layout primitive
+- [ ] GYM-22.4 `skill:devops` CI: EAS builds for iOS and Android plus a web build on every pull request
+- [ ] GYM-22.5 `skill:qa` Device test matrix file and a Playwright smoke test on Chrome and Edge
+
+---
+
+## GYM-28 Independent validation and a daily full-app walkthrough
+**Layer:** 0 (Foundation)
+**Skills:** `skill:ai`, `skill:devops`, `skill:qa`
+**Storyboard step:** all (set up right after GYM-22, then grows with every feature)
+**Why:** builders test their own work, but Ryan wants a second, independent check before he sees anything, and a daily check that the whole app still works.
+**Build**
+- **Visual diffs on every change:** for every screen a change touches, capture before and after at phone, tablet and desktop sizes, plus a diff image with the changed areas highlighted (Playwright screenshot comparison). Code changes get a plain-words summary of the diff.
+- **Independent validation of every pull request:** a separate run with fresh context (not the one that built it) loads only the `qa` skill, reads the ticket, and physically goes through the changed parts of the app on web, iPhone and Android: taps every button, follows every link, plays every video, changes every selection, checks every document and link it touches, and tries the obvious wrong inputs. It writes `docs/validation/<sub-task id>.md` (pass/fail per check, screenshots of anything wrong) and adds the `validated` label only if everything passes. Anything that fails goes back to the builder, not to Ryan.
+- **Daily full-app walkthrough** (every morning, e.g. 5 AM Pacific), on web (Chrome and Edge), an iPhone simulator and an Android emulator, with a test account:
+  - Every screen opens and every button and link works (no errors, no dead ends, no broken links).
+  - Every exercise preview and player video loads and plays: the full library checked for loading, a rotating sample played in the app each day so all of it is played at least once a week.
+  - AI coach chat: scripted questions get valid answers (library exercises only, sensible sets and reps, the safety response when pain is mentioned).
+  - Comments (the exercise forum): post, like, report, admin reply and notification all work; test posts cleaned up afterwards.
+  - Suggestion box: submit, admin notified, reply reaches the user.
+  - Every selection works and saves: filter chips, stars, routine choice, sets and reps picker, privacy switches, tab bar.
+  - Search, offline download and sync, sign-in methods.
+  - Documentation: every link in `docs/` and in-app help resolves.
+- **Daily report** to Ryan: pass/fail summary, screenshots or recordings of every failure, and a GitHub issue opened for each new failure (labels `bug`, `found-by-walkthrough`). No duplicate issues for a failure already open.
+**Acceptance**
+- [ ] A test pull request shows before, after and diff images at all three sizes.
+- [ ] A pull request can't be shown to Ryan or merged without the `validated` label and a validation report.
+- [ ] A deliberately broken button, link, video or selection is caught by both the validator and the daily walkthrough.
+- [ ] The daily walkthrough runs on schedule on web, iPhone and Android, sends the report, and opens one issue per new failure.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-28.1 `skill:qa` Visual diff setup: Playwright screenshot comparison producing before, after and highlighted diff images per screen at 390, 1024 and 1440 px; baselines stored in the repo
+- [ ] GYM-28.2 `skill:qa` Write `docs/validation-checklist.md` (what the validator must try for buttons, links, videos, selections, forms, docs) and the validation report template
+- [ ] GYM-28.3 `skill:devops` Require the `validated` label and a passing validation check before review or merge (branch protection plus a status check)
+- [ ] GYM-28.4 `skill:qa` Web walkthrough crawler: visits every route, clicks every button and link, fails on errors, 404s and dead ends
+- [ ] GYM-28.5 `skill:qa` Phone walkthrough flows in Maestro for iPhone and Android: sign in, browse, player, log sets, comment, suggestion, coach, settings
+- [ ] GYM-28.6 `skill:qa` Media check: every preview and player video loads; a rotating daily sample plays in the app so the full library is played weekly
+- [ ] GYM-28.7 `skill:qa` Documentation check: every link in docs/ and in-app help resolves
+- [ ] GYM-28.8 `skill:ai` Daily AI coach check with scripted questions and checks on library-only answers, sets and reps, and the safety response
+- [ ] GYM-28.9 `skill:qa` Daily comments and suggestion-box check with a test account, including admin reply notifications and clean-up
+- [ ] GYM-28.10 `skill:qa` Selections check: every chip, star, switch, picker and filter changes state and stays changed after reload
+- [ ] GYM-28.11 `skill:devops` Schedule the daily run (GitHub Actions cron plus phone simulators), send the daily report, and open de-duplicated bug issues
+
+---
+
+## GYM-23 Research other fitness apps and bring back ideas
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`
+**Status:** round 1 done November 29 2026. Files are in `research/`: competitor-matrix.md, ideas.md, what-users-hate.md, and idea-tickets.md (12 ideas; create them with `bash research/create-idea-issues.sh`). Next round: end of February 2027.
+**Storyboard step:** all (do before layer 1 starts, then repeat every quarter)
+**Build**
+- Study at least 8 apps across the categories this app touches:
+  - Workout logging: Hevy, Strong, JEFIT
+  - AI-planned training: Fitbod
+  - Exercise libraries and animations: MuscleWiki, plus one more with animated demos
+  - Social and competition: Strava (for its friends, leaderboards and challenges)
+  - Guided workouts: Nike Training Club or Apple Fitness+
+- For each app record: core features, how browsing and the player work, how logging and stats work, social features, offline support, pricing, and the top praise and top complaints from App Store and Google Play reviews.
+- Deliverables, checked into the repo under `research/`:
+  1. `competitor-matrix.md`: a feature-by-app comparison table, with a column for this app.
+  2. `ideas.md`: every feature worth borrowing or improving on, each with which app does it, why it matters, effort (S/M/L) and the suggested layer.
+  3. Each idea that's worth doing becomes a GitHub issue using the "Gym app ticket" template, labelled `idea` and `needs-approval`, so you decide what goes in. Nothing is added to a layer without your approval.
+  4. A short "what users hate" list (top complaints across the apps) to avoid repeating.
+- Repeat quarterly and add only what's new since the last pass.
+**Acceptance**
+- [ ] At least 8 apps covered, each with every field above filled in and sources linked.
+- [ ] The matrix and ideas list exist in `research/` and every idea names its source app.
+- [ ] Idea tickets are created with the template and the `needs-approval` label, and none are assigned to a layer yet.
+- [ ] Ideas that duplicate an existing ticket are folded into that ticket's comments instead of creating new ones.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-23.1 `skill:research` Round 2 of competitor research at the end of February 2027, adding one more animated exercise library app
+
+---
+
+## GYM-37 Daily team meetup: ideas, storyboards and deeper research
+**Layer:** 0 (Foundation), starts once the team (GYM-24) and Steve (GYM-29) are set up, then runs every day
+**Skills:** `skill:design`, `skill:devops`, `skill:research`
+**Storyboard step:** all
+**Why:** Ryan wants the specialists to meet every day, talk to each other, research other apps, the web and forums, go a little deeper each day, and come up with ideas for the app.
+**Build**
+- **A scheduled daily meetup** (e.g. 7 AM Pacific). Steve (L3) runs it; Nancy (Note Taker) writes it up; Rob (Researcher) brings the day's research; each lane's L3 brings one idea or problem from their area; Jane (Designer) sketches the most promising ideas.
+- **Research that goes deeper every day:** Rob keeps a research backlog (`docs/research-backlog.md`) of topics and sources, picks up where yesterday stopped, and records what's been covered so nothing is repeated: other fitness apps (features, stats, reviews), fitness and physical therapy research, and forums and communities (e.g. Reddit fitness groups), following each site's rules and never scraping the App Store.
+- **Agenda:** what got built yesterday and what's blocked; new findings; ideas (each with who it helps, effort and the source that inspired it); storyboard sketches for the best ideas; and a check that every worker has a ready ticket for today.
+- **Outputs:** meeting notes at `docs/meetings/YYYY-MM-DD.md`; idea sketches added to an "Ideas" area on the storyboard; each worthwhile idea becomes a GitHub issue labelled `idea` and `needs-approval` (duplicates folded into existing tickets); a short daily summary sent to Ryan with the top ideas to approve. Nothing is built from an idea until Ryan approves it.
+**Acceptance**
+- [ ] The meetup runs on schedule every day and produces dated notes.
+- [ ] The research backlog shows each day's topic, sources and what's next, with no topic repeated.
+- [ ] Ideas arrive as `needs-approval` issues with a source and effort, and the best ones have storyboard sketches.
+- [ ] Ryan gets one short summary a day; no idea is built without his approval.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-37.1 `skill:devops` Schedule the daily meetup and the daily summary to Ryan
+- [ ] GYM-37.2 `skill:research` Set up `docs/research-backlog.md` (topics, sources covered, what's next) and the site-rules list for forums and app stores
+- [ ] GYM-37.3 `skill:research` Meeting notes template (`docs/meetings/`) and idea format: who it helps, effort, source, suggested layer
+- [ ] GYM-37.4 `skill:design` An "Ideas" area on the storyboard for daily sketches
+- [ ] GYM-37.5 `skill:devops` Turn ideas into `needs-approval` issues automatically, folding duplicates into existing tickets
+
+---
+
+# Layer 1: Browse and play
+First goal: show off your exercise library. Someone can open the app on any device, find an exercise and watch it.
+
+## GYM-02 App shell: hamburger menu and bottom tab bar
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** every screen
+**Build**
+- Top bar with a three-bar (hamburger) button on every screen.
+- Drawer items: Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
+- **Bottom tab bar** on every screen and page in the app, with no exceptions, so you can jump anywhere in one tap. Four tabs with icons and labels:
+  - **Home:** the Home endless scroll (GYM-05).
+  - **Social:** friends, friend activity, leaderboards and challenges (GYM-20, GYM-21).
+  - **Workout:** a **This week's focus** switch at the top (GYM-38), then the workout in progress (player and set logging, GYM-07/08). With no workout running, it shows "Start workout" with today's suggested exercises for that focus and style (GYM-09).
+  - **Exercises:** takes you back to the exercise list for the muscle group you're working on (e.g. while doing chest, it opens the chest exercises). If you haven't picked a group yet, it opens the seven muscle group tiles.
+- The active tab is highlighted. Each tab remembers where you were; tapping the active tab again scrolls it back to the top.
+- The tab bar stays visible on every screen, including the player, set logging, profile, settings, AI coach and social pages. It never hides.
+- Router with routes for each storyboard screen.
+**Acceptance**
+- [ ] Drawer opens and closes on every screen.
+- [ ] Each drawer item goes to its screen. A placeholder screen is fine until its own ticket lands.
+- [ ] Back navigation works from every screen.
+- [ ] The tab bar is visible on every screen in the app (check each one), and all four tabs work from each. During a chest workout, Exercises opens the chest list; with no group chosen, it opens the group tiles.
+- [ ] Workout shows the running workout, or "Start workout" with routine suggestions when none is running.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-02.1 `skill:expo-app` Top bar with ☰ button and slide-in drawer listing every menu item
+- [ ] GYM-02.2 `skill:expo-app` Bottom tab bar (Home, Social, Workout, Exercises) on every screen, each tab remembering its place
+- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the last muscle group worked on, else the seven tiles
+- [ ] GYM-02.4 `skill:qa` Navigation test that visits every screen and checks the tab bar and back button
+
+---
+
+## GYM-18 Exercises from your server, with offline downloads
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:postgres`, `skill:qa`
+**Storyboard step:** every screen that shows an exercise (3 to 7)
+**Build**
+- **Keep the app small.** The install includes only the app code, icons, and the seven muscle group tile images. No exercise animations are bundled.
+- **Pull exercises from your server.**
+  - Exercise catalog (names, groups, muscles, instructions) comes from Postgres via an API, with a version number.
+  - Animations (looping previews and full player videos) are files in Supabase Storage behind a CDN, in two sizes: a small preview (under 300 KB) and the player version.
+  - On launch the app checks the catalog version and downloads only what changed, so fixes from the daily feedback report reach users without an app update.
+  - Anything viewed is cached on the device (up to a cache limit, e.g. 500 MB, oldest removed first).
+- **Pre-download for the gym** (no reception behind concrete walls):
+  - A "Download for offline" button on each muscle group, on Favorites, and on "My next workout" (the exercises your routine will pick next).
+  - Settings option: "Auto-download favorites on Wi-Fi."
+  - Each download shows its size first and a progress bar while it runs. A downloaded item shows a check mark.
+  - Settings → Storage lists downloads with their sizes and lets you remove them.
+- **Work fully offline once downloaded:**
+  - The player, set logging, comments drafts and suggestions work with no signal.
+  - Logs, comments and suggestions are saved to a local queue and sync to Postgres automatically when the connection returns, with no duplicates.
+  - A small "Offline" badge shows in the top bar. Exercises that aren't downloaded are greyed out with a "Needs connection" label.
+**Acceptance**
+- [ ] The install size stays under a set budget (e.g. 50 MB) and contains no exercise animations.
+- [ ] Changing an exercise on the server updates it in the app on next launch, with no app update.
+- [ ] With airplane mode on, a downloaded muscle group plays every exercise and logs sets.
+- [ ] Sets logged offline appear in Postgres once back online, with no duplicates.
+- [ ] The download size shown matches what is actually downloaded, and removing downloads frees the space.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-18.1 `skill:postgres` Versioned exercise catalog RPC that returns only changes since a given version
+- [ ] GYM-18.2 `skill:offline-sync` Upload pipeline: each animation exported in preview (<300 KB) and player sizes to Supabase Storage behind the CDN
+- [ ] GYM-18.3 `skill:offline-sync` Launch-time catalog version check and delta download
+- [ ] GYM-18.4 `skill:offline-sync` Media cache with a size limit (default 500 MB), oldest removed first
+- [ ] GYM-18.5 `skill:offline-sync` Download manager for a muscle group, favorites and My next workout, with size shown first and progress
+- [ ] GYM-18.6 `skill:offline-sync` Offline write queue for sets, comments and suggestions that syncs without duplicates
+- [ ] GYM-18.7 `skill:expo-app` Offline badge, greyed-out undownloaded exercises, and Settings → Storage screen
+- [ ] GYM-18.8 `skill:qa` Airplane-mode end-to-end test: downloaded group plays and logs, then syncs
+
+---
+
+## GYM-05 Home endless scroll
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`
+**Layer note:** in layer 1, Home shows the search bar and muscle group tiles. The recent workouts and stats sections switch on when layer 2 (sign-in and logging) lands.
+**Storyboard step:** 3
+**Build**
+- One vertical scroll, top to bottom:
+  0. Search bar pinned at the top (built in GYM-13).
+  1. Muscle group tiles: seven everyday groups, not scientific muscle names: **Chest, Back, Shoulders, Arms, Legs, Glutes, Core**.
+  2. Recent workouts (the user's last sessions).
+  3. Stats snapshot (a short summary of the last session).
+**Acceptance**
+- [ ] Tapping a tile opens that group's list (GYM-06).
+- [ ] Tapping a recent workout opens the player (GYM-07) on that exercise.
+- [ ] Tapping the stats snapshot opens Stats (GYM-10).
+- [ ] A new user with no history sees tiles plus a friendly empty state instead of the last two sections.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-05.1 `skill:expo-app` Home scroll layout: search bar, muscle group tiles, favorites, recent workouts, last-session card
+- [ ] GYM-05.2 `skill:expo-app` Seven muscle group tiles in a responsive grid (2 per row on phones, 3 to 4 on tablets)
+- [ ] GYM-05.3 `skill:postgres` Queries for recent workouts and the last-session snapshot (switch on in layer 2)
+- [ ] GYM-05.4 `skill:expo-app` Recent workout and stats cards linking to the player and Stats
+
+---
+
+## GYM-06 Muscle group exercise list
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-player`, `skill:expo-app`, `skill:gym-domain`
+**Storyboard step:** 4
+**Build**
+- Every exercise in the chosen group, from the library.
+- Groups are everyday body areas, not scientific names: Chest, Back, Shoulders, Arms, Legs, Glutes, Core.
+- Add a mapping file (e.g. `muscle-groups.json`) that assigns every library exercise to exactly one group by its main working muscle (e.g. pectorals → Chest, lats/rhomboids/traps → Back, deltoids → Shoulders, biceps/triceps/forearms → Arms, quads/hamstrings/calves → Legs, glutes → Glutes, abs/obliques/lower back → Core). Stretches go in the group for the body area they stretch.
+- The scientific muscle names stay in the player's muscle highlights; only the browsing groups are simplified.
+- Each row shows a small looping animated preview (GIF/WebP) of the Studio clay character doing the exercise, plus its name.
+- Previews lazy-load as you scroll.
+**Acceptance**
+- [ ] Every library exercise appears in exactly one of the seven groups; a test fails if any exercise is unmapped.
+- [ ] The count on each tile matches the number of exercises in that group.
+- [ ] Previews animate and only load near the viewport.
+- [ ] Tapping an exercise opens the player (GYM-07).
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-06.1 `skill:gym-domain` `muscle-groups.json` mapping every library exercise to exactly one of the seven groups, plus a test that fails on any unmapped exercise
+- [ ] GYM-06.2 `skill:expo-app` Muscle group list screen with equipment filter chips and lazy-loaded rows
+- [ ] GYM-06.3 `skill:3d-player` Generate a looping WebP preview for every exercise from its animation
+
+---
+
+## GYM-07 Exercise page (the player)
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-player`, `skill:expo-app`, `skill:qa`
+**Layer note:** in layer 1, the player shows the animation and muscle highlights with a default sets and reps picker (3 × 10). Prefilling from your routine and the Start/logging button come with layer 2.
+**Storyboard step:** 5
+**Build**
+- The Exercise page layout, using the Studio clay character from Athlete Options instead of the old figure.
+- A sets and reps picker, prefilled from the routine (e.g. a pyramid prefills 5 sets: 10/8/6/4/2).
+- Muscle-group highlights for the muscles that fire.
+**Acceptance**
+- [ ] The animation plays for the selected exercise with the Studio clay model.
+- [ ] Sets and reps are prefilled correctly for each routine type and can be edited.
+- [ ] A "Start" control opens set logging (GYM-08).
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-07.1 `skill:3d-player` Load the Studio clay GLB model and play an exercise animation on iOS, Android and web
+- [ ] GYM-07.2 `skill:3d-player` Muscle highlight materials driven by each exercise's muscle data
+- [ ] GYM-07.3 `skill:3d-player` Front, Side and Back camera buttons and 0.5×/1× speed
+- [ ] GYM-07.4 `skill:expo-app` Player screen layout per the mockup, top to bottom: model panel, muscle chips, last note, sets and reps with logging, then the forum (comments, GYM-15), the suggestion box (GYM-16), and a Your stats card (GYM-33)
+- [ ] GYM-07.5 `skill:qa` Frame-rate check: 30+ fps on the oldest supported iPhone and Android
+
+---
+
+## GYM-13 Search bar on Home
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:postgres`
+**Storyboard step:** 3 (top of the Home screen)
+**Build**
+- A search bar at the very top of Home, under the ☰ bar. It stays visible while you scroll.
+- One box searches both muscle groups and exercises. Results show in two sections, **Muscle groups** first, then **Exercises** (each with its small looping preview).
+- Results update as you type and match partial words, ignoring case (e.g. "pec" finds Chest and pec-deck exercises; "row" finds every row). Common nicknames map to groups (pecs → Chest, lats → Back, abs → Core, quads → Legs, delts → Shoulders, bi/tri → Arms).
+- Tapping a muscle group opens its list (GYM-06). Tapping an exercise opens the player (GYM-07).
+- An empty state says "No matches" and suggests the seven groups.
+**Acceptance**
+- [ ] The search bar is visible at the top of Home and stays pinned while scrolling.
+- [ ] Typing shows muscle-group results above exercise results within 200 ms on the full library.
+- [ ] Nickname and partial matches work for the examples above.
+- [ ] Tapping each kind of result goes to the right screen.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-13.1 `skill:postgres` Search RPC using trigram matching plus a nicknames table (pecs → Chest, lats → Back, …)
+- [ ] GYM-13.2 `skill:expo-app` Pinned search bar with Muscle groups and Exercises result sections
+- [ ] GYM-13.3 `skill:offline-sync` Offline search over the cached catalog
+
+---
+
+## GYM-35 Exercise guide: step-by-step instructions and the science behind it
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:ai`, `skill:expo-app`, `skill:gym-domain`, `skill:postgres`, `skill:qa`, `skill:research`
+**Storyboard step:** 5 (Exercise page, right under the animation)
+**Build**
+- **How to do it, step by step:** numbered steps for every exercise (setup, the movement, breathing, the finish), each tied to a moment in the animation. Tapping a step jumps the animation to that point; the current step highlights as it plays. Plus common mistakes and a safety cue.
+- **Why it works (the science):** a short plain-words summary of what the exercise trains and why it's beneficial, backed by real research: peer-reviewed kinesiology, sports science and physical therapy studies (PubMed, Cochrane reviews, ACSM and NSCA position stands). Each claim shows its source with a link. If no good study exists for an exercise, it says so rather than inventing one.
+- **Every citation is checked:** each source must be found and opened (title, authors, year, link); nothing goes live without that check, and a qualified kinesiologist or physical therapist reviews the summaries. No medical claims: it describes benefits, not treatment.
+- **Big job, done in batches:** start with the most-used exercises, then work through all 2,871 with the full set of 20 parallel helpers end to end, as Ryan prefers for big batches.
+- Content lives in the database with the exercise, so fixes ship without an app update and the daily feedback report can flag wrong steps.
+**Acceptance**
+- [ ] Every exercise has numbered steps tied to its animation; tapping a step jumps there.
+- [ ] Each "Why it works" claim has at least one real, openable source; a random sample of 50 citations is checked by hand and all are real and relevant.
+- [ ] Exercises with no good evidence say so plainly.
+- [ ] A kinesiologist or physical therapist has signed off on the first batch.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-35.1 `skill:postgres` Tables for exercise steps (with animation timestamps), mistakes, safety cues, evidence summaries and citations
+- [ ] GYM-35.2 `skill:gym-domain` Write step-by-step instructions, mistakes and safety cues, batch by batch, matched to each animation
+- [ ] GYM-35.3 `skill:research` Find peer-reviewed sources per exercise (PubMed, Cochrane, ACSM, NSCA) and record title, authors, year and link
+- [ ] GYM-35.4 `skill:ai` Draft plain-words "Why it works" summaries strictly from the found sources, flagging any exercise without good evidence
+- [ ] GYM-35.5 `skill:qa` Citation check: every link opens and matches the claim; hand-check a random sample of 50 per batch
+- [ ] GYM-35.6 `skill:expo-app` "How to do it" steps synced to the animation, and the "Why it works" section with tappable sources on the Exercise page
+
+---
+
+# Layer 2: Train and track
+Second goal: a reason to come back every session. Accounts, routines, logging, stats.
+
+## GYM-03 Sign in
+**Layer:** 2 (Train and track)
+**Skills:** `skill:auth`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 1
+**Build**
+- Sign up and log in with Supabase Auth:
+  - Email + password, with an email magic link as an option.
+  - **Continue with Facebook** (optional). Request only `public_profile`, `email` and `user_friends` (the last one powers friend suggestions in GYM-20).
+  - **Sign in with Apple.** Required on iOS: Apple's App Store guideline 4.8 requires an equivalent private login option whenever a social login like Facebook is offered.
+- **OAuth for every social login:** Apple, Facebook and Google sign-in all use OAuth 2.0 through Supabase Auth, with the PKCE flow on phones and the web. The app never sees or stores a social password.
+- **Two-factor authentication (2FA):** users can turn on 2FA in Profile → Security with an authenticator app (time-based codes, via Supabase Auth MFA), with a phone text code as a backup option. 2FA is **required** for admin accounts (Ryan and the app team: moderation, suggestions, admin view).
+- If someone signs in with Facebook using an email that already has an account, link the two instead of creating a duplicate.
+- Facebook login needs a Meta developer app, and Meta must approve the `user_friends` permission in its app review before release.
+- After login, a new user picks a profile name and #tag number, then goes straight to Home (GYM-05). **No workout or routine question at sign-in:** goal and style live in Workout settings (GYM-38). Returning users go straight to Home.
+**Acceptance**
+- [ ] A new user picks a name#tag and then lands on Home; nothing about workout goal or routine is asked during sign-in.
+- [ ] A returning user lands on Home.
+- [ ] Sign out returns to the sign-in screen.
+- [ ] Facebook and Apple sign-in both work, and a matching email links to the existing account instead of creating a second one.
+- [ ] Apple, Facebook and Google sign-in run through OAuth with PKCE on iPhone, Android and the web.
+- [ ] A user can turn on 2FA with an authenticator app, sign in with a code, add a backup phone, and turn it off again; admin accounts can't reach the admin view without 2FA.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-03.1 `skill:auth` Supabase email and password sign-in plus magic link
+- [ ] GYM-03.2 `skill:auth` Sign in with Apple on iOS, Android and web
+- [ ] GYM-03.3 `skill:auth` Facebook Login: Meta developer app, `public_profile`, `email`, `user_friends`, and the Meta review submission
+- [ ] GYM-03.4 `skill:auth` Link accounts that share an email instead of creating duplicates
+- [ ] GYM-03.5 `skill:expo-app` Sign-in screen per the mockup
+- [ ] GYM-03.6 `skill:expo-app` First-login flow: pick a profile name and #tag number, then straight to Home (no routine question); returning users go to Home
+- [ ] GYM-03.7 `skill:auth` OAuth 2.0 with PKCE for Apple, Facebook and Google through Supabase Auth, including the redirect setup for each platform
+- [ ] GYM-03.8 `skill:auth` Two-factor authentication: authenticator-app codes (Supabase Auth MFA) with a phone backup, required for admin accounts
+- [ ] GYM-03.9 `skill:expo-app` Security screen in Profile: turn 2FA on or off, scan the QR code, enter a code, manage backup phone
+- [ ] GYM-03.10 `skill:qa` Login security tests: OAuth flows, 2FA challenge, admin without 2FA blocked, sign-out on all devices
+
+---
+
+## GYM-11 Profile screen
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:device`, `skill:expo-app`, `skill:postgres`
+**Storyboard step:** ☰ menu → Profile
+**Build**
+- **Profile name + #tag number:** every user has a profile name followed by a 4-digit tag, shown as `TheBigOso#7777`. Two people can share a profile name as long as their tag numbers differ; the name and number together are unique (ignoring capitals). Users can **pick their own tag number** (0001 to 9999) if it's free for that name; otherwise the app suggests free numbers, or assigns a random one. Profile names are 2 to 24 characters (letters, numbers, spaces, underscores); offensive and reserved names (admin, support, the app's name) are blocked. Chosen at sign-up; the name or number can be changed later, at most once every 30 days.
+- The profile name and tag are what other people see: on comments, leaderboards, challenges, shared workouts and friend search (search by name, or by exact `name#tag`). First and last name stay private unless the user chooses to show them.
+- Fields: profile name, first name, last name, the email address you log in with, a profile picture, height, and body weight.
+- Body weight is a tracker: each new entry is saved with its date to `BodyWeightLog`, and a small trend chart shows it over time. Height is a single editable value. Units are selectable (lb/kg, ft-in/cm).
+- The profile picture is the user's own custom photo: upload from the camera roll or take one with the camera. Crop to a circle, with a default avatar until one is set.
+- Changes save to `User` (GYM-01). The photo shows in the menu drawer header.
+**Acceptance**
+- [ ] Two users can have the same profile name with different tag numbers, but never the same name and number (ignoring capitals); the database enforces it.
+- [ ] A user can pick a free tag number (e.g. 7777); a taken one shows as taken while typing, with free numbers suggested.
+- [ ] Comments, leaderboards, challenges and friend search show the profile name and tag, not the real name.
+- [ ] All fields show and can be edited. Changing the email updates the login email after confirmation.
+- [ ] Upload a photo, crop it, save it; it shows on Profile and in the drawer after a restart.
+- [ ] Removing the photo falls back to the default avatar.
+- [ ] Logging body weight adds a dated entry; the trend chart shows every entry in order; unit switching converts correctly.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-11.1 `skill:expo-app` Profile form: profile name and #tag number picker (live availability check for the pair), first and last name, email, phone, height, units
+- [ ] GYM-11.6 `skill:postgres` `profile_name` (citext) + `tag_number` with a unique index on the pair, format checks, reserved and offensive name list, an availability RPC, and free-number suggestions or random assignment
+- [ ] GYM-11.2 `skill:device` Profile photo from camera or library with circular crop
+- [ ] GYM-11.3 `skill:postgres` Avatar storage bucket and policies
+- [ ] GYM-11.4 `skill:postgres` Body weight log table writes and an RPC for the trend
+- [ ] GYM-11.5 `skill:charts` Body weight trend chart
+
+---
+
+## GYM-08 Set logging
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:postgres`
+**Storyboard step:** 6
+**Build**
+- For each set: weight input, reps-done input, and a done check.
+- Beside each set, last session's weight and reps for that exercise (from GYM-01).
+- Saves a `SetLog` per set to the active `WorkoutSession`.
+**Acceptance**
+- [ ] Every completed set is saved and survives an app restart.
+- [ ] Last session's numbers show when they exist.
+- [ ] Finishing the last set triggers the next exercise (GYM-09).
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-08.1 `skill:expo-app` Set logging rows: weight and reps prefilled from last session (the app remembers previous weights), quick +/− steppers (5 lb / 2.5 kg, 1 rep) and a number pad, done tick, last-time column
+- [ ] GYM-08.2 `skill:postgres` Write `set_logs` and a `get_last_session(user, exercise)` RPC
+- [ ] GYM-08.3 `skill:offline-sync` Queue sets logged offline
+
+---
+
+## GYM-09 Routine sequencer (next exercise)
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:gym-domain`
+**Storyboard step:** 7
+**Build**
+- Decides the next exercise and rep targets from the user's **workout settings** (GYM-38): this week's focus (or default goal) sets the rep and rest ranges, and the style sets the order and set scheme:
+  - Goals: Strength (heavy, about 3-6 reps), Endurance (lighter, 15+ reps), HIIT (timed intervals, short rests), One-rep max (work up to a heavy single), Muscle size (about 8-12 reps).
+  - Styles: push-pull-legs, upper/lower and full body choose which muscle groups come next; bro split keeps one group per day; pyramid and reverse pyramid, 5x5, straight sets, drop sets and supersets set the reps per set.
+- Moves straight into the player for the next exercise. The user can also skip or end the workout.
+**Acceptance**
+- [ ] Push-pull-legs never puts two pushes or two pulls in a row unless the user overrides it.
+- [ ] Changing this week's focus changes the next suggestions and rep targets immediately.
+- [ ] Rep targets match the pyramid or reverse pyramid exactly.
+- [ ] "End workout" closes the session and opens Stats (GYM-10).
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-09.1 `skill:gym-domain` Classify every exercise as push, pull, legs or core
+- [ ] GYM-09.2 `skill:expo-app` Sequencer module with unit tests: every goal and style, push-pull-legs alternation, pyramid and reverse pyramid, 5x5, drop sets and supersets
+- [ ] GYM-09.3 `skill:expo-app` Smooth transition from finishing an exercise to the next one in the player
+
+---
+
+## GYM-10 Stats and progress
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:expo-app`, `skill:postgres`
+**Storyboard step:** 8
+**Build**
+- Per exercise: weight per set, reps done, and where the user left off.
+- A graph comparing this session against the previous one.
+**Acceptance**
+- [ ] The numbers match the saved `SetLog` rows.
+- [ ] The graph shows both sessions with a clear legend.
+- [ ] The screen is reachable from Home, from the menu, and after ending a workout.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-10.1 `skill:postgres` Stats views: per-set comparison with the previous session and personal records
+- [ ] GYM-10.2 `skill:charts` Grouped bar chart: today vs last session per set
+- [ ] GYM-10.3 `skill:expo-app` Stats screen with exercise chips, set table and Where you left off
+
+---
+
+## GYM-33 Exercise stats by week, month, quarter and year
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:expo-app`, `skill:postgres`, `skill:research`
+**Storyboard step:** 5 (Your stats card at the bottom of the player) and 8 (Stats page)
+**Build**
+- **In the player,** below the forum and the suggestion box: a Your stats card for that exercise with best set, estimated 1-rep max, sessions this quarter, and a small chart of the top set per week for the last 8 weeks. Tapping it opens the Stats page on that exercise.
+- **Overall weight score** on the Stats page and in the profile: total weight moved across all exercises for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, with the strength ratio beside it. The same ranges as the leaderboard, so your stats and the board always match.
+- **Stats page:** Week · Month · Quarter · Year tabs for each exercise. Each shows top weight, total weight moved (weight × reps × sets), strength-to-body-weight ratio, number of sessions, change over the period, and a bar chart (sessions in a week, weeks in a month, months in a quarter or year). The existing this-session-vs-last chart and set table stay below.
+- Weight and reps entered in the player are remembered and prefilled next time (GYM-08), so the history builds itself.
+**Acceptance**
+- [ ] Each period's numbers match the logged sets for that week, month, quarter or year.
+- [ ] Switching tabs updates the numbers and chart immediately, and works offline from cached data.
+- [ ] The overall weight score shows for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time and matches the leaderboard's numbers for the same user and range.
+- [ ] The player's Your stats card matches the Stats page for the same exercise.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-33.1 `skill:postgres` SQL views for per-exercise totals by week, month, quarter and year (top weight, sessions, volume, change)
+- [ ] GYM-33.2 `skill:charts` Period bar chart with labels and the latest period highlighted in orange
+- [ ] GYM-33.3 `skill:expo-app` Week · Month · Quarter · Year tabs on the Stats page
+- [ ] GYM-33.4 `skill:expo-app` Your stats card at the bottom of the player, linking to the Stats page
+- [ ] GYM-33.5 `skill:postgres` Overall weight score views for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time (shared with the leaderboard so the numbers match)
+- [ ] GYM-33.6 `skill:charts` Overall weight score panel with a range picker (30 days to all time)
+- [ ] GYM-33.7 `skill:research` Stats benchmark: list every stat Hevy, Strong, Fitbod, JEFIT, MuscleWiki and Strava show (starting from `research/stats-benchmark.md`), and propose which to add, as `needs-approval` idea tickets
+
+---
+
+## GYM-14 Favorites (stars)
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:postgres`
+**Storyboard step:** 3 (Home) and 4 (muscle group list)
+**Build**
+- A star toggle on every exercise (in recent workouts, muscle group lists, search results and the player) and on every muscle group tile.
+- Starred items save to `Favorite` (GYM-01) and stay starred across devices and restarts.
+- Home order:
+  - Starred muscle groups come first in the tile row (the groups you're focusing on), then the rest in the default order.
+  - Recent workouts: starred exercises are pinned at the top under a "★ Favorites" heading, then the rest of the recent list, newest first.
+- In a muscle group list and in search results, starred exercises come first.
+- Tapping the star again removes it, and the item goes back to its normal place.
+**Acceptance**
+- [ ] Starring an exercise or a group moves it to the top immediately, with no reload.
+- [ ] Stars persist after sign out and sign in.
+- [ ] Unstarring returns the item to its normal order.
+- [ ] A starred exercise that hasn't been done recently still shows under "★ Favorites" on Home.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-14.1 `skill:postgres` `favorites` table and ordering queries
+- [ ] GYM-14.2 `skill:expo-app` Star toggles on tiles, rows, search results and the player, reordering immediately
+
+---
+
+# Layer 3: Quality loop
+Third goal: keep the library correct and hear from users.
+
+## GYM-16 Suggestion box on every exercise
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`
+**Storyboard step:** 5 (bottom of the Exercise page, under the comment form)
+**Build**
+- A "Something wrong with this exercise?" box on every exercise in the player. This is separate from the public comments in GYM-15: this feedback goes privately to you as the app owner.
+- Fields:
+  - What's wrong (pick one): Wrong name · Wrong movement or form · Wrong muscles highlighted · Animation glitch · Other.
+  - Details (required, up to 1,000 characters).
+  - "Mark the moment" button that captures the current animation time, so you know where the problem is.
+- On submit, save an `ExerciseFeedback` with status `new`, show "Thanks, we'll review this.", and send you (the admin) a notification.
+- **Close the loop:** you can reply to each suggestion from the admin view. The user gets a notification and sees your reply under "My suggestions" in their profile, e.g. "Thanks, you were right; we fixed the elbow angle in version 1.4." When the status changes to `fixed` or `dismissed`, the user is told that too.
+- One user can't submit the same category for the same exercise more than once a day.
+**Acceptance**
+- [ ] The box appears on every exercise and saves feedback with its category, details, exercise id and timestamp.
+- [ ] Submitting with no details is blocked.
+- [ ] The duplicate limit works.
+- [ ] Submitted feedback shows up in the feedback queue that GYM-17 reads, and the admin is notified.
+- [ ] An admin reply reaches the user as a notification and shows under "My suggestions".
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-16.1 `skill:postgres` `exercise_feedback` table with a one-per-category-per-day limit
+- [ ] GYM-16.2 `skill:expo-app` Suggestion box UI under the comments: categories, details, Mark the moment, Send
+- [ ] GYM-16.3 `skill:expo-app` My suggestions list in Profile showing replies and status
+- [ ] GYM-16.4 `skill:postgres` Notifications to the admin on submit and to the user on reply or status change
+
+---
+
+## GYM-17 Daily AI feedback report
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:ai`, `skill:expo-app`
+**Storyboard step:** admin (runs every day; you are the only reader)
+**Build**
+- A scheduled daily job (e.g. 6 AM Pacific) that:
+  1. Collects all `ExerciseFeedback` with status `new`.
+  2. Groups it by exercise and counts how many users raised each issue.
+  3. For each exercise, has AI research the complaint against trusted form references and the exercise's current animation, naming and muscle map, then decide whether the feedback is right.
+  4. Writes a recommended fix for each one: what to change (name, movement keyframes, muscle highlights), why, and a ready-to-paste prompt for fixing it in the gym repo.
+  5. Marks the processed feedback `in_report`.
+- Delivers one report a day (email, or a GitHub issue labelled `feedback-report`) ranked by how many users reported it and how serious it is. If there's no new feedback, there's no report.
+- Fits alongside the existing daily review of the exercise models; same focus on correct naming, movement and muscles firing.
+- An admin view to mark each item `fixed` or `dismissed` and reply to the user who sent it (see GYM-16). The report includes a suggested reply for each user, which you can edit before sending.
+**Acceptance**
+- [ ] With test feedback seeded, the job produces a report that groups by exercise with correct counts.
+- [ ] Each item has a verdict (agree or disagree with the user), a recommended fix, and a paste-ready prompt.
+- [ ] Processed feedback isn't repeated in the next day's report unless new reports come in.
+- [ ] The report is delivered once a day and is skipped when there's nothing new.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-17.1 `skill:ai` Daily edge function on a Supabase cron schedule that collects new feedback and groups it by exercise
+- [ ] GYM-17.2 `skill:ai` Prompt and output format: verdict, recommended fix, paste-ready prompt and drafted reply per item
+- [ ] GYM-17.3 `skill:expo-app` Web admin view to mark items fixed or dismissed and send replies
+
+---
+
+## GYM-15 Open comments on every exercise
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`
+**Storyboard step:** 5 (bottom of the Exercise page)
+**Build**
+- At the bottom of the Exercise page, a public comment thread for that exercise that **every user can see**, like a comments section.
+- A text box (up to 500 characters) and a Post button. Each comment shows the poster's profile name and tag (e.g. `jordan#0412`), profile picture (GYM-11), date, and text.
+- Sort by Newest or Most liked. Each comment has a like (thumbs-up) button. Load 20 at a time with "Show more".
+- Users can edit or delete their own comments.
+- Comments are never hidden automatically. They stay visible.
+  - Anyone can tap "Report" on a comment. A report doesn't hide anything; it sends you (the admin) a notification with a link to the comment.
+  - You can reply to any comment with an "App team" badge, e.g. to thank the user and explain how the app was changed. The commenter gets a notification about your reply.
+  - Deleting a comment is a manual admin action only, for clear abuse or spam.
+  - A basic profanity filter runs before posting.
+**Acceptance**
+- [ ] A comment posted by user A is visible to user B on the same exercise, with A's name and photo.
+- [ ] Likes count correctly, and one user can like a comment only once.
+- [ ] Edit and delete work only on your own comments; admin can remove any comment manually.
+- [ ] Reporting a comment never hides it, and sends the admin a notification with a link to it.
+- [ ] An admin reply shows the "App team" badge, and the commenter is notified.
+- [ ] Empty comments are blocked, and the 500-character limit has a visible counter.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-15.1 `skill:postgres` Comments, likes and reports tables with row-level security
+- [ ] GYM-15.2 `skill:expo-app` Comment thread UI: post, sort, like, edit, delete, report
+- [ ] GYM-15.3 `skill:postgres` Profanity filter on insert and admin notification on report
+- [ ] GYM-15.4 `skill:expo-app` Admin reply with the App team badge
+
+---
+
+# Layer 4: Social and AI
+Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
+
+## GYM-12 Progress photo tracker
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
+**Storyboard step:** ☰ menu → Profile → Progress photos
+**Build**
+- Add a progress photo from the camera or camera roll. It is saved with today's date (editable) and the latest body weight from GYM-11.
+- A timeline grid of all progress photos, newest first, each labelled with its date and body weight.
+- A compare view: pick any two photos and see them side by side, with the date range and the weight change between them.
+- These photos are private to the user and are separate from the profile picture.
+**Acceptance**
+- [ ] Adding a photo saves a `ProgressPhoto` with its date and weight, and it survives a restart.
+- [ ] The timeline shows every photo in date order.
+- [ ] The compare view shows two chosen photos side by side with the correct weight change and number of days.
+- [ ] A photo can be deleted, and it disappears from the timeline and from storage.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-12.1 `skill:device` Capture or pick progress photos
+- [ ] GYM-12.2 `skill:postgres` Private storage bucket for progress photos
+- [ ] GYM-12.3 `skill:expo-app` Timeline grid and side-by-side compare view
+
+---
+
+## GYM-20 Friends and opt-in stat sharing
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:auth`, `skill:device`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** ☰ menu → Friends & challenges, and Profile
+**Build**
+- Add friends by searching their profile name (or exact `name#tag`), name or email, or by sharing an invite link or QR code. The other person must accept. You can remove or block a friend at any time.
+- **Facebook friend suggestions:** for users who signed in with Facebook (GYM-03), a "People you may know" list shows their Facebook friends who also use the app. Facebook only returns friends who use the app and also granted the friends permission, so non-users never appear; use the invite link for them. Suggestions still need a request and an accept; nothing is added automatically. Confirm the current Facebook Graph API supports this before building, and fall back to invite links if it doesn't.
+- **Phone contacts:** an optional "Find friends from contacts" button.
+  - Ask for contacts permission only when the user taps it, with a one-line reason first ("to find friends already on the app"). Support iOS's limited-access option, where the user picks only some contacts.
+  - Matching: hash each contact's phone numbers and emails on the device and send only the hashes; the server compares them to hashed user phone numbers and emails and returns matches. Raw contacts are never uploaded or stored.
+  - Contacts already on the app show under "People you may know", each needing a request and an accept.
+  - Contacts not on the app get an "Invite" button that opens the phone's share sheet (text message, WhatsApp, email) with the invite link.
+  - Add an optional phone number to Profile (GYM-11) so friends can find you by phone, plus a setting "Let people find me by phone or email" (on by default, can be turned off).
+- **Sharing is opt-in and off by default.** In Profile → Sharing, each user turns on exactly what friends can see:
+  - Workouts done (dates and exercises)
+  - Stats (weights, reps, personal records)
+  - Body weight trend
+  - Progress photos
+  - Join leaderboards (GYM-21)
+- A friend's profile page shows only what they turned on. Anything off shows as "Private."
+- **Clear, short consent screens.** Before the app touches Facebook friends or phone contacts, show one screen that says exactly what happens, in plain words, three lines at most, with two equal-sized buttons. Use this exact copy (`{AppName}` = the app's name):
+
+  **Find friends from your contacts**
+  - We check which of your contacts already use {AppName}.
+  - Your contacts are scrambled on your phone first. We never upload or keep your contact list.
+  - Nobody is added or messaged unless you tap.
+
+  Buttons: **Allow contacts** · **Not now**
+
+  **Find friends from Facebook**
+  - We see which of your Facebook friends also use {AppName}.
+  - We never post to Facebook or message your friends.
+  - You can turn this off anytime in Settings → Privacy.
+
+  Buttons: **Connect Facebook** · **Not now**
+
+  **Share with friends** (shown the first time someone adds a friend)
+  - Everything is private until you turn it on.
+  - Pick exactly what friends can see: workouts, stats, body weight, progress photos, leaderboards.
+  - Change it anytime in Settings → Privacy.
+
+  Buttons: **Choose what to share** · **Keep everything private**
+- Only after the user taps the allow button does the phone's own permission prompt appear. "Not now" never asks again in that session.
+- **Settings → Privacy** shows one plain list of everything the user has allowed, each with an on/off switch and a one-line description, e.g. "Contacts: used only to find friends on {AppName}." It includes a "Preview what friends see" button and "Disconnect Facebook" and "Delete my contact matches" buttons.
+- Notifications (each can be switched off): friend request, request accepted, a friend sets a new personal record.
+- Enforced in the database with row-level security, not only in the app.
+**Acceptance**
+- [ ] A new user shares nothing until they turn something on.
+- [ ] A friend sees exactly the categories turned on, and nothing else, even through the API.
+- [ ] Turning a category off hides it from friends immediately.
+- [ ] Non-friends can't see any of it. Removing or blocking a friend cuts off access immediately.
+- [ ] A Facebook user sees their Facebook friends who use the app as suggestions, and users who didn't sign in with Facebook see no Facebook section.
+- [ ] Each consent screen uses the exact copy above, fits on one phone screen without scrolling, and has two equal-sized buttons. "Not now" leaves everything off.
+- [ ] Settings → Privacy lists every permission with a working switch; "Preview what friends see" matches what a friend actually sees.
+- [ ] Contacts permission is requested only on tap. Matched contacts appear as suggestions, and the server never receives raw contact data (verify the network payload holds only hashes).
+- [ ] Invite opens the share sheet with the invite link. Users who turned off "Let people find me" never appear in contact matches.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-20.1 `skill:postgres` Friendships, sharing settings and row-level security on shared data
+- [ ] GYM-20.2 `skill:expo-app` Friends screens and the three consent screens using the exact copy
+- [ ] GYM-20.3 `skill:device` Contacts permission on tap and on-device hashing of phone numbers and emails
+- [ ] GYM-20.4 `skill:postgres` Hash-match RPC that returns matching users who allow being found
+- [ ] GYM-20.5 `skill:auth` Fetch Facebook friends who use the app
+- [ ] GYM-20.6 `skill:device` Invite link through the share sheet
+- [ ] GYM-20.7 `skill:qa` API-level privacy tests: non-friends and switched-off categories return nothing
+
+---
+
+## GYM-21 Competitions with friends
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:expo-app`, `skill:postgres`
+**Storyboard step:** ☰ menu → Friends & challenges
+**Build**
+- **Leaderboards** among friends who opted in (GYM-20), by week and month:
+  - Total volume (weight × reps)
+  - Workout streak (days in a row with a logged workout)
+  - Most improved (biggest % gain on a chosen exercise)
+  - Personal records set
+- **World ranking (opt-in):** a global leaderboard for users who turn on "Join the world ranking" (off by default, separate from the friends setting). Rankings per exercise (e.g. best bench press) and overall (volume, streaks, most improved), filterable by the same time ranges (default 90 days), and by body-weight class and age group for fair comparison. Shows only profile name#tag and the score, never real names or photos unless the user shares them. The same no-cheating rules apply (including the 20 lb rule), and the top 100 of each board can be reported by any user.
+- **Challenges:** any user can create one, choose a metric and a date range (e.g. "Most bench volume in December"), and invite friends. Live standings during it, a winner badge at the end.
+- **Leaderboard columns** (friends and world):
+  - **Total weight moved:** weight × reps × sets, added up (e.g. 100 lb × 10 reps × 5 sets = 5,000 lb). Shown per exercise and overall, by week, month and all time.
+  - **Strength-to-body-weight ratio:** best lift ÷ the lifter's body weight, shown as "2.75×" (e.g. a 109 lb lifter squatting 300 lb = 2.75×, a 350 lb lifter squatting 300 lb = 0.86×), so people of different sizes compete fairly. Uses only body weight from users who share it; others show "—" and can't rank on this column.
+  - Users can sort the board by either column.
+- **Time ranges** on every board: 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time. **The main leaderboard opens on the last 90 days.** Each range shows an **overall weight score** (total weight moved in that range) alongside the strength ratio.
+- Badges on the profile for wins and streaks.
+- **No cheating.** Only logged sets count, and suspicious numbers never reach a leaderboard until they're checked:
+  - **The 20 lb rule:** if a lift is more than 20 lb (9 kg) above that user's previous best for the exercise in one session, it's held from every leaderboard and the strength ratio until reviewed. It still saves to the user's own log and stats.
+  - Also held: reps or weights beyond sensible limits for the exercise (e.g. a 60-rep max squat at bodyweight × 3), sets logged faster than they could be done, and body-weight changes of more than 10 lb in a week (which would skew the strength ratio).
+  - A held entry shows "Pending review" to its owner. They can clear it faster by attaching a short video of the lift; Ryan or the app team approves or rejects it.
+  - Anyone can report any entry in the top 100. Repeated rejected entries remove the user from leaderboards (their own stats stay).
+**Acceptance**
+- [ ] Friend leaderboards include only friends who turned on "Join leaderboards."
+- [ ] Scores match the logged sets for the period.
+- [ ] A challenge can be created, joined, shows live standings, and names a winner when it ends.
+- [ ] Total weight moved matches weight × reps × sets summed over the logged sets (100 lb × 10 × 5 = 5,000 lb).
+- [ ] Strength-to-body-weight ratio = best lift ÷ latest body weight, to two decimals; users not sharing body weight show "—" and aren't ranked on it.
+- [ ] The board sorts by either column.
+- [ ] Every board offers 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, opens on 90 days, and the overall weight score for each range matches the logged sets.
+- [ ] A lift more than 20 lb over the user's previous best is held from all leaderboards until reviewed, but still appears in their own stats.
+- [ ] Out-of-range reps or weights, too-fast sets and body-weight jumps over 10 lb a week are held too; a held entry shows "Pending review", and attaching a video lets the team clear it.
+- [ ] Suspicious entries are flagged and left out of standings until reviewed.
+- [ ] The world ranking shows only users who opted in, by profile name#tag, with weight-class and age filters; turning it off removes the user from every world board immediately.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-21.1 `skill:postgres` Leaderboard views and challenge tables, including total weight moved (weight × reps × sets), strength-to-body-weight ratio (best lift ÷ body weight) and an overall weight score for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time
+- [ ] GYM-21.2 `skill:expo-app` Leaderboard and challenge screens per the mockup, with Total weight moved and Strength ratio columns and sorting
+- [ ] GYM-21.3 `skill:postgres` No-cheating checks: the 20 lb rule (lift more than 20 lb over previous best), out-of-range reps and weights, too-fast sets, body-weight jumps over 10 lb a week; hold flagged entries from leaderboards until reviewed
+- [ ] GYM-21.6 `skill:expo-app` "Pending review" label on held entries, optional video proof upload, and an admin review queue (approve or reject)
+- [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting, per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
+- [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries
+
+---
+
+## GYM-19 AI coach
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:ai`, `skill:device`, `skill:expo-app`
+**Storyboard step:** ☰ menu → AI coach (also a "Ask the coach" button in the player)
+**Build**
+- A chat screen where you can type or talk (hold-to-talk microphone; replies can be read aloud).
+- The coach answers using the user's own data, read server-side: goal, weekly focus and style (GYM-38), recent sessions and set logs, favorites, body weight trend, and the exercise library. It only suggests exercises that exist in the library.
+- What it can do:
+  - **Workout suggestions:** "What should I do today?" gives a list of exercises that fit the routine (e.g. push-pull alternation) and avoids muscle groups trained in the last 48 hours. Each exercise is a tappable card that opens the player.
+  - **Sets and reps:** suggests sets, reps and weight per exercise based on last session (e.g. "You hit 8 × 135 three times; try 140 for 6–8"). An "Apply to workout" button fills those numbers into the player's picker.
+  - **Improve training:** weekly summary on request: volume per muscle group, stalls (same weight 3+ sessions), neglected groups, and one or two concrete changes.
+- Answers are short and specific, with numbers. Conversation history is saved in `CoachMessage` so it remembers earlier chats.
+- Safety: it doesn't diagnose injuries. If a user mentions pain or a medical condition, it suggests stopping that exercise and seeing a professional. A one-line note says it isn't medical advice.
+- Needs a connection; when offline, the screen says so and keeps a draft.
+- The AI call runs on your server (an edge function), so the API key is never in the app. Per-user daily message limit to control cost.
+**Acceptance**
+- [ ] Asking "what should I do today?" returns only library exercises that fit the routine and skip groups trained in the last 48 hours.
+- [ ] Set and rep suggestions use the user's real last-session numbers, and "Apply to workout" fills the player correctly.
+- [ ] Voice input transcribes and sends; read-aloud plays the reply.
+- [ ] Mentioning pain triggers the safety response.
+- [ ] The API key isn't in the app bundle, and the daily limit is enforced.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-19.1 `skill:ai` Coach edge function that reads the user's routine, logs, favorites and body weight, with a daily limit
+- [ ] GYM-19.2 `skill:ai` Coach prompts: library-only exercises, 48-hour muscle rest rule, safety response
+- [ ] GYM-19.3 `skill:expo-app` Chat screen per the mockup with exercise cards
+- [ ] GYM-19.4 `skill:device` Hold-to-talk voice input and read-aloud replies
+- [ ] GYM-19.5 `skill:expo-app` Apply to workout fills the player's sets and reps
+
+---
+
+## GYM-25 Share workouts, routines and rep schemes
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
+**Storyboard step:** player, Saved workouts, Social
+**Build**
+- Share any saved workout, routine (e.g. a push-pull day) or rep scheme (e.g. 5 × 5, pyramid 10-8-6-4-2) as a link or QR code, or post it to friends' activity.
+- Opening a shared link shows a preview (exercises, sets, reps, who shared it) and a "Save to my workouts" button. Saving makes a copy the user can edit.
+- Shared items show how many people saved them. The sharer can stop sharing at any time; existing copies stay with whoever saved them.
+- Respects privacy settings: sharing an item never shares the sharer's weights or stats unless they choose to include them.
+**Acceptance**
+- [ ] A shared link opens on iPhone, Android and the web, previews correctly and saves a copy.
+- [ ] Editing a saved copy doesn't change the original.
+- [ ] Stopping sharing disables the link.
+- [ ] Weights and stats are left out unless the sharer ticks "Include my numbers".
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-25.1 `skill:postgres` `shared_items` table (workout, routine, rep scheme), share links, save counts and copies
+- [ ] GYM-25.2 `skill:expo-app` Share and Save to my workouts screens, including the preview
+- [ ] GYM-25.3 `skill:device` Share sheet, QR code and deep links that open the app or the web version
+
+---
+
+## GYM-26 User form videos and YouTube links on each exercise
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
+**Storyboard step:** 5 (player, a "Videos" section under the comments)
+**Build**
+- On each exercise, users can add a YouTube link or upload a short video of themselves doing it (up to 60 seconds, compressed on the phone).
+- Videos show as a row of thumbnails; YouTube links play in an embedded player.
+- Each video has likes and Report, like comments (GYM-15). Reports notify the admin; nothing is hidden automatically.
+- Uploaders can delete their own videos. Uploaded videos are public on that exercise, and the upload screen says so before posting.
+**Acceptance**
+- [ ] A YouTube link and an uploaded video both appear and play on iPhone, Android and the web.
+- [ ] Uploads over 60 seconds are blocked with a message; uploads are compressed before sending.
+- [ ] Report notifies the admin, and delete removes the file from storage.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-26.1 `skill:postgres` `exercise_videos` table, storage bucket, likes and reports
+- [ ] GYM-26.2 `skill:device` Record or pick a video, trim to 60 seconds and compress on the phone
+- [ ] GYM-26.3 `skill:expo-app` Videos row in the player with YouTube embed, upload flow and the public notice
+
+---
+
+## GYM-36 Stretching and mobility
+**Layer:** 4 (Social and AI), done later per Ryan, before cardio
+**Skills:** `skill:3d-player`, `skill:charts`, `skill:expo-app`, `skill:gym-domain`, `skill:postgres`
+**Storyboard step:** 3 (a **Stretching** tile next to the muscle groups and Cardio) and 5 (a stretch version of the Exercise page)
+**Build**
+- **Every stretch in one place:** a Stretching tile opens all stretches, grouped by body area (neck, shoulders, chest, back, hips, hamstrings, quads, calves, and so on), with the same search, favorites and offline downloads as exercises. Stretches already in the library move here, and new ones are added.
+- **Stretch Exercise page:** the Studio clay animation, step-by-step instructions and "Why it works" (GYM-35), with a **hold timer** (e.g. 30 seconds), left and right sides, and breathing cues instead of sets and reps.
+- **Routines:** ready-made warm-up and cool-down routines, and a "Stretch what you trained" suggestion after each workout based on the muscles worked.
+- **Stats:** stretching sessions and minutes, using the same time ranges as everything else.
+**Acceptance**
+- [ ] The Stretching tile lists every stretch by body area, searchable and downloadable.
+- [ ] Stretches use a hold timer with left/right sides, not sets and reps.
+- [ ] After a workout, suggested stretches match the muscles worked.
+- [ ] Stretching minutes appear in stats for every time range.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-36.1 `skill:gym-domain` Stretch catalog by body area, including the library's existing stretches, plus warm-up and cool-down routines
+- [ ] GYM-36.2 `skill:postgres` Stretch logs (hold time, sides), routines, and stretching stats views for every time range
+- [ ] GYM-36.3 `skill:expo-app` Stretching tile, stretch Exercise page with hold timer and sides, routines, and "Stretch what you trained" after a workout
+- [ ] GYM-36.4 `skill:3d-player` Studio clay animations for any stretches not yet in the library
+- [ ] GYM-36.5 `skill:charts` Stretching minutes and sessions in stats
+
+---
+
+## GYM-34 Cardio: running, StairMaster, bikes and more
+**Layer:** 4 (Social and AI), built last in this layer
+**Skills:** `skill:3d-player`, `skill:charts`, `skill:device`, `skill:expo-app`, `skill:gym-domain`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 3 (a **Cardio** tile next to the seven muscle groups) and 5 (a cardio version of the Exercise page)
+**Build**
+- **Cardio catalog:** timed runs (quarter mile / 400 m, 1 mile, 5K and custom distances), treadmill, outdoor run, StairMaster / stair climber, stationary bike (upright and spin), outdoor bike, rowing machine and elliptical.
+- **Easy logging per activity:** a start/stop timer or manual entry, with only the fields that activity needs: distance, time, pace or speed, level or resistance, incline, floors or steps, and calories (estimated from the user's body weight if they share it).
+- **Outdoor runs and rides:** optional GPS tracking for distance, pace and a route map, behind the same short, clear permission screen style as contacts. Optional import from Apple Health and Google Health Connect.
+- **Cardio stats:** best times (fastest quarter mile, mile, 5K), total distance and time, pace trends, using the same time ranges as everything else (30 days to all time).
+- **Cardio leaderboards** (friends and opt-in world ranking): fastest mile, fastest quarter mile, total distance, by the same ranges, default 90 days. The no-cheating rules apply, with cardio limits: impossible paces (e.g. a mile under 4 minutes) or a time more than 10% faster than the user's previous best are held for review; GPS runs show the route to reviewers.
+- **3D:** Studio clay animations for each cardio machine, in the same style as the strength library.
+**Acceptance**
+- [ ] Each activity logs only its relevant fields and saves offline like strength sets.
+- [ ] Best times and distance totals match the logs for every time range.
+- [ ] GPS tracking asks permission only when started, and works on iPhone and Android.
+- [ ] Impossible paces and big jumps are held from leaderboards until reviewed.
+- [ ] The Cardio tile appears on Home, and every cardio activity has its animation.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-34.1 `skill:gym-domain` Cardio catalog: activities, which fields each one logs, calorie estimates, and plausible pace and speed limits
+- [ ] GYM-34.2 `skill:postgres` `cardio_logs` table, best-time and distance views for every time range, and cardio leaderboard views
+- [ ] GYM-34.3 `skill:expo-app` Cardio Exercise page: timer, manual entry, per-activity fields, and the Cardio tile on Home
+- [ ] GYM-34.4 `skill:device` GPS tracking for outdoor runs and rides with a clear permission screen; optional Apple Health and Health Connect import
+- [ ] GYM-34.5 `skill:charts` Cardio stats: best times, distance totals and pace trends
+- [ ] GYM-34.6 `skill:postgres` Cardio no-cheating checks: impossible paces, more than 10% faster than previous best, held for review
+- [ ] GYM-34.7 `skill:3d-player` Studio clay animations for each cardio machine
+- [ ] GYM-34.8 `skill:qa` Cardio tests: logging offline, GPS on both phones, stats accuracy, held entries
+
+---
+
+# Layer 5: Future
+Ideas for later; explore before committing.
+
+## GYM-27 360° walkaround video turns into a new exercise (future)
+**Layer:** 5 (Future)
+**Skills:** `skill:3d-player`, `skill:ai`, `skill:research`
+**Storyboard step:** suggestion box, new "Submit a new exercise" option
+**Build (exploration first)**
+- A user records a 360° walkaround video of someone doing an exercise on a machine and submits it as a new-exercise suggestion.
+- AI checks whether the exercise is already in the library. If it's new, a pipeline estimates the body pose from the video, retargets it onto the Studio clay rig, and drafts an animation with a name and muscle map.
+- Every draft goes to you for review in the admin view; nothing is added to the library automatically.
+**Acceptance (for the exploration)**
+- [ ] A written feasibility report: which pose-estimation and video-to-3D tools fit, accuracy on 5 test videos, cost per submission.
+- [ ] A prototype that turns one test video into a draft Studio clay animation you can review.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-27.1 `skill:research` Feasibility: compare pose-estimation and video-to-3D tools on 5 test walkaround videos, with accuracy and cost per submission
+- [ ] GYM-27.2 `skill:ai` Pipeline prototype: video → pose → duplicate check against the library → draft name and muscle map
+- [ ] GYM-27.3 `skill:3d-player` Retarget an estimated pose onto the Studio clay rig as a draft animation for admin review
+

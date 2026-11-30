@@ -1,0 +1,100 @@
+# Decisions log: what Ryan has said he wants
+
+Steve (the project manager) checks every change against this file. Newest entry wins. Add entries only from Ryan's own words, with the date and where it came from.
+
+## Earlier decisions (exercise animation library, before 2026-11-29)
+- A scalable library of custom, truly 3D exercise animations across the whole exercise catalog, able to live inside a 3D model.
+- A realistic, human-like figure with real muscle definition and body type, not cartoonish or a faceless mannequin; no shirts, so the muscles show; muscles highlighted per body group so you can see which ones fire.
+- Chose the light-gray "Studio clay" character (option 9 of 10 athlete designs); male only for now, male/female switch later.
+- Work through roughly 1,600+ GymVisual exercises as a to-do list for building original animations (no GymVisual membership; animations are our own). The library reached 2,871 exercises in November 2026.
+- Separate exercises when movements differ (e.g. straight-arm reach back rotation stretch vs hand-behind-head quadruped thoracic rotation).
+- A daily scheduled review ("Gym app daily review") of the exercise models: correct naming, correct movement, correct muscles firing, with fix prompts I can paste into chat.
+- Batches must be much faster than batch 8 (about 20 hours): use the full set of 20 parallel helpers end to end, including packaging and video rendering.
+- Render videos on my own PC (more horsepower and GPUs), not the sandbox; split CI into parallel jobs.
+- Keep skills.md and memory.md in the repo with lessons from building the library, plus a 20+ agent playbook, a rollback tag, a status file and a new-chat starter prompt.
+- Next step after the library: a front end to display and test every exercise, using the first "Exercise page" layout with the Studio clay character.
+
+## 2026-11-29 (planning session, voice and chat)
+- Front end: after sign-in, a ☰ (hamburger) menu at the top to navigate anywhere; below it, muscle group tiles; tapping a group lists its exercises with small animated previews; tapping one opens the Exercise page layout.
+- The player uses the Studio clay character (male only for now; male/female switch later).
+- In the player, pick sets and reps, log the exercise to the profile, then go on to the next one; flow from one exercise to the next easily.
+- (Earlier, now replaced by the evening decision below) Workout style routine (push-pull, pyramid 10-8-6-4-2, reverse pyramid 2-4-6-8-10) chosen in profile settings and asked as "What is your workout style routine?".
+- Home is an endless scroll: muscle groups, then recent workouts, then a small stats section, all clickable.
+- Stats: weight per set, reps, where I left off, and a graph of the previous session.
+- Profile: first and last name, login email, custom profile picture, height, body weight tracked over time, and a progress photo tracker.
+- Muscle groups are generic everyday body areas, not scientific.
+- A search bar at the top of Home that searches muscle groups and exercises.
+- Star favorite workouts and muscle groups; starred ones show at the top.
+- Comment form at the bottom of each exercise; comments are open and visible to other users.
+- Comments are never hidden; reports notify me, and I can reply to users about how we adapted the app.
+- Suggestion box on every workout for "this isn't correct" feedback; AI researches it and gives me a daily report with how to fix each one.
+- Database: Postgres (Supabase), not NoSQL.
+- Exercises are pulled from my server; keep the app small; users can pre-download workouts for gyms with no reception.
+- AI coach I can talk to for workout, set and rep suggestions.
+- Friends: add users and friends, see friends' stats only if they opt in; competitions.
+- Facebook as an optional login; Facebook friends as suggestions; phone contacts as another way to find and share.
+- Permission and sharing screens must be very clear and concise.
+- Bottom tab bar on every page: Home, Social, Workout, Exercises (back to the exercises for the group I'm working on).
+- Works on Chrome and Edge on Windows and Mac, all iPhones and Android phones, and larger tablets; responsive.
+- Build in layers, most important first; tickets importable into GitHub issues; the issue tracker comes first.
+- Research other apps and bring back suggestions; nothing added without my approval.
+- Design and mock up every page and storyboard it before building; I want to move things around first.
+- Tickets must be very granular and specific, grouped by skill; each agent focuses on one skill set, then moves on; set up the skills first.
+- Share workouts, routines and rep sets.
+- Users can upload a YouTube video or a video of themselves doing the exercise.
+- Future: 360° walkaround video of a new exercise; AI turns it into a new exercise if it's not in the library.
+- Every edit comes with screenshots and/or video, a visual diff, and a document describing it.
+- An extra, independent validation layer tests everything before I see it, plus a daily walkthrough of every button, video, link, doc, the chat, the forum (comments) and all selections.
+- Steve, the project manager, checks every push against what I've said; if I haven't said it, he asks me (push notification), I approve, and he tells the builder.
+- Colours: black, orange and white. White lettering, black as the main background, bright orange behind the lettering (chosen over a deeper orange).
+- Keep a CLAUDE.md / guardrail file in the repo summarising my goals, so a new chat knows what I'm trying to achieve.
+- Run the tickets through Claude's Dispatch feature (from my phone, on my desktop).
+- Write it all up in the repo README so we understand what we're looking for.
+- Start order: update all Claude plugins first, then GitHub issues, then update the tickets, then review and approve the flow (storyboard) and mockups, then start building.
+
+
+## 2026-11-29 (evening, voice, from the gym's point of view)
+- The core loop at the gym: see the body groups, tap one, scroll its exercises, pick one, and land on that exercise's page.
+- The player screen is called **Exercise**: it opens the exercise I selected (the "RepRig" player name is dropped).
+- On the exercise page, below the workout: the forum (open comments), then suggestions, then the stats.
+- A separate stats page for each exercise with weekly, monthly, quarterly and yearly stats.
+- Entering weight and reps must be easy, and the app remembers my previous weights.
+- Skills wanted: a good UI skill, a Postgres skill, exercise science (physical therapist / kinesiologist) knowledge, project management, validation of apps and logins, and web crawling and research (see docs/skills-shortlist.md).
+- Use OAuth as a login option, and offer two-factor authentication.
+- Every user has a profile name followed by a #tag number (e.g. TheBigOso#7777), so two people can share a name; the name and number together are unique, and users can pick their own number.
+- A world ranking leaderboard, for users who want it (opt-in).
+- Approved the round 2 skills list (docs/skills-shortlist.md): official Supabase, Expo, Vercel, Anthropic, Microsoft Playwright, Maestro, GitHub, Firecrawl, Exa and Sentry tools first; community skills only after review; our own exercise-science skill grounded in open data and ACSM guidelines, reviewed by a kinesiologist or physical therapist; no non-commercial skill packs.
+- Leaderboard columns: total weight moved (weight × reps × sets, e.g. 100 lb × 10 × 5 = 5,000 lb) and strength relative to body weight (lift ÷ body weight), so a 109 lb lifter squatting 300 lb ranks above a 350 lb lifter squatting 300 lb.
+- An overall weight score for 30 days, 90 days, 180 days, 270 days, 1 year, 2 years, 5 years and all time, in both the leaderboards and personal stats.
+- The main leaderboard shows the last 90 days by default.
+- Compare the stats other apps show and use them as a reference for ours.
+- Each kind of work has its own named specialist who does only that job (e.g. a note taker only takes notes); easy-to-spell common names, referred to as title / name.
+- No cheating on leaderboards: a lift more than 20 lb above someone's previous best is held for review before it counts.
+- The overall weight score and the strength ratio appear in all the statistics as well as the leaderboards.
+- Add cardio exercises (running a mile and a quarter mile, StairMaster, bike, stationary bike and the like), built at the end.
+- Web design gets its own named specialist (Designer / Jane), separate from the person who builds the screens.
+- The Exercise page keeps the step-by-step description of what you do in each step (loved it).
+- Show scientific documentation (kinesiology and physical therapy studies) on why each exercise is beneficial.
+- Add stretching, with all the different stretches.
+- Each specialist has an L1 (base model), an L2 (one model up, high effort) and an L3 (Fable or Mythos) for design, groundwork and checking tickets; L3 works with Steve so every worker has tickets and no one sits idle. (Mythos isn't publicly available, so L3 uses Fable.)
+- Stretching comes later (moved to the end, before cardio).
+- A daily meetup where the specialists talk to each other, come up with storyboard ideas, and research other apps, the web and forums, going deeper every day.
+- OAuth covers Apple, Facebook and Google sign-in.
+- The team (each referred to as Title / Name): Project Manager / Steve, Note Taker / Nancy, Designer / Jane, Database / Dave, App Screens / Amy, Sign-in and Security / Sam, Builds and Releases / Mike, 3D Animation / Tom, Exercise Expert / Kate, Offline and Sync / Ben, Phone Features / Lisa, Charts and Stats / Emma, AI Coach / Max, Tester / Jill, Validator / Rachel, Researcher / Rob.
+
+
+## 2026-11-29 (night, voice and chat)
+- Don't ask the workout routine question at sign-in. Goal and style belong in **Workout settings** in my profile (also in the ☰ menu), because my focus changes week to week.
+- Goal question: "What are you looking for?" with Strength, Endurance, HIIT (high-intensity interval training), One-rep max, Muscle size.
+- Style options: push-pull-legs, upper/lower, full body, bro split, pyramid 10-8-6-4-2, reverse pyramid, 5x5, straight sets, drop sets, supersets.
+- A quick **This week's focus** switch at the top of the Workout tab.
+- Every mockup screen at phone (390 px), tablet (1024 px) and desktop (1440 px) sizes, done before I review the flow and mockups. Proof screenshots must show all three sizes.
+- This all goes in a ticket (GYM-38), done before my review (GYM-32).
+
+## Parked (decide later)
+- Signing in with GitHub, ChatGPT or Claude so the AI builds stats and I don't have to store the data.
+- Supporting phones older than iOS 16 / Android 8.
+
+## 2026-11-29 (night, push)
+- Ryan approved the GYM-38 update for pushing to TheBigOso/gym.
+- The repo already has a README.md for the animation library, so it stays. The project report goes in as `docs/project-report.md`, and CLAUDE.md links to it.
