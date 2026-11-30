@@ -646,10 +646,13 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Build**
 - For each set: weight input, reps-done input, and a done check.
 - Beside each set, last session's weight and reps for that exercise (from GYM-01).
+- **Tap a set to open it (mockup Option A).** Only the set the user is on is open: it shows big minus and plus buttons on each side of the weight and of the reps, and a full-width "Set N done" button. Every other set is a single line (weight x reps, last time, done tick); tapping one opens it. Marking a set done opens the next one.
+- **Plus and minus steps:** weight changes by 5 lb (2.5 kg) and reps by 1 per tap, so weight can be added without typing. Tapping the number still opens the number pad.
 - Saves a `SetLog` per set to the active `WorkoutSession`.
 **Acceptance**
 - [ ] Every completed set is saved and survives an app restart.
 - [ ] Last session's numbers show when they exist.
+- [ ] One set is open at a time with minus and plus buttons at least 44 px; plus adds 5 lb (2.5 kg) or 1 rep, minus removes the same, never below zero; tapping another set opens it; "Set N done" marks it and opens the next set.
 - [ ] Finishing the last set triggers the next exercise (GYM-09).
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-08.1 `skill:expo-app` Set logging rows: weight and reps prefilled from last session (the app remembers previous weights), quick +/− steppers (5 lb / 2.5 kg, 1 rep) and a number pad, done tick, last-time column
@@ -939,6 +942,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
   - Users can sort the board by either column.
 - **Time ranges** on every board: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. **The main leaderboard opens on the last 90 days.** Each range shows an **overall weight score** (total weight moved in that range) alongside the strength ratio.
 - **Pick an exercise to compare on.** The leaderboard has a "Compare on" picker: All exercises (the default), the user's starred exercises as quick picks, and "Pick an exercise", which searches the whole library. With an exercise picked, the board ranks that one exercise (each row shows the lifter's best set, total weight moved and best set divided by body weight) for the chosen time range, and the Friends / World switch shows the same exercise against friends or against everyone who opted in.
+- **The exercise picker.** "Pick an exercise" opens a sheet from the bottom on phones and a centered pop-up on tablet and desktop: a search box over the whole library, body-area chips to narrow it, then the user's starred exercises, their recent ones, and the full list from A to Z, with the current pick check-marked. Choosing one closes the picker and re-ranks the board, keeping the Friends / World choice, the time range and the weight class.
 - **Weight classes.** Below the ranking, a "Weight class" drop-down lists classes from 100 lb to 500 lb in 10 lb steps, named by their top weight like wrestling (the 300 lb class is 291 to 300 lb; the 100 lb class is 100 lb and under; the 500 lb class is 491 lb and over), plus "All weight classes". An "Only my weight class" switch is on by default and uses the user's latest weigh-in; turning it off shows everyone, whatever they weigh. The class applies to both Friends and World, so a 300 lb lifter can see how they rank against every 300 lb lifter in the world.
 - **Time range is a slider** with ten stops: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. It opens on 90 days.
 - **Leaderboard layout, top to bottom:** Friends / World switch, the "Compare on" exercise picker, the time range slider, the ranking, then the weight class control (out of the way but still visible).

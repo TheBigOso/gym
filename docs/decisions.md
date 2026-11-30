@@ -106,3 +106,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Leaderboard weight classes: someone who is 300 lb should see their friends and also how they rank against everyone in the world who is 300 lb. Classes are divided like wrestling, every 10 lb, in a drop-down from 100 to 500 lb (the class name is the top weight). I can switch "my class" off to see everyone.
 - Leaderboard order: Friends / World, then All exercises / pick an exercise, then the time range, then the ranking, then the weight class below it, out of the way but still visible.
 - Time ranges now start at 1 day and 7 days: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (275 replaces 270), shown as a slider I slide back and forth.
+- Sets and reps: I want to add weight without typing. Chose Option A: tap a set to open it, with big plus and minus buttons next to the weight and the reps; weight steps by 5 lb and reps by 1 (GYM-08).
+- The leaderboard's "Pick an exercise" picker (search, body-area chips, starred, recent, then the whole library) looks great (GYM-21).
