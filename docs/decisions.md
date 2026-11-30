@@ -109,3 +109,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Sets and reps: I want to add weight without typing. Chose Option A: tap a set to open it, with big plus and minus buttons next to the weight and the reps; weight steps by 5 lb and reps by 1 (GYM-08).
 - The leaderboard's "Pick an exercise" picker (search, body-area chips, starred, recent, then the whole library) looks great (GYM-21).
 - Weight class: I may want to select weight classes close to mine, so more than one can be picked. In the drop-down I can star the classes I want to show up. When it's open there is a Clear weight class button. (This replaces the "only my weight class" switch.)
+- The layout is fantastic. One add: a place on the Exercise page, down near the bottom of the scroll, for YouTube videos of how the exercise is performed. One or several videos can be linked, and they play in the app (GYM-40).
+- Below the videos: scholarly journals and links to websites that talk about that exercise and why it is beneficial (GYM-39).
+- Two tickets: look up every exercise in scholarly studies and websites that show its benefits (GYM-39), and look up every exercise on YouTube to find every video we could match to it (GYM-40).

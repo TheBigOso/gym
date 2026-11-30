@@ -24,7 +24,7 @@ Shared rules for every ticket:
 | Layer | Goal | Tickets |
 |---|---|---|
 | 0 | Foundation | **Start here, in order:** GYM-30 (update Claude plugins) → GYM-00 (GitHub issues) → GYM-31 (update tickets) → GYM-38 design (workout settings, all three sizes) → GYM-32 (approve the flow and mockups). **Then build:** GYM-24, GYM-29, GYM-37 (daily meetup), GYM-01, GYM-22, GYM-28, GYM-23 |
-| 1 | Browse and play | GYM-02, GYM-18, GYM-05, GYM-06, GYM-07, GYM-35, GYM-13 |
+| 1 | Browse and play | GYM-02, GYM-18, GYM-05, GYM-06, GYM-07, GYM-35, GYM-40, GYM-39, GYM-13 |
 | 2 | Train and track | GYM-03, GYM-11, GYM-08, GYM-09, GYM-10, GYM-33, GYM-14 |
 | 3 | Quality loop | GYM-16, GYM-17, GYM-15 |
 | 4 | Social and AI | GYM-12, GYM-20, GYM-21, GYM-19, GYM-25, GYM-26, then GYM-36 (stretching) and GYM-34 (cardio) last |
@@ -572,6 +572,60 @@ First goal: show off your exercise library. Someone can open the app on any devi
 
 ---
 
+## GYM-39 Research links for every exercise: studies, journals and websites
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`, `skill:research`
+**Storyboard step:** 5 (Exercise page, "Why it works", below the videos)
+**Build**
+- For every exercise in the library, look it up and find scholarly studies, journal articles and good websites that talk about that exercise and show why it is beneficial.
+- Two kinds of source, shown as two lists under "Why it works" on the Exercise page, below the "Watch it done" videos (GYM-40): **Studies and journals** (peer-reviewed: PubMed, Cochrane reviews, ACSM and NSCA position stands, sports science and physical therapy journals) and **Articles and websites** (reputable sites such as university, hospital, ACE, NASM and ExRx pages).
+- Each source is saved with its title, authors or site name, year, journal or website, link, which kind it is, and one line on what it says about this exercise. Tapping a source opens it.
+- Search by the exercise's standard name and its common other names. If nothing good exists for the exact exercise, use sources for the closest movement and say so; if there is still nothing, the section says "No good research found yet" instead of padding it.
+- Every link is opened and checked before it goes live: it loads, it is about this exercise or movement, and it says what we say it says. Nothing invented, no dead links, no medical claims.
+- Big job, done in batches: the most-used exercises first, then all 2,871, with the full set of 20 parallel helpers end to end, and a timing log. This ticket does the finding; GYM-35 writes the plain-words summary from what is found.
+**Acceptance**
+- [ ] Every exercise has been searched, and each one either has at least one checked source or is marked "No good research found yet".
+- [ ] Each source has a title, who wrote or published it, a year where known, and a working link; a random sample of 50 per batch is opened by hand and all are real and relevant.
+- [ ] The Exercise page shows the two lists below the videos at phone, tablet and desktop sizes, and tapping a source opens it.
+- [ ] A weekly re-check finds dead links and flags them for replacement.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-39.1 `skill:postgres` `exercise_sources` table: exercise, kind (study or website), title, authors or site, year, journal or website, link, note, checked date and status
+- [ ] GYM-39.2 `skill:research` Search method and quality rules: which databases and sites to search, name and alias matching, what counts as a good source, and the batch order
+- [ ] GYM-39.3 `skill:research` Find studies and journal articles for every exercise, batch by batch with 20 helpers, and record them
+- [ ] GYM-39.4 `skill:research` Find articles and websites on the benefits of every exercise, batch by batch with 20 helpers, and record them
+- [ ] GYM-39.5 `skill:qa` Open and check every link, hand-check 50 per batch, and add a weekly dead-link check
+- [ ] GYM-39.6 `skill:expo-app` "Why it works" section with the Studies and journals and Articles and websites lists, per the mockup, below the videos
+
+---
+
+## GYM-40 YouTube videos for every exercise: find and match
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:gym-domain`, `skill:postgres`, `skill:qa`, `skill:research`
+**Storyboard step:** 5 (Exercise page, "Watch it done", near the bottom, above "Why it works")
+**Build**
+- For every exercise in the library, search YouTube and collect every video that could show how that exercise is performed, then match the right ones to the exercise.
+- A "Watch it done" section near the bottom of the Exercise page shows one or several linked videos for that exercise. Tapping one plays it right there in the app, using YouTube's own embedded player; videos are linked, never downloaded or re-hosted.
+- Ryan can add a video himself: an "Add a YouTube link" box on the Exercise page (and an admin list per exercise to add, reorder and remove videos).
+- Each video is saved with its link, title, channel, length, the moment the demonstration starts, and a match rating: exact match, variation, or not a match. Only exact matches and clearly labelled variations are shown.
+- Matching must check the movement, not only the title: same equipment, same body position, same motion as our animation. A helper that cannot watch the video marks it "needs a look" for a person to confirm.
+- Prefer clear demonstrations from qualified coaches and physical therapists. Skip videos that are mostly talk, ads or a different exercise. Exercises with no good video are listed so we know where the gaps are.
+- Big job, done in batches with the full set of 20 parallel helpers end to end, most-used exercises first, with a timing log. User-submitted videos stay in GYM-26.
+**Acceptance**
+- [ ] Every exercise has been searched on YouTube, and each one has at least one matched video or is on the "no video found" list.
+- [ ] Every shown video plays inside the app on iPhone, Android and the web without leaving the Exercise page.
+- [ ] A random sample of 50 matched videos per batch is watched by a person and each shows the right exercise.
+- [ ] Ryan can paste a YouTube link on an exercise and it appears in "Watch it done"; he can remove or reorder videos.
+- [ ] A weekly check finds videos that were removed or made private and hides them.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-40.1 `skill:postgres` `exercise_youtube_videos` table: exercise, link, title, channel, length, start time, match rating, order, added by, checked date and status
+- [ ] GYM-40.2 `skill:research` YouTube search method: the YouTube Data API, search by standard name and other names, how many results to keep per exercise, and the batch order
+- [ ] GYM-40.3 `skill:research` Search YouTube for every exercise, batch by batch with 20 helpers, and record every candidate video
+- [ ] GYM-40.4 `skill:gym-domain` Match candidates to each exercise (exact, variation, not a match) by equipment, position and motion, and flag the ones that need a person to look
+- [ ] GYM-40.5 `skill:expo-app` "Watch it done" section per the mockup: one large player and a list of more videos, playing in the app with the YouTube embedded player
+- [ ] GYM-40.6 `skill:expo-app` "Add a YouTube link" box and the admin list to add, reorder and remove videos per exercise
+- [ ] GYM-40.7 `skill:qa` Hand-check 50 matched videos per batch, test playback on iPhone, Android and web, and add the weekly removed-video check
+
+---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
 
