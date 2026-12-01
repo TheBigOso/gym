@@ -1060,6 +1060,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
 **Storyboard step:** ☰ menu → Profile → Progress photos
 **Build**
+- Progress check (2026-11-30): the user poses (front, side, back or flexed) with an outline of the last photo to line up, takes today's photo, and the app compares it with the previous one and says, by body area, where they gained muscle or toned up. It is labelled as an estimate from two photos, not a measurement. Photos stay private unless the user chooses to post the comparison to friends. Where the photos are analysed and stored follows the same open decision as coach videos (GYM-47, and the future idea in GYM-50).
 - Add a progress photo from the camera or camera roll. It is saved with today's date (editable) and the latest body weight from GYM-11.
 - A timeline grid of all progress photos, newest first, each labelled with its date and body weight.
 - A compare view: pick any two photos and see them side by side, with the date range and the weight change between them.
@@ -1073,6 +1074,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-12.1 `skill:device` Capture or pick progress photos
 - [ ] GYM-12.2 `skill:postgres` Private storage bucket for progress photos
 - [ ] GYM-12.3 `skill:expo-app` Timeline grid and side-by-side compare view
+- [ ] GYM-12.4 `skill:ai` Compare today's photo with the previous one and describe the change by body area, with the estimate warning and no comments on anything but muscle and tone
+- [ ] GYM-12.5 `skill:qa` Follow-up validation: photos are private by default, posting is opt-in, the comparison is sensible on test photo pairs, and a deleted photo is gone from storage
 
 ---
 
@@ -1364,6 +1367,26 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 ---
 # Layer 5: Future
 Ideas for later; explore before committing.
+
+## GYM-50 Bring your own AI account for photos and videos (future idea)
+**Layer:** 5 (Future)
+**Skills:** `skill:research`, `skill:auth`, `skill:ai`, `skill:qa`
+**Storyboard step:** Coach and Progress photos
+**Build**
+- Far down the line, an idea only: let a user connect their own Claude, ChatGPT or Grok account, so their progress photos (GYM-12) and coach videos (GYM-47) are sent to and handled by their own AI account with a prompt from the app, and not kept on our servers.
+- This links back to the open decision on GYM-47 and GYM-19: where coach videos and photos are stored, for how long, and with what consent.
+- Known snags to research before anything is built: these accounts are not storage (a clip can be analysed there but not pulled back later); a normal subscription cannot be plugged into another app, so users would need a developer key; and each provider has its own rules on images of people.
+- An alternative with the same privacy benefit to compare against: keep the media on the user's phone or in their own iCloud or Google Drive, and only send a clip out when they ask for a check.
+**Acceptance**
+- [ ] A written recommendation: go ahead, use the on-device or own-cloud alternative, or drop the idea, with the reasons.
+- [ ] Nothing is built until Ryan approves the recommendation.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-50.1 `skill:research` What each provider (Claude, ChatGPT, Grok) allows: connecting a user's own account or key from a third-party app, image and video limits, cost to the user, and privacy rules
+- [ ] GYM-50.2 `skill:auth` Design sketch for connecting a user's own AI key safely, compared with on-device and own-cloud storage
+- [ ] GYM-50.3 `skill:ai` Prompt design for photo comparison and video form checks that works across the providers
+- [ ] GYM-50.4 `skill:qa` Follow-up validation, if built: a connected account receives the media, our servers keep none of it, and disconnecting removes access
+
+---
 
 ## GYM-27 360° walkaround video turns into a new exercise (future)
 **Layer:** 5 (Future)
