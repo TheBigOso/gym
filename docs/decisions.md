@@ -144,3 +144,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Setting sets, reps and weight was a little hard and the arrows were too small. Now I tap a number and it expands with a big minus and plus (GYM-44, GYM-08).
 - At the bottom of the muscle group screen, show the last 10 workout plans we put together. Picking one brings that same plan up on Today's workout, already selected and displayed, so I can review it, edit it and confirm (GYM-44).
 - Make the things we improved today into a ticket and add it to the ticket list: GYM-51.
+- On Your workout I do not need an OK button. I should just be able to select the next exercise, and the confirmation button is Start workout (GYM-51).
+- I can name the workout if I want. If I leave the name blank it shows as the workout groups and the date (GYM-51).
+- Only one exercise's plus and minus should be open at a time, to reduce the expansion. When I select another exercise, the plus and minus go away on the first, the sets, reps and weight I set stay, and the plus and minus show on the one I selected (GYM-51).
