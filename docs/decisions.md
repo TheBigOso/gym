@@ -123,3 +123,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Weight class on leaderboards gets its own separate switch, off by default, because showing my class reveals my weight to within 10 lb. With it off I only show in the everyone ranking. The switch sits under the leaderboard and in Profile (GYM-21).
 - Working muscles on the Exercise page gets a Change button that brings me back to where I pick today's muscle groups (GYM-07).
 - In the exercise list, my starred exercises are my favorites and go at the top. The exercises I selected for today show a thin orange banner around them saying they are picked for today, and they also show on the Exercise page where I put in my reps and weight (GYM-06, GYM-07).
+- On the Exercise page I can go back and select more exercises. If I change the workout or add something, I should not lose what I picked for today (GYM-06, GYM-07).
+- The AI coach someone can talk to should be a button at the bottom, so it is now a fifth button in the bottom bar (GYM-02).

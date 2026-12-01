@@ -392,6 +392,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** every screen
 **Build**
+- Coach button (2026-11-30): the AI coach is a fifth button in the bottom bar (Home, Social, Workout, Exercises, Coach), and in the tablet rail and desktop sidebar main list, so it is always one tap away.
 - Top bar with a three-bar (hamburger) button on every screen.
 - Drawer items: Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
 - **Bottom tab bar** on every screen and page in the app, with no exceptions, so you can jump anywhere in one tap. Four tabs with icons and labels:
@@ -485,6 +486,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:3d-player`, `skill:expo-app`, `skill:gym-domain`
 **Storyboard step:** 4
 **Build**
+- Picks are kept (2026-11-30): adding exercises, or changing today's muscle groups, never drops what is already picked for today. Picks only go away with Remove, Clear, or the next day.
 - Picked for today (2026-11-30): starred exercises sort to the top of the list. Each exercise has "Add to today"; the ones picked for today show a thin orange outline with a "Picked for today" band and a Remove button.
 - Group for the day (2026-11-30): the list is tailored to the one or two groups picked on the Exercises tab for today, with a Both / first group / second group switch and a Today bar with Change. The pick stays until it is cleared and starts fresh the next day.
 - Every exercise in the chosen group, from the library.
@@ -511,6 +513,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Layer note:** in layer 1, the player shows the animation and muscle highlights with a default sets and reps picker (3 × 10). Prefilling from your routine and the Start/logging button come with layer 2.
 **Storyboard step:** 5
 **Build**
+- Add more (2026-11-30): the Picked for today strip ends with an "Add more exercises" card that goes back to the list to select more; existing picks stay.
 - Picked for today (2026-11-30): right above the sets and reps, an orange-outlined "Picked for today" strip shows today's exercises with the current one marked Now and an Edit link back to the list. The Working muscles section has a Change button that goes back to the Exercises tab to change today's muscle groups.
 - The Exercise page layout, using the Studio clay character from Athlete Options instead of the old figure.
 - A sets and reps picker, prefilled from the routine (e.g. a pyramid prefills 5 sets: 10/8/6/4/2).
