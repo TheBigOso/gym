@@ -413,7 +413,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-02.1 `skill:expo-app` Top bar with ☰ button and slide-in drawer listing every menu item
 - [ ] GYM-02.2 `skill:expo-app` Bottom tab bar (Home, Social, Workout, Exercises) on every screen, each tab remembering its place
-- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the nine muscle group tiles with a search box; the group list sits one level down with a back button to Exercises (changed 2026-11-30, was: the last group worked on)
+- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the nine muscle group tiles with a search box; the group list sits one level down with a back button to Exercises (changed 2026-11-30, was: the last group worked on). On the tiles you pick one group for the day, or two that go together (Chest and Back, Legs and Glutes); a "Today" bar shows the pick with a Clear button, tapping a tile again unselects it, and the pick resets the next day
 - [ ] GYM-02.4 `skill:qa` Navigation test that visits every screen and checks the tab bar and back button
 
 ---
@@ -485,6 +485,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:3d-player`, `skill:expo-app`, `skill:gym-domain`
 **Storyboard step:** 4
 **Build**
+- Group for the day (2026-11-30): the list is tailored to the one or two groups picked on the Exercises tab for today, with a Both / first group / second group switch and a Today bar with Change. The pick stays until it is cleared and starts fresh the next day.
 - Every exercise in the chosen group, from the library.
 - Groups are everyday body areas, not scientific names: Chest, Back, Shoulders, Arms, Legs, Glutes, Core.
 - Add a mapping file (e.g. `muscle-groups.json`) that assigns every library exercise to exactly one group by its main working muscle (e.g. pectorals → Chest, lats/rhomboids/traps → Back, deltoids → Shoulders, biceps/triceps/forearms → Arms, quads/hamstrings/calves → Legs, glutes → Glutes, abs/obliques/lower back → Core). Stretches go in the group for the body area they stretch.
@@ -1044,7 +1045,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
   - Most improved (biggest % gain on a chosen exercise)
   - Personal records set
 - **World ranking (opt-in):** a global leaderboard for users who turn on "Join the world ranking" (off by default, separate from the friends setting). Rankings per exercise (e.g. best bench press) and overall (volume, streaks, most improved), filterable by the same time ranges (default 90 days), and by body-weight class and age group for fair comparison. Shows only profile name#tag and the score, never real names or photos unless the user shares them. The same no-cheating rules apply (including the 20 lb rule), and the top 100 of each board can be reported by any user.
-- **Leaderboard privacy (2026-11-30):** by default only you see your own row. Two separate switches sit under the ranking, both off by default: "Show me to the whole world" (everyone sees your name, tag and how much you lifted) and "Show my lift divided by body weight" (when off, others still see how much you lifted, and the ratio column shows a dash).
+- **Leaderboard privacy (2026-11-30):** by default only you see your own row. Three separate switches sit under the ranking and again in Profile under privacy, all off by default: "Show me to the whole world" (everyone sees your name, tag and how much you lifted), "Show me in weight class rankings" (when off you only appear in the everyone ranking, because a class reveals your weight to within 10 lb), and "Show my lift divided by body weight" (when off, others still see how much you lifted, and the ratio column shows a dash).
 - **Challenges:** any user can create one, choose a metric and a date range (e.g. "Most bench volume in December"), and invite friends. Live standings during it, a winner badge at the end.
 - **Leaderboard columns** (friends and world):
   - **Total weight moved:** weight × reps × sets, added up (e.g. 100 lb × 10 reps × 5 sets = 5,000 lb). Shown per exercise and overall, by week, month and all time.
@@ -1082,8 +1083,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-21.2 `skill:expo-app` Leaderboard and challenge screens per the mockup, with Total weight moved and Strength ratio columns and sorting
 - [ ] GYM-21.3 `skill:postgres` No-cheating checks: the 20 lb rule (lift more than 20 lb over previous best), out-of-range reps and weights, too-fast sets, body-weight jumps over 10 lb a week; hold flagged entries from leaderboards until reviewed
 - [ ] GYM-21.6 `skill:expo-app` "Pending review" label on held entries, optional video proof upload, and an admin review queue (approve or reject)
-- [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting (off by default, so only you see your own row) plus a separate ratio-sharing setting (off by default; a hidden ratio is never sent to other users and shows as a dash), per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
-- [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries; under the ranking, two switches: Show me to the whole world, and Show my lift divided by body weight
+- [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting (off by default, so only you see your own row) plus a separate weight-class setting (off by default; users who leave it off never appear inside a class) and a separate ratio-sharing setting (off by default; a hidden ratio is never sent to other users and shows as a dash), per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
+- [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries; under the ranking, three switches, mirrored in Profile: Show me to the whole world, Show me in weight class rankings, and Show my lift divided by body weight
 
 ---
 
