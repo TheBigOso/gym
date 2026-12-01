@@ -25,8 +25,8 @@ Shared rules for every ticket:
 |---|---|---|
 | 0 | Foundation | **Start here, in order:** GYM-30 (update Claude plugins) → GYM-00 (GitHub issues) → GYM-31 (update tickets) → GYM-38 design (workout settings, all three sizes) → GYM-32 (approve the flow and mockups). **Then build:** GYM-24, GYM-29, GYM-37 (daily meetup), GYM-01, GYM-22, GYM-28, GYM-23 |
 | 1 | Browse and play | GYM-02, GYM-18, GYM-05, GYM-06, GYM-07, GYM-35, GYM-40, GYM-39, GYM-13 |
-| 2 | Train and track | GYM-03, GYM-11, GYM-08, GYM-09, GYM-10, GYM-33, GYM-14 |
-| 3 | Quality loop | GYM-16, GYM-17, GYM-15 |
+| 2 | Train and track | GYM-03, GYM-11, GYM-08, GYM-09, GYM-10, GYM-33, GYM-14, GYM-42 |
+| 3 | Quality loop | GYM-16, GYM-17, GYM-15, GYM-41 (future) |
 | 4 | Social and AI | GYM-12, GYM-20, GYM-21, GYM-19, GYM-25, GYM-26, then GYM-36 (stretching) and GYM-34 (cardio) last |
 | 5 | Future | GYM-27 |
 
@@ -802,6 +802,36 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-42 Free plan with ads, and the paid Pro plan
+**Layer:** 2 (Train and track)
+**Skills:** `skill:auth`, `skill:devops`, `skill:expo-app`, `skill:postgres`, `skill:qa`, `skill:research`
+**Storyboard step:** Go Pro screen, the video ad before a workout, banner spots on Home, the exercise list and the Exercise page
+**Build**
+- The app is close to free. **Free:** browse every muscle group and every exercise, create and save your own workouts, see how many sets and reps to do, and log sets. **Pro (paid):** statistics, leaderboards and the advanced features, with no ads at all. Which advanced features are Pro (for example AI coach, offline downloads, challenges) is Ryan's call before build.
+- **Two kinds of ad, free plan only:**
+  - **Video ad:** one short video, shown when a free user is about to start: they cannot pick or start their first workout of the day until it has played. At most once a day per user. It never plays in the middle of a workout.
+  - **Banner ads:** a small bar in the scroll on Home (after the muscle groups), in the exercise list, and low on the Exercise page (below Why it works). Never inside the set logger, never over the tab bar.
+- Every ad is labelled "Ad", and each banner has a "Remove ads" link to the Go Pro screen. The video screen says why the user is seeing it and offers "Go Pro, no ads".
+- **Go Pro screen** per the mockup: Free and Pro side by side, price, and what a locked screen looks like. On Free, Stats and Leaderboards keep their tab and menu entries but show a locked card with "Go Pro" in place of the charts and rankings.
+- Payments through the App Store, Google Play and the web, with restore purchases and cancel anytime. Pro status is stored on the account and checked on the server, so it follows the user across phone, tablet and desktop.
+- Research first: ad networks that work in an Expo app on iPhone, Android and the web, what they pay, and the store and privacy rules (tracking permission, child-safety settings, health-app ad limits), plus what similar fitness apps put behind their paywall and what they charge.
+**Acceptance**
+- [ ] A free user can browse all groups and exercises, build and save a workout, see set and rep targets, and log sets without paying.
+- [ ] A free user sees the video ad before their first workout of the day and not again that day; it never interrupts a workout in progress.
+- [ ] Banner ads appear only in the agreed spots, are labelled "Ad", and never cover the tab bar or the set logger.
+- [ ] A Pro user sees no ads anywhere, and Stats and Leaderboards are unlocked on every device they sign in on.
+- [ ] Buying, restoring and cancelling Pro work on iPhone, Android and the web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-42.1 `skill:research` Compare ad networks for Expo (iPhone, Android, web), store and privacy rules for ads in a fitness app, and competitor pricing and paywalls; recommend one setup
+- [ ] GYM-42.2 `skill:postgres` Plan and entitlement tables (free or Pro, source store, renewal date) and the once-a-day video ad record per user
+- [ ] GYM-42.3 `skill:auth` Server-side check of Pro status and purchase receipts, so the plan cannot be faked on the device
+- [ ] GYM-42.4 `skill:devops` Store products, subscription setup for App Store, Google Play and web checkout, and the ad network accounts and keys
+- [ ] GYM-42.5 `skill:expo-app` Banner ad component and its three spots (Home, exercise list, Exercise page), hidden for Pro
+- [ ] GYM-42.6 `skill:expo-app` The once-a-day video ad screen before the first workout, with the skip countdown and "Go Pro, no ads"
+- [ ] GYM-42.7 `skill:expo-app` Go Pro screen, purchase and restore flow, and the locked cards on Stats and Leaderboards
+- [ ] GYM-42.8 `skill:qa` Test free and Pro on iPhone, Android and web: ad frequency, no ads mid-workout, purchase, restore, cancel and the locked screens
+
+---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 
@@ -887,6 +917,29 @@ Third goal: keep the library correct and hear from users.
 
 ---
 
+## GYM-41 Recurring app walkthrough from different perspectives (future)
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:devops`, `skill:qa`, `skill:research`
+**Storyboard step:** every screen
+**Build**
+- Not for now: this starts once there is a clickable build. The first walkthrough was run by hand on 2026-11-30 on the mockups (`docs/reviews/2026-11-30-flow-review.md`).
+- A team of reviewer agents goes through the whole app, clicking through every flow, to understand how everything connects and where moving around gets confusing. Each reviewer has a different perspective, starting with five: a coder, a gym-goer who has never seen the app, a doctor, a physical therapist and an app builder. Different bots or AI models can be used for different perspectives, and perspectives can be added.
+- Each run also compares our flow with other fitness apps (how they handle the same journeys) and brings back what they do better.
+- Each reviewer walks the same set of journeys (sign in to first logged set, a full planned workout with detours, social and leaderboards, settings and back) and reports where they got stuck, with a suggested fix.
+- The results are merged into one report: problems several perspectives agree on come first, then single-perspective findings. Each suggestion becomes a GitHub issue labelled `idea` and `needs-approval`; nothing is built without Ryan's approval.
+- Schedule: **daily** while the app is taking shape, then **weekly**, then **monthly** once the flow has settled. Ryan decides when to step down.
+**Acceptance**
+- [ ] A scheduled run walks every journey with all five perspectives and produces one merged report with screenshots.
+- [ ] Each run includes a comparison with at least three other fitness apps on the same journeys.
+- [ ] Findings already reported and still open are not repeated as new; fixed ones are marked fixed.
+- [ ] The schedule can be switched between daily, weekly and monthly in one place.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-41.1 `skill:qa` Write the journey list and the five reviewer briefs (coder, new gym-goer, doctor, physical therapist, app builder), taken from the 2026-11-30 review
+- [ ] GYM-41.2 `skill:devops` Scheduled task that runs the five reviewers against the latest build, with the daily, weekly or monthly setting
+- [ ] GYM-41.3 `skill:research` Competitor comparison step: walk the same journeys in other fitness apps and note what they do better
+- [ ] GYM-41.4 `skill:qa` Merge step: one report ranked by agreement, tracked against earlier findings, with idea tickets created for Ryan's approval
+
+---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
 

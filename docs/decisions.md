@@ -112,3 +112,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - The layout is fantastic. One add: a place on the Exercise page, down near the bottom of the scroll, for YouTube videos of how the exercise is performed. One or several videos can be linked, and they play in the app (GYM-40).
 - Below the videos: scholarly journals and links to websites that talk about that exercise and why it is beneficial (GYM-39).
 - Two tickets: look up every exercise in scholarly studies and websites that show its benefits (GYM-39), and look up every exercise on YouTube to find every video we could match to it (GYM-40).
+- The flow is confusing in places: it is not clear how to get from one section to the next and back, and there are not enough buttons to bring me back. Five reviewers (coder, a gym guy who doesn't know the app, a doctor, a therapist, an app builder) went through it; results are in docs/reviews/2026-11-30-flow-review.md.
+- Future ticket, not now: a recurring walkthrough with different perspectives, possibly different bots or agents, comparing other apps. Daily at first, then weekly, then monthly once things are worked out (GYM-41).
+- Money: I want this to be almost a free app. Free: create your workout, see how many reps, look through every muscle group. Paywall: statistics, leaderboards and the advanced features (GYM-42).
+- Ads, two kinds: a video ad, and small banner ads you see while scrolling. The video ad shows when a free user is about to start a workout: they can't pick their workout until they watch it, once a day (GYM-42).
