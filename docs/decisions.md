@@ -126,3 +126,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - On the Exercise page I can go back and select more exercises. If I change the workout or add something, I should not lose what I picked for today (GYM-06, GYM-07).
 - The AI coach someone can talk to should be a button at the bottom, so it is now a fifth button in the bottom bar (GYM-02).
 - Because this is ongoing development, I need a place just for me for the meantime: a developer panel where I can talk to Claude or add tickets. It needs to be hidden, under the hamburger menu, and only my account sees it (GYM-43).
+- The developer panel should be a developer status and not just me, because I may have my friends use this and they may want to give suggestions (GYM-43).
+- AI coach: I should be able to give it a video and it should be able to analyze it. It also gets a microphone so I can talk to it (GYM-19).

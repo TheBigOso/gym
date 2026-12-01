@@ -948,11 +948,12 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-41.4 `skill:qa` Merge step: one report ranked by agreement, tracked against earlier findings, with idea tickets created for Ryan's approval
 
 ---
-## GYM-43 Developer panel (hidden, owner only)
+## GYM-43 Developer panel (hidden, developer status)
 **Layer:** 3 (Quality loop)
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:devops`, `skill:qa`
 **Storyboard step:** hamburger menu
 **Build**
+- Developer status (changed 2026-11-30): the panel is not only for Ryan. It shows for any account with developer status, because friends testing the app may want to send suggestions and tickets. Ryan, as owner, gives and removes developer status from a "Who has developer status" list in the panel. Wherever this ticket says owner only, read it as developer status; only the owner manages the list.
 - A Developer panel for Ryan only, for as long as the app is in ongoing development. It is the last row in the hamburger menu (and the desktop sidebar) and is shown only when the signed-in account is flagged as the owner. For every other account the row and the screen do not exist, even if someone goes looking for the address.
 - Talk to Claude: a chat where Ryan describes a change in plain words. Claude drafts a ticket and shows it with an Approve button and an Edit first button. Nothing is created until Ryan approves.
 - Add a ticket: a short form with a title, "What should happen?", a kind (Bug, Change, New idea) and a switch to attach the screen he was on (screenshot and screen name). Create ticket adds it as the next GYM number in `frontend-tickets.md` and as a GitHub issue.
@@ -964,7 +965,7 @@ Third goal: keep the library correct and hear from users.
 - [ ] A ticket drafted in the chat is only created after Approve is pressed.
 - [ ] No GitHub or Claude key is present in the app bundle.
 **Skill tasks** (each becomes its own issue)
-- [ ] GYM-43.1 `skill:postgres` Owner flag on the account and a server check that blocks the developer endpoints for everyone else
+- [ ] GYM-43.1 `skill:postgres` Developer status on accounts (owner can give and remove it) and a server check that blocks the developer endpoints for everyone else
 - [ ] GYM-43.2 `skill:expo-app` Developer panel screen per the mockup: Talk to Claude, Add a ticket, Recent tickets, and the owner-only menu row
 - [ ] GYM-43.3 `skill:devops` Server function that creates the ticket (GitHub issue plus the entry in `frontend-tickets.md`) and one that relays the chat to Claude, with keys kept on the server
 - [ ] GYM-43.4 `skill:qa` Test that a normal account cannot see or reach the panel and that created tickets land correctly
@@ -1120,6 +1121,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:ai`, `skill:device`, `skill:expo-app`
 **Storyboard step:** ☰ menu → AI coach (also a "Ask the coach" button in the player)
 **Build**
+- Talk and video (2026-11-30): a Talk button lets the user speak to the coach out loud and hear the answer. Add a video lets the user send a clip of a lift; the coach analyses the form and answers with what looks good, what to fix and at which moments in the clip, and can compare with the next video. The not-medical-advice line stays under every answer. Needs a decision on where videos are stored, for how long, and consent before upload.
 - A chat screen where you can type or talk (hold-to-talk microphone; replies can be read aloud).
 - The coach answers using the user's own data, read server-side: goal, weekly focus and style (GYM-38), recent sessions and set logs, favorites, body weight trend, and the exercise library. It only suggests exercises that exist in the library.
 - What it can do:
