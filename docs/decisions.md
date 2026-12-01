@@ -136,3 +136,10 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - The next page (picking exercises) should have the same functionality as picking muscle groups. There might be a small phone or a long list, and both should show the button at the bottom but above the home buttons. Once I have selected something it should appear, to show me I did something. Selecting the workouts gets a button that says Let's go to the workout (GYM-44).
 - If I select an exercise it should hold what I selected and allow me to go to different muscle groups (GYM-44).
 - What I selected should go to the next slide or page where I can enter the number of reps (GYM-44).
+
+## 2026-12-01 (walking through the mockups)
+- When I click on a star it should favorite it and put it at the top (GYM-44).
+- The scroll bars should not be on the Today's workout screen, and the buttons should not be cut off (GYM-44).
+- The muscle group and equipment choices are better as a pop-up or drop-down, because there may be more of them and they could grow too big to fit on the page. Went with drop-downs (GYM-44).
+- Setting sets, reps and weight was a little hard and the arrows were too small. Now I tap a number and it expands with a big minus and plus (GYM-44, GYM-08).
+- At the bottom of the muscle group screen, show the last 10 workout plans we put together. Picking one brings that same plan up on Today's workout, already selected and displayed, so I can review it, edit it and confirm (GYM-44).
