@@ -125,3 +125,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - In the exercise list, my starred exercises are my favorites and go at the top. The exercises I selected for today show a thin orange banner around them saying they are picked for today, and they also show on the Exercise page where I put in my reps and weight (GYM-06, GYM-07).
 - On the Exercise page I can go back and select more exercises. If I change the workout or add something, I should not lose what I picked for today (GYM-06, GYM-07).
 - The AI coach someone can talk to should be a button at the bottom, so it is now a fifth button in the bottom bar (GYM-02).
+- Because this is ongoing development, I need a place just for me for the meantime: a developer panel where I can talk to Claude or add tickets. It needs to be hidden, under the hamburger menu, and only my account sees it (GYM-43).

@@ -948,6 +948,28 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-41.4 `skill:qa` Merge step: one report ranked by agreement, tracked against earlier findings, with idea tickets created for Ryan's approval
 
 ---
+## GYM-43 Developer panel (hidden, owner only)
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:devops`, `skill:qa`
+**Storyboard step:** hamburger menu
+**Build**
+- A Developer panel for Ryan only, for as long as the app is in ongoing development. It is the last row in the hamburger menu (and the desktop sidebar) and is shown only when the signed-in account is flagged as the owner. For every other account the row and the screen do not exist, even if someone goes looking for the address.
+- Talk to Claude: a chat where Ryan describes a change in plain words. Claude drafts a ticket and shows it with an Approve button and an Edit first button. Nothing is created until Ryan approves.
+- Add a ticket: a short form with a title, "What should happen?", a kind (Bug, Change, New idea) and a switch to attach the screen he was on (screenshot and screen name). Create ticket adds it as the next GYM number in `frontend-tickets.md` and as a GitHub issue.
+- Recent tickets: the latest tickets with their status.
+- The GitHub and Claude keys live on the server, never inside the app.
+**Acceptance**
+- [ ] The Developer panel row shows only for the owner account; other accounts cannot open the screen by any route.
+- [ ] A ticket created from the form appears in GitHub issues with the right labels and the next GYM number.
+- [ ] A ticket drafted in the chat is only created after Approve is pressed.
+- [ ] No GitHub or Claude key is present in the app bundle.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-43.1 `skill:postgres` Owner flag on the account and a server check that blocks the developer endpoints for everyone else
+- [ ] GYM-43.2 `skill:expo-app` Developer panel screen per the mockup: Talk to Claude, Add a ticket, Recent tickets, and the owner-only menu row
+- [ ] GYM-43.3 `skill:devops` Server function that creates the ticket (GitHub issue plus the entry in `frontend-tickets.md`) and one that relays the chat to Claude, with keys kept on the server
+- [ ] GYM-43.4 `skill:qa` Test that a normal account cannot see or reach the panel and that created tickets land correctly
+
+---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
 
