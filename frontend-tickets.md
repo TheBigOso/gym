@@ -863,6 +863,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:postgres`, `skill:offline-sync`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** 4 to 7
 **Build**
+- After sign-in (changed 2026-11-30, evening): the first screen after signing in each day is "What are you training today?". The user taps as many muscle groups as they want (not limited to two), sees how many are picked, can Clear, and presses "Next: pick your exercises" to go to the list for those groups. Where this ticket says one or two groups, read it as any number.
 - Exercises tab: all nine muscle group tiles with search. The user picks one group for the day, or two that go together (Chest and Back, Arms, Legs and Glutes). A "Today" bar shows the pick with a Clear button; tapping a tile again unselects it.
 - The exercise list is tailored to today's groups, with a Both / first / second switch. Starred exercises sort to the top.
 - Each exercise has "Add to today". Picked exercises show a thin orange outline with a "Picked for today" band and a Remove button.
