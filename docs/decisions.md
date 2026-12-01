@@ -128,3 +128,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Because this is ongoing development, I need a place just for me for the meantime: a developer panel where I can talk to Claude or add tickets. It needs to be hidden, under the hamburger menu, and only my account sees it (GYM-43).
 - The developer panel should be a developer status and not just me, because I may have my friends use this and they may want to give suggestions (GYM-43).
 - AI coach: I should be able to give it a video and it should be able to analyze it. It also gets a microphone so I can talk to it (GYM-19).
+- Flow fixes I chose after the five-reviewer walkthrough, all three: a workout strip with Finish and a summary, a Resume bar on every screen, and smarter labelled back buttons with jump chips (GYM-48).
+- I need a summary of everything I talked about today, tickets for it, and those tickets need follow-up validation making sure everything is working correctly. Summary: docs/summaries/2026-11-30.md. Tickets GYM-44 to GYM-49; every ticket ends with a validation task.

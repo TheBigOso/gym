@@ -634,6 +634,24 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-40.7 `skill:qa` Hand-check 50 matched videos per batch, test playback on iPhone, Android and web, and add the weekly removed-video check
 
 ---
+## GYM-45 Easier, harder and similar exercises
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:gym-domain`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5
+**Build**
+- At the bottom of the Exercise page (GYM-07): Easier and harder versions (one step down and one step up, same muscles), then Similar exercises (same muscles or same equipment), with a link to the whole muscle group.
+- The pairings are data, not guesses in the app: every exercise in the library gets its easier version, harder version and up to four similar exercises, or an explicit "none" where there is no sensible step.
+- Tapping a suggestion opens that exercise. If a workout is in progress, the workout stays as it is.
+**Acceptance**
+- [ ] Every library exercise has an easier, a harder and a similar list, or is marked as having none.
+- [ ] Easier and harder versions work the same main muscles as the exercise they belong to.
+- [ ] The section shows on phone, tablet and desktop and each suggestion opens the right exercise.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-45.1 `skill:gym-domain` Rules and data file for easier, harder and similar exercises across the whole library, built in batches with a hand-check of 50 per batch
+- [ ] GYM-45.2 `skill:expo-app` Easier and harder versions and Similar exercises sections on the Exercise page per the mockup
+- [ ] GYM-45.3 `skill:qa` Follow-up validation: check a sample from every muscle group that the easier one is really easier, the harder one harder, the muscles match, and every suggestion opens
+
+---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
 
@@ -840,6 +858,50 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-42.8 `skill:qa` Test free and Pro on iPhone, Android and web: ad frequency, no ads mid-workout, purchase, restore, cancel and the locked screens
 
 ---
+## GYM-44 Group for the day and Picked for today
+**Layer:** 2 (Train and track)
+**Skills:** `skill:postgres`, `skill:offline-sync`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 to 7
+**Build**
+- Exercises tab: all nine muscle group tiles with search. The user picks one group for the day, or two that go together (Chest and Back, Arms, Legs and Glutes). A "Today" bar shows the pick with a Clear button; tapping a tile again unselects it.
+- The exercise list is tailored to today's groups, with a Both / first / second switch. Starred exercises sort to the top.
+- Each exercise has "Add to today". Picked exercises show a thin orange outline with a "Picked for today" band and a Remove button.
+- Exercise page: an orange "Picked for today" strip sits right above the sets and reps, with the current exercise marked Now, an Edit link, and an "Add more exercises" card that goes back to the list. Working muscles has a Change button back to the Exercises tab.
+- Picks are never lost by adding exercises or changing groups. They only go with Remove, Clear, or the next day, when everything starts fresh.
+**Acceptance**
+- [ ] One or two groups can be picked and unpicked, and the list shows only those groups.
+- [ ] Picks survive adding exercises, changing groups, closing the app and losing reception.
+- [ ] The next day the groups and picks are empty and yesterday's are kept in history.
+- [ ] Starred exercises are always above unstarred ones.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-44.1 `skill:postgres` Tables for today's groups and today's picked exercises per user per day, with the day rollover in the user's time zone
+- [ ] GYM-44.2 `skill:offline-sync` Keep today's groups and picks on the device and sync them, so they survive no reception and a restart
+- [ ] GYM-44.3 `skill:expo-app` Exercises tab tiles with one or two selections, the Today bar with Clear, and the tailored list with starred first, Add to today and the Picked for today band
+- [ ] GYM-44.4 `skill:expo-app` Picked for today strip on the Exercise page with Now, Edit and Add more exercises, and the Change button on Working muscles
+- [ ] GYM-44.5 `skill:qa` Follow-up validation: pick, unpick, add more, change groups, restart, go offline and roll over to the next day on iPhone, Android and web, checking nothing picked is lost
+
+---
+
+## GYM-48 Workout flow fixes from the 2026-11-30 review
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 to 8
+**Build**
+- Workout strip at the top of the Exercise page during a workout: the workout name, "Exercise 1 of 4" with progress dots, and Previous, Skip and Finish.
+- Finish opens a Workout done summary: time, sets, weight moved, records, a note, and one Done button back to Home.
+- Resume bar: while a workout is in progress, every other screen shows a bar with the current exercise, set and rest time, and a Resume button.
+- Back buttons say where they go (for example "Exercises" or "Today"), and the Exercise page has jump chips to its parts (Log sets, How to, Videos, Why it works, Comments, Your stats, Easier, harder, similar).
+**Acceptance**
+- [ ] From any screen during a workout, one tap on Resume returns to the current exercise and set.
+- [ ] Finish always reaches the summary, and Done always reaches Home.
+- [ ] Every back button returns to the screen the user came from and is labelled with its name.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-48.1 `skill:expo-app` Workout strip with Previous, Skip and Finish, and the Workout done summary screen
+- [ ] GYM-48.2 `skill:expo-app` Resume bar on every screen while a workout is in progress
+- [ ] GYM-48.3 `skill:expo-app` Labelled back buttons that return to the screen the user came from, and jump chips on the Exercise page
+- [ ] GYM-48.4 `skill:qa` Follow-up validation: walk the five reviewer journeys from docs/reviews/2026-11-30-flow-review.md and confirm each stuck point is fixed
+
+---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 
@@ -969,6 +1031,25 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-43.2 `skill:expo-app` Developer panel screen per the mockup: Talk to Claude, Add a ticket, Recent tickets, and the owner-only menu row
 - [ ] GYM-43.3 `skill:devops` Server function that creates the ticket (GitHub issue plus the entry in `frontend-tickets.md`) and one that relays the chat to Claude, with keys kept on the server
 - [ ] GYM-43.4 `skill:qa` Test that a normal account cannot see or reach the panel and that created tickets land correctly
+
+---
+## GYM-49 Validation pass for the 2026-11-30 decisions
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:qa`
+**Storyboard step:** every screen
+**Build**
+- A follow-up check that everything decided on 2026-11-30 works correctly once built. The list of decisions is in `docs/summaries/2026-11-30.md`. Changes that have their own ticket carry their own validation task (GYM-39.5, GYM-40.7, GYM-42.8, GYM-43.4, GYM-44.5, GYM-45.3, GYM-46.3, GYM-47.4, GYM-48.4); this ticket covers the changes made inside older tickets.
+- Each task below is run on iPhone, Android and web, with a short written result and a screenshot per check. Anything that fails becomes a bug issue linked to the ticket it belongs to.
+**Acceptance**
+- [ ] Every line in `docs/summaries/2026-11-30.md` is marked passed, failed (with a bug issue) or not built yet.
+- [ ] The pass is run again after the failures are fixed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-49.1 `skill:qa` Navigation: the bottom bar floats while scrolling and has Home, Social, Workout, Exercises and Coach; the Exercises tab opens the nine tiles; tablet rail and desktop sidebar match (GYM-02)
+- [ ] GYM-49.2 `skill:qa` Sets and reps: tap a set to open it, plus and minus change weight by 5 lb and reps by 1, and nothing needs typing (GYM-08)
+- [ ] GYM-49.3 `skill:qa` Leaderboard: Friends and World, pick any exercise, the ten time ranges on the slider from 1 day to all time, several starred weight classes from 100 to 500 lb, Clear weight class, and the order of the page (GYM-21)
+- [ ] GYM-49.4 `skill:qa` Exercise page: Watch it done videos play in the app, Why it works links open, and the page order matches the mockup (GYM-07, GYM-39, GYM-40)
+- [ ] GYM-49.5 `skill:qa` Free and Pro: one video ad a day before the first workout, banner ads only in their three spots, no ads for Pro, and the right screens locked (GYM-42)
+- [ ] GYM-49.6 `skill:qa` Developer panel: hidden for normal accounts, visible with developer status, and tickets are only created after Approve (GYM-43)
 
 ---
 # Layer 4: Social and AI
@@ -1240,6 +1321,47 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 
 ---
 
+## GYM-46 Leaderboard privacy switches
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:postgres`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** Social
+**Build**
+- By default only the user sees their own row on any leaderboard.
+- Three separate switches, all off by default, under the ranking and again in Profile under privacy: "Show me to the whole world" (name, tag and how much was lifted), "Show me in weight class rankings" (off means the user only appears in the everyone ranking, because a class reveals body weight to within 10 lb), and "Show my lift divided by body weight" (off means others see how much was lifted and a dash in the ratio column).
+- Hidden values are never sent to other users' devices; the server leaves them out.
+**Acceptance**
+- [ ] A new account is invisible to everyone else on every leaderboard until a switch is turned on.
+- [ ] With the ratio switch off, other users see a dash and the ratio is not in the data sent to them.
+- [ ] With the weight class switch off, the user never appears inside any class for other users.
+- [ ] The switches under the leaderboard and in Profile always show the same state.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-46.1 `skill:postgres` Three sharing settings per user, off by default, enforced in the leaderboard views and row-level rules so hidden rows and ratios never leave the server
+- [ ] GYM-46.2 `skill:expo-app` The three switches under the ranking and in Profile, the "only you see this row" label, and the dash for hidden ratios
+- [ ] GYM-46.3 `skill:qa` Follow-up validation: with two test accounts, check every combination of the three switches from the other account's view, and inspect the data sent to confirm nothing hidden is included
+
+---
+
+## GYM-47 AI coach: talk and video form check
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:research`, `skill:ai`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** Coach
+**Build**
+- Coach is a button in the bottom bar (GYM-02), so it is always one tap away.
+- Talk: a microphone button lets the user speak to the coach and hear the answer, as well as typing.
+- Add a video: the user sends a clip of a lift. The coach analyses the form and answers with what looks good, what to fix and at which moments in the clip, and compares with the next video of the same exercise.
+- Consent before the first upload, with a plain statement of where the video is kept and for how long, and a way to delete it. The not-medical-advice line stays under every answer.
+- Research first: which speech and video analysis services work in an Expo app, what they cost per use, how accurate form feedback is, and the privacy rules for storing workout videos.
+**Acceptance**
+- [ ] A spoken question gets a spoken and written answer on iPhone, Android and web.
+- [ ] A video of a lift gets feedback tied to moments in the clip, and the user can delete the video afterwards.
+- [ ] No video is uploaded before consent is given.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-47.1 `skill:research` Compare speech and video form-analysis options for Expo: accuracy, cost per use, video length limits, storage and privacy rules; recommend one of each
+- [ ] GYM-47.2 `skill:ai` Coach video analysis: send the clip, return feedback with timestamps, compare with the previous video of the same exercise, and keep the safety rules
+- [ ] GYM-47.3 `skill:expo-app` Talk button, Add a video (record or choose), the consent screen, the video message and the form check reply per the mockup
+- [ ] GYM-47.4 `skill:qa` Follow-up validation: test talk and video on iPhone, Android and web with good-form and bad-form clips, check the feedback is sensible, consent is asked first, and deleted videos are really gone
+
+---
 # Layer 5: Future
 Ideas for later; explore before committing.
 
