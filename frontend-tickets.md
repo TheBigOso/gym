@@ -911,6 +911,31 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-48.4 `skill:qa` Follow-up validation: walk the five reviewer journeys from docs/reviews/2026-11-30-flow-review.md and confirm each stuck point is fixed
 
 ---
+## GYM-51 Workout pick flow improvements (2026-12-01 walkthrough)
+**Layer:** 2 (Train and track)
+**Skills:** `skill:postgres`, `skill:offline-sync`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 to 7
+**Build**
+- The improvements Ryan asked for while walking through the mockup on 2026-12-01. They build on GYM-44 (group for the day and picked for today); where the two differ, this ticket is the newer decision. Mockup boards: "After sign-in", "Pick exercises" and "Repeat a recent workout".
+- Stars: tapping the star on a muscle group or an exercise makes it a favorite and moves it to the top straight away. Tapping again removes it and it drops back. Starring does not pick it for today, and Clear does not remove favorites. Favorites are saved to the account.
+- Filters: on the exercise pick screen, Muscle group and Equipment are two drop-downs, not rows of buttons, so they cope with any number of options. A Picked only button sits under them, and a message shows when nothing matches. No scroll bars show on these screens and no button is cut off at the edge, on any phone size.
+- Sets, reps and weight: on Your workout, each is a big number tile. Tapping a tile opens a row under it with a big minus and plus (sets and reps by 1, weight by 5 lb; sets and reps stop at 1, weight at 0). Only one tile is open at a time. Numbers survive going back to add more exercises.
+- Repeat a recent workout: under the muscle group tiles, a list of the last 10 workouts with their muscle groups, date, number of exercises and time. Picking one opens Your workout with the same exercises already picked and the same sets, reps and weight filled in, marked "Loaded from" that day. The user reviews it, edits anything, adds or removes exercises, then starts.
+- Every finished workout is saved as a plan (its muscle groups, exercises in order, and sets, reps and weight) so it can appear in that list.
+**Acceptance**
+- [ ] Tapping a star moves the item to the top at once, and the favorite is still there after closing and reopening the app.
+- [ ] Both drop-downs filter the list, picks are kept when either changes, and no scroll bar or cut-off button appears on a small phone.
+- [ ] Minus and plus change the numbers by the right step, respect the lowest values, and the numbers carry to the Exercise page.
+- [ ] The last 10 workouts are listed newest first, and picking one loads exactly that plan, which can then be edited before starting.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-51.1 `skill:expo-app` Stars that favorite a muscle group or exercise and move it to the top at once, kept separate from picking for today
+- [ ] GYM-51.2 `skill:expo-app` Muscle group and Equipment drop-downs with Picked only and the no-matches message; no scroll bars and no cut-off buttons on any phone size
+- [ ] GYM-51.3 `skill:expo-app` Big number tiles for sets, reps and weight with a tap-to-open minus and plus row, one open at a time
+- [ ] GYM-51.4 `skill:expo-app` Repeat a recent workout: the last 10 workouts under the muscle group tiles, and the loaded plan on Your workout with the "Loaded from" banner
+- [ ] GYM-51.5 `skill:postgres` Save every finished workout as a plan (groups, exercises in order, sets, reps, weight), save favorites, and a query for the last 10 plans; `skill:offline-sync` keeps them on the device
+- [ ] GYM-51.6 `skill:qa` Follow-up validation: test all four improvements on a small phone, a large phone, tablet and web, including restart and no reception, and confirm a repeated workout matches the original
+
+---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

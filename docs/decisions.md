@@ -143,3 +143,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - The muscle group and equipment choices are better as a pop-up or drop-down, because there may be more of them and they could grow too big to fit on the page. Went with drop-downs (GYM-44).
 - Setting sets, reps and weight was a little hard and the arrows were too small. Now I tap a number and it expands with a big minus and plus (GYM-44, GYM-08).
 - At the bottom of the muscle group screen, show the last 10 workout plans we put together. Picking one brings that same plan up on Today's workout, already selected and displayed, so I can review it, edit it and confirm (GYM-44).
+- Make the things we improved today into a ticket and add it to the ticket list: GYM-51.
