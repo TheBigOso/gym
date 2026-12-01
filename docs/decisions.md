@@ -135,3 +135,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - After logging in I should be able to select multiple muscle groups, and then I should have a button that says something like Next to select workouts. This replaces the limit of one or two groups (GYM-44).
 - The next page (picking exercises) should have the same functionality as picking muscle groups. There might be a small phone or a long list, and both should show the button at the bottom but above the home buttons. Once I have selected something it should appear, to show me I did something. Selecting the workouts gets a button that says Let's go to the workout (GYM-44).
 - If I select an exercise it should hold what I selected and allow me to go to different muscle groups (GYM-44).
+- What I selected should go to the next slide or page where I can enter the number of reps (GYM-44).
