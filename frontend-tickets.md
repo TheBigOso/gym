@@ -485,6 +485,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:3d-player`, `skill:expo-app`, `skill:gym-domain`
 **Storyboard step:** 4
 **Build**
+- Picked for today (2026-11-30): starred exercises sort to the top of the list. Each exercise has "Add to today"; the ones picked for today show a thin orange outline with a "Picked for today" band and a Remove button.
 - Group for the day (2026-11-30): the list is tailored to the one or two groups picked on the Exercises tab for today, with a Both / first group / second group switch and a Today bar with Change. The pick stays until it is cleared and starts fresh the next day.
 - Every exercise in the chosen group, from the library.
 - Groups are everyday body areas, not scientific names: Chest, Back, Shoulders, Arms, Legs, Glutes, Core.
@@ -510,6 +511,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Layer note:** in layer 1, the player shows the animation and muscle highlights with a default sets and reps picker (3 × 10). Prefilling from your routine and the Start/logging button come with layer 2.
 **Storyboard step:** 5
 **Build**
+- Picked for today (2026-11-30): right above the sets and reps, an orange-outlined "Picked for today" strip shows today's exercises with the current one marked Now and an Edit link back to the list. The Working muscles section has a Change button that goes back to the Exercises tab to change today's muscle groups.
 - The Exercise page layout, using the Studio clay character from Athlete Options instead of the old figure.
 - A sets and reps picker, prefilled from the routine (e.g. a pyramid prefills 5 sets: 10/8/6/4/2).
 - Muscle-group highlights for the muscles that fire.
