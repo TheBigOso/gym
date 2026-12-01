@@ -413,7 +413,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-02.1 `skill:expo-app` Top bar with ☰ button and slide-in drawer listing every menu item
 - [ ] GYM-02.2 `skill:expo-app` Bottom tab bar (Home, Social, Workout, Exercises) on every screen, each tab remembering its place
-- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the last muscle group worked on, else the seven tiles
+- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the nine muscle group tiles with a search box; the group list sits one level down with a back button to Exercises (changed 2026-11-30, was: the last group worked on)
 - [ ] GYM-02.4 `skill:qa` Navigation test that visits every screen and checks the tab bar and back button
 
 ---
@@ -512,15 +512,17 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - The Exercise page layout, using the Studio clay character from Athlete Options instead of the old figure.
 - A sets and reps picker, prefilled from the routine (e.g. a pyramid prefills 5 sets: 10/8/6/4/2).
 - Muscle-group highlights for the muscles that fire.
+- At the bottom of the page: Easier and harder versions (one step down and one step up, same muscles) and Similar exercises (same muscles or same equipment). Tapping one opens that exercise.
 **Acceptance**
 - [ ] The animation plays for the selected exercise with the Studio clay model.
+- [ ] Easier, harder and similar exercises show at the bottom of the page and open the tapped exercise.
 - [ ] Sets and reps are prefilled correctly for each routine type and can be edited.
 - [ ] A "Start" control opens set logging (GYM-08).
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-07.1 `skill:3d-player` Load the Studio clay GLB model and play an exercise animation on iOS, Android and web
 - [ ] GYM-07.2 `skill:3d-player` Muscle highlight materials driven by each exercise's muscle data
 - [ ] GYM-07.3 `skill:3d-player` Front, Side and Back camera buttons and 0.5×/1× speed
-- [ ] GYM-07.4 `skill:expo-app` Player screen layout per the mockup, top to bottom: model panel, muscle chips, last note, sets and reps with logging, then the forum (comments, GYM-15), the suggestion box (GYM-16), and a Your stats card (GYM-33)
+- [ ] GYM-07.4 `skill:expo-app` Player screen layout per the mockup, top to bottom: model panel, muscle chips, last note, sets and reps with logging, then the forum (comments, GYM-15), the suggestion box (GYM-16), a Your stats card (GYM-33), then Easier and harder versions and Similar exercises at the bottom
 - [ ] GYM-07.5 `skill:qa` Frame-rate check: 30+ fps on the oldest supported iPhone and Android
 
 ---
@@ -1042,6 +1044,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
   - Most improved (biggest % gain on a chosen exercise)
   - Personal records set
 - **World ranking (opt-in):** a global leaderboard for users who turn on "Join the world ranking" (off by default, separate from the friends setting). Rankings per exercise (e.g. best bench press) and overall (volume, streaks, most improved), filterable by the same time ranges (default 90 days), and by body-weight class and age group for fair comparison. Shows only profile name#tag and the score, never real names or photos unless the user shares them. The same no-cheating rules apply (including the 20 lb rule), and the top 100 of each board can be reported by any user.
+- **Leaderboard privacy (2026-11-30):** by default only you see your own row. Two separate switches sit under the ranking, both off by default: "Show me to the whole world" (everyone sees your name, tag and how much you lifted) and "Show my lift divided by body weight" (when off, others still see how much you lifted, and the ratio column shows a dash).
 - **Challenges:** any user can create one, choose a metric and a date range (e.g. "Most bench volume in December"), and invite friends. Live standings during it, a winner badge at the end.
 - **Leaderboard columns** (friends and world):
   - **Total weight moved:** weight × reps × sets, added up (e.g. 100 lb × 10 reps × 5 sets = 5,000 lb). Shown per exercise and overall, by week, month and all time.
@@ -1079,8 +1082,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-21.2 `skill:expo-app` Leaderboard and challenge screens per the mockup, with Total weight moved and Strength ratio columns and sorting
 - [ ] GYM-21.3 `skill:postgres` No-cheating checks: the 20 lb rule (lift more than 20 lb over previous best), out-of-range reps and weights, too-fast sets, body-weight jumps over 10 lb a week; hold flagged entries from leaderboards until reviewed
 - [ ] GYM-21.6 `skill:expo-app` "Pending review" label on held entries, optional video proof upload, and an admin review queue (approve or reject)
-- [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting, per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
-- [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries
+- [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting (off by default, so only you see your own row) plus a separate ratio-sharing setting (off by default; a hidden ratio is never sent to other users and shows as a dash), per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
+- [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries; under the ranking, two switches: Show me to the whole world, and Show my lift divided by body weight
 
 ---
 

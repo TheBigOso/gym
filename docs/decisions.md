@@ -116,3 +116,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Future ticket, not now: a recurring walkthrough with different perspectives, possibly different bots or agents, comparing other apps. Daily at first, then weekly, then monthly once things are worked out (GYM-41).
 - Money: I want this to be almost a free app. Free: create your workout, see how many reps, look through every muscle group. Paywall: statistics, leaderboards and the advanced features (GYM-42).
 - Ads, two kinds: a video ad, and small banner ads you see while scrolling. The video ad shows when a free user is about to start a workout: they can't pick their workout until they watch it, once a day (GYM-42).
+- Exercise page: at the bottom, a Similar exercises section, and above it Easier and harder versions of the exercise (GYM-07).
+- Exercises tab: it now opens all nine muscle group tiles first, with search; the Chest list is one level down with a back button to Exercises. Two reviewers asked for this and I agreed. This replaces opening the last group worked on (GYM-02).
+- Leaderboard privacy: by default only I see my own row. If I want to share to the whole world I turn that on. A separate switch covers the weight ratio: I can share how much I lifted without showing the ratio, and it shows as a dash (GYM-21).
