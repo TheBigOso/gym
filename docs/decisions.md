@@ -158,3 +158,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Make 4 example 3D renderings for a test, and just load those for now no matter what is selected (GYM-52).
 - We need another ticket to bring in all the 3D models (GYM-54).
 - Very important: everything we have said goes into tickets, all the changes (GYM-51 to GYM-54).
+- On the Workout done screen I need a button to go back to the previous screen and continue with the workout (GYM-52).

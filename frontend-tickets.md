@@ -1003,6 +1003,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Previous and Next: the buttons are Previous and Next (not Previous and Skip). They go in a circle: Previous on the first exercise goes to the last, and Next on the last goes to the first.
 - Previous and Next change the exercise: the name, the 3D model, the working muscles, the Now marker in Picked for today, and that exercise's sets, reps and weight, how-to and the rest of the page all change to the new exercise. The model keeps the camera angle, the speed and whether it was playing.
 - Finish stays, and opens the overall workout summary and stats.
+- Back to the workout: the Workout done screen has a Back to workout button at the top and a Back to the workout button under Done. Either one returns to the Exercise page on the exercise the user was on, with every logged set kept, so they can continue the workout. Pressing Finish again brings the summary back with the new numbers.
 - Phone full-screen (Fill) view: no white bar at the bottom or sides; the page is black to the edges.
 - Mockup test build: four sample models load (close-grip dumbbell press, dumbbell floor fly, dumbbell gorilla row, dumbbell Pendlay row) no matter what was selected, and Previous and Next switch between them. Bringing in every model is GYM-54. The muscle glow on the moving model is GYM-07.2.
 **Acceptance**
@@ -1012,10 +1013,11 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] Next on the last exercise goes to the first, and Previous on the first goes to the last.
 - [ ] Next and Previous change the name, model, working muscles and the logging section to the new exercise, and numbers already logged on the other exercises are kept.
 - [ ] Finish opens the workout summary and stats.
+- [ ] From Workout done, Back to the workout returns to the same exercise with all logged sets kept, and the workout can be continued and finished again.
 - [ ] No white bar shows on a phone in full-screen view.
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-52.1 `skill:3d-player` Play, pause, repeat, drag to turn 360, with the still image, loading message and try-again message
-- [ ] GYM-52.2 `skill:expo-app` Workout strip with the count only, Previous and Next in a circle, and Finish to the workout summary and stats
+- [ ] GYM-52.2 `skill:expo-app` Workout strip with the count only, Previous and Next in a circle, Finish to the workout summary and stats, and Back to the workout from the summary
 - [ ] GYM-52.3 `skill:expo-app` Previous and Next change the whole Exercise page to the new exercise and keep the camera angle, speed and play state
 - [ ] GYM-52.4 `skill:expo-app` Black page to the edges in phone full-screen view, on iPhone and Android
 - [ ] GYM-52.5 `skill:qa` Follow-up validation: test every item above on a small phone, a large phone, tablet and web, including a slow connection and no connection
