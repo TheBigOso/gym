@@ -701,6 +701,37 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-54.5 `skill:gym-domain` Match every model to its exercise by the existing names, with a list of any that do not match
 - [ ] GYM-54.6 `skill:qa` Follow-up validation: open a sample of 100 exercises across all seven groups on iPhone, Android and web, confirm each plays its own model, and review the fix list
 
+## GYM-56 YouTube built into the Exercise page, with thumbnails and two creators per exercise
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:research`, `skill:qa`
+**Storyboard step:** 5 (Exercise page, "Watch it done")
+**Build**
+- Asked for by Ryan on 2026-12-01. Builds on GYM-40 (find and match YouTube videos for every exercise); where the two differ, this ticket is the newer decision. Mockup board: "Exercise page", section "Watch it done".
+- YouTube is built in: each video plays inside the Exercise page with YouTube's own embedded player. Videos are linked, never downloaded or re-hosted.
+- Thumbnails: every video card shows that video's own YouTube thumbnail photo, with a play button over it, its title and its channel name. The thumbnail is loaded from YouTube by the video's id and cached on the device; if it cannot load, the card shows a plain play-button card instead of an empty box.
+- Two different people: each exercise shows at least two videos, and they come from two different YouTube channels, so the user sees the movement done by different people. One is the large card and the rest are in a list under it.
+- The videos belong to the exercise: switching exercise with Next, Previous or a tap in Picked for today changes the "Watch it done" section to that exercise's videos, the same way the 3D model (GYM-52) and the sets and reps (GYM-55) change. The section shows the exercise's name.
+- The video table from GYM-40.1 also stores the YouTube video id and the thumbnail link for each video.
+- Test set in the mockup, eight videos from eight different channels. These were chosen by title and description and still need a person to watch them (GYM-40 matching rules apply):
+  - Close-grip dumbbell press: "How To: Close Grip Dumbbell Press | Save Your Shoulders!" by HybridFitness (zZX5AGyg3VQ); "How To Do The Close Grip Bench Press With Dumbbells" by Body Factory Bali (hUZ85OKtuDQ)
+  - Dumbbell floor fly: "How To Properly Do Dumbbell Floor Flys (No More Shoulder Pain)" by Coach Nick Fitness (Z2plyYaToHQ); "How to Dumbbell Floor Fly" by Total Body Training (fUWA_KAXKyQ)
+  - Dumbbell gorilla row: "How to Do Gorilla Rows (Kettlebell & Dumbbell)" by Syracuse Fitness Center (sIfC9QsjHys); "Gorilla Rows" by The Barbell Physio (B1AUuOzWG5U)
+  - Dumbbell Pendlay row: "DB Pendlay Row" by Coach Kayne (SePa6ADv1gM); "Dumbbell Pendlay Row. Strengthen Your Mid Back" by Chris Borel (fFdEw3f6WaA)
+- In the mockup a tap opens the video on YouTube, because the mockup canvas cannot play YouTube inside the page. The app plays it in the page.
+**Acceptance**
+- [ ] Every video card shows the correct YouTube thumbnail for its video, with the title and channel name.
+- [ ] Tapping a video plays it inside the Exercise page on iPhone, Android and the web, without leaving the app.
+- [ ] Each exercise with videos shows at least two, from two different channels, or is on the "needs a second video" list.
+- [ ] Switching exercise changes the videos to that exercise's videos.
+- [ ] A thumbnail that fails to load shows the plain play-button card, and a removed or private video is hidden (GYM-40 weekly check).
+- [ ] A person has watched all eight test videos and confirmed each shows the right exercise, or replaced it.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-56.1 `skill:expo-app` "Watch it done" cards with the YouTube thumbnail, play button, title and channel, the plain fallback card, and playback inside the page with the YouTube embedded player
+- [ ] GYM-56.2 `skill:expo-app` Videos change with the exercise on Next, Previous and a tap in Picked for today
+- [ ] GYM-56.3 `skill:postgres` Add the YouTube video id and thumbnail link to the exercise video table, and a rule or check for two different channels per exercise
+- [ ] GYM-56.4 `skill:research` Watch the eight test videos, confirm or replace each, and apply the two-different-creators rule in the GYM-40 search
+- [ ] GYM-56.5 `skill:qa` Follow-up validation: on iPhone, Android and web, check every test video's thumbnail is the right one, each plays in the page, the videos change with the exercise, and the fallback card shows with no connection
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.

@@ -161,3 +161,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - On the Workout done screen I need a button to go back to the previous screen and continue with the workout (GYM-52).
 - Sets and reps are tailored to the workouts. I should be able to switch between workouts and the reps and sets change. Make a ticket for this (GYM-55).
 - On the Exercise page, when I select a set it should expand with the plus and minus. I should be able to go back, select a set and change things, and the expansion should not happen until I press on one of the boxes (GYM-55).
+- Find two videos for each of the 4 model exercises loaded. I would love them to be from different people on YouTube (GYM-56).
+- Have YouTube baked in with their thumbnail photos (GYM-56).
+- The YouTube thumbnails and showing the correct videos needs to work, be documented, and be in a ticket (GYM-56).
