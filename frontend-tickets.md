@@ -1756,3 +1756,29 @@ Ideas for later; explore before committing.
 - [ ] GYM-27.2 `skill:ai` Pipeline prototype: video → pose → duplicate check against the library → draft name and muscle map
 - [ ] GYM-27.3 `skill:3d-player` Retarget an estimated pose onto the Studio clay rig as a draft animation for admin review
 
+## GYM-64 Review ACSM as our main reference source (later in the project)
+**Layer:** 5 (Future)
+**Skills:** `skill:research`, `skill:gym-domain`, `skill:qa`
+**Storyboard step:** 5 (Exercise page, "Why it works") and the coach
+**Build**
+- Asked for by Ryan on 2026-12-01: a physical therapist recommended the American College of Sports Medicine (ACSM, https://acsm.org/) as a really good website, and we should use it as references if we can. Ryan wants it used as a skill, written in the Claude notes, and reviewed later, way further into the project. This ticket is that later review.
+- Already done on 2026-12-01: the skill `.claude/skills/acsm-references/SKILL.md` (look at ACSM first, then other peer-reviewed sources, then reputable websites, with the checking rules), a note in CLAUDE.md, and the skill added to the routing table for the research, gym-domain and AI lanes. CLAUDE.md, GYM-35 and GYM-39 already listed ACSM among the sources; the new part is that ACSM comes first.
+- The review, when the project gets there:
+  - Go through what ACSM publishes (position stands, guidelines, consensus statements, its journals, Exercise is Medicine) and list what applies to the app: which exercises, which set, rep, load and rest rules, which coach topics.
+  - Measure how many exercises in the library have an ACSM source for the exact exercise, the closest movement, or general guidance only.
+  - Check every ACSM reference already in the app still opens and still says what we say it says.
+  - Check how ACSM lets its material be linked, quoted and summarized, and whether any of it needs permission.
+  - Ask the physical therapist to look at a sample of "Why it works" summaries that use ACSM, and for any other sources she would put at the same level.
+  - Update the `acsm-references` skill and the `exercise-science` skill (GYM-24.13) with what was learned.
+- Related: GYM-35 (exercise guide), GYM-39 (research links for every exercise), GYM-58 (references for the four demo exercises), GYM-19 (AI coach).
+**Acceptance**
+- [ ] A written review lists what ACSM covers for the app and how many exercises have an ACSM source at each level of closeness.
+- [ ] Every ACSM reference in the app has been reopened and confirmed.
+- [ ] The rules for linking and summarizing ACSM material are written down.
+- [ ] The physical therapist's feedback is recorded, and any change to the source order is put to Ryan for approval.
+- [ ] The `acsm-references` skill is updated to match.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-64.1 `skill:research` Review what ACSM publishes, what applies to the app, the linking and quoting rules, and write the review
+- [ ] GYM-64.2 `skill:gym-domain` Count how many library exercises have an ACSM source for the exact exercise, the closest movement, or general guidance only
+- [ ] GYM-64.3 `skill:research` Collect the physical therapist's feedback on a sample of summaries and update the `acsm-references` and `exercise-science` skills
+- [ ] GYM-64.4 `skill:qa` Follow-up validation: reopen every ACSM reference used in the app and confirm each loads and says what the app says it says

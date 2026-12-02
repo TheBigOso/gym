@@ -175,3 +175,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Stats are shown with the slider like we talked about: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. The stats change depending on the exercise I pick, because right now it is exercise focused. These stats are also displayed once I complete the workout (GYM-61).
 - Make sure the comments are working and I can add a comment (GYM-63).
 - Make tickets for each and every item I just talked about, and list the tickets (GYM-57 to GYM-63).
+- A physical therapist recommended https://acsm.org/ (the American College of Sports Medicine) as a really good website, and we should use it as references if we can. Use it as a skill, make sure it is in the Claude notes, and put in a ticket to review it later, way further in the project (GYM-64; skill: .claude/skills/acsm-references).

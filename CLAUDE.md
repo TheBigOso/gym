@@ -52,6 +52,7 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 - **Platforms:** Chrome and Edge on Windows and Mac; iPhone (iOS 16+); Android (8.0+); iPad and Android tablets. Responsive: phone, tablet (two panes), desktop.
 - **Content:** exercises and animations come from Ryan's server (Supabase Storage + CDN), not bundled. The app stays under a 50 MB install budget. Fixes reach users without an app update.
 - **Offline:** users can pre-download muscle groups, favorites or their next workout for gyms with no reception. Logging works offline and syncs later without duplicates.
+- **References:** look at the American College of Sports Medicine (ACSM, https://acsm.org/) first whenever it covers the topic, then other peer-reviewed sources, then reputable websites. Recommended by a physical therapist. ACSM is preferred, not required: if it has nothing on the exact exercise, say so and use the next source. Rules are in `.claude/skills/acsm-references/SKILL.md`; the later review is GYM-64.
 - **Character:** Studio clay, male only for now; leave a hook for a male/female switch. Never rename library exercises.
 - **Look (from the mockups):** black, orange and white. Black is the main background (#0A0A0A); all lettering is white (#FFFFFF); bright orange (#FF7A1A) sits behind the lettering on buttons, selected chips, tabs and badges, and is used for icons and accent text on black (Ryan chose the bright orange over a deeper, higher-contrast one; keep lettering on orange bold); neutral greys for secondary text. Space Grotesk headings, Inter body text.
 
@@ -137,13 +138,13 @@ How work flows: **Nancy** writes down what Ryan says → **Steve** turns it into
 | `skill:auth` | supabase (auth), auth-notes (Apple 4.8, Meta review) | 3D, charts |
 | `skill:devops` | Expo plugin (eas-workflows, eas-app-stores, eas-update, eas-observe), GitHub plugin, Sentry | 3D |
 | `skill:3d-player` | gym-3d-player (plus reviewed threejs / native-three-r3f references) | Postgres, auth |
-| `skill:gym-domain` | gym-domain (from skills.md, memory.md), exercise-science | everything else |
+| `skill:gym-domain` | gym-domain (from skills.md, memory.md), exercise-science, acsm-references | everything else |
 | `skill:offline-sync` | offline-sync, expo-data-fetching | 3D |
 | `skill:device` | device | 3D, Postgres internals |
 | `skill:charts` | charts | 3D, auth |
-| `skill:ai` | claude-api, ai-features, exercise-science | 3D, device |
+| `skill:ai` | claude-api, ai-features, exercise-science, acsm-references | 3D, device |
 | `skill:qa` | qa, Playwright CLI and MCP, Maestro MCP, supabase (security audit), supabase-pentest-skills (test project only) | 3D |
-| `skill:research` | Firecrawl, Exa, deep-research, skill-creator | — |
+| `skill:research` | Firecrawl, Exa, deep-research, skill-creator, acsm-references | — |
 
 Skills that don't exist yet are created in GYM-24 under `.claude/skills/`. Researched picks, sources and licence notes are in `docs/skills-shortlist.md`. Every lane also runs Anthropic's security-guidance plugin. Steve uses the official GitHub, code-review and pr-review-toolkit plugins and his own project-management skill (no non-commercial collections). The skills list was approved by Ryan on 2026-11-29 (round 2).
 
