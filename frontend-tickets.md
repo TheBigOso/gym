@@ -1399,6 +1399,27 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-72.2 `skill:expo-app` Finishing early: save logged sets, leave out the rest, open the summary, and allow going back to continue
 - [ ] GYM-72.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the button is always visible while scrolling and on every exercise, finish a workout early, check the summary counts only what was done, and go back and continue
 
+## GYM-73 Workout done: a floating Done button that opens the Leaderboard
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** Workout done (after 4 Workout), leading to 6 Leaderboard
+**Build**
+- Asked for by Ryan on 2026-12-02 while reviewing the Workout done screen on his phone: after pressing Done he should be brought to the Leaderboard to review and compare, and the button should float like Finish workout does (GYM-72). Mockup board: "Workout done: the summary after Finish".
+- Done on the Workout done screen opens the Leaderboard (step 6). It is the same Leaderboard already built (GYM-21, GYM-67, GYM-68), with nothing added to it for this. It used to go to Home.
+- The button reads "Done: see how you compare", with a short line under it saying it opens the Leaderboard.
+- The button floats just above the bottom bar and stays there while the page scrolls, the same way as Finish workout on the Workout screen. On tablet and web it floats at the bottom right.
+- The page itself ends with Back to the workout, Save as a workout and See all your stats. Nothing on the page is hidden behind the floating button when scrolled to the end.
+- The note and the share switch on the page are saved before leaving for the Leaderboard.
+**Acceptance**
+- [ ] Done is visible on the Workout done screen at all times, above the bottom bar, at every scroll position.
+- [ ] One tap on Done opens the Leaderboard, not Home.
+- [ ] The note and the share choice are saved when Done is pressed.
+- [ ] Back to the workout, Save as a workout and See all your stats still work and are not covered.
+- [ ] It works on phone, tablet and web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-73.1 `skill:expo-app` Floating "Done: see how you compare" button on Workout done, pinned above the bottom bar on phone and bottom right on tablet and web, that saves the note and share choice and opens the Leaderboard
+- [ ] GYM-73.2 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout, check Done stays visible while scrolling, press it, and check the Leaderboard opens and the note and share choice were saved
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.

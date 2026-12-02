@@ -201,3 +201,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - 3a (Search all exercises) goes under 3, so the list goes 3, 3a, 4 (GYM-69).
 - The weight class screen should be 6a, under Leaderboard, so it goes 6, 6a, 7. It should be working where I can select everything, and I need a way to press confirm (GYM-71).
 - On the workout screen I want a big Finish workout right above the bottom buttons that always stays there, floating, always ready to be pressed, because I may finish the workout early and I want a way to finish it quickly (GYM-72).
+- After pressing Done on Workout done, we should be brought to the leaderboard to review and compare. Just to be clear, it should go to the same leaderboard that we've built before (GYM-73).
+- I love the button that says see how you compare, but I would like it floating just like we did with the finish (GYM-73).
