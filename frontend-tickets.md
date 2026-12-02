@@ -1495,6 +1495,39 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-63.3 `skill:offline-sync` Comment written offline shows as Sending and posts once on reconnect
 - [ ] GYM-63.4 `skill:qa` Follow-up validation: post, like and switch exercises on iPhone, Android and web with two accounts, test an empty comment, a comment with code in it, and an offline comment
 
+## GYM-68 Leaderboard page: every control works, with a function review
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:charts`, `skill:qa`
+**Storyboard step:** Leaderboard (from the bottom bar)
+**Build**
+- Asked for by Ryan on 2026-12-02 while reviewing the Leaderboard page: the Compare on buttons, Pick an exercise, the time range, the ranks, changing the weight class and Clear weight class all need to work. This ticket makes every control on the page work and requires a review of every function before the page is called done. It builds on GYM-21 (leaderboard rules), GYM-46 (privacy switches), GYM-65 (the time slider) and GYM-67 (the Leaderboard page and button). Mockup board: "Leaderboard".
+- Friends and World: tapping one re-ranks the list against friends only, or against everyone who shares their lifts.
+- Compare on: tapping a button ranks everyone on that exercise. "All exercises" ranks on everything added together. The user's starred exercises show as buttons. Exactly one button is selected at a time.
+- Pick an exercise: opens a picker with a search box over the whole library. Typing narrows the list. Tapping an exercise closes the picker, adds that exercise as a button, selects it and re-ranks the list.
+- Time range: the eleven-stop slider (1 day to 5 years, GYM-65) works by sliding and by tapping a stop, and re-ranks the list for that range. People who did not lift in the range drop out.
+- Ranks: the list is always sorted by weight moved for the current choices, numbered from 1, with the user's own row highlighted. Each row shows the lifter, the best set, the weight moved and the best set divided by body weight, or a dash when that lifter keeps the ratio private. If nobody matches, the page says so and suggests a longer range or clearing the weight class.
+- Weight class: tapping the weight class box opens the classes (100 lb to 500 lb in 10 lb steps, named by their top weight). The user taps one class or several, the box shows what is chosen, and the list re-ranks to people in those classes. The user's own class is marked.
+- Clear weight class: one tap removes every class and shows everyone, whatever they weigh.
+- Who sees you here: the three switches work, are saved, and stay in step with the same switches on the Profile page (GYM-66).
+- The sentence under the list always says in plain words what is being compared: the exercise, friends or world, the weight classes and the time range.
+- Every choice is remembered while the app is open, and ranks are worked out on the server so they are the same for everyone.
+- Function review: before this ticket is closed, every control on the Leaderboard page is listed and checked: it does what its label says, the ranks are right for that choice against hand-calculated numbers, it shows a clear message when there is nothing to show, and it works with a slow connection. The list and the result of each check are written in `docs/reviews/`.
+**Acceptance**
+- [ ] Friends and World each show the right people.
+- [ ] Each Compare on button, including All exercises, re-ranks the list, and only one is selected at a time.
+- [ ] Pick an exercise searches the library, and a picked exercise becomes a selected button and re-ranks the list.
+- [ ] All eleven time ranges re-rank the list, by sliding and by tapping.
+- [ ] Ranks are sorted by weight moved and match hand-calculated numbers for at least 20 combinations of exercise, range, scope and weight class.
+- [ ] Choosing one or several weight classes filters the list, and Clear weight class shows everyone.
+- [ ] The three switches work and match the Profile page.
+- [ ] The function review is written, lists every control on the page, and every control passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-68.1 `skill:postgres` Ranking query for any exercise or all exercises, friends or world, any set of weight classes and any of the eleven ranges, with the privacy rules applied
+- [ ] GYM-68.2 `skill:expo-app` Friends and World, Compare on buttons, and the exercise picker with search that adds and selects the picked exercise
+- [ ] GYM-68.3 `skill:expo-app` Time slider, weight class chooser with several classes, Clear weight class, and the plain-words sentence
+- [ ] GYM-68.4 `skill:expo-app` Ranked list with the user's row highlighted, the private-ratio dash, the nothing-to-show message and the three switches
+- [ ] GYM-68.5 `skill:qa` Function review and follow-up validation: list every control on the Leaderboard page, check each one against hand-calculated ranks on phone, tablet and web, and write the result in `docs/reviews/`
+
 ---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
