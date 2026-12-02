@@ -921,9 +921,11 @@ First goal: show off your exercise library. Someone can open the app on any devi
   1. Sign in
   2. Home
   3. Pick exercises
+  3a. Search all exercises (opens from Pick exercises, GYM-70)
   4. Workout (the exercise page; this replaces the old "5 to 7 Exercise page" name)
   5. Stats for that workout
   6. Leaderboard (its own page, opened from the bottom bar)
+  6a. Weight class (opens from the Leaderboard, GYM-71)
   7. Social
   8. Profile
   9. AI coach
@@ -1582,6 +1584,32 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-68.3 `skill:expo-app` Time slider, weight class chooser with several classes, Clear weight class, and the plain-words sentence
 - [ ] GYM-68.4 `skill:expo-app` Ranked list with the user's row highlighted, the private-ratio dash, the nothing-to-show message and the three switches
 - [ ] GYM-68.5 `skill:qa` Function review and follow-up validation: list every control on the Leaderboard page, check each one against hand-calculated ranks on phone, tablet and web, and write the result in `docs/reviews/`
+
+## GYM-71 Weight class screen (6a): tick any class, Select all, and a clear Confirm
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 6a Weight class (opens from 6 Leaderboard)
+**Build**
+- Asked for by Ryan on 2026-12-02 while reviewing the Weight class board: it should be step 6a, right after the Leaderboard and before Social, it should work so that everything can be selected, and there was no clear way to confirm. Mockup board: "6a Weight class". It builds on GYM-21 (leaderboard rules) and GYM-68 (Leaderboard controls).
+- The Leaderboard has a button, "Open the full weight class list", that opens this screen.
+- The screen is one scrolling list of every class from 100 lb to 500 lb in 10 lb steps, named by its top weight. It opens scrolled to the user's own class, which is marked "(yours)".
+- Tapping a class ticks or unticks it. Any number of classes can be ticked.
+- "Select all" ticks every class. "Clear weight class" unticks every class, which means everyone is shown, whatever they weigh.
+- Each class has a star. Starred classes are remembered for the user.
+- A bar pinned to the bottom always shows what is ticked in plain words and holds the Confirm button. The button says what it will do: "Confirm: show 3 classes", "Confirm: show 1 class" or "Confirm: show everyone".
+- Confirm closes the screen and re-ranks the Leaderboard for the ticked classes. Close leaves without changing anything. (In the mockup the ticks do not carry back to the Leaderboard, because each board keeps its own state. The real app must carry them.)
+**Acceptance**
+- [ ] The Leaderboard opens this screen, and the screen is listed as 6a between Leaderboard and Social.
+- [ ] Every class from 100 lb to 500 lb can be ticked and unticked, alone or together.
+- [ ] Select all ticks every class, and Clear weight class unticks every class.
+- [ ] Stars can be turned on and off and are remembered.
+- [ ] The Confirm button is always visible without scrolling and its words match what is ticked.
+- [ ] Confirm re-ranks the Leaderboard for the ticked classes, and Close changes nothing.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-71.1 `skill:postgres` Save the user's ticked and starred weight classes
+- [ ] GYM-71.2 `skill:expo-app` Weight class screen: full list opening at the user's class, tick and untick, Select all, Clear weight class, stars, and the pinned bar with Confirm
+- [ ] GYM-71.3 `skill:expo-app` "Open the full weight class list" on the Leaderboard, and carrying the confirmed classes back so the list re-ranks
+- [ ] GYM-71.4 `skill:qa` Follow-up validation: on phone, tablet and web, open 6a from the Leaderboard, tick several classes, use Select all and Clear, confirm, and check the Leaderboard shows the right people; check Close changes nothing
 
 ---
 # Layer 4: Social and AI

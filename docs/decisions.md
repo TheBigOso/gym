@@ -198,3 +198,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - I don't think we need to delete the Pick an exercise screen right now. We need to incorporate it into our stream (GYM-70).
 - Download for offline should be below the ad (GYM-70).
 - On Search all exercises, the muscle groups that I selected on the previous page should all already be checked. You should also be able to check All. And this should be a drop-down because I can see it's getting cut off (GYM-70).
+- 3a (Search all exercises) goes under 3, so the list goes 3, 3a, 4 (GYM-69).
+- The weight class screen should be 6a, under Leaderboard, so it goes 6, 6a, 7. It should be working where I can select everything, and I need a way to press confirm (GYM-71).
