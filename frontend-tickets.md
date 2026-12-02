@@ -1375,6 +1375,30 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-65.5 `skill:expo-app` Use the same eleven-stop slider on the Exercise page stats and the leaderboard
 - [ ] GYM-65.6 `skill:qa` Follow-up validation: check Total workout and each exercise at all eleven ranges against hand-calculated numbers, and that the three sliders match, on phone, tablet and web
 
+## GYM-72 Workout screen: a big floating "Finish workout" button that is always ready
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Workout
+**Build**
+- Asked for by Ryan on 2026-12-02: on the Workout screen he wants a big Finish workout button right above the bottom bar (Home, Social, Workout, Leaderboard, Coach) that always stays there, floating and ready to press, because he may finish a workout early and wants a quick way to end it. Mockup board: "4 Workout".
+- A large "Finish workout" button floats just above the bottom bar on the Workout screen. It stays in the same place while the page scrolls and on every exercise of the workout, so it never has to be looked for.
+- One tap ends the workout and opens the workout summary and stats. There is no extra "are you sure" step, because the summary already has the way back to continue the workout (the earlier ticket for the Workout done screen), and that covers an accidental tap.
+- Ending early is allowed at any point: sets that were logged are saved, sets that were not done are left out, and the summary and stats count only what was done.
+- On tablet and web the same button floats at the bottom right of the page.
+- The button never covers the last thing on the page: the page has enough space at the bottom to scroll everything clear of it.
+- The existing Finish in the workout strip and at the end of the last exercise stay.
+**Acceptance**
+- [ ] The Finish workout button is visible on the Workout screen at all times, above the bottom bar, at every scroll position and on every exercise.
+- [ ] One tap opens the workout summary.
+- [ ] Finishing early saves what was logged and counts only that in the summary and stats.
+- [ ] From the summary the user can go back and continue the same workout.
+- [ ] Nothing on the page is hidden behind the button when scrolled to the end.
+- [ ] It works on phone, tablet and web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-72.1 `skill:expo-app` Floating Finish workout button on the Workout screen, pinned above the bottom bar on phone and bottom right on tablet and web, with bottom space so nothing is covered
+- [ ] GYM-72.2 `skill:expo-app` Finishing early: save logged sets, leave out the rest, open the summary, and allow going back to continue
+- [ ] GYM-72.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the button is always visible while scrolling and on every exercise, finish a workout early, check the summary counts only what was done, and go back and continue
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.

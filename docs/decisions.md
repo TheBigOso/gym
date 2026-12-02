@@ -200,3 +200,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - On Search all exercises, the muscle groups that I selected on the previous page should all already be checked. You should also be able to check All. And this should be a drop-down because I can see it's getting cut off (GYM-70).
 - 3a (Search all exercises) goes under 3, so the list goes 3, 3a, 4 (GYM-69).
 - The weight class screen should be 6a, under Leaderboard, so it goes 6, 6a, 7. It should be working where I can select everything, and I need a way to press confirm (GYM-71).
+- On the workout screen I want a big Finish workout right above the bottom buttons that always stays there, floating, always ready to be pressed, because I may finish the workout early and I want a way to finish it quickly (GYM-72).
