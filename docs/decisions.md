@@ -167,3 +167,11 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Review what we talked about the last two days and make sure I have not missed any tickets. That should be a part of our building once we start, because right now we are just in the mockup phase (GYM-59).
 - We need to build the cited references. We need cited references for the four exercises we have preloaded for the demo (GYM-58).
 - Put how to do the exercise right below the tiles where I select the exercise, with sets and reps, and make it collapsed: I press the button and it expands. Make a ticket for that too (GYM-57).
+- The comments should be at the very, very, very bottom (GYM-60).
+- The why it works should be filled in with different studies and different articles for each exercise that is preloaded for the demo, and it should be moved up right under the sets and reps (GYM-58, GYM-60).
+- Below that should be your stats, below that harder and easier versions, and similar exercises below that (GYM-60).
+- Make sure the easier and harder versions work and can be selected, and the similar exercises work and can be selected (GYM-62).
+- Make sure the stats are live and working correctly. When I do a current workout it shows me the progress of where I am compared to the rest of the weeks I have been doing it (GYM-61).
+- Stats are shown with the slider like we talked about: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. The stats change depending on the exercise I pick, because right now it is exercise focused. These stats are also displayed once I complete the workout (GYM-61).
+- Make sure the comments are working and I can add a comment (GYM-63).
+- Make tickets for each and every item I just talked about, and list the tickets (GYM-57 to GYM-63).

@@ -788,6 +788,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
   - Close-grip dumbbell press: Lehman, 2005, Journal of Strength and Conditioning Research, "The influence of grip width and forearm pronation/supination on upper-body myoelectric activity during the flat bench press" (https://pubmed.ncbi.nlm.nih.gov/16095407/); Saeterbakken and others, 2011, Journal of Sports Sciences, "A comparison of muscle activity and 1-RM strength of three chest-press exercises with different stability requirements" (https://read.qxmd.com/read/21225489/a-comparison-of-muscle-activity-and-1-rm-strength-of-three-chest-press-exercises-with-different-stability-requirements); American Council on Exercise, 2012, "ACE-Sponsored Research: Top 3 Most Effective Chest Exercises" (https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/). Closest movements: barbell bench press grip width, dumbbell chest press.
   - Dumbbell floor fly: Solstad and others, 2020, Journal of Sports Science and Medicine, "A Comparison of Muscle Activation between Barbell Bench Press and Dumbbell Flyes in Resistance-Trained Males" (https://pubmed.ncbi.nlm.nih.gov/33239937/); the ACE chest article above. Closest movement: dumbbell fly on a bench.
   - Dumbbell gorilla row and dumbbell Pendlay row: Fenwick, Brown and McGill, 2009, Journal of Strength and Conditioning Research, "Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness" (https://pubmed.ncbi.nlm.nih.gov/19197209/); American Council on Exercise, 2018, "ACE-Sponsored Research: What Is the Best Back Exercise?" (https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/). Closest movement: standing bent-over row. No study of the gorilla row or the Pendlay row itself was found yet.
+- Update 2026-12-01, asked for by Ryan: each demo exercise has its own different studies and articles, so no source is shared between two exercises. The list above changes as follows. Dumbbell floor fly keeps Solstad 2020 and replaces the ACE chest article with: Welsch, Bird and Mayhew, 2005, Journal of Strength and Conditioning Research, "Electromyographic activity of the pectoralis major and anterior deltoid muscles during three upper-body lifts" (https://www.bisp-surf.de/Record/PU201204002593); American Council on Exercise exercise library, "Lying Chest Fly" (https://www.acefitness.org/exercise-library-details/8/21/); Healthline, dumbbell chest fly guide (https://www.healthline.com/health/exercise-fitness/dumbbell-chest-fly). Dumbbell gorilla row now uses: Saeterbakken and others, 2015, International Journal of Sports Medicine, "The Effect of Performing Bi- and Unilateral Row Exercises on Core Muscle Activation" (https://www.thieme-connect.com/products/ejournals/pdf/10.1055/s-0034-1398646.pdf); National Academy of Sports Medicine, 2015, "Three Awesome Row Exercise Variations" (https://blog.nasm.org/three-awesome-row-exercise-variations); PureGym exercise guide, gorilla rows (https://puregym.com/exercises/back/rows/gorilla-rows). Dumbbell Pendlay row keeps Fenwick 2009 and the ACE back article. The PureGym page is a gym chain's guide, the weakest source here, and should be replaced if a better one about the gorilla row is found.
 - Still to do: read each source in full (only the abstracts and summaries were read), look again for studies of the exact exercises, and have a kinesiologist or physical therapist review the four summaries before they are shown as reviewed. No medical claims.
 **Acceptance**
 - [ ] Each of the four exercises shows its summary, the how-close line and at least one study and one website, and every link opens the right source.
@@ -801,6 +802,52 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-58.3 `skill:postgres` Store the sources and summaries for the four exercises using the GYM-39 fields
 - [ ] GYM-58.4 `skill:expo-app` "Why it works" with the summary, the how-close line and the two source lists, changing with the exercise
 - [ ] GYM-58.5 `skill:qa` Follow-up validation: open every link on iPhone, Android and web, confirm each goes to the named source, and confirm the section changes with the exercise
+
+## GYM-60 Exercise page order: why it works under sets and reps, comments at the very bottom
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
+**Storyboard step:** 5 (Exercise page)
+**Build**
+- Asked for by Ryan on 2026-12-01. This is the order of the Exercise page from top to bottom. Where it differs from GYM-07.4, GYM-35, GYM-39 or GYM-40, this ticket is the newer decision. Mockup board: "Exercise page".
+- Phone order: the workout strip (Previous, Next, Finish), the jump chips, the 3D model, Working muscles, Your last note, the Picked for today tiles, How to do it (collapsed, GYM-57), Sets and reps, Why it works, Your stats, Easier and harder versions, Similar exercises, Watch it done (videos), the suggestion box, and Comments at the very bottom. Nothing sits below Comments except the bottom bar.
+- Why it works sits right under Sets and reps. Your stats sits right under Why it works. Easier and harder versions sit right under Your stats. Similar exercises sit right under those.
+- Tablet and desktop: two columns. The left column has the 3D model, Working muscles, Why it works and the videos. The right column has Your last note, the Picked for today tiles, How to do it, Sets and reps and Your stats. Easier, harder and similar exercises run across the full width under both columns, and Comments are last, at the very bottom.
+- The jump chips follow the same order: How to, Log sets, Why it works, Your stats, Easier, harder, similar, Videos, Comments.
+- Every section belongs to the exercise on screen and changes with Next, Previous and a tap on a tile.
+**Acceptance**
+- [ ] On a phone the sections appear in exactly the order above, and Comments is the last section on the page.
+- [ ] Why it works is directly under Sets and reps, Your stats directly under that, then Easier and harder versions, then Similar exercises.
+- [ ] On tablet and desktop, Comments is still the last section on the page.
+- [ ] Each jump chip scrolls to its section, in the same order as the page.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-60.1 `skill:design` Update the Exercise page mockups and the storyboard notes to this order at all three sizes
+- [ ] GYM-60.2 `skill:expo-app` Build the Exercise page sections in this order on phone, tablet and desktop, with the jump chips in the same order
+- [ ] GYM-60.3 `skill:qa` Follow-up validation: check the order section by section on a small phone, a large phone, tablet and web, and that Comments is last on each
+
+## GYM-62 Easier, harder and similar exercises that can be selected
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:gym-domain`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 5 (Exercise page)
+**Build**
+- Asked for by Ryan on 2026-12-01: make sure the easier and harder versions work and can be selected, and the similar exercises work and can be selected. Builds on GYM-45 (the rules for what is easier, harder and similar). Mockup board: "Exercise page".
+- Each exercise shows its own easier version, harder version and similar exercises. They change when the user switches exercise.
+- Selecting: tapping one marks it Selected with an orange outline. Only one can be selected at a time; tapping it again clears it.
+- Once one is selected, a bar shows its name and two choices: "Swap it in for this exercise", which replaces the current exercise in today's workout and keeps its place in the order, and "Add it to today's workout", which adds it to the end. A short message confirms what happened.
+- After a swap, the Exercise page shows the new exercise: its 3D model, sets and reps, how-to, why it works, stats, videos and comments. Sets already logged on the exercise that was swapped out are kept in the workout history, not lost.
+- After an add, the Picked for today strip and the count on the workout strip go up by one.
+- In the mockup the confirmation message shows but the page keeps the four test exercises.
+**Acceptance**
+- [ ] Every exercise shows an easier version, a harder version and similar exercises, or says none is available.
+- [ ] Tapping one selects it, tapping another moves the selection, and tapping the selected one clears it.
+- [ ] Swap replaces the current exercise in today's workout in the same position, and the whole page changes to the new exercise.
+- [ ] Add puts it at the end of today's workout, and the Picked for today strip and the count update.
+- [ ] Sets logged before a swap are still in the workout summary.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-62.1 `skill:expo-app` Selectable easier, harder and similar cards, one selected at a time, with the Swap and Add bar and its confirmation message
+- [ ] GYM-62.2 `skill:expo-app` Swap and Add change today's workout, the Picked for today strip, the count and the Exercise page
+- [ ] GYM-62.3 `skill:postgres` Record swaps and adds in the workout so logged sets are kept and the summary is right
+- [ ] GYM-62.4 `skill:gym-domain` Easier, harder and similar lists for the four demo exercises, checked against the GYM-45 rules
+- [ ] GYM-62.5 `skill:qa` Follow-up validation: select, swap and add on each of the four demo exercises on phone, tablet and web, and confirm the workout, the page and the summary are right
 
 ---
 # Layer 2: Train and track
@@ -1151,6 +1198,34 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-55.4 `skill:offline-sync` Keep each exercise's in-progress sets and notes on the device while switching, offline and across a restart
 - [ ] GYM-55.5 `skill:qa` Follow-up validation: a four-exercise workout with different sets for each; switch every way, log on each, leave and come back, go offline, restart, and confirm every number stays with its exercise and the summary matches
 
+## GYM-61 Live stats for the current exercise, with the time slider
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:postgres`, `skill:expo-app`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 5 to 8
+**Build**
+- Asked for by Ryan on 2026-12-01: make sure the stats are live and working correctly. When I do a current workout, they show the progress of where I am compared to the rest of the weeks I have been doing it. Builds on GYM-33 (Your stats card). Mockup board: "Exercise page", section "Your stats".
+- Exercise focused: on the Exercise page the stats are for the exercise on screen only. They change when the user switches exercise with Next, Previous or a tap on a tile.
+- Live: the stats include the workout in progress. As soon as a set is checked off, the numbers and the chart update. A line at the top says in plain words where today stands, for example "Today you are 10 lb above where this range started."
+- Time range slider, the same ranges as the leaderboard (GYM-21): 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. The user slides it or taps a range. It opens on 90 days.
+- What shows for the chosen range: the best set, the estimated one-rep max, the number of sessions, and a bar chart of the top set in each part of the range (each set for 1 day; days, weeks, months, quarters or years for longer ranges). Today's bar is orange.
+- Not enough history: a new exercise shows today's sets and says "Do this exercise again to see your progress" instead of an empty chart.
+- After the workout: the same per-exercise stats show on the Workout done screen for each exercise in the workout.
+- Works offline: sets logged with no reception still update the stats on the device, and match the server after syncing.
+**Acceptance**
+- [ ] Checking off a set updates the best set, one-rep max, sessions and chart without leaving the page.
+- [ ] Switching exercise changes the stats to that exercise.
+- [ ] All ten ranges work by sliding and by tapping, and the chart and numbers match the logged sets for that range.
+- [ ] The comparison line is correct against the first part of the chosen range.
+- [ ] The Workout done screen shows the same numbers for each exercise as its Exercise page did.
+- [ ] A hand check of 20 logged workouts matches the stats exactly, including sets logged offline.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-61.1 `skill:postgres` Per-exercise stats query for any of the ten ranges: best set, estimated one-rep max, sessions and the top set per part of the range, including the workout in progress
+- [ ] GYM-61.2 `skill:charts` Bar chart with today's bar highlighted and labels that fit each range, plus the not-enough-history state
+- [ ] GYM-61.3 `skill:expo-app` Your stats section with the comparison line, the time slider (slide or tap) and the three numbers, changing with the exercise and updating as sets are logged
+- [ ] GYM-61.4 `skill:expo-app` The same per-exercise stats on the Workout done screen
+- [ ] GYM-61.5 `skill:offline-sync` Stats computed on the device from local sets when offline, matching the server after sync
+- [ ] GYM-61.6 `skill:qa` Follow-up validation: log a workout across the four demo exercises, check every range against hand-calculated numbers, switch exercises, go offline, finish the workout and compare with the Workout done screen
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
@@ -1300,6 +1375,33 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-49.4 `skill:qa` Exercise page: Watch it done videos play in the app, Why it works links open, and the page order matches the mockup (GYM-07, GYM-39, GYM-40)
 - [ ] GYM-49.5 `skill:qa` Free and Pro: one video ad a day before the first workout, banner ads only in their three spots, no ads for Pro, and the right screens locked (GYM-42)
 - [ ] GYM-49.6 `skill:qa` Developer panel: hidden for normal accounts, visible with developer status, and tickets are only created after Approve (GYM-43)
+
+## GYM-63 Comments that work: add a comment on an exercise
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 5 (Exercise page, Comments, at the very bottom)
+**Build**
+- Asked for by Ryan on 2026-12-01: make sure the comments are working and I can add a comment. Builds on GYM-15 (comments on each exercise). Comments sit at the very bottom of the Exercise page (GYM-60). Mockup board: "Exercise page", section "Comments".
+- Add a comment: the user types in the "Add a public comment" box and presses the send button. The comment appears at the top of the list straight away as "You, just now", the box clears, the count goes up, and a short message says it is posted.
+- An empty comment is not posted; the message says "Type a comment first."
+- Comments belong to the exercise: each exercise has its own list and its own count, and they change when the user switches exercise.
+- Like: tapping the thumb adds one and highlights it; tapping again takes it back.
+- Text is shown exactly as typed. It is never run as code or formatting.
+- The notice "Comments are public. Everyone using the app can read them." stays above the box.
+- With no reception, the comment shows at once marked "Sending" and posts when the connection returns, once, with no duplicates.
+**Acceptance**
+- [ ] A typed comment appears at the top of that exercise's list at once, the box clears and the count goes up by one.
+- [ ] An empty comment is not posted.
+- [ ] A comment posted on one exercise does not show on another.
+- [ ] Like adds one and can be taken back.
+- [ ] A comment containing code or symbols shows as plain text.
+- [ ] A comment written offline posts once when the connection returns.
+- [ ] The comment is still there after closing and reopening the app, and other users can see it.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-63.1 `skill:expo-app` Add-a-comment box that posts at once to the top of the exercise's list, with the count, the posted message, the empty check and Like
+- [ ] GYM-63.2 `skill:postgres` Save comments and likes per exercise with the right access rules, and return them newest first or most liked
+- [ ] GYM-63.3 `skill:offline-sync` Comment written offline shows as Sending and posts once on reconnect
+- [ ] GYM-63.4 `skill:qa` Follow-up validation: post, like and switch exercises on iPhone, Android and web with two accounts, test an empty comment, a comment with code in it, and an offline comment
 
 ---
 # Layer 4: Social and AI
