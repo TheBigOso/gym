@@ -176,3 +176,8 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Make sure the comments are working and I can add a comment (GYM-63).
 - Make tickets for each and every item I just talked about, and list the tickets (GYM-57 to GYM-63).
 - A physical therapist recommended https://acsm.org/ (the American College of Sports Medicine) as a really good website, and we should use it as references if we can. Use it as a skill, make sure it is in the Claude notes, and put in a ticket to review it later, way further in the project (GYM-64; skill: .claude/skills/acsm-references).
+
+## 2026-12-02
+- When I get to the stats page I should see the overall workout, the total workout, and then also the exercises that I chose (GYM-65).
+- I do not like the scroller of exercises on the stats page. Make it a drop-down that lets me select the total workout, and it should be shown for that day (GYM-65).
+- The time range should be the slider, kept congruent everywhere: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 3 years, 4 years, 5 years (GYM-65, GYM-21, GYM-61).

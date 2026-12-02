@@ -1206,7 +1206,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Asked for by Ryan on 2026-12-01: make sure the stats are live and working correctly. When I do a current workout, they show the progress of where I am compared to the rest of the weeks I have been doing it. Builds on GYM-33 (Your stats card). Mockup board: "Exercise page", section "Your stats".
 - Exercise focused: on the Exercise page the stats are for the exercise on screen only. They change when the user switches exercise with Next, Previous or a tap on a tile.
 - Live: the stats include the workout in progress. As soon as a set is checked off, the numbers and the chart update. A line at the top says in plain words where today stands, for example "Today you are 10 lb above where this range started."
-- Time range slider, the same ranges as the leaderboard (GYM-21): 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time. The user slides it or taps a range. It opens on 90 days.
+- Time range slider, the same eleven stops everywhere (changed 2026-12-02, see GYM-65): 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 3 years, 4 years and 5 years. The user slides it or taps a range. It opens on 90 days.
 - What shows for the chosen range: the best set, the estimated one-rep max, the number of sessions, and a bar chart of the top set in each part of the range (each set for 1 day; days, weeks, months, quarters or years for longer ranges). Today's bar is orange.
 - Not enough history: a new exercise shows today's sets and says "Do this exercise again to see your progress" instead of an empty chart.
 - After the workout: the same per-exercise stats show on the Workout done screen for each exercise in the workout.
@@ -1214,17 +1214,46 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Acceptance**
 - [ ] Checking off a set updates the best set, one-rep max, sessions and chart without leaving the page.
 - [ ] Switching exercise changes the stats to that exercise.
-- [ ] All ten ranges work by sliding and by tapping, and the chart and numbers match the logged sets for that range.
+- [ ] All eleven ranges work by sliding and by tapping, and the chart and numbers match the logged sets for that range.
 - [ ] The comparison line is correct against the first part of the chosen range.
 - [ ] The Workout done screen shows the same numbers for each exercise as its Exercise page did.
 - [ ] A hand check of 20 logged workouts matches the stats exactly, including sets logged offline.
 **Skill tasks** (each becomes its own issue)
-- [ ] GYM-61.1 `skill:postgres` Per-exercise stats query for any of the ten ranges: best set, estimated one-rep max, sessions and the top set per part of the range, including the workout in progress
+- [ ] GYM-61.1 `skill:postgres` Per-exercise stats query for any of the eleven ranges: best set, estimated one-rep max, sessions and the top set per part of the range, including the workout in progress
 - [ ] GYM-61.2 `skill:charts` Bar chart with today's bar highlighted and labels that fit each range, plus the not-enough-history state
 - [ ] GYM-61.3 `skill:expo-app` Your stats section with the comparison line, the time slider (slide or tap) and the three numbers, changing with the exercise and updating as sets are logged
 - [ ] GYM-61.4 `skill:expo-app` The same per-exercise stats on the Workout done screen
 - [ ] GYM-61.5 `skill:offline-sync` Stats computed on the device from local sets when offline, matching the server after sync
 - [ ] GYM-61.6 `skill:qa` Follow-up validation: log a workout across the four demo exercises, check every range against hand-calculated numbers, switch exercises, go offline, finish the workout and compare with the Workout done screen
+
+## GYM-65 Stats page: total workout or one exercise from a drop-down, with the time slider
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:postgres`, `skill:expo-app`, `skill:design`, `skill:qa`
+**Storyboard step:** 8 (Stats)
+**Build**
+- Asked for by Ryan on 2026-12-02. This changes the top of the Stats page from GYM-10 and GYM-33; where they differ, this ticket is the newer decision. Mockup board: "8, Stats".
+- Total workout first: the Stats page opens on the total workout, for today. It shows the whole workout added together: weight moved, workouts, sets done and time training, a chart, and a table of the exercises chosen for today with sets, top set and how each compares with last time.
+- A drop-down, not a scrolling row: the row of exercise chips that scrolled sideways is removed. A drop-down labelled "Show stats for" lists "Total workout" first and then each exercise chosen for today's workout. Picking one changes every number, chart and table on the page to that choice.
+- One exercise: shows top weight, change in the range, sessions and estimated one-rep max, a chart of the top weight over the range, and the sets done today against last time.
+- The time range is the slider, the same one everywhere: the Week, Month, Quarter and Year buttons are removed. The slider has eleven stops: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 3 years, 4 years and 5 years. The user slides it or taps a stop. On the Stats page it opens on 1 day (today).
+- The same eleven stops are used on the Exercise page stats (GYM-61) and the leaderboard (GYM-21), so the three sliders match. This adds 3 years and 4 years and removes "All time".
+- The Overall weight score card no longer has its own slider. It follows the slider at the top.
+- The choice in the drop-down and the stop on the slider are remembered while the app is open.
+- Later, the drop-down can also list past workouts and any exercise in the library; for now it is the total workout and today's exercises.
+**Acceptance**
+- [ ] The Stats page opens on Total workout for today.
+- [ ] The drop-down lists Total workout and each exercise chosen for today, and there is no sideways-scrolling row of exercises.
+- [ ] Picking Total workout or an exercise changes every number, chart and table to match.
+- [ ] The slider has exactly the eleven stops above, works by sliding and by tapping, and every number matches the logged data for that range.
+- [ ] The sliders on the Stats page, the Exercise page and the leaderboard have the same eleven stops.
+- [ ] Total workout numbers equal the sum of the exercises for the same range.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-65.1 `skill:design` Update the Stats mockups and storyboard notes: drop-down, slider, total workout first, at all three sizes
+- [ ] GYM-65.2 `skill:postgres` Total-workout stats query (weight moved, workouts, sets, time, per-part chart) for any of the eleven ranges, matching the per-exercise query in GYM-61
+- [ ] GYM-65.3 `skill:expo-app` "Show stats for" drop-down and the shared time slider at the top of the Stats page, driving every card on the page
+- [ ] GYM-65.4 `skill:charts` Charts for total workout and for one exercise at each of the eleven ranges, with labels that fit
+- [ ] GYM-65.5 `skill:expo-app` Use the same eleven-stop slider on the Exercise page stats and the leaderboard
+- [ ] GYM-65.6 `skill:qa` Follow-up validation: check Total workout and each exercise at all eleven ranges against hand-calculated numbers, and that the three sliders match, on phone, tablet and web
 
 ---
 # Layer 3: Quality loop
@@ -1503,6 +1532,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:expo-app`, `skill:postgres`
 **Storyboard step:** ☰ menu → Friends & challenges
 **Build**
+- Update 2026-12-02, asked for by Ryan (see GYM-65): the time slider has eleven stops, the same on the leaderboard, the Stats page and the Exercise page stats: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 3 years, 4 years and 5 years. This adds 3 years and 4 years and removes "All time". Where the text below lists the older stops, this line is the newer decision.
 - **Leaderboards** among friends who opted in (GYM-20), by week and month:
   - Total volume (weight × reps)
   - Workout streak (days in a row with a logged workout)
