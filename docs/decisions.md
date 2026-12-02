@@ -149,3 +149,12 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Only one exercise's plus and minus should be open at a time, to reduce the expansion. When I select another exercise, the plus and minus go away on the first, the sets, reps and weight I set stay, and the plus and minus show on the one I selected (GYM-51).
 - After pressing Let's go to the workout, the back button should not bring me all the way back. It should bring me to the pick screen, because I want to add more, and it should show what I have already selected. I can change the muscle group and equipment and my picks stay (GYM-51).
 - On Your workout, selecting an exercise's tile should bring me to that exercise with the minus and plus displayed, without having to press the sets, reps or weight button first (GYM-51).
+- On the Exercise page the video needs to work: I press play and it puts me in the demo where the guy is moving on repeat, and I can move it 360 (GYM-52).
+- The type of day needs to be removed from the Exercise page. Push day goes; just the number of exercises (GYM-52).
+- When I press Fill on the phone I should not have a white bar (GYM-52).
+- Instead of Previous and Skip, use Previous and Next, and it goes in a circle: at the beginning I can press Previous and go to the back. Keep Finish; pressing Finish goes to the overall workout and stats (GYM-52).
+- When I press Next or Previous it should change workouts (GYM-52).
+- We should start downloading the 3D assets onto the phone once they have favorited them or picked them for the workout, but it should not slow the whole process down (GYM-53).
+- Make 4 example 3D renderings for a test, and just load those for now no matter what is selected (GYM-52).
+- We need another ticket to bring in all the 3D models (GYM-54).
+- Very important: everything we have said goes into tickets, all the changes (GYM-51 to GYM-54).

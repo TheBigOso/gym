@@ -651,6 +651,56 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-45.2 `skill:expo-app` Easier and harder versions and Similar exercises sections on the Exercise page per the mockup
 - [ ] GYM-45.3 `skill:qa` Follow-up validation: check a sample from every muscle group that the easier one is really easier, the harder one harder, the muscles match, and every suggestion opens
 
+## GYM-53 Download 3D models ahead of time for favorites and today's picks
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:offline-sync`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 to 7
+**Build**
+- Asked for by Ryan on 2026-12-01: start downloading the 3D models onto the phone once the user has favorited an exercise or picked it for the workout, and do it without slowing the whole process down. This builds on GYM-18 (offline downloads, the download manager and the media cache); it adds the automatic start and the no-slowdown rules.
+- When it starts: the moment an exercise is starred as a favorite, picked for today's workout, or loaded through Repeat a recent workout, its 3D model is added to a background download list. The user does not press anything.
+- Order: the exercise on screen right now always goes first, then today's picks in workout order, then favorites.
+- It must not slow the app down: downloads run in the background at low priority, at most two at a time, and never hold up a tap, a scroll, a screen change or the model that is playing. If the phone is busy, downloads wait. Picking, starring and Start workout respond straight away whether or not anything has downloaded.
+- Mobile data: today's picks download on any connection, because the user needs them in the gym. Favorites wait for Wi-Fi unless the user allows mobile data in Settings (uses the "Auto-download favorites on Wi-Fi" setting from GYM-18). This default is a proposal for Ryan to confirm.
+- A download that is cut off carries on where it stopped, and nothing is downloaded twice. Downloaded models count toward the cache limit in GYM-18.4, and favorites and today's picks are the last things removed when space is needed.
+- A downloaded exercise shows the same check mark as GYM-18. Next and Previous on the Exercise page switch to a downloaded model at once, with no loading message.
+**Acceptance**
+- [ ] Starring an exercise or picking it for today starts its model downloading with no extra tap.
+- [ ] While models download, picking exercises, scrolling and playing a model stay smooth, with no pause that can be seen.
+- [ ] After picking a workout on a normal connection and waiting a short time, turning on airplane mode still plays every picked exercise.
+- [ ] Favorites do not download on mobile data unless the setting allows it.
+- [ ] A download interrupted by closing the app finishes after reopening, with no duplicate files.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-53.1 `skill:offline-sync` Background download list fed by favorites, today's picks and repeated workouts, in the order on-screen first, then today's picks, then favorites
+- [ ] GYM-53.2 `skill:offline-sync` Low-priority downloading, at most two at a time, that resumes after a break, never downloads twice, and follows the Wi-Fi and mobile data rules
+- [ ] GYM-53.3 `skill:expo-app` Check mark on downloaded exercises and instant Next and Previous on the Exercise page when the model is already on the phone
+- [ ] GYM-53.4 `skill:qa` Follow-up validation: measure that picking, scrolling and playback do not slow down while downloads run, on the oldest supported iPhone and Android; airplane-mode test after picking a workout; mobile data test for favorites
+
+## GYM-54 Bring in all the 3D models
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-player`, `skill:offline-sync`, `skill:postgres`, `skill:gym-domain`, `skill:qa`
+**Storyboard step:** every screen that shows an exercise (3 to 7)
+**Build**
+- Asked for by Ryan on 2026-12-01. The Exercise page mockup plays four test models. This ticket brings in all of them, so the Exercise page plays whichever exercise the user selected.
+- The library has 2,871 3D models in `exports/`, about 1.4 MB each, about 4 GB in all. None are bundled in the app; they are served from the server (GYM-18).
+- Make them smaller first: the character is the same in every file, so test sending the character once and only the movement per exercise, and test standard model compression. Pick the option that keeps the movement looking right, and record the size per exercise before and after.
+- Upload all of them to Supabase Storage behind the CDN, as a batch job (20 parallel helpers). The exercise catalog gets, for each exercise, its model file, its length in seconds, a still image and a version number. Exercise names are not changed.
+- Check every model automatically: it loads, has one animation, plays, loops without a jump, and the whole body stays in view from Front, Side and Back. Anything that fails goes on a list for fixing; it is not left out silently.
+- Make a still image for each model, to show before Play is pressed and in lists.
+- The Exercise page then loads the model for the selected exercise, replacing the four-model test.
+- Depends on GYM-18.1 (catalog), GYM-18.2 (upload pipeline) and GYM-07.1 (model playback).
+**Acceptance**
+- [ ] Every exercise in the catalog has a model file, a length, a still image and a version, or is on the fix list with a reason.
+- [ ] Opening any exercise plays its own model, not a test model.
+- [ ] The size per exercise after compression is recorded, and the movement looks the same as before.
+- [ ] The automatic check report covers all 2,871 models.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-54.1 `skill:3d-player` Size test: shared character plus per-exercise movement versus compressing each file, with a recommendation and sizes
+- [ ] GYM-54.2 `skill:offline-sync` Batch upload of all models to Supabase Storage behind the CDN, safe to rerun
+- [ ] GYM-54.3 `skill:postgres` Catalog columns for model file, length, still image and version, filled for every exercise
+- [ ] GYM-54.4 `skill:3d-player` Automatic check of every model (loads, one animation, clean loop, in view from three angles) and a still image for each
+- [ ] GYM-54.5 `skill:gym-domain` Match every model to its exercise by the existing names, with a list of any that do not match
+- [ ] GYM-54.6 `skill:qa` Follow-up validation: open a sample of 100 exercises across all seven groups on iPhone, Android and web, confirm each plays its own model, and review the fix list
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
@@ -941,6 +991,34 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-51.4 `skill:expo-app` Repeat a recent workout: the last 10 workouts under the muscle group tiles, and the loaded plan on Your workout with the "Loaded from" banner
 - [ ] GYM-51.5 `skill:postgres` Save every finished workout as a plan (groups, exercises in order, sets, reps, weight), save favorites, and a query for the last 10 plans; `skill:offline-sync` keeps them on the device
 - [ ] GYM-51.6 `skill:qa` Follow-up validation: test all four improvements on a small phone, a large phone, tablet and web, including restart and no reception, and confirm a repeated workout matches the original
+
+## GYM-52 Exercise page: moving 3D model, Previous and Next (2026-12-01 walkthrough)
+**Layer:** 2 (Train and track)
+**Skills:** `skill:3d-player`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 to 7
+**Build**
+- The changes Ryan asked for on the Exercise page while walking through the mockup on 2026-12-01. They build on GYM-07 (the player) and GYM-48 (workout strip); where they differ, this ticket is the newer decision. Mockup board: "Exercise page".
+- The model moves: pressing Play on the model panel starts the 3D model doing the exercise on repeat. The user can drag to turn it all the way around (360), use Front, Side and Back, switch between 0.5× and 1×, and pause. A progress bar shows the time. A still image shows until Play is pressed, a short message shows while the model loads, and if it cannot load there is a message and a way to try again. Dragging up and down over the model still scrolls the page.
+- No workout type on the strip: the "Push day" label is removed. The strip shows only the count, for example "Exercise 1 of 4", and the dots.
+- Previous and Next: the buttons are Previous and Next (not Previous and Skip). They go in a circle: Previous on the first exercise goes to the last, and Next on the last goes to the first.
+- Previous and Next change the exercise: the name, the 3D model, the working muscles, the Now marker in Picked for today, and that exercise's sets, reps and weight, how-to and the rest of the page all change to the new exercise. The model keeps the camera angle, the speed and whether it was playing.
+- Finish stays, and opens the overall workout summary and stats.
+- Phone full-screen (Fill) view: no white bar at the bottom or sides; the page is black to the edges.
+- Mockup test build: four sample models load (close-grip dumbbell press, dumbbell floor fly, dumbbell gorilla row, dumbbell Pendlay row) no matter what was selected, and Previous and Next switch between them. Bringing in every model is GYM-54. The muscle glow on the moving model is GYM-07.2.
+**Acceptance**
+- [ ] Play starts the model, it repeats without stopping, and it can be turned all the way around by dragging.
+- [ ] Front, Side, Back, 0.5×, 1× and pause all work while it plays.
+- [ ] The strip shows no workout type, only the exercise count.
+- [ ] Next on the last exercise goes to the first, and Previous on the first goes to the last.
+- [ ] Next and Previous change the name, model, working muscles and the logging section to the new exercise, and numbers already logged on the other exercises are kept.
+- [ ] Finish opens the workout summary and stats.
+- [ ] No white bar shows on a phone in full-screen view.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-52.1 `skill:3d-player` Play, pause, repeat, drag to turn 360, with the still image, loading message and try-again message
+- [ ] GYM-52.2 `skill:expo-app` Workout strip with the count only, Previous and Next in a circle, and Finish to the workout summary and stats
+- [ ] GYM-52.3 `skill:expo-app` Previous and Next change the whole Exercise page to the new exercise and keep the camera angle, speed and play state
+- [ ] GYM-52.4 `skill:expo-app` Black page to the edges in phone full-screen view, on iPhone and Android
+- [ ] GYM-52.5 `skill:qa` Follow-up validation: test every item above on a small phone, a large phone, tablet and web, including a slow connection and no connection
 
 ---
 # Layer 3: Quality loop
