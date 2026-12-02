@@ -1022,6 +1022,32 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-52.4 `skill:expo-app` Black page to the edges in phone full-screen view, on iPhone and Android
 - [ ] GYM-52.5 `skill:qa` Follow-up validation: test every item above on a small phone, a large phone, tablet and web, including a slow connection and no connection
 
+## GYM-55 Sets and reps tailored to each exercise in the workout
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 5 to 7
+**Build**
+- Asked for by Ryan on 2026-12-01: sets and reps are tailored to each exercise in the workout, and when the user switches between exercises the sets and reps change. Builds on GYM-08 (logging), GYM-51 (the numbers set on Your workout) and GYM-52 (Previous and Next). Mockup board: "Exercise page".
+- Every exercise in today's workout has its own sets, reps and weight, its own last-time numbers, its own rest timer, its own "Your last note" and its own "Note for next time". None of these are shared between exercises.
+- Switching exercise changes the whole Sets and reps section to that exercise. The three ways to switch are Next, Previous, and tapping an exercise in the Picked for today strip. The section shows the exercise's name so it is clear whose numbers they are.
+- Where the numbers come from, in this order: what the user set for that exercise on Your workout (GYM-51); otherwise the numbers from the last time they did that exercise; otherwise a starting suggestion from the workout focus (for example muscle size: 3 sets of 8 to 12).
+- Nothing is lost when switching: sets already checked off, numbers changed and notes typed stay with their exercise, and are there when the user comes back to it, including after going to Workout done and back (GYM-52).
+- The button at the bottom of the section names the next exercise ("Next: Dumbbell floor fly"). On the last exercise it says Finish and opens the workout summary and stats.
+- The workout summary adds up what was logged for each exercise separately.
+**Acceptance**
+- [ ] Each exercise in a workout shows its own number of sets, reps, weight, last-time numbers and notes.
+- [ ] Next, Previous and tapping an exercise in Picked for today each change the Sets and reps section to that exercise.
+- [ ] Numbers set on Your workout show on the Exercise page for the right exercise.
+- [ ] After logging two sets on one exercise, switching away and back shows those two sets still checked with the same numbers.
+- [ ] The bottom button names the next exercise, and on the last exercise it finishes the workout.
+- [ ] Logged sets are kept with no reception and after closing and reopening the app.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-55.1 `skill:expo-app` Sets and reps section that belongs to the exercise on screen and changes with Next, Previous and a tap in Picked for today
+- [ ] GYM-55.2 `skill:expo-app` Starting numbers per exercise from Your workout, then last time, then the workout focus; bottom button that names the next exercise or finishes
+- [ ] GYM-55.3 `skill:postgres` Store planned and logged sets, rest and notes per exercise per workout, and a query for last-time numbers per exercise
+- [ ] GYM-55.4 `skill:offline-sync` Keep each exercise's in-progress sets and notes on the device while switching, offline and across a restart
+- [ ] GYM-55.5 `skill:qa` Follow-up validation: a four-exercise workout with different sets for each; switch every way, log on each, leave and come back, go offline, restart, and confirm every number stays with its exercise and the summary matches
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.

@@ -159,3 +159,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - We need another ticket to bring in all the 3D models (GYM-54).
 - Very important: everything we have said goes into tickets, all the changes (GYM-51 to GYM-54).
 - On the Workout done screen I need a button to go back to the previous screen and continue with the workout (GYM-52).
+- Sets and reps are tailored to the workouts. I should be able to switch between workouts and the reps and sets change. Make a ticket for this (GYM-55).
