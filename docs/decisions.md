@@ -194,3 +194,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Changing the weight class should also work, and I can clear my weight class (GYM-68).
 - The screen list: 1 should be sign in, 2 should be home, 3 should be pick exercise, 4 should be workout, not 5-7 exercise page, 5 should be the stats of that workout, 6 should be the leaderboard page (GYM-69).
 - 8 is profile, 9 should be the AI agent, 10 should be settings. I did not name 7, so Social sits there until I say otherwise (GYM-69).
+- Under my muscle groups and my equipment there should be a button that says pick the exercise or search the exercise, you choose the better name. It should pull up what was Pick an exercise with the search bar, and I should see the exercises on a long list (GYM-70).
+- I don't think we need to delete the Pick an exercise screen right now. We need to incorporate it into our stream (GYM-70).
+- Download for offline should be below the ad (GYM-70).

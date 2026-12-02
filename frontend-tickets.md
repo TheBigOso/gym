@@ -939,6 +939,32 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-69.1 `skill:expo-app` Use the 1 to 10 order and names for the app's routes and in the storyboard, and update any ticket that names a step by an old number
 - [ ] GYM-69.2 `skill:qa` Follow-up validation: check the mockup list, the storyboard and the tickets all show the same ten numbers and names, and that Ryan has confirmed number 7
 
+## GYM-70 Pick exercises: a "Search all exercises" button that opens the whole library
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 3 Pick exercises
+**Build**
+- Asked for by Ryan on 2026-12-02 while reviewing Pick exercises and the old "Pick an exercise" board. That board was no longer reachable from the flow. Ryan does not want it deleted: it becomes part of step 3. Mockup boards: "3 Pick exercises" and "3a Search all exercises".
+- On Pick exercises, right under the Muscle group and Equipment drop-downs, there is a button named "Search all exercises" (Ryan left the name to us), next to Picked only.
+- Tapping it opens a sheet with a search bar over the whole exercise library, not only today's muscle groups. Under the search bar are muscle group buttons (All, Chest, Back, Shoulders, Arms, Legs, Glutes, Core) and one long scrolling list: Starred first, then Recent, then every exercise A to Z.
+- Typing narrows the list as you type. A muscle group button narrows it to that group. If nothing matches, the sheet says so.
+- Tapping an exercise adds it to today's picks, and tapping it again removes it. Picked exercises are marked, and a bar at the bottom shows how many are picked for today.
+- Close, or "Done, back to my picks", returns to Pick exercises with the picks from the sheet shown there and counted in the bar at the bottom. (In the mockup the picks do not carry back, because each board keeps its own state. The real app must carry them.)
+- The Leaderboard keeps its own "Pick an exercise" sheet (GYM-68). Both use the same search and list so they look and behave alike.
+- Download for offline moves below the ad on the Pick exercises page.
+**Acceptance**
+- [ ] "Search all exercises" sits under Muscle group and Equipment on Pick exercises, on phone, tablet and web.
+- [ ] The sheet lists the whole library in one long list, with Starred and Recent first.
+- [ ] Search and the muscle group buttons narrow the list, and an empty result shows a clear message.
+- [ ] Tapping an exercise adds or removes it, and the picked count is right.
+- [ ] After closing the sheet, the picks show on Pick exercises and carry into the workout.
+- [ ] Download for offline is below the ad.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-70.1 `skill:postgres` Library search by name and muscle group, with the user's starred and recent exercises first
+- [ ] GYM-70.2 `skill:expo-app` "Search all exercises" button and the search sheet: search bar, muscle group buttons, long list, add and remove, picked count, picks carried back to Pick exercises
+- [ ] GYM-70.3 `skill:expo-app` Move Download for offline below the ad on Pick exercises
+- [ ] GYM-70.4 `skill:qa` Follow-up validation: on phone, tablet and web, open the sheet from Pick exercises, search, filter, pick and remove, close, and confirm the picks reach the workout and Download for offline is below the ad
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
