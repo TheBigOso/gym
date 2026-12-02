@@ -382,6 +382,28 @@ Nothing works without these.
 - [ ] GYM-37.4 `skill:design` An "Ideas" area on the storyboard for daily sketches
 - [ ] GYM-37.5 `skill:devops` Turn ideas into `needs-approval` issues automatically, folding duplicates into existing tickets
 
+## GYM-59 Missed-ticket review as part of the build
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:devops`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- Asked for by Ryan on 2026-12-01: review what we talked about and make sure no tickets were missed, and make that a part of building once we start. Right now the project is in the mockup phase; this check becomes a regular step of the build. It works with GYM-29 (Steve checks changes against Ryan's decisions).
+- What the review does: go through everything Ryan said since the last review (the chats, voice calls and `docs/decisions.md`) and check that every decision and request is covered by a ticket in `frontend-tickets.md` and has a GitHub issue. Anything not covered becomes a proposed ticket or a proposed addition to a ticket, shown to Ryan for approval before it is pushed.
+- When it runs: once before building starts, then at every daily meetup (GYM-37), and any time Ryan asks.
+- Every line in `docs/decisions.md` ends with the ticket it belongs to, or says "no ticket needed" with the reason. A script checks this and fails if a line has neither, or names a ticket that does not exist.
+- The review writes a short report in `docs/reviews/` with the date, how many decisions were checked, what was already covered, what was missing, and what was proposed.
+- First review, done 2026-12-01 in the mockup phase: 62 decisions from 2026-11-30 and 2026-12-01 checked, all covered. Six lines in the decisions log had no ticket written next to them; five belong to GYM-21 and GYM-48 and one needs no ticket. New tickets from that day: GYM-52 to GYM-59.
+**Acceptance**
+- [ ] A review has run before building starts, and its report is in `docs/reviews/`.
+- [ ] The decisions check script passes: every line names an existing ticket or says no ticket is needed.
+- [ ] The daily meetup includes the review, and anything missing reaches Ryan as a proposal with an Approve button.
+- [ ] A decision added to the log without a ticket is caught by the next review.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-59.1 `skill:research` Review method and report template: what to read, how to match a decision to a ticket, and how to propose a missing one
+- [ ] GYM-59.2 `skill:devops` Script that checks every decisions line names an existing ticket or "no ticket needed", run in CI and at the daily meetup
+- [ ] GYM-59.3 `skill:research` Run the review before building starts and add the missing ticket references to the decisions log
+- [ ] GYM-59.4 `skill:qa` Follow-up validation: add a test decision with no ticket and confirm the next review catches it and proposes a ticket
+
 ---
 
 # Layer 1: Browse and play
@@ -731,6 +753,54 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-56.3 `skill:postgres` Add the YouTube video id and thumbnail link to the exercise video table, and a rule or check for two different channels per exercise
 - [ ] GYM-56.4 `skill:research` Watch the eight test videos, confirm or replace each, and apply the two-different-creators rule in the GYM-40 search
 - [ ] GYM-56.5 `skill:qa` Follow-up validation: on iPhone, Android and web, check every test video's thumbnail is the right one, each plays in the page, the videos change with the exercise, and the fallback card shows with no connection
+
+## GYM-57 How to do it, collapsed, under the exercise tiles
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 (Exercise page)
+**Build**
+- Asked for by Ryan on 2026-12-01. Builds on GYM-35 (the step-by-step instructions); this ticket changes where the section sits and how it opens. Mockup board: "Exercise page".
+- Place: "How to do it" sits right below the Picked for today tiles (the pictures where the user selects the exercise) and right above Sets and reps. On tablet and desktop it sits in the same column as the tiles and Sets and reps, in the same order.
+- Collapsed: it starts closed, as one bar that shows "How to do it", the exercise name and the number of steps. Pressing the bar expands it to show the numbered steps, the common mistake and the safety note. Pressing it again closes it. It is closed every time the Exercise page opens.
+- It belongs to the exercise: switching exercise with Next, Previous or a tap on a tile changes the steps to that exercise (same as GYM-52, GYM-55 and GYM-56).
+- The "How to" jump chip scrolls to the bar and opens it.
+- Mockup test wording exists for the four test exercises (close-grip dumbbell press, dumbbell floor fly, dumbbell gorilla row, dumbbell Pendlay row). It is sample wording until GYM-35 writes the reviewed steps.
+**Acceptance**
+- [ ] "How to do it" shows directly under the exercise tiles and above Sets and reps, on phone, tablet and desktop.
+- [ ] It is closed when the page opens, opens when pressed, and closes when pressed again.
+- [ ] Switching exercise shows that exercise's steps.
+- [ ] The "How to" jump chip scrolls to it and opens it.
+- [ ] It can be opened and closed with a keyboard and is announced correctly by a screen reader.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-57.1 `skill:expo-app` Collapsed "How to do it" bar under the exercise tiles and above Sets and reps, that expands and closes on press, at all three sizes
+- [ ] GYM-57.2 `skill:expo-app` Steps change with the exercise, and the "How to" jump chip scrolls to the bar and opens it
+- [ ] GYM-57.3 `skill:qa` Follow-up validation: on a small phone, a large phone, tablet and web, check the place, closed at first, open and close, per-exercise steps, keyboard and screen reader
+
+## GYM-58 Cited references for the four demo exercises
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:research`, `skill:gym-domain`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 5 (Exercise page, "Why it works")
+**Build**
+- Asked for by Ryan on 2026-12-01: build the cited references for the four exercises preloaded for the demo. This is the first small batch of GYM-39 (find the sources) and GYM-35 (write the summary); the same rules apply. Mockup board: "Exercise page", section "Why it works".
+- Each of the four exercises shows a short plain-words summary, a line saying how close the research is to the exact exercise, and two lists: Studies and journals, and Articles and websites. Tapping a source opens it. The section changes with the exercise.
+- Honest about the match: where no study tested the exact exercise, the section says so and names the closest movement that was studied. Nothing is padded.
+- Sources found and opened on 2026-12-01, now in the mockup:
+  - Close-grip dumbbell press: Lehman, 2005, Journal of Strength and Conditioning Research, "The influence of grip width and forearm pronation/supination on upper-body myoelectric activity during the flat bench press" (https://pubmed.ncbi.nlm.nih.gov/16095407/); Saeterbakken and others, 2011, Journal of Sports Sciences, "A comparison of muscle activity and 1-RM strength of three chest-press exercises with different stability requirements" (https://read.qxmd.com/read/21225489/a-comparison-of-muscle-activity-and-1-rm-strength-of-three-chest-press-exercises-with-different-stability-requirements); American Council on Exercise, 2012, "ACE-Sponsored Research: Top 3 Most Effective Chest Exercises" (https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/). Closest movements: barbell bench press grip width, dumbbell chest press.
+  - Dumbbell floor fly: Solstad and others, 2020, Journal of Sports Science and Medicine, "A Comparison of Muscle Activation between Barbell Bench Press and Dumbbell Flyes in Resistance-Trained Males" (https://pubmed.ncbi.nlm.nih.gov/33239937/); the ACE chest article above. Closest movement: dumbbell fly on a bench.
+  - Dumbbell gorilla row and dumbbell Pendlay row: Fenwick, Brown and McGill, 2009, Journal of Strength and Conditioning Research, "Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness" (https://pubmed.ncbi.nlm.nih.gov/19197209/); American Council on Exercise, 2018, "ACE-Sponsored Research: What Is the Best Back Exercise?" (https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/). Closest movement: standing bent-over row. No study of the gorilla row or the Pendlay row itself was found yet.
+- Still to do: read each source in full (only the abstracts and summaries were read), look again for studies of the exact exercises, and have a kinesiologist or physical therapist review the four summaries before they are shown as reviewed. No medical claims.
+**Acceptance**
+- [ ] Each of the four exercises shows its summary, the how-close line and at least one study and one website, and every link opens the right source.
+- [ ] Each summary says only what its sources say, checked line by line against the full text.
+- [ ] A kinesiologist or physical therapist has reviewed the four summaries, or they are marked "not yet reviewed".
+- [ ] The section changes when the user switches exercise.
+- [ ] The sources are stored in the database with the fields from GYM-39, not typed into the screen.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-58.1 `skill:research` Read the six sources in full, search again for studies of the four exact exercises, and correct or extend the list
+- [ ] GYM-58.2 `skill:gym-domain` Check each plain-words summary line by line against its sources and arrange the expert review
+- [ ] GYM-58.3 `skill:postgres` Store the sources and summaries for the four exercises using the GYM-39 fields
+- [ ] GYM-58.4 `skill:expo-app` "Why it works" with the summary, the how-close line and the two source lists, changing with the exercise
+- [ ] GYM-58.5 `skill:qa` Follow-up validation: open every link on iPhone, Android and web, confirm each goes to the named source, and confirm the section changes with the exercise
 
 ---
 # Layer 2: Train and track

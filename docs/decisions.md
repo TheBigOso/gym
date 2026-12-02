@@ -101,18 +101,18 @@ Steve (the project manager) checks every change against this file. Newest entry 
 
 ## 2026-11-30 (voice, after reviewing the reworked mockups)
 - Home, Social, Workout and Exercises float while I scroll, so I can always click them. They stay fixed in place on every screen at phone, tablet and desktop sizes (GYM-02).
-- The reworked mockups (new design system, real exercise stills, tablet and desktop layouts) look great.
+- The reworked mockups (new design system, real exercise stills, tablet and desktop layouts) look great. (no ticket needed: approval of the mockups)
 - On the leaderboard, I can pick a workout (an exercise) and compare on it against my friends and the world (GYM-21).
-- Leaderboard weight classes: someone who is 300 lb should see their friends and also how they rank against everyone in the world who is 300 lb. Classes are divided like wrestling, every 10 lb, in a drop-down from 100 to 500 lb (the class name is the top weight). I can switch "my class" off to see everyone.
-- Leaderboard order: Friends / World, then All exercises / pick an exercise, then the time range, then the ranking, then the weight class below it, out of the way but still visible.
-- Time ranges now start at 1 day and 7 days: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (275 replaces 270), shown as a slider I slide back and forth.
+- Leaderboard weight classes: someone who is 300 lb should see their friends and also how they rank against everyone in the world who is 300 lb. Classes are divided like wrestling, every 10 lb, in a drop-down from 100 to 500 lb (the class name is the top weight). I can switch "my class" off to see everyone. (GYM-21)
+- Leaderboard order: Friends / World, then All exercises / pick an exercise, then the time range, then the ranking, then the weight class below it, out of the way but still visible. (GYM-21)
+- Time ranges now start at 1 day and 7 days: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (275 replaces 270), shown as a slider I slide back and forth. (GYM-21)
 - Sets and reps: I want to add weight without typing. Chose Option A: tap a set to open it, with big plus and minus buttons next to the weight and the reps; weight steps by 5 lb and reps by 1 (GYM-08).
 - The leaderboard's "Pick an exercise" picker (search, body-area chips, starred, recent, then the whole library) looks great (GYM-21).
-- Weight class: I may want to select weight classes close to mine, so more than one can be picked. In the drop-down I can star the classes I want to show up. When it's open there is a Clear weight class button. (This replaces the "only my weight class" switch.)
+- Weight class: I may want to select weight classes close to mine, so more than one can be picked. In the drop-down I can star the classes I want to show up. When it's open there is a Clear weight class button. (This replaces the "only my weight class" switch.) (GYM-21)
 - The layout is fantastic. One add: a place on the Exercise page, down near the bottom of the scroll, for YouTube videos of how the exercise is performed. One or several videos can be linked, and they play in the app (GYM-40).
 - Below the videos: scholarly journals and links to websites that talk about that exercise and why it is beneficial (GYM-39).
 - Two tickets: look up every exercise in scholarly studies and websites that show its benefits (GYM-39), and look up every exercise on YouTube to find every video we could match to it (GYM-40).
-- The flow is confusing in places: it is not clear how to get from one section to the next and back, and there are not enough buttons to bring me back. Five reviewers (coder, a gym guy who doesn't know the app, a doctor, a therapist, an app builder) went through it; results are in docs/reviews/2026-11-30-flow-review.md.
+- The flow is confusing in places: it is not clear how to get from one section to the next and back, and there are not enough buttons to bring me back. Five reviewers (coder, a gym guy who doesn't know the app, a doctor, a therapist, an app builder) went through it; results are in docs/reviews/2026-11-30-flow-review.md. (GYM-48)
 - Future ticket, not now: a recurring walkthrough with different perspectives, possibly different bots or agents, comparing other apps. Daily at first, then weekly, then monthly once things are worked out (GYM-41).
 - Money: I want this to be almost a free app. Free: create your workout, see how many reps, look through every muscle group. Paywall: statistics, leaderboards and the advanced features (GYM-42).
 - Ads, two kinds: a video ad, and small banner ads you see while scrolling. The video ad shows when a free user is about to start a workout: they can't pick their workout until they watch it, once a day (GYM-42).
@@ -164,3 +164,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Find two videos for each of the 4 model exercises loaded. I would love them to be from different people on YouTube (GYM-56).
 - Have YouTube baked in with their thumbnail photos (GYM-56).
 - The YouTube thumbnails and showing the correct videos needs to work, be documented, and be in a ticket (GYM-56).
+- Review what we talked about the last two days and make sure I have not missed any tickets. That should be a part of our building once we start, because right now we are just in the mockup phase (GYM-59).
+- We need to build the cited references. We need cited references for the four exercises we have preloaded for the demo (GYM-58).
+- Put how to do the exercise right below the tiles where I select the exercise, with sets and reps, and make it collapsed: I press the button and it expands. Make a ticket for that too (GYM-57).
