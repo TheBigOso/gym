@@ -188,3 +188,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Two-factor sign-in: I do not think we need to set that up quite yet. Sign out should work (GYM-66).
 - My suggestions is cut off (GYM-66).
 - Make all of these a ticket, and the ticket needs to say we review the function (GYM-66).
+- For the tag number, make sure it is unique. It can be #1, #12, #777 or #7777. The most it can be is 9999 (GYM-66).

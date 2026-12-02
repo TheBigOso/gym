@@ -856,6 +856,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Build**
 - Asked for by Ryan on 2026-12-02 while reviewing the My profile page: he could not edit or use most of it. This ticket makes every control on the page work, and it requires a review of every function on the page before the page is called done. It builds on the profile tickets (GYM-12 and the privacy rules in GYM-46). Mockup board: "Profile and privacy".
 - Profile name and tag number: both can be edited. The name and number at the top of the page and the "is yours" line change as the user types. Save checks the name and number together are free, and says so if they are taken.
+- Tag number rules: the tag is a whole number from 1 to 9999, so #1, #12, #777 and #7777 are all allowed and 9999 is the highest. Only digits can be typed, at most four, with no leading zeros (0042 becomes #42). The profile name and tag number together must be unique: no two people can have the same name and number. The check runs as the user types and again on Save, on the server, so two people saving the same one at the same moment cannot both get it. If it is taken, the page says so, suggests picking another number, and does not save.
 - Private details: first name, last name, email address and phone number can each be edited and saved. Only the user sees them. Changing the email used to sign in asks the user to confirm the new address.
 - Body: height can be edited, the units switch (lb and ft, or kg and cm) works, and body weight is a box the user types in. Log weight saves a weigh-in with today's date, shows it as the latest weigh-in, adds it to the list and the trend chart, and refuses an empty or impossible number.
 - Progress photos: Add opens the camera or the photo library and the new photo appears with today's date. Each photo has a remove button. Photos stay private unless the user turns on Progress photos under What friends can see.
@@ -867,6 +868,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - Function review: before this ticket is closed, every control on the Profile page is listed (each box, button, switch and link) and each one is checked: it does what its label says, it saves, the saved value is still there after closing and reopening the app, and it shows a clear message when something goes wrong. The list and the result of each check are written in `docs/reviews/`.
 **Acceptance**
 - [ ] Profile name, tag number, first name, last name, email, phone, height and body weight can each be edited and saved, and are still there after reopening the app.
+- [ ] The tag number accepts 1 to 9999 only (1, 12, 777, 7777 and 9999 work; 0, 10000, letters and symbols do not), and a name and number already in use cannot be saved, including when two people try at the same moment.
 - [ ] Log weight saves a dated weigh-in and refuses an empty or impossible number.
 - [ ] A progress photo can be added from the camera and from the library, and removed.
 - [ ] Every switch under What friends can see and What the world can see turns on and off and is saved.
@@ -876,7 +878,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] The function review is written, lists every control on the page, and every control passed.
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-66.1 `skill:expo-app` Editable profile name, tag number, private details, height, units and body weight with Save, messages and the Log weight flow
-- [ ] GYM-66.2 `skill:postgres` Save and load the profile fields and weigh-ins with the right access rules, including the unique name and number check
+- [ ] GYM-66.2 `skill:postgres` Save and load the profile fields and weigh-ins with the right access rules, including a database rule that the name and tag number (1 to 9999) together are unique
 - [ ] GYM-66.3 `skill:device` Add a progress photo from the camera or library, and remove one
 - [ ] GYM-66.4 `skill:expo-app` Working friend and world switches, and the Preview what friends see panel
 - [ ] GYM-66.5 `skill:auth` Sign out, Disconnect Facebook, email change confirmation, and two-factor sign-in removed from the page for now
