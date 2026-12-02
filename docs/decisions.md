@@ -181,3 +181,10 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - When I get to the stats page I should see the overall workout, the total workout, and then also the exercises that I chose (GYM-65).
 - I do not like the scroller of exercises on the stats page. Make it a drop-down that lets me select the total workout, and it should be shown for that day (GYM-65).
 - The time range should be the slider, kept congruent everywhere: 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 3 years, 4 years, 5 years (GYM-65, GYM-21, GYM-61).
+- It looks like there are two home pages on the mockup. The second one can be removed (no ticket needed: mockup board removed).
+- On the My profile page I cannot edit the profile name or the tag number, or the private details: first name, last name, email address, phone number. I cannot edit my body weight (GYM-66).
+- Progress photos I cannot edit (GYM-66).
+- Under What friends can see I cannot choose anything, and Preview what friends see does nothing (GYM-66).
+- Two-factor sign-in: I do not think we need to set that up quite yet. Sign out should work (GYM-66).
+- My suggestions is cut off (GYM-66).
+- Make all of these a ticket, and the ticket needs to say we review the function (GYM-66).

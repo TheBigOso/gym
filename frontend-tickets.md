@@ -849,6 +849,40 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-62.4 `skill:gym-domain` Easier, harder and similar lists for the four demo exercises, checked against the GYM-45 rules
 - [ ] GYM-62.5 `skill:qa` Follow-up validation: select, swap and add on each of the four demo exercises on phone, tablet and web, and confirm the workout, the page and the summary are right
 
+## GYM-66 Profile page: every control works, with a function review
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:auth`, `skill:device`, `skill:qa`
+**Storyboard step:** Profile (from the menu)
+**Build**
+- Asked for by Ryan on 2026-12-02 while reviewing the My profile page: he could not edit or use most of it. This ticket makes every control on the page work, and it requires a review of every function on the page before the page is called done. It builds on the profile tickets (GYM-12 and the privacy rules in GYM-46). Mockup board: "Profile and privacy".
+- Profile name and tag number: both can be edited. The name and number at the top of the page and the "is yours" line change as the user types. Save checks the name and number together are free, and says so if they are taken.
+- Private details: first name, last name, email address and phone number can each be edited and saved. Only the user sees them. Changing the email used to sign in asks the user to confirm the new address.
+- Body: height can be edited, the units switch (lb and ft, or kg and cm) works, and body weight is a box the user types in. Log weight saves a weigh-in with today's date, shows it as the latest weigh-in, adds it to the list and the trend chart, and refuses an empty or impossible number.
+- Progress photos: Add opens the camera or the photo library and the new photo appears with today's date. Each photo has a remove button. Photos stay private unless the user turns on Progress photos under What friends can see.
+- What friends can see: every switch can be turned on and off, and each one is saved. Everything is off until the user turns it on.
+- Preview what friends see: opens a preview showing exactly what a friend would see with the current switches, and what is hidden. It updates when a switch changes. First name, last name, email, phone and the body weight number are never shown in it.
+- What the world can see: the three switches work and stay in step with the same three switches under the leaderboard (GYM-46).
+- Sign-in: Sign out works and returns to the sign-in screen. Disconnect Facebook works when another way to sign in exists. Two-factor sign-in is not set up yet and is taken off the page for now; it comes back later as its own ticket.
+- My suggestions: the section is fully visible on every phone size. Nothing at the bottom of the page is cut off or hidden behind the bottom bar.
+- Function review: before this ticket is closed, every control on the Profile page is listed (each box, button, switch and link) and each one is checked: it does what its label says, it saves, the saved value is still there after closing and reopening the app, and it shows a clear message when something goes wrong. The list and the result of each check are written in `docs/reviews/`.
+**Acceptance**
+- [ ] Profile name, tag number, first name, last name, email, phone, height and body weight can each be edited and saved, and are still there after reopening the app.
+- [ ] Log weight saves a dated weigh-in and refuses an empty or impossible number.
+- [ ] A progress photo can be added from the camera and from the library, and removed.
+- [ ] Every switch under What friends can see and What the world can see turns on and off and is saved.
+- [ ] Preview what friends see matches the switches exactly, and never shows the private details.
+- [ ] Sign out returns to the sign-in screen, and two-factor sign-in is not on the page.
+- [ ] My suggestions is fully visible, with nothing cut off, on a small phone and a large phone.
+- [ ] The function review is written, lists every control on the page, and every control passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-66.1 `skill:expo-app` Editable profile name, tag number, private details, height, units and body weight with Save, messages and the Log weight flow
+- [ ] GYM-66.2 `skill:postgres` Save and load the profile fields and weigh-ins with the right access rules, including the unique name and number check
+- [ ] GYM-66.3 `skill:device` Add a progress photo from the camera or library, and remove one
+- [ ] GYM-66.4 `skill:expo-app` Working friend and world switches, and the Preview what friends see panel
+- [ ] GYM-66.5 `skill:auth` Sign out, Disconnect Facebook, email change confirmation, and two-factor sign-in removed from the page for now
+- [ ] GYM-66.6 `skill:expo-app` Page bottom spacing so My suggestions and the last section are never cut off
+- [ ] GYM-66.7 `skill:qa` Function review and follow-up validation: list every control on the Profile page, check each one on a small phone, a large phone, tablet and web, and write the result in `docs/reviews/`
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
