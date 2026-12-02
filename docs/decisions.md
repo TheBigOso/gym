@@ -147,3 +147,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - On Your workout I do not need an OK button. I should just be able to select the next exercise, and the confirmation button is Start workout (GYM-51).
 - I can name the workout if I want. If I leave the name blank it shows as the workout groups and the date (GYM-51).
 - Only one exercise's plus and minus should be open at a time, to reduce the expansion. When I select another exercise, the plus and minus go away on the first, the sets, reps and weight I set stay, and the plus and minus show on the one I selected (GYM-51).
+- After pressing Let's go to the workout, the back button should not bring me all the way back. It should bring me to the pick screen, because I want to add more, and it should show what I have already selected. I can change the muscle group and equipment and my picks stay (GYM-51).
+- On Your workout, selecting an exercise's tile should bring me to that exercise with the minus and plus displayed, without having to press the sets, reps or weight button first (GYM-51).
