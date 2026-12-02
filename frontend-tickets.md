@@ -1031,6 +1031,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Every exercise in today's workout has its own sets, reps and weight, its own last-time numbers, its own rest timer, its own "Your last note" and its own "Note for next time". None of these are shared between exercises.
 - Switching exercise changes the whole Sets and reps section to that exercise. The three ways to switch are Next, Previous, and tapping an exercise in the Picked for today strip. The section shows the exercise's name so it is clear whose numbers they are.
 - Where the numbers come from, in this order: what the user set for that exercise on Your workout (GYM-51); otherwise the numbers from the last time they did that exercise; otherwise a starting suggestion from the workout focus (for example muscle size: 3 sets of 8 to 12).
+- Tap a set to change it: every set row is a box the user can tap, including sets already checked off, so they can go back and change the weight or reps. Tapping a set opens it with a big minus and plus for weight (by 5 lb) and reps (by 1) and a Set done button. No set is open until the user taps one. Only one set is open at a time; tapping another set, tapping the open set's title, or pressing Set done closes it and keeps the numbers.
 - Nothing is lost when switching: sets already checked off, numbers changed and notes typed stay with their exercise, and are there when the user comes back to it, including after going to Workout done and back (GYM-52).
 - The button at the bottom of the section names the next exercise ("Next: Dumbbell floor fly"). On the last exercise it says Finish and opens the workout summary and stats.
 - The workout summary adds up what was logged for each exercise separately.
@@ -1039,10 +1040,11 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] Next, Previous and tapping an exercise in Picked for today each change the Sets and reps section to that exercise.
 - [ ] Numbers set on Your workout show on the Exercise page for the right exercise.
 - [ ] After logging two sets on one exercise, switching away and back shows those two sets still checked with the same numbers.
+- [ ] No set is open when the Exercise page opens; tapping any set, done or not, opens its minus and plus, only one is open at a time, and changed numbers show on the closed row.
 - [ ] The bottom button names the next exercise, and on the last exercise it finishes the workout.
 - [ ] Logged sets are kept with no reception and after closing and reopening the app.
 **Skill tasks** (each becomes its own issue)
-- [ ] GYM-55.1 `skill:expo-app` Sets and reps section that belongs to the exercise on screen and changes with Next, Previous and a tap in Picked for today
+- [ ] GYM-55.1 `skill:expo-app` Sets and reps section that belongs to the exercise on screen and changes with Next, Previous and a tap in Picked for today; every set opens its minus and plus on tap, none open at first, one open at a time
 - [ ] GYM-55.2 `skill:expo-app` Starting numbers per exercise from Your workout, then last time, then the workout focus; bottom button that names the next exercise or finishes
 - [ ] GYM-55.3 `skill:postgres` Store planned and logged sets, rest and notes per exercise per workout, and a query for last-time numbers per exercise
 - [ ] GYM-55.4 `skill:offline-sync` Keep each exercise's in-progress sets and notes on the device while switching, offline and across a restart

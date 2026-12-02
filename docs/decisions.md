@@ -160,3 +160,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Very important: everything we have said goes into tickets, all the changes (GYM-51 to GYM-54).
 - On the Workout done screen I need a button to go back to the previous screen and continue with the workout (GYM-52).
 - Sets and reps are tailored to the workouts. I should be able to switch between workouts and the reps and sets change. Make a ticket for this (GYM-55).
+- On the Exercise page, when I select a set it should expand with the plus and minus. I should be able to go back, select a set and change things, and the expansion should not happen until I press on one of the boxes (GYM-55).
