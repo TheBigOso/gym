@@ -25,8 +25,8 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 7. **Stats:** per exercise, Week · Month · Quarter · Year views (top weight, weight moved, strength ÷ body weight, sessions, change, chart), plus this session vs last and where you left off. An overall weight score for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time, the same ranges as the leaderboards.
 
 ### Navigation (on every screen, no exceptions)
-- **☰ menu:** Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
-- **Bottom tab bar:** Home · Social · Workout (the workout in progress, or Start workout) · Exercises (back to the muscle group you're working on).
+- **☰ menu:** Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
+- **Bottom tab bar:** Home · Social · Workout (the workout in progress, or Start workout) · Leaderboard · Coach. Leaderboard replaced Exercises on 2026-12-02 (GYM-67): picking exercises is reached from the Workout page ("Pick today's exercises"), the Home muscle group tiles and the Exercises line in the menu.
 
 ### Features Ryan has asked for
 - **Muscle groups** are everyday names, not scientific: Chest, Back, Shoulders, Arms, Legs, Glutes, Core. Scientific muscle names stay only in the player's highlights.

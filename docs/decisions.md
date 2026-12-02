@@ -189,3 +189,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - My suggestions is cut off (GYM-66).
 - Make all of these a ticket, and the ticket needs to say we review the function (GYM-66).
 - For the tag number, make sure it is unique. It can be #1, #12, #777 or #7777. The most it can be is 9999 (GYM-66).
+- I do not know how to get to the leaderboards from the flow we have been using. Put it on a button at the bottom so people can get there: replace Exercises with Leaderboard (GYM-67).

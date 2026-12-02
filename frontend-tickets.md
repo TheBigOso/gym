@@ -885,6 +885,33 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-66.6 `skill:expo-app` Page bottom spacing so My suggestions and the last section are never cut off
 - [ ] GYM-66.7 `skill:qa` Function review and follow-up validation: list every control on the Profile page, check each one on a small phone, a large phone, tablet and web, and write the result in `docs/reviews/`
 
+## GYM-67 Bottom bar: Leaderboard replaces Exercises
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
+**Storyboard step:** every screen (the bottom bar and the side menu)
+**Build**
+- Asked for by Ryan on 2026-12-02: he could not find the leaderboard from the flow, so the Exercises button in the bottom bar is replaced with Leaderboard. This changes the navigation decision in CLAUDE.md and GYM-02; this ticket is the newer decision.
+- The bottom bar, on every screen, is now: Home, Social, Workout, Leaderboard, Coach. On tablet and desktop the side menu shows the same five in the same order.
+- Leaderboard is its own page. The Leaderboard button opens it directly: Friends or World, the exercise to compare on (with "Pick an exercise", which opens the exercise picker), the time slider (GYM-65), the rankings, the three "Who sees you here" switches and the weight classes (GYM-21, GYM-46). The exercise picker and the weight class sheet open over the Leaderboard page.
+- The Social page no longer holds the leaderboard. It keeps friends' activity, challenges and find friends, and has one clear Leaderboard card at the top that opens the Leaderboard page.
+- Picking exercises is still easy to reach without its own button: the Workout page has a "Pick today's exercises" button at the top, Home keeps its muscle group tiles, signing in still lands on picking muscle groups, and the menu has an Exercises line.
+- While the user is picking muscle groups, picking exercises or on the Exercise page, the Workout button is the one highlighted in the bar.
+- The word Leaderboard must fit under its icon on the smallest supported phone without being cut off.
+- If the leaderboard is a Pro feature (GYM-49), the button still shows for everyone and opens the page with the Pro notice.
+**Acceptance**
+- [ ] Every screen shows Home, Social, Workout, Leaderboard, Coach in the bottom bar, and none shows Exercises there.
+- [ ] Leaderboard opens the Leaderboard page from any screen in one tap.
+- [ ] "Pick an exercise" on the Leaderboard page opens the picker, and choosing one re-ranks the leaderboard.
+- [ ] The Social page has no leaderboard of its own and has a card that opens the Leaderboard page.
+- [ ] Picking exercises can be reached from the Workout page, from Home and from the menu.
+- [ ] The Leaderboard label is fully readable on a small phone, and the tablet and desktop side menus match.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-67.1 `skill:design` Update the mockups, storyboard notes and navigation notes: five buttons with Leaderboard, the Leaderboard page, the Social page without it
+- [ ] GYM-67.2 `skill:expo-app` Bottom bar and side menu with Home, Social, Workout, Leaderboard, Coach, and the Workout button highlighted during the exercise flow
+- [ ] GYM-67.3 `skill:expo-app` Leaderboard as its own page with the picker and weight class sheets, and the Leaderboard card on Social
+- [ ] GYM-67.4 `skill:expo-app` "Pick today's exercises" on the Workout page and an Exercises line in the menu
+- [ ] GYM-67.5 `skill:qa` Follow-up validation: on a small phone, a large phone, tablet and web, check the bar on every screen, reach the leaderboard and the exercise picker from each, and confirm picking exercises is still reachable three ways
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
