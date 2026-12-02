@@ -912,6 +912,33 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-67.4 `skill:expo-app` "Pick today's exercises" on the Workout page and an Exercises line in the menu
 - [ ] GYM-67.5 `skill:qa` Follow-up validation: on a small phone, a large phone, tablet and web, check the bar on every screen, reach the leaderboard and the exercise picker from each, and confirm picking exercises is still reachable three ways
 
+## GYM-69 Screen order: the ten main screens are numbered 1 to 10
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** All main screens
+**Build**
+- Asked for by Ryan on 2026-12-02 while looking at the screen list in the mockup canvas. The main screens are numbered in this order, and the mockup, the storyboard and the tickets use the same numbers and names:
+  1. Sign in
+  2. Home
+  3. Pick exercises
+  4. Workout (the exercise page; this replaces the old "5 to 7 Exercise page" name)
+  5. Stats for that workout
+  6. Leaderboard (its own page, opened from the bottom bar)
+  7. Social
+  8. Profile
+  9. AI coach
+  10. Settings
+- Ryan did not name a screen for number 7. Social was put there because it is the one bottom-bar screen not otherwise in the list. Ryan can change it.
+- The mockup canvas already shows this order on phone, tablet and desktop: the ten screens sit left to right in the first row with these names, and every other board (sheets, Go Pro, ad, summary, developer panel, photos, repeat, Workout tab, menu, consent) follows unnumbered.
+- When the app is built, the route list and the storyboard use the same order and names, so a screen number means the same thing everywhere.
+**Acceptance**
+- [ ] The mockup screen list shows the ten screens with these numbers and names, in this order, on phone, tablet and desktop.
+- [ ] The storyboard and any ticket that names a storyboard step by number use the same numbers.
+- [ ] Ryan has confirmed which screen is number 7.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-69.1 `skill:expo-app` Use the 1 to 10 order and names for the app's routes and in the storyboard, and update any ticket that names a step by an old number
+- [ ] GYM-69.2 `skill:qa` Follow-up validation: check the mockup list, the storyboard and the tickets all show the same ten numbers and names, and that Ryan has confirmed number 7
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.

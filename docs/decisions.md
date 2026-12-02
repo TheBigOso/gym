@@ -192,3 +192,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - I do not know how to get to the leaderboards from the flow we have been using. Put it on a button at the bottom so people can get there: replace Exercises with Leaderboard (GYM-67).
 - On the leaderboard, the Compare on buttons need to work, Pick an exercise should work, the time range should work, and the ranks should work (GYM-68).
 - Changing the weight class should also work, and I can clear my weight class (GYM-68).
+- The screen list: 1 should be sign in, 2 should be home, 3 should be pick exercise, 4 should be workout, not 5-7 exercise page, 5 should be the stats of that workout, 6 should be the leaderboard page (GYM-69).
+- 8 is profile, 9 should be the AI agent, 10 should be settings. I did not name 7, so Social sits there until I say otherwise (GYM-69).
