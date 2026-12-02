@@ -197,3 +197,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Under my muscle groups and my equipment there should be a button that says pick the exercise or search the exercise, you choose the better name. It should pull up what was Pick an exercise with the search bar, and I should see the exercises on a long list (GYM-70).
 - I don't think we need to delete the Pick an exercise screen right now. We need to incorporate it into our stream (GYM-70).
 - Download for offline should be below the ad (GYM-70).
+- On Search all exercises, the muscle groups that I selected on the previous page should all already be checked. You should also be able to check All. And this should be a drop-down because I can see it's getting cut off (GYM-70).
