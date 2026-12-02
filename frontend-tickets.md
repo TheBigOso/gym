@@ -919,34 +919,36 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Build**
 - Asked for by Ryan on 2026-12-02 while looking at the screen list in the mockup canvas. The main screens are numbered in this order, and the mockup, the storyboard and the tickets use the same numbers and names:
   1. Sign in
-  2. Home
-  3. Pick exercises
-  3a. Search all exercises (opens from Pick exercises, GYM-70)
-  4. Workout (the exercise page; this replaces the old "5 to 7 Exercise page" name)
-  5. Stats for that workout
-  6. Leaderboard (its own page, opened from the bottom bar)
-  6a. Weight class (opens from the Leaderboard, GYM-71)
-  7. Social
-  8. Profile
-  9. AI coach
-  10. Settings
-- Ryan did not name a screen for number 7. Social was put there because it is the one bottom-bar screen not otherwise in the list. Ryan can change it.
+  2. Free plan ad (once a day after sign-in, gone with Pro, GYM-74)
+  3. Home
+  4. Pick exercises
+  4a. Search all exercises (opens from Pick exercises, GYM-70)
+  5. Workout (the exercise page; this replaces the old "5 to 7 Exercise page" name)
+  6. Stats for that workout
+  7. Leaderboard (its own page, opened from the bottom bar)
+  7a. Weight class (opens from the Leaderboard, GYM-71)
+  8. Social
+  9. Profile
+  10. AI coach
+  11. Settings
+- Renumbered by Ryan later on 2026-12-02: the free plan ad became step 2 and Home step 3, so every screen after sign-in moved down one number. The first version of this list ran 1 to 10 with Home as 2.
+- Ryan did not name a screen for the slot after the Leaderboard (number 7 at the time, now 8). Social was put there because it is the one bottom-bar screen not otherwise in the list. Ryan can change it.
 - The mockup canvas already shows this order on phone, tablet and desktop: the ten screens sit left to right in the first row with these names, and every other board (sheets, Go Pro, ad, summary, developer panel, photos, repeat, Workout tab, menu, consent) follows unnumbered.
 - When the app is built, the route list and the storyboard use the same order and names, so a screen number means the same thing everywhere.
 **Acceptance**
 - [ ] The mockup screen list shows the ten screens with these numbers and names, in this order, on phone, tablet and desktop.
 - [ ] The storyboard and any ticket that names a storyboard step by number use the same numbers.
-- [ ] Ryan has confirmed which screen is number 7.
+- [ ] Ryan has confirmed which screen is number 8 (Social holds it now).
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-69.1 `skill:expo-app` Use the 1 to 10 order and names for the app's routes and in the storyboard, and update any ticket that names a step by an old number
-- [ ] GYM-69.2 `skill:qa` Follow-up validation: check the mockup list, the storyboard and the tickets all show the same ten numbers and names, and that Ryan has confirmed number 7
+- [ ] GYM-69.2 `skill:qa` Follow-up validation: check the mockup list, the storyboard and the tickets all show the same ten numbers and names, and that Ryan has confirmed number 8
 
 ## GYM-70 Pick exercises: a "Search all exercises" button that opens the whole library
 **Layer:** 1 (Browse and play)
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
-**Storyboard step:** 3 Pick exercises
+**Storyboard step:** 4 Pick exercises
 **Build**
-- Asked for by Ryan on 2026-12-02 while reviewing Pick exercises and the old "Pick an exercise" board. That board was no longer reachable from the flow. Ryan does not want it deleted: it becomes part of step 3. Mockup boards: "3 Pick exercises" and "3a Search all exercises".
+- Asked for by Ryan on 2026-12-02 while reviewing Pick exercises and the old "Pick an exercise" board. That board was no longer reachable from the flow. Ryan does not want it deleted: it becomes part of the Pick exercises step. Mockup boards: "4 Pick exercises" and "4a Search all exercises" (3 and 3a before the ad became step 2).
 - On Pick exercises, right under the Muscle group and Equipment drop-downs, there is a button named "Search all exercises" (Ryan left the name to us), next to Picked only.
 - Tapping it opens a sheet with a search bar over the whole exercise library, not only today's muscle groups. Under the search bar is a Muscle groups drop-down with a checkbox for each group (All muscle groups, Chest, Back, Shoulders, Arms, Legs, Glutes, Core), so nothing is cut off on a small screen. Under it is one long scrolling list: Starred first, then Recent, then every exercise A to Z.
 - The muscle groups picked on the previous page start checked, and the list starts with those groups only. Any group can be checked or unchecked. Checking All muscle groups checks every group and shows the whole library; unchecking one group unchecks All. The drop-down shows what is checked. (Changed by Ryan on 2026-12-02: this was a row of buttons that got cut off.)
@@ -968,6 +970,31 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-70.2 `skill:expo-app` "Search all exercises" button and the search sheet: search bar, muscle group drop-down with checkboxes (today's groups checked first), long list, add and remove, picked count, picks carried back to Pick exercises
 - [ ] GYM-70.3 `skill:expo-app` Move Download for offline below the ad on Pick exercises
 - [ ] GYM-70.4 `skill:qa` Follow-up validation: on phone, tablet and web, open the sheet from Pick exercises, search, filter, pick and remove, close, and confirm the picks reach the workout and Download for offline is below the ad
+
+## GYM-74 Free plan ad is step 2: right after sign-in, once a day, gone when you pay
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 2 Free plan ad (between 1 Sign in and 3 Home)
+**Build**
+- Asked for by Ryan on 2026-12-02: the free plan ad should come right after sign-in, be shown just once a day, and be removed if the user pays. The ad becomes step 2 and Home becomes step 3, so every later screen moves down one number (see GYM-69). This changes the earlier rule in the ads and Pro tickets that the video played before picking the first workout of the day. Mockup board: "2 Free plan ad".
+- On the free plan, after signing in (or the first time the app is opened that day while already signed in), one short video ad plays before Home.
+- It is shown once per day per account. After it has been shown, no video ad plays again until the next day, however many times the user signs in or opens the app. The day changes at midnight in the user's own time zone.
+- The ad never plays in the middle of a workout.
+- The ad screen has a skip button that goes to Home when the ad allows skipping, a "Go Pro, no ads" button that opens the Go Pro page, and a short "Why am I seeing this?" explanation.
+- Paying users never see it: with Pro the app goes from sign-in straight to Home, and the banner ads are gone too.
+- If the ad cannot load (no connection, no ad available), the app goes straight to Home and does not block the user.
+- Whether today's ad has been shown is kept on the server, so signing in on a second device the same day does not show it again.
+**Acceptance**
+- [ ] On the free plan, the first sign-in or first open of the day shows the video ad, then Home.
+- [ ] A second sign-in or open on the same day goes straight to Home, on the same device and on another device.
+- [ ] The next day the ad shows once again.
+- [ ] A Pro account never sees the video ad.
+- [ ] If the ad fails to load, the user reaches Home without delay.
+- [ ] The ad never appears during a workout.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-74.1 `skill:postgres` Record per account and day that the video ad was shown, using the user's time zone, and expose whether the account is on Pro
+- [ ] GYM-74.2 `skill:expo-app` Show the video ad between sign-in and Home on the free plan, once a day, with skip, Go Pro and the explanation, and go straight to Home for Pro or when the ad cannot load
+- [ ] GYM-74.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the ad shows once on the first sign-in of the day, not again that day (including on a second device), again the next day, never for a Pro account, and that a failed ad does not block Home
 
 ---
 # Layer 2: Train and track
@@ -1378,9 +1405,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 ## GYM-72 Workout screen: a big floating "Finish workout" button that is always ready
 **Layer:** 2 (Train and track)
 **Skills:** `skill:expo-app`, `skill:qa`
-**Storyboard step:** 4 Workout
+**Storyboard step:** 5 Workout
 **Build**
-- Asked for by Ryan on 2026-12-02: on the Workout screen he wants a big Finish workout button right above the bottom bar (Home, Social, Workout, Leaderboard, Coach) that always stays there, floating and ready to press, because he may finish a workout early and wants a quick way to end it. Mockup board: "4 Workout".
+- Asked for by Ryan on 2026-12-02: on the Workout screen he wants a big Finish workout button right above the bottom bar (Home, Social, Workout, Leaderboard, Coach) that always stays there, floating and ready to press, because he may finish a workout early and wants a quick way to end it. Mockup board: "5 Workout".
 - A large "Finish workout" button floats just above the bottom bar on the Workout screen. It stays in the same place while the page scrolls and on every exercise of the workout, so it never has to be looked for.
 - One tap ends the workout and opens the workout summary and stats. There is no extra "are you sure" step, because the summary already has the way back to continue the workout (the earlier ticket for the Workout done screen), and that covers an accidental tap.
 - Ending early is allowed at any point: sets that were logged are saved, sets that were not done are left out, and the summary and stats count only what was done.
@@ -1402,10 +1429,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 ## GYM-73 Workout done: a floating Done button that opens the Leaderboard
 **Layer:** 2 (Train and track)
 **Skills:** `skill:expo-app`, `skill:qa`
-**Storyboard step:** Workout done (after 4 Workout), leading to 6 Leaderboard
+**Storyboard step:** Workout done (after 5 Workout), leading to 7 Leaderboard
 **Build**
 - Asked for by Ryan on 2026-12-02 while reviewing the Workout done screen on his phone: after pressing Done he should be brought to the Leaderboard to review and compare, and the button should float like Finish workout does (GYM-72). Mockup board: "Workout done: the summary after Finish".
-- Done on the Workout done screen opens the Leaderboard (step 6). It is the same Leaderboard already built (GYM-21, GYM-67, GYM-68), with nothing added to it for this. It used to go to Home.
+- Done on the Workout done screen opens the Leaderboard (step 7). It is the same Leaderboard already built (GYM-21, GYM-67, GYM-68), with nothing added to it for this. It used to go to Home.
 - The button reads "Done: see how you compare", with a short line under it saying it opens the Leaderboard.
 - The button floats just above the bottom bar and stays there while the page scrolls, the same way as Finish workout on the Workout screen. On tablet and web it floats at the bottom right.
 - The page itself ends with Back to the workout, Save as a workout and See all your stats. Nothing on the page is hidden behind the floating button when scrolled to the end.
@@ -1633,9 +1660,9 @@ Third goal: keep the library correct and hear from users.
 ## GYM-71 Weight class screen (6a): tick any class, Select all, and a clear Confirm
 **Layer:** 3 (Quality loop)
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
-**Storyboard step:** 6a Weight class (opens from 6 Leaderboard)
+**Storyboard step:** 7a Weight class (opens from 7 Leaderboard)
 **Build**
-- Asked for by Ryan on 2026-12-02 while reviewing the Weight class board: it should be step 6a, right after the Leaderboard and before Social, it should work so that everything can be selected, and there was no clear way to confirm. Mockup board: "6a Weight class". It builds on GYM-21 (leaderboard rules) and GYM-68 (Leaderboard controls).
+- Asked for by Ryan on 2026-12-02 while reviewing the Weight class board: it should be step 6a, right after the Leaderboard and before Social, it should work so that everything can be selected, and there was no clear way to confirm. Mockup board: "7a Weight class" (6a when Ryan asked, before the ad became step 2). It builds on GYM-21 (leaderboard rules) and GYM-68 (Leaderboard controls).
 - The Leaderboard has a button, "Open the full weight class list", that opens this screen.
 - The screen is one scrolling list of every class from 100 lb to 500 lb in 10 lb steps, named by its top weight. It opens scrolled to the user's own class, which is marked "(yours)".
 - Tapping a class ticks or unticks it. Any number of classes can be ticked.
@@ -1644,7 +1671,7 @@ Third goal: keep the library correct and hear from users.
 - A bar pinned to the bottom always shows what is ticked in plain words and holds the Confirm button. The button says what it will do: "Confirm: show 3 classes", "Confirm: show 1 class" or "Confirm: show everyone".
 - Confirm closes the screen and re-ranks the Leaderboard for the ticked classes. Close leaves without changing anything. (In the mockup the ticks do not carry back to the Leaderboard, because each board keeps its own state. The real app must carry them.)
 **Acceptance**
-- [ ] The Leaderboard opens this screen, and the screen is listed as 6a between Leaderboard and Social.
+- [ ] The Leaderboard opens this screen, and the screen is listed as 7a between Leaderboard and Social.
 - [ ] Every class from 100 lb to 500 lb can be ticked and unticked, alone or together.
 - [ ] Select all ticks every class, and Clear weight class unticks every class.
 - [ ] Stars can be turned on and off and are remembered.
@@ -1654,7 +1681,7 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-71.1 `skill:postgres` Save the user's ticked and starred weight classes
 - [ ] GYM-71.2 `skill:expo-app` Weight class screen: full list opening at the user's class, tick and untick, Select all, Clear weight class, stars, and the pinned bar with Confirm
 - [ ] GYM-71.3 `skill:expo-app` "Open the full weight class list" on the Leaderboard, and carrying the confirmed classes back so the list re-ranks
-- [ ] GYM-71.4 `skill:qa` Follow-up validation: on phone, tablet and web, open 6a from the Leaderboard, tick several classes, use Select all and Clear, confirm, and check the Leaderboard shows the right people; check Close changes nothing
+- [ ] GYM-71.4 `skill:qa` Follow-up validation: on phone, tablet and web, open 7a from the Leaderboard, tick several classes, use Select all and Clear, confirm, and check the Leaderboard shows the right people; check Close changes nothing
 
 ---
 # Layer 4: Social and AI

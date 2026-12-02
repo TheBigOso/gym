@@ -203,3 +203,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - On the workout screen I want a big Finish workout right above the bottom buttons that always stays there, floating, always ready to be pressed, because I may finish the workout early and I want a way to finish it quickly (GYM-72).
 - After pressing Done on Workout done, we should be brought to the leaderboard to review and compare. Just to be clear, it should go to the same leaderboard that we've built before (GYM-73).
 - I love the button that says see how you compare, but I would like it floating just like we did with the finish (GYM-73).
+- The free plan ad should go after you sign in, it should be displayed just once a day, and it can be removed if you pay (GYM-74).
+- We also need to change the order of everything: the ad should be number two and home should be number three (GYM-69).
