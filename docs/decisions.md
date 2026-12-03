@@ -222,3 +222,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - In Your stats we show pounds but not the number of reps. Do a bar graph for the pounds, like we have now, and the reps as a line graph on top of the bar graph (GYM-84).
 - On the workout screen, remove the rest timer and the go up 5 lb next time note. Also remove Your last note and the rest time in the workout-in-progress bar (GYM-85).
 - When I get to the home screen after the ad and click on a muscle group, the screen immediately changes and pushes me to another part of the app. It should just allow me to select. Fix that on all platforms: phone, tablet and computer (GYM-86).
+- The walkthrough found buttons that do nothing when tapped. Make them all work (GYM-87).

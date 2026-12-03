@@ -1106,6 +1106,43 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-86.2 `skill:expo-app` Stack the floating bars on Home so none covers another (picked bar, workout in progress, bottom bar)
 - [ ] GYM-86.3 `skill:qa` Follow-up validation: on phone, tablet and web, tap every muscle group on and off, confirm nothing navigates, confirm Next and Clear can be tapped at the top, middle and bottom of the page with a workout in progress, and confirm Pick exercises opens with the same groups
 
+## GYM-87 Every button does something: wire up the buttons the walkthrough found dead
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:device`, `skill:qa`
+**Storyboard step:** all screens (3 Home, 5 Workout, 6 Stats, 8 Social, 9 Profile, 9a Progress photos, 11 Settings, 13 Menu)
+**Build**
+- Asked for by Ryan on 2026-12-03: a walkthrough of the mockup on phone, tablet and computer found 258 buttons that did nothing when tapped. He said: make them all work. Mockup: all 18 boards.
+- Rule for the whole app: no button may be silent. Every tap changes something on screen or shows a short message saying what happened.
+- Stars (Home, Stats, Menu): tapping a star turns the favorite on or off and the star changes color. It never opens anything.
+- Settings: the goal cards ("What are you looking for?") and the Style choices pick one at a time, and the choice is saved.
+- Progress photos: Front, Side and Back switch the angle. "Take today's photo" opens the camera or photo picker. "Delete today's photo" removes it. "See all my photos" opens the full list, visible only to the owner.
+- Profile: "Change photo" opens the photo picker and shows the new photo.
+- Social: kudos adds one and a second tap takes it back. "Copy an invite link" copies a link. "Create a challenge" creates one. "From Facebook" asks for permission first.
+- Leaderboard: "Create a challenge" works the same as on Social.
+- Workout comments: the sort buttons re-sort the list, Reply starts a reply to that person, Report sends a report to the app team.
+- Workout suggestion: the type chips pick one, "Mark the moment" saves the current video time, "Send suggestion" sends it and will not send an empty one.
+- Workout videos: the time stamps jump the 3D model to that time. "Add" accepts a YouTube link and will not accept an empty box.
+**Function review** (each is checked before release, per GYM-80)
+- Favorite on and off: saved per user, same result on Home, Stats and Menu.
+- Single choice groups: exactly one selected at all times, saved to Settings.
+- Photo angle switch, take, delete, see all: photos stay private to the owner.
+- Change profile photo: new photo shows everywhere the profile photo is used.
+- Kudos toggle: count is right after one tap and after two.
+- Invite link, challenge, Facebook friends: each gives a clear result or a clear error.
+- Comment sort, reply, report: sort order is right, reply is addressed, report reaches the team.
+- Suggestion type, mark the moment, send: empty text is refused, a sent one shows under My suggestions in Profile.
+- Time stamp jump and YouTube add: model jumps to the right time, an empty or bad link is refused.
+**Acceptance**
+- [ ] On every screen, on phone, tablet and web, no button is silent when tapped.
+- [ ] Each function in the function review does what its line says.
+- [ ] Empty input is refused with a plain message for Send suggestion and Add.
+- [ ] Nothing in this ticket ships to production until GYM-87.4 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-87.1 `skill:expo-app` Favorites, single choice groups, kudos, comment sort, reply and report, suggestion chips and send, time stamps and YouTube add
+- [ ] GYM-87.2 `skill:expo-app` Invite link, create a challenge and Facebook friends on Social and Leaderboard
+- [ ] GYM-87.3 `skill:device` Camera and photo picker for Change photo and Take today's photo, plus delete and see all
+- [ ] GYM-87.4 `skill:qa` Follow-up validation: on phone, tablet and web, tap every button on every screen, confirm none is silent, and check each line of the function review
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
