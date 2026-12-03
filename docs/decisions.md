@@ -232,3 +232,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Change the Muscle size button on Sets and reps to the gear we created on the previous screen, so it goes into the same settings (GYM-90).
 - When you press add or remove a set nothing happens (GYM-91).
 - If I accidentally remove a set it removes my previous lift (GYM-91).
+- If we are logging back into the app and a workout is in progress, Home needs a button that says Stop workout, and it should then show the Start workout button. The muscle groups should already be selected because I already selected them with the current workout (GYM-92).
+- We do not need the Resume at the bottom of Home: the Resume at the top and Stop workout are all we need. We need it on the following pages because we are still in the middle of the workout (GYM-92).
+- If we press Next: pick your exercises during a workout, it should pop up asking: do you want to resume your workout or stop your workout (GYM-92).

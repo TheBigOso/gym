@@ -1834,6 +1834,41 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-91.1 `skill:expo-app` Add and remove sets on the Workout screen, keeping a removed set's logged lift so it returns exactly as it was
 - [ ] GYM-91.2 `skill:qa` Follow-up validation: on phone, tablet and web, add up to 10 sets, remove down to 1, remove and bring back a checked set, and confirm stats and the other exercises are right
 
+## GYM-92 Home with a workout in progress: Resume, Stop workout, groups already selected
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 3 Home
+**Build**
+- Asked for by Ryan on 2026-12-03: when he logs back into the app and a workout is in progress, Home needs a button that says Stop workout, and after that it should show the Start workout button. The muscle groups should already be selected, because he selected them for the current workout. He then added: the Resume button at the top and Stop workout are all Home needs, so the Resume bar at the bottom of Home is not needed; it is still needed on the following pages because the workout is still going. And if he presses "Next: pick your exercises", it should pop up asking whether to resume the workout or stop it. Mockup board: "3 Home".
+- When a workout is in progress, the card at the top of Home says "Workout in progress" and has two buttons: Resume workout and Stop workout. It does not show Start workout.
+- Home does not show the "Workout in progress, Resume" bar at the bottom. Every other screen keeps that bar while a workout is in progress.
+- When Home opens with a workout in progress, the muscle groups of that workout are already selected, and the bar with "Next: pick your exercises" is showing.
+- Stop workout ends the workout. The card turns back into today's plan with Start workout, the sets already checked off are saved to stats, and a message says the workout was stopped. After a stop, no screen shows the Resume bar.
+- After stopping, the muscle groups stay selected on Home until the user leaves it. Opening Home later with no workout in progress starts with nothing selected.
+- Pressing "Next: pick your exercises" with a workout in progress does not open Pick exercises. It asks: "You have a workout in progress. Do you want to resume your workout, or stop it and pick new exercises?" with three choices: Resume my workout (opens the Workout screen), Stop it and pick new exercises (stops the workout and opens Pick exercises with the selected groups), and Cancel (closes the question, nothing changes).
+- With no workout in progress, Next opens Pick exercises directly (GYM-86).
+- Start workout, on Home or on "Your workout", starts a workout in progress.
+- A workout in progress survives closing the app and logging back in, on any of the user's devices.
+**Function review** (each is checked before release, per GYM-80)
+- Log out and back in with a workout in progress: Home shows Resume workout and Stop workout, and the right groups are selected.
+- Resume workout opens the Workout screen where the user left off, with checked sets kept (GYM-88).
+- Stop workout: checked sets are saved, the card shows Start workout, and no screen shows the Resume bar.
+- Home never shows the bottom Resume bar; the other screens do while a workout is in progress.
+- Next with a workout in progress shows the question, and each of the three choices does what it says.
+- Next with no workout in progress opens Pick exercises directly.
+**Acceptance**
+- [ ] With a workout in progress, Home shows Resume workout and Stop workout in the top card and no bottom Resume bar.
+- [ ] The current workout's muscle groups are already selected when Home opens.
+- [ ] After Stop workout, Start workout is shown and the checked sets are in stats.
+- [ ] Next asks resume or stop when a workout is in progress, and never loses the workout without the user choosing to stop.
+- [ ] All of the above hold on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-92.4 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-92.1 `skill:design` Home top card in its two states, and the resume-or-stop question, on all three sizes
+- [ ] GYM-92.2 `skill:expo-app` Workout in progress on Home: Resume, Stop workout, groups already selected, no bottom bar on Home, and the question on Next
+- [ ] GYM-92.3 `skill:offline-sync` Keep the workout in progress across app restarts, logins and devices, and save checked sets when it is stopped
+- [ ] GYM-92.4 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including logging out and back in mid-workout
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
