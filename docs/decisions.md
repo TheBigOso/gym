@@ -214,3 +214,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Let's make sure everything I've said has a ticket where we can check if the function works before putting it into production (GYM-80).
 - 3a, 3b and 3c (the Workout tab, the muscle group page and Repeat a recent workout) should be removed. Delete them from the mockup (GYM-81).
 - Approved after seeing the picture sheet: Consent is 8a, Progress photos is 9a, the Menu is 13, and the three Options boards are removed (GYM-81, GYM-69).
+- For the free plan ad, make a quick 12 second countdown saying this would be an ad (GYM-82).
+- Put a button there for now if I want to skip, just for testing. That button will have to be removed (GYM-82).

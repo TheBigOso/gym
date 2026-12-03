@@ -1055,6 +1055,30 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-81.2 `skill:expo-app` Apply Ryan's answers on weekly focus, repeat a recent workout and saved workouts
 - [ ] GYM-81.3 `skill:qa` Follow-up validation: on phone, tablet and web, tap every button on every screen and confirm none leads to a removed page, the Workout button opens Pick exercises or the workout in progress, and muscle groups can still be changed
 
+## GYM-82 Free plan ad: 12 second countdown placeholder and a test-only Skip button
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:devops`, `skill:qa`
+**Storyboard step:** 2 Free plan ad
+**Build**
+- Asked for by Ryan on 2026-12-02 by voice: for the free plan ad, show a quick 12 second countdown saying this would be an ad, and put a button there for now to skip it while testing. That button will have to be removed later. It builds on GYM-74 (the ad is step 2, once a day, gone with Pro). Mockup board: "2 Free plan ad".
+- Until a real ad network is connected, the ad screen is a placeholder: it says "This would be an ad" and shows a number counting down from 12 to 0, one per second, with a progress bar and a line saying when Home opens.
+- When the countdown reaches 0, Home opens by itself. (In the mockup the user taps "Continue to Home", and "Play the countdown again" reruns it.)
+- A "Skip (test only)" button on the screen goes straight to Home, so testers do not wait 12 seconds on every sign-in. The screen says it is for testing only.
+- The Skip button must not reach users. It is shown only in test and developer builds, and it is removed (not just hidden) before the app goes live. The release gate (GYM-80) blocks a production release while the test Skip is still in the build.
+- When the real ad network replaces the placeholder, any skip follows that network's own rules, and the once-a-day and Pro rules in GYM-74 stay as they are.
+- "Go Pro, no ads" stays on the screen and opens the Go Pro page (GYM-75).
+**Acceptance**
+- [ ] The placeholder shows "This would be an ad" and counts down from 12 to 0 in 12 seconds.
+- [ ] At 0, Home opens without a tap.
+- [ ] In a test build, "Skip (test only)" goes straight to Home.
+- [ ] In a production build, the Skip button does not exist, and a release that still contains it is stopped.
+- [ ] The once-a-day and Pro rules from GYM-74 still hold with the placeholder.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-82.1 `skill:expo-app` Ad placeholder: "This would be an ad", 12 second countdown with progress bar, Home opens at 0, Go Pro button
+- [ ] GYM-82.2 `skill:expo-app` "Skip (test only)" button, built only into test and developer builds
+- [ ] GYM-82.3 `skill:devops` Before go-live: remove the test Skip button, and make the release step fail if it is still in a production build
+- [ ] GYM-82.4 `skill:qa` Follow-up validation: time the countdown, check Home opens at 0, check Skip works in a test build and is absent from a production build, and check the ad still shows once a day and never for Pro
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
