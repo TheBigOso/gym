@@ -210,3 +210,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - After 11 should come the developer page. Everything should be working on the page, and each function should have a ticket to verify that the function works when we put it into production (GYM-77).
 - When you get to the leaderboard page you shouldn't have a Resume button. It should say Finish and bring you back home, or ask AI for a critique to review your workout and set up your next workout for the next time (GYM-78).
 - There should also be a back button in the upper left of the leaderboard (GYM-78).
+- Let's call it AI coach, and let's make sure all these buttons on the AI coach page work (GYM-79).

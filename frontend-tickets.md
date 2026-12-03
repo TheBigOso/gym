@@ -2112,6 +2112,37 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-78.3 `skill:expo-app` AI coach screen opened from the Leaderboard shows the critique and the proposed workout, and an accepted workout is offered on Home and the Workout tab
 - [ ] GYM-78.4 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout, reach the Leaderboard, check there is no Resume, check Finish goes Home, check the critique matches the workout done and the proposed workout can be accepted and shows up next time, and check the back button
 
+## GYM-79 AI coach: the name everywhere, and every button on the page works
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:expo-app`, `skill:ai`, `skill:device`, `skill:qa`
+**Storyboard step:** 10 AI coach
+**Build**
+- Asked for by Ryan on 2026-12-02 while using the AI coach page on his phone: call it AI coach, and make sure all the buttons work. It builds on the earlier AI coach tickets and on GYM-78 (critique and next workout). Mockup board: "10 AI coach".
+- The name is "AI coach" everywhere: the bottom bar tab (it said "Coach"), the side navigation on tablet and web, the page title, the message box ("Message the AI coach") and any button that leads there ("Ask the AI coach" on the Leaderboard).
+- Quick questions: "Plan my week", "Swap an exercise" and "How many sets?" each send that question and the AI coach answers it from the user's logs, routine and favorites.
+- Message box and Send: typing a message and pressing Send, or Enter, sends it. The message shows in the chat, the answer follows, and the box clears. An empty message is not sent.
+- Talk: tapping it starts listening and shows that it is listening. Tapping again stops, and what was said is put in the message box so the user can check it before sending. Microphone permission is asked the first time, and a refusal shows a clear message.
+- Add a video: opens the device's video picker or camera. The chosen video shows in the chat, and the AI coach replies with a form check that names what looks good and what to fix, with the time of each point. Size and length limits are stated before upload.
+- Add to today's workout: on an answer that suggests exercises, adds them to today's workout and can be undone.
+- Use this next time, Change it, Undo, and Finish and go Home on the next-workout card work as described in GYM-78.
+- Every answer carries the "not medical advice" line where it gives training advice.
+- Function review: before this ticket is closed, every control on the AI coach page is listed and checked (it does what its label says, it shows a clear message when it cannot, and it works on a slow connection), and the list with the result of each check is written in `docs/reviews/`.
+**Acceptance**
+- [ ] No screen says "Coach" alone; the tab, navigation, title and buttons all say "AI coach".
+- [ ] Each of the three quick questions gets an answer based on the user's own data.
+- [ ] Send and Enter both send; an empty message does not.
+- [ ] Talk listens, shows that it is listening, and puts the words in the message box.
+- [ ] Add a video uploads a chosen video and returns a form check.
+- [ ] Add to today's workout adds the suggested exercises and can be undone.
+- [ ] The function review is written, lists every control on the page, and every control passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-79.1 `skill:expo-app` Rename to "AI coach" in the bottom bar, side navigation, titles, message box and buttons
+- [ ] GYM-79.2 `skill:ai` Quick questions and typed messages answered from the user's logs, routine and favorites
+- [ ] GYM-79.3 `skill:device` Talk: microphone permission, listening state, and speech to text into the message box
+- [ ] GYM-79.4 `skill:device` Add a video: picker or camera, limits, upload, and the form-check reply
+- [ ] GYM-79.5 `skill:expo-app` Add to today's workout from an answer, with undo
+- [ ] GYM-79.6 `skill:qa` Function review and follow-up validation: list every control on the AI coach page, check each one on phone, tablet and web, and write the result in `docs/reviews/`
+
 ---
 # Layer 5: Future
 Ideas for later; explore before committing.
