@@ -224,3 +224,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - When I get to the home screen after the ad and click on a muscle group, the screen immediately changes and pushes me to another part of the app. It should just allow me to select. Fix that on all platforms: phone, tablet and computer (GYM-86).
 - The walkthrough found buttons that do nothing when tapped. Make them all work (GYM-87).
 - On the Workout screen, these set check buttons should be unchecked as you are first starting out (GYM-88).
+- Create a settings gear in the right corner of Your workout to set the user's standard sets and reps. Also a setting that saves the sets, reps and weights used the previous time. If it is your first time you might want the standard to be 10 sets and 12 reps (GYM-89).
+- Both options can be checked: a standard for an exercise you have never used before, but if there is data on what the sets were last time, use that (GYM-89).
+- The sets and reps are not working correctly: I selected 10 sets and only see 5. If I select 10, I should have all 10 and it should not cut them out (GYM-89).
+- It needs to remember the pounds I used the previous round per set, like 40, 45, 50, 50, 50. Another workout may be different, like 10, 15, 20, 25, 25, 25 (GYM-89).

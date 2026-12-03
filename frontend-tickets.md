@@ -1726,6 +1726,53 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-88.1 `skill:expo-app` Start every new workout with all sets unchecked and set 1 up next, keeping last time values and resume behavior
 - [ ] GYM-88.2 `skill:qa` Follow-up validation: on phone, tablet and web, start a new workout and confirm no set is checked, check sets and confirm up next moves, resume and confirm checks are kept, then start another workout and confirm all are unchecked again
 
+## GYM-89 Standard sets and reps (gear on "Your workout"), up to 10 sets, and per-set weights remembered
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 4 Pick exercises ("Your workout" step) and 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-03 in four messages. (1) A settings gear in the right corner of "Your workout" to set the user's standard sets and reps, plus a setting to save the sets, reps and weights used the previous time; a first-time user might want the standard to be 10 sets and 12 reps. (2) Both options can be checked: the standard is for an exercise never done before, and if there is data from last time, that is used. (3) He selected 10 sets and the Workout screen showed only 5; selecting 10 must show all 10 and not cut them off. (4) It must remember the pounds used per set the previous round (for example 40, 45, 50, 50, 50), and another exercise may be different (for example 10, 15, 20, 25, 25, 25). Mockup boards: "4 Pick exercises" and "5 Workout".
+- Gear: an orange gear button at the right of the "Your workout" heading opens a "Standard sets and reps" panel. Done closes it.
+- Two check boxes, both on by default, and both can be on together:
+  - "Use what I did last time": an exercise done before starts with the sets, reps and weight from the previous time. When on, it wins over the standard.
+  - "Use my standard": an exercise never done before starts at the standard sets and reps. If "last time" is off, every exercise starts at the standard.
+- With only "last time" on, an exercise never done before starts empty and the user fills it in.
+- The two cannot both be off. Trying to turn the last one off keeps it on and says why.
+- Standard sets and standard reps each have minus and plus. Starting standard: 10 sets and 12 reps. Limits: 1 to 10 sets, 1 to 30 reps.
+- "Set today's exercises to my standard" sets sets and reps on every exercise in today's workout in one tap. Weights do not change.
+- The choices and the standard are saved per user and are the same on every device.
+- Workout screen: the number of sets shown for each exercise is the number picked on "Your workout". Up to 10 sets per exercise (was 8). No set is cut off or hidden.
+- Per-set memory: every set of every exercise remembers its own weight and reps from the previous time that exercise was done, and each exercise has its own pattern.
+- When more sets are picked than last time, the extra sets start like the last set from last time.
+- If reps are changed on "Your workout", every set uses that number. If not changed, each set keeps its reps from last time.
+- If weight is changed on "Your workout", every set moves by the same amount, so the pattern is kept (40 to 50 turns 40, 45, 50, 50, 50 into 50, 55, 60, 60, 60).
+- When a workout is finished, each set's weight and reps are saved as that exercise's "last time".
+- No set starts checked (GYM-88).
+**Function review** (each is checked before release, per GYM-80)
+- Gear opens and closes the panel on phone, tablet and web.
+- Each of the three check box combinations gives the starting numbers its line says, for an exercise with history and for one without.
+- Both check boxes cannot be off at once.
+- Standard minus and plus stay inside 1 to 10 sets and 1 to 30 reps, and the values are saved.
+- "Set today's exercises to my standard" changes sets and reps on every exercise and leaves weights alone.
+- Picking N sets shows exactly N sets on the Workout screen, for N from 1 to 10.
+- Per-set weights and reps from the previous time load per exercise, and extra sets copy the last set.
+- A reps change applies to all sets, and a weight change shifts all sets by the same amount.
+- Finishing a workout saves each set as "last time" for the next workout, also when done offline and synced later.
+**Acceptance**
+- [ ] The gear is at the right of "Your workout" and opens the panel on phone, tablet and web.
+- [ ] Both options can be on together: history wins when it exists, the standard is used when it does not.
+- [ ] Picking 10 sets shows 10 sets on the Workout screen with none cut off.
+- [ ] Two exercises with different per-set weights last time each load their own weights.
+- [ ] After finishing a workout, the next workout shows those per-set weights and reps as last time.
+- [ ] Nothing in this ticket ships to production until GYM-89.6 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-89.1 `skill:design` Gear button and "Standard sets and reps" panel on all three sizes, and the Workout screen with 10 sets
+- [ ] GYM-89.2 `skill:expo-app` Panel logic: two check boxes, standard minus and plus, set today's exercises to my standard
+- [ ] GYM-89.3 `skill:expo-app` Workout screen uses the picked number of sets (up to 10) and the per-set starting rules for weight and reps
+- [ ] GYM-89.4 `skill:postgres` Store the user's standard and the two choices, and per-set weight and reps for each exercise from the last workout
+- [ ] GYM-89.5 `skill:offline-sync` Save per-set results and the standard offline and sync them later
+- [ ] GYM-89.6 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including 10 sets showing in full and per-set weights loading for two different exercises
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
