@@ -1622,7 +1622,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Removed with it: the "Your last note" line near the top of the Workout screen, since nothing writes a per-exercise note any more.
 - Removed from the workout-in-progress bar (shown on Home and other screens while a workout is running): the rest time. The bar still names the workout and the current set and still has Resume.
 - After the last set of an exercise, the page goes straight to the "Next" exercise button.
-- The app does not build a rest timer, and does not store or show per-exercise "note for next time" text. This changes earlier tickets that describe a rest timer or a per-exercise note (set logging GYM-08, the Exercise page GYM-07, and the workout flow tickets): where they mention either, this ticket wins.
+- The app does not build a rest timer, and does not store or show per-exercise "note for next time" text. A scan of the tickets on 2026-12-02 found one earlier ticket that mentions a rest timer or a note for next time: GYM-55 (sets and reps tailored to each exercise). Where it or any other ticket mentions either, this ticket wins.
 - Not affected: the note about the whole workout on Stats after Finish (GYM-76), and the AI coach's critique and next-workout proposal (GYM-78), which is now where "go up next time" advice comes from.
 - The sample "rest timer sound" ticket text in the Developer panel mockup is only example chat text and can be swapped for any other example.
 **Acceptance**
