@@ -932,6 +932,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
   9. Profile
   10. AI coach
   11. Settings
+  12. Developer panel (only for people with developer status, GYM-77)
 - Renumbered by Ryan later on 2026-12-02: the free plan ad became step 2 and Home step 3, so every screen after sign-in moved down one number. The first version of this list ran 1 to 10 with Home as 2.
 - Ryan did not name a screen for the slot after the Leaderboard (number 7 at the time, now 8). Social was put there because it is the one bottom-bar screen not otherwise in the list. Ryan can change it.
 - The mockup canvas already shows this order on phone, tablet and desktop: the ten screens sit left to right in the first row with these names, and every other board (sheets, Go Pro, ad, summary, developer panel, photos, repeat, Workout tab, menu, consent) follows unnumbered.
@@ -1733,6 +1734,41 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-71.2 `skill:expo-app` Weight class screen: full list opening at the user's class, tick and untick, Select all, Clear weight class, stars, and the pinned bar with Confirm
 - [ ] GYM-71.3 `skill:expo-app` "Open the full weight class list" on the Leaderboard, and carrying the confirmed classes back so the list re-ranks
 - [ ] GYM-71.4 `skill:qa` Follow-up validation: on phone, tablet and web, open 7a from the Leaderboard, tick several classes, use Select all and Clear, confirm, and check the Leaderboard shows the right people; check Close changes nothing
+
+## GYM-77 Developer panel is step 12: every function works and is verified in production
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 12 Developer panel (after 11 Settings)
+**Build**
+- Asked for by Ryan on 2026-12-02: after 11 should come the developer page, everything on the page should work, and each function should have a ticket to verify that it works when it goes into production. This builds on the earlier developer panel ticket. Mockup board: "12 Developer panel".
+- The panel is step 12 in the screen order (GYM-69), right after Settings.
+- Each function below is its own sub-task. A sub-task is only done when the function has been checked in production (the live app with real accounts, real tickets and real GitHub issues), not only in a test build, and the result is written in `docs/reviews/`.
+- 1. Access: only accounts with developer status see the panel or its menu entry. For everyone else it does not exist, including by typing its address on the web.
+- 2. Talk to Claude: the developer types a change in plain words and sends it. Claude answers with a drafted ticket (title, layer, what it changes) and asks before creating anything.
+- 3. Approve: creates the ticket as the next GYM number in the ticket list and as a GitHub issue, and the chat says which number was created.
+- 4. Edit first: moves the draft into the Add a ticket form, where it can be changed before creating.
+- 5. Add a ticket: title, "What should happen?", and one kind (Bug, Change or New idea). Create ticket refuses an empty title with a clear message. A created ticket gets the next GYM number, a GitHub issue, and a confirmation, and the form clears.
+- 6. Attach the screen I was on: when the switch is on, the ticket carries a screenshot and the name of the screen the developer came from. When it is off, neither is sent.
+- 7. Recent tickets: shows the newest tickets first with their number, title and status, and a ticket just created appears at the top without reloading.
+- 8. Remove developer status: the owner can remove it from anyone else. The owner can never be removed. A removed person loses the panel at once.
+- 9. Give developer status to a friend: the owner picks from their friends, and that friend gets the panel. Only the owner can give or remove status.
+**Acceptance**
+- [ ] The Developer panel is listed as 12 after Settings.
+- [ ] Every one of the nine functions works in a test build.
+- [ ] Every one of the nine functions has been checked in production, and each check is written in `docs/reviews/` with the date, the account used and the ticket or issue number it produced.
+- [ ] A person without developer status cannot reach the panel in production.
+- [ ] Test tickets and issues created during the production checks are closed and labelled as tests.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-77.1 `skill:postgres` Access: developer status on the account, enforced on the server; verify in production that a normal account cannot see or open the panel
+- [ ] GYM-77.2 `skill:expo-app` Talk to Claude: send a message and get a drafted ticket back; verify in production with a real message
+- [ ] GYM-77.3 `skill:expo-app` Approve: create the ticket and the GitHub issue from a draft; verify in production that both exist with the same number
+- [ ] GYM-77.4 `skill:expo-app` Edit first: move the draft into the form; verify in production that the edited text is what gets created
+- [ ] GYM-77.5 `skill:expo-app` Add a ticket: title, description, kind, empty-title message, confirmation; verify in production for Bug, Change and New idea
+- [ ] GYM-77.6 `skill:expo-app` Attach the screen: screenshot and screen name on the ticket when on, nothing when off; verify both in production
+- [ ] GYM-77.7 `skill:expo-app` Recent tickets: newest first with status, new ticket shown at once; verify in production against the GitHub issue list
+- [ ] GYM-77.8 `skill:postgres` Remove developer status, never from the owner; verify in production that the removed account loses the panel at once
+- [ ] GYM-77.9 `skill:postgres` Give developer status to a friend, owner only; verify in production that the friend gains the panel and a non-owner cannot give status
+- [ ] GYM-77.10 `skill:qa` Follow-up validation: confirm all nine production checks are written in `docs/reviews/`, rerun each one on phone, tablet and web, and close the test tickets
 
 ---
 # Layer 4: Social and AI
