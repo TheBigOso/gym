@@ -1562,6 +1562,31 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-76.2 `skill:expo-app` Finish-up card (note, share, Back to the workout, Save as a workout) and the floating Done on Stats, shown only when arriving from Finish
 - [ ] GYM-76.3 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout from each Finish button, check Stats opens with the card and floating Done, check they are absent when Stats is opened from the menu, and check the note and share choice are saved
 
+## GYM-83 Picks and numbers are remembered, back button says Exercises, every muscle group lists its exercises
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 4 Pick exercises and 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-02 by voice while walking through the mockup. Three things: on the Workout screen he pressed Change by the working muscles and the app did not remember which exercises he had picked or how many reps he had set; the back button on the Workout screen says "Today" and should say "Exercises"; and picking Legs and Glutes showed no exercises in the mockup, which is fine for now but must work when the app goes live. Mockup boards: "4 Pick exercises" and "5 Workout".
+- Remembered picks: the exercises picked for today, and the sets, reps and weight set for each, are kept when the user leaves Pick exercises and comes back by any route: Change on the Workout screen, the back button, "Add more exercises", the bottom bar, or closing and reopening the app the same day.
+- Change on the Workout screen still opens the muscle group step. Changing muscle groups keeps the exercises already picked and their numbers. An exercise is only removed when the user unpicks it.
+- The picks and numbers are saved to the user's account as they are made, so they also survive a lost connection or a second device. They start fresh the next day, as today's picks already do (GYM-44).
+- The Workout screen shows the exercises the user actually picked, in the order picked, with the sets, reps and weight they set. (In the mockup the Workout screen still shows four fixed sample exercises.)
+- The back button in the top left of the Workout screen reads "Exercises" and returns to Pick exercises.
+- Every muscle group lists its exercises: when the user picks any muscle groups (Legs, Glutes, Core and the rest, not only Chest, Back, Shoulders and Arms), Pick exercises lists the exercises for every group picked. The mockup has sample exercises for four groups only. A picked group with no exercises in the library shows a clear message and is reported as a bug.
+**Acceptance**
+- [ ] Picked exercises and their sets, reps and weight are still there after pressing Change, the back button, Add more exercises, the bottom bar, and after reopening the app the same day.
+- [ ] Changing muscle groups does not remove picked exercises or reset their numbers.
+- [ ] The Workout screen shows the picked exercises with the numbers the user set.
+- [ ] The Workout back button reads "Exercises".
+- [ ] Every muscle group in the library lists exercises on Pick exercises; none shows an empty list.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-83.1 `skill:postgres` Save today's picked exercises and their sets, reps and weight to the account as they change
+- [ ] GYM-83.2 `skill:expo-app` Restore picks and numbers on every route back to Pick exercises, keep them when muscle groups change, and show them on the Workout screen
+- [ ] GYM-83.3 `skill:expo-app` Workout back button reads "Exercises"
+- [ ] GYM-83.4 `skill:expo-app` Pick exercises lists the exercises for every muscle group picked, with a clear message if a group has none
+- [ ] GYM-83.5 `skill:qa` Follow-up validation: pick exercises and change their numbers, leave by each route and come back, and confirm nothing is lost; pick every muscle group one at a time and confirm each lists exercises; check the back button label
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.

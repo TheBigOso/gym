@@ -216,3 +216,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Approved after seeing the picture sheet: Consent is 8a, Progress photos is 9a, the Menu is 13, and the three Options boards are removed (GYM-81, GYM-69).
 - For the free plan ad, make a quick 12 second countdown saying this would be an ad (GYM-82).
 - Put a button there for now if I want to skip, just for testing. That button will have to be removed (GYM-82).
+- When I press Change on the workout screen, it doesn't remember what I selected for the number of reps or what exercise I selected. Change is fine, but it should remember how many reps and what exercises I picked (GYM-83).
+- The back button on the workout screen says Today. It should say Exercises (GYM-83).
+- Legs and Glutes have no exercises in the mockup right now. That's fine for now, but they will when it goes live. Make sure that's a ticket (GYM-83).
