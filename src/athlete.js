@@ -95,9 +95,11 @@ export function buildAthlete(sh, ch, posBuf, rig, look) {
   const setOf = (...names) => new Set(names.map(bi).filter((i) => i >= 0));
   const SIDE = { r: 1, l: -1 };
   const fingers = (s) => B.filter((n) => /^(thumb|index|middle|ring|pinky)_/.test(n) && n.endsWith('_' + s));
-  const armSet = { r: setOf('upperarm_r', 'lowerarm_r', 'hand_r', ...fingers('r')), l: setOf('upperarm_l', 'lowerarm_l', 'hand_l', ...fingers('l')) };
+  // lowerarm_twist_* (added above) carries most of the wrist-end forearm skin weight: without it in these sets the torso
+  // masks (obliques, lats) claim the wrists and forearms and they glow in core exercises
+  const armSet = { r: setOf('upperarm_r', 'lowerarm_r', 'lowerarm_twist_r', 'hand_r', ...fingers('r')), l: setOf('upperarm_l', 'lowerarm_l', 'lowerarm_twist_l', 'hand_l', ...fingers('l')) };
   const armAll = new Set([...armSet.r, ...armSet.l]);
-  const foreAll = setOf('lowerarm_r', 'hand_r', ...fingers('r'), 'lowerarm_l', 'hand_l', ...fingers('l'));
+  const foreAll = setOf('lowerarm_r', 'lowerarm_twist_r', 'hand_r', ...fingers('r'), 'lowerarm_l', 'lowerarm_twist_l', 'hand_l', ...fingers('l'));
   const legSet = { r: setOf('thigh_r', 'calf_r', 'foot_r', 'ball_r'), l: setOf('thigh_l', 'calf_l', 'foot_l', 'ball_l') };
   const headSet = setOf('head', 'neck_01');
 
