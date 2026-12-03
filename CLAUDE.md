@@ -26,7 +26,7 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 
 ### Navigation (on every screen, no exceptions)
 - **☰ menu:** Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
-- **Bottom tab bar:** Home · Social · Workout (the workout in progress, or Start workout) · Leaderboard · Coach. Leaderboard replaced Exercises on 2026-12-02 (GYM-67): picking exercises is reached from the Workout page ("Pick today's exercises"), the Home muscle group tiles and the Exercises line in the menu.
+- **Bottom tab bar:** Home · Social · Workout (the workout in progress, or Start workout) · Leaderboard · AI coach. Leaderboard replaced Exercises on 2026-12-02 (GYM-67): picking exercises is reached from the Workout page ("Pick today's exercises"), the Home muscle group tiles and the Exercises line in the menu.
 
 ### Features Ryan has asked for
 - **Muscle groups** are everyday names, not scientific: Chest, Back, Shoulders, Arms, Legs, Glutes, Core. Scientific muscle names stay only in the player's highlights.
@@ -87,6 +87,7 @@ Every edit, however small, ships with evidence Ryan can look at without running 
 ### Independent validation (before Ryan sees anything)
 - Builders test their own work, but nothing reaches Ryan until a **separate validation run** has checked it. The validator starts fresh (it didn't write the code), loads only the `qa` skill, and physically goes through the changed parts of the app on web, iPhone and Android: every button, link, video, selection, form and document the change touches, plus obvious wrong inputs.
 - It writes `docs/validation/<sub-task id>.md` and adds the `validated` label only when everything passes. Failures go back to the builder, not to Ryan.
+- **Release gate (GYM-80):** nothing goes to production until the check task of its ticket (the `skill:qa` sub-task, normally the last one) is closed and `validated`. Every new ticket must end with a check task. Each release writes `docs/reviews/release-<date>.md` and is rechecked in production afterwards.
 - **Daily full-app walkthrough** (GYM-28): every morning the whole app is checked on web, iPhone and Android: all screens, buttons and links; every video (full library weekly); the AI coach chat; comments; the suggestion box; every selection; search; offline; sign-in; docs links. Ryan gets a daily report, and each new failure becomes a `bug` issue.
 
 ### Steve, the project manager

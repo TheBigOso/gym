@@ -211,3 +211,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - When you get to the leaderboard page you shouldn't have a Resume button. It should say Finish and bring you back home, or ask AI for a critique to review your workout and set up your next workout for the next time (GYM-78).
 - There should also be a back button in the upper left of the leaderboard (GYM-78).
 - Let's call it AI coach, and let's make sure all these buttons on the AI coach page work (GYM-79).
+- Let's make sure everything I've said has a ticket where we can check if the function works before putting it into production (GYM-80).

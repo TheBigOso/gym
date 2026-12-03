@@ -250,6 +250,7 @@ Nothing works without these.
 - [ ] GYM-01.5 `skill:postgres` Row-level security policies for every table, with pgTAP tests for own-rows, public comments and admin-only feedback
 - [ ] GYM-01.6 `skill:postgres` Indexes on (user_id, exercise_id, created_at) and SQL views for stats
 - [ ] GYM-01.7 `skill:postgres` Seed script that imports the exercise catalog from the library into an `exercises` table
+- [ ] GYM-01.8 `skill:qa` Follow-up validation: check every function in this ticket (Postgres data model (Supabase)) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -500,6 +501,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-05.2 `skill:expo-app` Seven muscle group tiles in a responsive grid (2 per row on phones, 3 to 4 on tablets)
 - [ ] GYM-05.3 `skill:postgres` Queries for recent workouts and the last-session snapshot (switch on in layer 2)
 - [ ] GYM-05.4 `skill:expo-app` Recent workout and stats cards linking to the player and Stats
+- [ ] GYM-05.5 `skill:qa` Follow-up validation: check every function in this ticket (Home endless scroll) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -526,6 +528,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-06.1 `skill:gym-domain` `muscle-groups.json` mapping every library exercise to exactly one of the seven groups, plus a test that fails on any unmapped exercise
 - [ ] GYM-06.2 `skill:expo-app` Muscle group list screen with equipment filter chips and lazy-loaded rows
 - [ ] GYM-06.3 `skill:3d-player` Generate a looping WebP preview for every exercise from its animation
+- [ ] GYM-06.4 `skill:qa` Follow-up validation: check every function in this ticket (Muscle group exercise list) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -574,6 +577,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-13.1 `skill:postgres` Search RPC using trigram matching plus a nicknames table (pecs → Chest, lats → Back, …)
 - [ ] GYM-13.2 `skill:expo-app` Pinned search bar with Muscle groups and Exercises result sections
 - [ ] GYM-13.3 `skill:offline-sync` Offline search over the cached catalog
+- [ ] GYM-13.4 `skill:qa` Follow-up validation: check every function in this ticket (Search bar on Home) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1087,6 +1091,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-11.3 `skill:postgres` Avatar storage bucket and policies
 - [ ] GYM-11.4 `skill:postgres` Body weight log table writes and an RPC for the trend
 - [ ] GYM-11.5 `skill:charts` Body weight trend chart
+- [ ] GYM-11.7 `skill:qa` Follow-up validation: check every function in this ticket (Profile screen) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1109,6 +1114,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-08.1 `skill:expo-app` Set logging rows: weight and reps prefilled from last session (the app remembers previous weights), quick +/− steppers (5 lb / 2.5 kg, 1 rep) and a number pad, done tick, last-time column
 - [ ] GYM-08.2 `skill:postgres` Write `set_logs` and a `get_last_session(user, exercise)` RPC
 - [ ] GYM-08.3 `skill:offline-sync` Queue sets logged offline
+- [ ] GYM-08.4 `skill:qa` Follow-up validation: check every function in this ticket (Set logging) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1130,6 +1136,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-09.1 `skill:gym-domain` Classify every exercise as push, pull, legs or core
 - [ ] GYM-09.2 `skill:expo-app` Sequencer module with unit tests: every goal and style, push-pull-legs alternation, pyramid and reverse pyramid, 5x5, drop sets and supersets
 - [ ] GYM-09.3 `skill:expo-app` Smooth transition from finishing an exercise to the next one in the player
+- [ ] GYM-09.4 `skill:qa` Follow-up validation: check every function in this ticket (Routine sequencer (next exercise)) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1148,6 +1155,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-10.1 `skill:postgres` Stats views: per-set comparison with the previous session and personal records
 - [ ] GYM-10.2 `skill:charts` Grouped bar chart: today vs last session per set
 - [ ] GYM-10.3 `skill:expo-app` Stats screen with exercise chips, set table and Where you left off
+- [ ] GYM-10.4 `skill:qa` Follow-up validation: check every function in this ticket (Stats and progress) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1173,6 +1181,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-33.5 `skill:postgres` Overall weight score views for 1 day, 7 days, 30 days, 90 days, 180 days, 275 days, 1 year, 2 years, 5 years and all time (shared with the leaderboard so the numbers match)
 - [ ] GYM-33.6 `skill:charts` Overall weight score panel with a range picker (30 days to all time)
 - [ ] GYM-33.7 `skill:research` Stats benchmark: list every stat Hevy, Strong, Fitbod, JEFIT, MuscleWiki and Strava show (starting from `research/stats-benchmark.md`), and propose which to add, as `needs-approval` idea tickets
+- [ ] GYM-33.8 `skill:qa` Follow-up validation: check every function in this ticket (Exercise stats by week, month, quarter and year) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1196,6 +1205,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-14.1 `skill:postgres` `favorites` table and ordering queries
 - [ ] GYM-14.2 `skill:expo-app` Star toggles on tiles, rows, search results and the player, reordering immediately
+- [ ] GYM-14.3 `skill:qa` Follow-up validation: check every function in this ticket (Favorites (stars)) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1527,6 +1537,7 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-16.2 `skill:expo-app` Suggestion box UI under the comments: categories, details, Mark the moment, Send
 - [ ] GYM-16.3 `skill:expo-app` My suggestions list in Profile showing replies and status
 - [ ] GYM-16.4 `skill:postgres` Notifications to the admin on submit and to the user on reply or status change
+- [ ] GYM-16.5 `skill:qa` Follow-up validation: check every function in this ticket (Suggestion box on every exercise) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1553,6 +1564,7 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-17.1 `skill:ai` Daily edge function on a Supabase cron schedule that collects new feedback and groups it by exercise
 - [ ] GYM-17.2 `skill:ai` Prompt and output format: verdict, recommended fix, paste-ready prompt and drafted reply per item
 - [ ] GYM-17.3 `skill:expo-app` Web admin view to mark items fixed or dismissed and send replies
+- [ ] GYM-17.4 `skill:qa` Follow-up validation: check every function in this ticket (Daily AI feedback report) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1582,6 +1594,7 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-15.2 `skill:expo-app` Comment thread UI: post, sort, like, edit, delete, report
 - [ ] GYM-15.3 `skill:postgres` Profanity filter on insert and admin notification on report
 - [ ] GYM-15.4 `skill:expo-app` Admin reply with the App team badge
+- [ ] GYM-15.5 `skill:qa` Follow-up validation: check every function in this ticket (Open comments on every exercise) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1770,6 +1783,30 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-77.9 `skill:postgres` Give developer status to a friend, owner only; verify in production that the friend gains the panel and a non-owner cannot give status
 - [ ] GYM-77.10 `skill:qa` Follow-up validation: confirm all nine production checks are written in `docs/reviews/`, rerun each one on phone, tablet and web, and close the test tickets
 
+## GYM-80 Release gate: nothing goes to production until its check has passed
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:devops`, `skill:qa`
+**Storyboard step:** All screens
+**Build**
+- Asked for by Ryan on 2026-12-02: make sure everything he has said has a ticket where we can check that the function works before putting it into production. An audit that day found every ticket had its GitHub issues, but 19 older feature tickets had no check task. Each of those now ends with a follow-up validation task (GYM-01, 05, 06, 08, 09, 10, 11, 13, 14, 15, 16, 17, 19, 21, 25, 26, 27, 33, 36). This ticket makes the rule itself part of the build.
+- Rule: a feature does not go to production until the check task of its ticket (the `skill:qa` sub-task, normally the last one) is closed with the `validated` label and its report is in `docs/validation/`.
+- The release step checks this automatically: for every ticket in the release it looks up the check task, and it stops the release and names the ticket if one is open, missing, or not labelled `validated`.
+- Every new ticket must end with a check task. A ticket without one fails the missed-ticket review (GYM-59), and `create-issues.sh` warns when it creates a ticket with no `skill:qa` sub-task.
+- Each release writes `docs/reviews/release-<date>.md`: the tickets in the release, the check task of each, who validated it and when.
+- After a release, the functions in it are checked once more in production (the live app), the same way the Developer panel functions are (GYM-77), and the result is added to the release file.
+- Process tickets that are not app functions (GYM-00, 23, 24, 30, 31, 32, 37) are outside this rule.
+**Acceptance**
+- [ ] Every feature ticket in `frontend-tickets.md` ends with a check task, and each has a GitHub issue.
+- [ ] A release that includes a ticket whose check task is not closed and `validated` is stopped, and the ticket is named.
+- [ ] `create-issues.sh` warns on a ticket with no `skill:qa` sub-task.
+- [ ] Each release has its `docs/reviews/release-<date>.md` file, including the production recheck.
+- [ ] The rule is written in `CLAUDE.md`.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-80.1 `skill:devops` Release step that checks every ticket in the release has a closed, validated check task, stops if not, and writes the release file
+- [ ] GYM-80.2 `skill:devops` Make create-issues.sh and the missed-ticket review warn on a ticket with no check task
+- [ ] GYM-80.3 `skill:qa` Production recheck after each release, written into the release file
+- [ ] GYM-80.4 `skill:qa` Follow-up validation: try to release a ticket with an open check task and confirm it is stopped, then release one that passed and confirm the release file and the production recheck are written
+
 ---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
@@ -1917,6 +1954,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-21.6 `skill:expo-app` "Pending review" label on held entries, optional video proof upload, and an admin review queue (approve or reject)
 - [ ] GYM-21.4 `skill:postgres` World ranking: opt-in setting (off by default, so only you see your own row) plus a separate weight-class setting (off by default; users who leave it off never appear inside a class) and a separate ratio-sharing setting (off by default; a hidden ratio is never sent to other users and shows as a dash), per-exercise and overall boards for every time range (30 days to all time, default 90 days), weight-class and age filters, materialised views refreshed on a schedule
 - [ ] GYM-21.5 `skill:expo-app` Friends / World switch on the leaderboard, with filters and a Report button on top-100 entries; under the ranking, three switches, mirrored in Profile: Show me to the whole world, Show me in weight class rankings, and Show my lift divided by body weight
+- [ ] GYM-21.7 `skill:qa` Follow-up validation: check every function in this ticket (Competitions with friends) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1948,6 +1986,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-19.3 `skill:expo-app` Chat screen per the mockup with exercise cards
 - [ ] GYM-19.4 `skill:device` Hold-to-talk voice input and read-aloud replies
 - [ ] GYM-19.5 `skill:expo-app` Apply to workout fills the player's sets and reps
+- [ ] GYM-19.6 `skill:qa` Follow-up validation: check every function in this ticket (AI coach) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1969,6 +2008,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-25.1 `skill:postgres` `shared_items` table (workout, routine, rep scheme), share links, save counts and copies
 - [ ] GYM-25.2 `skill:expo-app` Share and Save to my workouts screens, including the preview
 - [ ] GYM-25.3 `skill:device` Share sheet, QR code and deep links that open the app or the web version
+- [ ] GYM-25.4 `skill:qa` Follow-up validation: check every function in this ticket (Share workouts, routines and rep schemes) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -1989,6 +2029,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-26.1 `skill:postgres` `exercise_videos` table, storage bucket, likes and reports
 - [ ] GYM-26.2 `skill:device` Record or pick a video, trim to 60 seconds and compress on the phone
 - [ ] GYM-26.3 `skill:expo-app` Videos row in the player with YouTube embed, upload flow and the public notice
+- [ ] GYM-26.4 `skill:qa` Follow-up validation: check every function in this ticket (User form videos and YouTube links on each exercise) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -2012,6 +2053,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-36.3 `skill:expo-app` Stretching tile, stretch Exercise page with hold timer and sides, routines, and "Stretch what you trained" after a workout
 - [ ] GYM-36.4 `skill:3d-player` Studio clay animations for any stretches not yet in the library
 - [ ] GYM-36.5 `skill:charts` Stretching minutes and sessions in stats
+- [ ] GYM-36.6 `skill:qa` Follow-up validation: check every function in this ticket (Stretching and mobility) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ---
 
@@ -2182,6 +2224,7 @@ Ideas for later; explore before committing.
 - [ ] GYM-27.1 `skill:research` Feasibility: compare pose-estimation and video-to-3D tools on 5 test walkaround videos, with accuracy and cost per submission
 - [ ] GYM-27.2 `skill:ai` Pipeline prototype: video → pose → duplicate check against the library → draft name and muscle map
 - [ ] GYM-27.3 `skill:3d-player` Retarget an estimated pose onto the Studio clay rig as a draft animation for admin review
+- [ ] GYM-27.4 `skill:qa` Follow-up validation: check every function in this ticket (360° walkaround video turns into a new exercise (future)) works on phone, tablet and web before it goes to production, and write the result in `docs/validation/`
 
 ## GYM-64 Review ACSM as our main reference source (later in the project)
 **Layer:** 5 (Future)
