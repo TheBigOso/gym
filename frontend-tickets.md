@@ -1700,6 +1700,32 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-85.2 `skill:postgres` Drop the per-exercise note and rest timer fields from the data model, keeping the whole-workout note
 - [ ] GYM-85.3 `skill:qa` Follow-up validation: on phone, tablet and web, run a workout and confirm there is no rest timer, no per-exercise note and no last-note line, the in-progress bar shows no rest time, and the whole-workout note and the AI coach proposal still work
 
+## GYM-88 Workout: every set starts unchecked when you first start
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-03, looking at the Sets and reps card on the Workout screen: these buttons should be unchecked as you are first starting out. The mockup showed sets 1 and 2 already checked. Mockup board: "5 Workout".
+- When a workout starts, no set is checked on any exercise. A set is checked only when the user checks it off.
+- The first set of each exercise is marked "up next". After a set is checked, the next unchecked set is marked "up next".
+- Weights and reps are still filled in from last time, and each row still shows "Last time".
+- The stats line for the exercise says no sets are done yet until the first set is checked.
+- Coming back to a workout in progress keeps the sets the user already checked (GYM-83). Only a new workout starts with everything unchecked.
+**Function review** (checked before release, per GYM-80)
+- Start a new workout: zero sets checked on every exercise, set 1 up next.
+- Check a set: only that set is checked, and "up next" moves to the next unchecked set.
+- Leave and resume the same workout: checked sets are still checked.
+- Finish, then start another workout: everything is unchecked again.
+**Acceptance**
+- [ ] A new workout opens with no set checked on any exercise, on phone, tablet and web.
+- [ ] Set 1 is marked up next at the start, and the mark follows the next unchecked set.
+- [ ] Last time values are still shown and filled in.
+- [ ] Resuming a workout in progress keeps its checked sets.
+- [ ] Nothing in this ticket ships to production until GYM-88.2 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-88.1 `skill:expo-app` Start every new workout with all sets unchecked and set 1 up next, keeping last time values and resume behavior
+- [ ] GYM-88.2 `skill:qa` Follow-up validation: on phone, tablet and web, start a new workout and confirm no set is checked, check sets and confirm up next moves, resume and confirm checks are kept, then start another workout and confirm all are unchecked again
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
