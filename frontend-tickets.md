@@ -920,6 +920,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - Asked for by Ryan on 2026-12-02 while looking at the screen list in the mockup canvas. The main screens are numbered in this order, and the mockup, the storyboard and the tickets use the same numbers and names:
   1. Sign in
   2. Free plan ad (once a day after sign-in, gone with Pro, GYM-74)
+  2a. Go Pro: choose your subscription (opens from the ad, GYM-75)
   3. Home
   4. Pick exercises
   4a. Search all exercises (opens from Pick exercises, GYM-70)
@@ -995,6 +996,30 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-74.1 `skill:postgres` Record per account and day that the video ad was shown, using the user's time zone, and expose whether the account is on Pro
 - [ ] GYM-74.2 `skill:expo-app` Show the video ad between sign-in and Home on the free plan, once a day, with skip, Go Pro and the explanation, and go straight to Home for Pro or when the ad cannot load
 - [ ] GYM-74.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the ad shows once on the first sign-in of the day, not again that day (including on a second device), again the next day, never for a Pro account, and that a failed ad does not block Home
+
+## GYM-75 Go Pro page is step 2a: opens from the ad, and you choose your subscription
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 2a Go Pro (opens from 2 Free plan ad)
+**Build**
+- Asked for by Ryan on 2026-12-02: clicking the Go Pro button should send you to the Go Pro page where you can choose your subscription, and the page should be listed as 2a, right under the ad. It builds on GYM-74 (the ad) and the earlier ads and Pro tickets. Mockup board: "2a Go Pro: choose your subscription".
+- "Go Pro, no ads" on the free plan ad opens the Go Pro page. Every other Go Pro button in the app (locked Stats and Leaderboards, Remove ads on a banner, the menu) opens the same page.
+- The page shows Free and Pro side by side in plain words, as it does now.
+- On the Pro card the user chooses a subscription: Yearly or Monthly. One is always chosen. Each shows its price and how often it is billed. In the mockup Yearly is chosen first and marked "Best value", and the prices are placeholders: the real monthly and yearly prices are still Ryan's decision.
+- The button under the choices reads "Go Pro with this plan" and starts the purchase for the chosen subscription through the App Store, Google Play or the web.
+- After a successful purchase the account is Pro at once: the video ad and banners stop (GYM-74), the locked screens open, and the user lands on Home.
+- "Stay on Free" and Back leave without buying. If the purchase fails or is cancelled, the user stays on the page with a clear message and nothing is charged.
+**Acceptance**
+- [ ] The Go Pro button on the ad opens the Go Pro page, and the page is listed as 2a between the ad and Home.
+- [ ] Yearly and Monthly can each be chosen, exactly one at a time, and each shows its real price and billing period.
+- [ ] "Go Pro with this plan" starts the purchase for the chosen subscription.
+- [ ] After paying, ads stop and Pro screens unlock without signing in again.
+- [ ] A cancelled or failed purchase leaves the account on Free with a clear message.
+- [ ] Ryan has set the monthly and yearly prices, and whether Yearly is chosen first.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-75.1 `skill:postgres` Store the account's plan (Free, Pro monthly, Pro yearly), when it renews, and where it was bought
+- [ ] GYM-75.2 `skill:expo-app` Go Pro page with the Yearly or Monthly choice, purchase through the App Store, Google Play and the web, and unlocking Pro straight after
+- [ ] GYM-75.3 `skill:qa` Follow-up validation: on phone, tablet and web, open the page from the ad, choose each subscription, complete and cancel a test purchase, and check ads stop and Pro screens unlock only after a successful one
 
 ---
 # Layer 2: Train and track

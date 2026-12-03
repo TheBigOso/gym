@@ -205,3 +205,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - I love the button that says see how you compare, but I would like it floating just like we did with the finish (GYM-73).
 - The free plan ad should go after you sign in, it should be displayed just once a day, and it can be removed if you pay (GYM-74).
 - We also need to change the order of everything: the ad should be number two and home should be number three (GYM-69).
+- If you click the Go Pro button, you should be sent to the Go Pro page where you can choose your subscription. It should be listed as 2a and go right underneath the ad (GYM-75).
