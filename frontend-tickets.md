@@ -1079,6 +1079,33 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-82.3 `skill:devops` Before go-live: remove the test Skip button, and make the release step fail if it is still in a production build
 - [ ] GYM-82.4 `skill:qa` Follow-up validation: time the countdown, check Home opens at 0, check Skip works in a test build and is absent from a production build, and check the ad still shows once a day and never for Pro
 
+## GYM-86 Home: tapping a muscle group selects it, and Next opens Pick exercises
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 3 Home to 4 Pick exercises
+**Build**
+- Asked for by Ryan on 2026-12-03: on Home, after the ad, tapping a muscle group immediately changed the screen and pushed him to another part of the app. It should just let him select. He asked for a walkthrough on phone, tablet and computer and for the fix on all platforms. Mockup board: "3 Home".
+- On Home, tapping a muscle group tile only selects it: the tile gets an orange border and a check mark. Nothing opens and the page does not jump.
+- Several muscle groups can be selected. Tapping a selected tile unselects it.
+- The star on a tile still only stars the group. It does not select the tile and does not open anything.
+- When at least one group is selected, a bar appears above the bottom bar showing how many are picked and their names, with Clear and a "Next: pick your exercises" button. With nothing selected, the bar is not shown.
+- Next opens Pick exercises (step 4) with exactly those muscle groups selected. Exercises already picked for today, and their sets, reps and weight, are kept (GYM-83).
+- Clear unselects every group.
+- The bar never sits under another floating bar. A walkthrough on 2026-12-03 found the Next button hidden behind the "Workout in progress, Resume" bar on the phone; the bar must sit above it, and both must be fully tappable at every scroll position.
+- A line under the Muscle groups heading says: tap one muscle group or several, nothing opens until you press Next.
+- Favorites and Recent workouts on Home are exercises, not muscle groups: one tap still opens that exercise on the Workout screen.
+**Acceptance**
+- [ ] Tapping any of the muscle group tiles on Home never navigates and never moves the scroll position.
+- [ ] Several groups can be selected and unselected, and the bar shows the right count and names after every tap.
+- [ ] The star does not select the tile.
+- [ ] Next opens Pick exercises with the selected groups, and earlier picks and numbers are kept.
+- [ ] Next and Clear are fully tappable at every scroll position, with a workout in progress and without one.
+- [ ] All of the above hold on phone, tablet and web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-86.1 `skill:expo-app` Selectable muscle group tiles on Home, the picked bar with Clear and Next, and passing the selected groups to Pick exercises
+- [ ] GYM-86.2 `skill:expo-app` Stack the floating bars on Home so none covers another (picked bar, workout in progress, bottom bar)
+- [ ] GYM-86.3 `skill:qa` Follow-up validation: on phone, tablet and web, tap every muscle group on and off, confirm nothing navigates, confirm Next and Clear can be tapped at the top, middle and bottom of the page with a workout in progress, and confirm Pick exercises opens with the same groups
+
 ---
 # Layer 2: Train and track
 Second goal: a reason to come back every session. Accounts, routines, logging, stats.
