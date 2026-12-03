@@ -1744,8 +1744,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Workout screen: the number of sets shown for each exercise is the number picked on "Your workout". Up to 10 sets per exercise (was 8). No set is cut off or hidden.
 - Per-set memory: every set of every exercise remembers its own weight and reps from the previous time that exercise was done, and each exercise has its own pattern.
 - When more sets are picked than last time, the extra sets start like the last set from last time.
-- If reps are changed on "Your workout", every set uses that number. If not changed, each set keeps its reps from last time.
-- If weight is changed on "Your workout", every set moves by the same amount, so the pattern is kept (40 to 50 turns 40, 45, 50, 50, 50 into 50, 55, 60, 60, 60).
+- Replaced by GYM-90: "Your workout" no longer has one reps box per exercise. Every set is edited on its own.
+- Replaced by GYM-90: "Your workout" no longer has one weight box per exercise. Every set is edited on its own.
 - When a workout is finished, each set's weight and reps are saved as that exercise's "last time".
 - No set starts checked (GYM-88).
 **Function review** (each is checked before release, per GYM-80)
@@ -1756,7 +1756,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - "Set today's exercises to my standard" changes sets and reps on every exercise and leaves weights alone.
 - Picking N sets shows exactly N sets on the Workout screen, for N from 1 to 10.
 - Per-set weights and reps from the previous time load per exercise, and extra sets copy the last set.
-- A reps change applies to all sets, and a weight change shifts all sets by the same amount.
+- Replaced by GYM-90: per-set editing on "Your workout" is checked there.
 - Finishing a workout saves each set as "last time" for the next workout, also when done offline and synced later.
 **Acceptance**
 - [ ] The gear is at the right of "Your workout" and opens the panel on phone, tablet and web.
@@ -1772,6 +1772,67 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-89.4 `skill:postgres` Store the user's standard and the two choices, and per-set weight and reps for each exercise from the last workout
 - [ ] GYM-89.5 `skill:offline-sync` Save per-set results and the standard offline and sync them later
 - [ ] GYM-89.6 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including 10 sets showing in full and per-set weights loading for two different exercises
+
+## GYM-90 Edit every set on "Your workout", and the same standard settings gear on the Workout screen
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Pick exercises ("Your workout" step) and 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-03: both screens should have the same settings. Once the number of sets is set, he can go in and edit all the sets. On "Your workout" the sets should be shown expanded like on the Workout screen, and collapse when he clicks on the next exercise so it does not take up the whole screen. On the Workout screen, the "Muscle size" button on the Sets and reps card becomes the gear, and it opens the same settings as the previous screen. Mockup boards: "4 Pick exercises" and "5 Workout".
+- This replaces part of GYM-89: the single Reps and Weight boxes per exercise on "Your workout" are removed, and so are the two GYM-89 rules about a reps or weight change on that step applying to all sets.
+- "Your workout": each exercise is a card. One card is open at a time. The first card starts open. Opening another card closes the open one and keeps its numbers.
+- A closed card shows a one-line summary of its sets, for example "5 sets: 40 x 10, 45 x 8, 50 x 8, 50 x 6, 50 x 6".
+- An open card shows minus and plus for the number of sets (1 to 10) and one row per set with its weight, reps and "Last time".
+- Tapping a set row opens its editor: weight minus and plus (5 lb at a time) and reps minus and plus (1 at a time). Only one set editor is open at a time.
+- A set added with plus starts like the set before it. A set removed with minus and added back keeps the numbers it had.
+- The Workout screen shows exactly the sets set up on "Your workout": the same count, and the same weight and reps for every set.
+- Workout screen: the "Muscle size" label on the Sets and reps card is replaced by the gear. It opens the same "Standard sets and reps" panel as GYM-89, with the same saved values. A change on either screen shows on the other.
+- On the Workout screen, "Set today's exercises to my standard" changes the number of sets and the reps of sets not yet checked off. Checked sets and all weights are left alone.
+**Function review** (each is checked before release, per GYM-80)
+- Open and close exercise cards: only one open, numbers kept.
+- Summary line always matches the sets inside the card.
+- Sets minus and plus stay inside 1 to 10 and add or remove rows.
+- Set editor changes weight and reps for that set only.
+- Workout screen loads the same sets, weights and reps as "Your workout".
+- Gear on the Workout screen opens the panel, and its values match the panel on "Your workout" in both directions.
+- "Set today's exercises to my standard" on the Workout screen never changes a checked set.
+**Acceptance**
+- [ ] On "Your workout", every set of every picked exercise can be seen and edited, with one exercise open at a time.
+- [ ] 10 sets with two edited sets on "Your workout" appear identical on the Workout screen.
+- [ ] The gear replaces "Muscle size" on the Sets and reps card and opens the shared settings.
+- [ ] All of the above hold on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-90.4 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-90.1 `skill:design` Exercise cards with the per-set list and set editor on "Your workout", and the gear on the Sets and reps card, on all three sizes
+- [ ] GYM-90.2 `skill:expo-app` Per-set editor on "Your workout": open one card at a time, summary line, sets minus and plus, set editor, and passing the exact sets to the Workout screen
+- [ ] GYM-90.3 `skill:expo-app` Gear on the Workout screen opening the shared "Standard sets and reps" panel, with checked sets protected
+- [ ] GYM-90.4 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review
+
+## GYM-91 Workout: add or remove a set, and a removed set comes back with its lift
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-03: when he pressed add or remove a set, nothing happened. Then: if he accidentally removes a set, it removes his previous lift. Mockup board: "5 Workout".
+- The minus and plus next to the set count on the Sets and reps card add and remove sets for that exercise only. The count shows the new number at once.
+- Limits: at least 1 set and at most 10 sets per exercise (was 8, raised by GYM-89).
+- A new set starts like the last set.
+- Removing a set never deletes what was logged. If the removed set is added back during the same workout, it returns exactly as it was: same weight, same reps, and still checked if it was checked.
+- After a remove, a short message says which set was removed and that plus brings it back exactly as it was. After a set comes back, a message says so.
+- A removed set does not count in today's stats while it is removed.
+**Function review** (each is checked before release, per GYM-80)
+- Plus adds one set up to 10, minus removes one down to 1.
+- Remove then add back: weight, reps and check mark are unchanged.
+- Stats count only the sets currently shown.
+- Changes apply to the current exercise only.
+**Acceptance**
+- [ ] Plus and minus change the number of sets on phone, tablet and web.
+- [ ] A checked set that is removed and added back is still checked with the same weight and reps.
+- [ ] The set count never goes below 1 or above 10.
+- [ ] Nothing in this ticket ships to production until GYM-91.2 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-91.1 `skill:expo-app` Add and remove sets on the Workout screen, keeping a removed set's logged lift so it returns exactly as it was
+- [ ] GYM-91.2 `skill:qa` Follow-up validation: on phone, tablet and web, add up to 10 sets, remove down to 1, remove and bring back a checked set, and confirm stats and the other exercises are right
 
 ---
 # Layer 3: Quality loop

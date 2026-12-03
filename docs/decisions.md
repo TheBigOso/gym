@@ -228,3 +228,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Both options can be checked: a standard for an exercise you have never used before, but if there is data on what the sets were last time, use that (GYM-89).
 - The sets and reps are not working correctly: I selected 10 sets and only see 5. If I select 10, I should have all 10 and it should not cut them out (GYM-89).
 - It needs to remember the pounds I used the previous round per set, like 40, 45, 50, 50, 50. Another workout may be different, like 10, 15, 20, 25, 25, 25 (GYM-89).
+- Both screens should have the same settings. Once you set the number of sets, you can go in and edit all the sets. On Your workout the sets should be shown expanded like the Workout screen, and collapse when I click on the next one so it does not take up the whole screen (GYM-90).
+- Change the Muscle size button on Sets and reps to the gear we created on the previous screen, so it goes into the same settings (GYM-90).
+- When you press add or remove a set nothing happens (GYM-91).
+- If I accidentally remove a set it removes my previous lift (GYM-91).
