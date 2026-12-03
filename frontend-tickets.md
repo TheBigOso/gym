@@ -2084,6 +2084,34 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-47.3 `skill:expo-app` Talk button, Add a video (record or choose), the consent screen, the video message and the form check reply per the mockup
 - [ ] GYM-47.4 `skill:qa` Follow-up validation: test talk and video on iPhone, Android and web with good-form and bad-form clips, check the feedback is sensible, consent is asked first, and deleted videos are really gone
 
+## GYM-78 Leaderboard after a workout: Finish or Ask AI for a critique, and a back button
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:expo-app`, `skill:ai`, `skill:qa`
+**Storyboard step:** 7 Leaderboard (after 6 Stats), leading to 3 Home or 10 AI coach
+**Build**
+- Asked for by Ryan on 2026-12-02: when you get to the Leaderboard there should not be a Resume button. It should say Finish, which brings you back Home, or let you ask the AI for a critique that reviews your workout and sets up your next workout. There should also be a back button in the upper left. Mockup boards: "7 Leaderboard" and "10 AI coach".
+- When the Leaderboard is reached at the end of a workout (Finish, then Stats, then Done, GYM-72, GYM-76, GYM-73), the "workout in progress, Resume" bar is not shown.
+- In its place a bar floats above the bottom bar (bottom right on tablet and web) with two buttons: "Finish" and "Ask AI for a critique".
+- Finish closes out the workout and goes Home.
+- Ask AI for a critique opens the AI coach with the workout just done already loaded. The coach opens with a critique of that workout in plain words (what went well, what to change, anything that looks off against earlier sessions) and a proposed next workout (exercises, sets, reps and weights) for the next time.
+- The user can accept the proposed workout as it is, change it by talking to the coach, or leave it. An accepted workout is saved and offered on Home and on the Workout tab the next time.
+- The critique is advice, not medical advice, and says so. It follows the references rule (physical therapist recommended sources) for any claim about exercise technique.
+- A back button sits in the upper left of the Leaderboard and returns to Stats for that workout.
+- When the Leaderboard is opened from the bottom bar with no workout just finished, the floating bar is not shown and the top bar is the normal one. (The mockup always shows the bar and the back button, because it cannot tell how the screen was opened.)
+**Acceptance**
+- [ ] After a finished workout the Leaderboard shows no Resume bar.
+- [ ] Finish goes Home and the workout is closed.
+- [ ] Ask AI for a critique opens the coach with a critique of the workout just done and a proposed next workout.
+- [ ] Accepting the proposed workout saves it and it is offered the next time.
+- [ ] The back button returns to Stats for that workout.
+- [ ] Opened from the bottom bar with no workout just done, the Leaderboard shows no floating bar.
+- [ ] It works on phone, tablet and web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-78.1 `skill:expo-app` Leaderboard after a workout: no Resume bar, floating Finish and Ask AI for a critique, back button to Stats, shown only when arriving from a finished workout
+- [ ] GYM-78.2 `skill:ai` Critique of the workout just done and a proposed next workout, with accept, change and save
+- [ ] GYM-78.3 `skill:expo-app` AI coach screen opened from the Leaderboard shows the critique and the proposed workout, and an accepted workout is offered on Home and the Workout tab
+- [ ] GYM-78.4 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout, reach the Leaderboard, check there is no Resume, check Finish goes Home, check the critique matches the workout done and the proposed workout can be accepted and shows up next time, and check the back button
+
 ---
 # Layer 5: Future
 Ideas for later; explore before committing.
