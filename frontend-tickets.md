@@ -1869,6 +1869,39 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-92.3 `skill:offline-sync` Keep the workout in progress across app restarts, logins and devices, and save checked sets when it is stopped
 - [ ] GYM-92.4 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including logging out and back in mid-workout
 
+## GYM-93 Test-only sign-in buttons (new session, current session), and an unfinished workout from an earlier day
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:auth`, `skill:devops`, `skill:qa`
+**Storyboard step:** 1 Sign in and 3 Home
+**Build**
+- Asked for by Ryan on 2026-12-03: for testing, the sign-in screen gets a button to sign in as a new session or use the current session. A new session removes the user from the current workout, and the current session brings the user into the current workout. He also noted that a user who leaves the old session on from a previous workout without completing it would still see the selection and would need to finish that workout before starting a new one. He asked whether real users need the new session button; decision: no. Mockup boards: "1 Sign in" and "3 Home".
+- Real users get no session choice. Signing in always returns the user to where they were, and an unfinished workout is resumed or closed from Home (GYM-92).
+- Test builds only: the sign-in screen shows a box marked "Test only: removed before release" with two buttons.
+  - "Sign in, new session (test only)": signs in with no workout in progress and no exercises or sets picked. Home shows Start workout with no muscle groups selected.
+  - "Sign in, current session (test only)": signs in and keeps the workout in progress. Home shows Resume workout and Stop workout with the muscle groups selected.
+- Both test buttons skip the ad and open Home.
+- The test box and both buttons must not exist in a production build. This is the same rule as the ad's "Skip (test only)" button.
+- Unfinished workout from an earlier day: when the workout in progress was started on an earlier day, the Home card reads "You left [day]'s workout unfinished" and says it must be closed before a new workout can start. The buttons are Resume workout and Finish it now. Finish it now saves the sets already checked off and brings back Start workout.
+- The app works out the earlier-day state on its own from when the workout was started. There is no button for it.
+- Pressing "Next: pick your exercises" with an earlier-day workout open asks the GYM-92 question, worded for the old workout: resume it, or finish it and pick new exercises.
+**Function review** (each is checked before release, per GYM-80)
+- New session test button: no workout in progress, nothing picked, nothing selected on Home.
+- Current session test button: workout in progress kept, groups selected on Home.
+- Production build: the test box and both buttons are absent.
+- Normal sign-in with an unfinished workout: Home shows it, same as the current session button.
+- Workout started on an earlier day: Home shows the earlier-day wording with the right day name.
+- Finish it now: checked sets are in stats, Start workout is shown, no Resume bar on any screen.
+**Acceptance**
+- [ ] The two test buttons work in test builds on phone, tablet and web.
+- [ ] A production build has no test box and no test buttons.
+- [ ] A workout left from an earlier day shows the unfinished wording, and a new workout cannot start until it is resumed or finished.
+- [ ] Nothing in this ticket ships to production until GYM-93.4 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-93.1 `skill:expo-app` Test-only box on Sign in with the two buttons, and the earlier-day wording on the Home card and on the Next question
+- [ ] GYM-93.2 `skill:auth` New session and current session test sign-ins: clear or keep the workout in progress for the signed-in test user
+- [ ] GYM-93.3 `skill:devops` Build flag that removes the test box and buttons from production builds, with a check that fails the release if they are present
+- [ ] GYM-93.4 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including a production build without the test buttons and a workout left overnight
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.

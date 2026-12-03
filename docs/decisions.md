@@ -235,3 +235,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - If we are logging back into the app and a workout is in progress, Home needs a button that says Stop workout, and it should then show the Start workout button. The muscle groups should already be selected because I already selected them with the current workout (GYM-92).
 - We do not need the Resume at the bottom of Home: the Resume at the top and Stop workout are all we need. We need it on the following pages because we are still in the middle of the workout (GYM-92).
 - If we press Next: pick your exercises during a workout, it should pop up asking: do you want to resume your workout or stop your workout (GYM-92).
+- For testing, the sign-in screen has a button to sign in as a new session or use the current session. A new session removes the user from the current workout, and the current session brings the user into the current workout (GYM-93).
+- If a user leaves the old session on from the previous workout without completing it, he still sees the selection and needs to finish the workout before starting a new one (GYM-93).
+- Real users do not get the new session button: they close the last workout and that gives a new one. The two buttons are test only. No separate button for a workout left from days ago, the app just remembers the current session (GYM-93).
