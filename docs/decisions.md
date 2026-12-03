@@ -220,3 +220,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - The back button on the workout screen says Today. It should say Exercises (GYM-83).
 - Legs and Glutes have no exercises in the mockup right now. That's fine for now, but they will when it goes live. Make sure that's a ticket (GYM-83).
 - In Your stats we show pounds but not the number of reps. Do a bar graph for the pounds, like we have now, and the reps as a line graph on top of the bar graph (GYM-84).
+- On the workout screen, remove the rest timer and the go up 5 lb next time note. Also remove Your last note and the rest time in the workout-in-progress bar (GYM-85).

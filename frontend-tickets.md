@@ -1612,6 +1612,30 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-84.2 `skill:expo-app` Feed the chart pounds and reps for the same set at every range, and update both as sets are checked off
 - [ ] GYM-84.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the bars and the line against logged sets at 1 day, 30 days and 1 year, check nothing overlaps, and check both move when a set is checked off
 
+## GYM-85 Workout screen: rest timer and per-exercise notes removed
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-02 while looking at Log sets on the Workout screen: remove the rest timer and the "Go up 5 lb next time" note box. Asked about the related leftovers, he chose to remove both of those too. Mockup board: "5 Workout".
+- Removed from the Workout screen: the Rest timer row under the sets, and the "Note for next time" box under it.
+- Removed with it: the "Your last note" line near the top of the Workout screen, since nothing writes a per-exercise note any more.
+- Removed from the workout-in-progress bar (shown on Home and other screens while a workout is running): the rest time. The bar still names the workout and the current set and still has Resume.
+- After the last set of an exercise, the page goes straight to the "Next" exercise button.
+- The app does not build a rest timer, and does not store or show per-exercise "note for next time" text. This changes earlier tickets that describe a rest timer or a per-exercise note (set logging GYM-08, the Exercise page GYM-07, and the workout flow tickets): where they mention either, this ticket wins.
+- Not affected: the note about the whole workout on Stats after Finish (GYM-76), and the AI coach's critique and next-workout proposal (GYM-78), which is now where "go up next time" advice comes from.
+- The sample "rest timer sound" ticket text in the Developer panel mockup is only example chat text and can be swapped for any other example.
+**Acceptance**
+- [ ] The Workout screen has no rest timer and no per-exercise note box.
+- [ ] No "Your last note" line appears on the Workout screen.
+- [ ] The workout-in-progress bar shows no rest time.
+- [ ] No table or field stores a per-exercise note for next time; existing designs for one are dropped.
+- [ ] The whole-workout note on Stats and the AI coach proposal still work.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-85.1 `skill:expo-app` Leave the rest timer, the per-exercise note box and the "Your last note" line out of the Workout screen, and the rest time out of the workout-in-progress bar
+- [ ] GYM-85.2 `skill:postgres` Drop the per-exercise note and rest timer fields from the data model, keeping the whole-workout note
+- [ ] GYM-85.3 `skill:qa` Follow-up validation: on phone, tablet and web, run a workout and confirm there is no rest timer, no per-exercise note and no last-note line, the in-progress bar shows no rest time, and the whole-workout note and the AI coach proposal still work
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
