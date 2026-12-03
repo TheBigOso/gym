@@ -1432,6 +1432,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Changed by Ryan later on 2026-12-02 (GYM-76): the Workout done screen is merged into Stats (step 6). Where this ticket says Workout done or workout summary, read Stats for that workout.
 - Asked for by Ryan on 2026-12-02: on the Workout screen he wants a big Finish workout button right above the bottom bar (Home, Social, Workout, Leaderboard, Coach) that always stays there, floating and ready to press, because he may finish a workout early and wants a quick way to end it. Mockup board: "5 Workout".
 - A large "Finish workout" button floats just above the bottom bar on the Workout screen. It stays in the same place while the page scrolls and on every exercise of the workout, so it never has to be looked for.
 - One tap ends the workout and opens the workout summary and stats. There is no extra "are you sure" step, because the summary already has the way back to continue the workout (the earlier ticket for the Workout done screen), and that covers an accidental tap.
@@ -1454,8 +1455,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 ## GYM-73 Workout done: a floating Done button that opens the Leaderboard
 **Layer:** 2 (Train and track)
 **Skills:** `skill:expo-app`, `skill:qa`
-**Storyboard step:** Workout done (after 5 Workout), leading to 7 Leaderboard
+**Storyboard step:** 6 Stats for that workout (was Workout done), leading to 7 Leaderboard
 **Build**
+- Changed by Ryan later on 2026-12-02 (GYM-76): the Workout done screen is merged into Stats (step 6). Where this ticket says Workout done or workout summary, read Stats for that workout.
 - Asked for by Ryan on 2026-12-02 while reviewing the Workout done screen on his phone: after pressing Done he should be brought to the Leaderboard to review and compare, and the button should float like Finish workout does (GYM-72). Mockup board: "Workout done: the summary after Finish".
 - Done on the Workout done screen opens the Leaderboard (step 7). It is the same Leaderboard already built (GYM-21, GYM-67, GYM-68), with nothing added to it for this. It used to go to Home.
 - The button reads "Done: see how you compare", with a short line under it saying it opens the Leaderboard.
@@ -1471,6 +1473,30 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-73.1 `skill:expo-app` Floating "Done: see how you compare" button on Workout done, pinned above the bottom bar on phone and bottom right on tablet and web, that saves the note and share choice and opens the Leaderboard
 - [ ] GYM-73.2 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout, check Done stays visible while scrolling, press it, and check the Leaderboard opens and the note and share choice were saved
+
+## GYM-76 Workout done is merged into Stats (6): Finish lands on Stats
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 6 Stats for that workout (after 5 Workout, leading to 7 Leaderboard)
+**Build**
+- Asked for by Ryan on 2026-12-02: he asked what the difference was between "Stats for that workout" and "Workout done" because they look the same, then chose to keep number 6 and merge Workout done into it. There is no separate Workout done screen any more. This changes GYM-72 (Finish workout) and GYM-73 (floating Done), which were written for the Workout done screen, and the earlier Workout done ticket. Mockup board: "6 Stats for that workout".
+- Every Finish on the Workout screen (the floating Finish workout button, the one in the workout strip, and the one after the last exercise) opens Stats, showing the workout just finished.
+- When Stats is opened from Finish, it also shows a "Finish up this workout" card with: a note about the workout, the Share to friends' activity switch (off unless turned on), Back to the workout, and Save as a workout.
+- When Stats is opened from Finish, the "Done: see how you compare" button floats above the bottom bar (bottom right on tablet and web) and opens the Leaderboard (GYM-73). The note and share choice are saved when Done is pressed.
+- When Stats is opened any other way (the menu, Home), the finish-up card and the floating Done are not shown. (The mockup always shows them, because it cannot tell how the screen was opened.)
+- The four summary tiles and the "What you did" list from Workout done are dropped: Stats already shows those numbers for the total workout and for each exercise through its drop-down.
+- Back to the workout returns to the same workout with nothing lost, as before.
+**Acceptance**
+- [ ] No separate Workout done screen exists; every Finish opens Stats for the workout just done.
+- [ ] Opened from Finish, Stats shows the finish-up card and the floating Done; opened from the menu or Home, it shows neither.
+- [ ] The note and share choice are saved when Done is pressed, and Done opens the Leaderboard.
+- [ ] Back to the workout continues the same workout, and Save as a workout still works.
+- [ ] Nothing on the page is hidden behind the floating Done when scrolled to the end.
+- [ ] It works on phone, tablet and web.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-76.1 `skill:expo-app` Remove the Workout done screen and point every Finish at Stats for the workout just done
+- [ ] GYM-76.2 `skill:expo-app` Finish-up card (note, share, Back to the workout, Save as a workout) and the floating Done on Stats, shown only when arriving from Finish
+- [ ] GYM-76.3 `skill:qa` Follow-up validation: on phone, tablet and web, finish a workout from each Finish button, check Stats opens with the card and floating Done, check they are absent when Stats is opened from the menu, and check the note and share choice are saved
 
 ---
 # Layer 3: Quality loop
