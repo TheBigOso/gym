@@ -933,10 +933,14 @@ First goal: show off your exercise library. Someone can open the app on any devi
   7. Leaderboard (its own page, opened from the bottom bar)
   7a. Weight class (opens from the Leaderboard, GYM-71)
   8. Social
+  8a. Consent: find friends from contacts (opens from Social)
   9. Profile
+  9a. Progress photos (opens from Profile)
   10. AI coach
   11. Settings
   12. Developer panel (only for people with developer status, GYM-77)
+  13. Menu
+- Every screen in the mockup now has a number. The Workout tab, the separate muscle group page and Repeat a recent workout were removed on 2026-12-02 (GYM-81).
 - Renumbered by Ryan later on 2026-12-02: the free plan ad became step 2 and Home step 3, so every screen after sign-in moved down one number. The first version of this list ran 1 to 10 with Home as 2.
 - Ryan did not name a screen for the slot after the Leaderboard (number 7 at the time, now 8). Social was put there because it is the one bottom-bar screen not otherwise in the list. Ryan can change it.
 - The mockup canvas already shows this order on phone, tablet and desktop: the ten screens sit left to right in the first row with these names, and every other board (sheets, Go Pro, ad, summary, developer panel, photos, repeat, Workout tab, menu, consent) follows unnumbered.
@@ -1025,6 +1029,31 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-75.1 `skill:postgres` Store the account's plan (Free, Pro monthly, Pro yearly), when it renews, and where it was bought
 - [ ] GYM-75.2 `skill:expo-app` Go Pro page with the Yearly or Monthly choice, purchase through the App Store, Google Play and the web, and unlocking Pro straight after
 - [ ] GYM-75.3 `skill:qa` Follow-up validation: on phone, tablet and web, open the page from the ad, choose each subscription, complete and cancel a test purchase, and check ads stop and Pro screens unlock only after a successful one
+
+## GYM-81 Fewer screens: Workout tab, separate muscle group page and Repeat a recent workout removed
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 3 Home to 4 Pick exercises; all screens for the numbering
+**Build**
+- Asked for by Ryan on 2026-12-02 after reviewing a picture sheet of every screen in order: the three pages proposed as 3a, 3b and 3c should be removed, and he chose to delete them from the mockup, not just leave them unnumbered. He approved numbering Consent as 8a, Progress photos as 9a and the Menu as 13, and removing the three "Options" comparison boards. Every screen in the mockup now has a number (GYM-69).
+- Removed: the Workout tab page ("This week's focus", the weekly plan and "Pick today's exercises"), the separate muscle group page (the board named "After sign-in: tap muscle groups"), and the Repeat a recent workout page.
+- The bottom bar keeps five buttons: Home, Social, Workout, Leaderboard, AI coach. The Workout button now opens Pick exercises (step 4). With a workout in progress it opens that workout (step 5).
+- Everything that used to open one of the removed pages opens Pick exercises: Start workout on Home, the muscle group tiles on Home, and the Exercises line in the menu.
+- Picking muscle groups is still possible: it is the first step inside Pick exercises, reached with the "Muscle groups" back button there.
+- This changes earlier tickets: the Workout tab and weekly focus switch (GYM-38), repeat a recent workout and the pick flow (GYM-51), and the bottom bar (GYM-02, GYM-67). Where they describe the removed pages, this ticket wins.
+- Open questions for Ryan, to settle before build (label `ask-ryan`): where the weekly focus and weekly plan live now, if anywhere (Settings still has the goal and style choices); whether Repeat a recent workout comes back as part of Pick exercises; and where "Saved workouts" in the menu and "Save as a workout" on Stats should lead, since both pointed at the removed Workout tab.
+- The three "Options A, B, C" boards (plus and minus on sets) are removed from the mockup. The Workout screen uses "tap a set to open it".
+**Acceptance**
+- [ ] The app has no Workout tab page, no separate muscle group page and no Repeat a recent workout page.
+- [ ] The Workout button in the bottom bar opens Pick exercises, or the workout in progress.
+- [ ] No button or link in the app leads to a removed page.
+- [ ] Muscle groups can still be changed from inside Pick exercises.
+- [ ] Ryan has answered the three open questions, and the tickets they touch are updated.
+- [ ] The mockup, the storyboard and GYM-69 show the same 1 to 13 order.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-81.1 `skill:expo-app` Remove the three pages from the routes and point the Workout button, Home and the menu at Pick exercises
+- [ ] GYM-81.2 `skill:expo-app` Apply Ryan's answers on weekly focus, repeat a recent workout and saved workouts
+- [ ] GYM-81.3 `skill:qa` Follow-up validation: on phone, tablet and web, tap every button on every screen and confirm none leads to a removed page, the Workout button opens Pick exercises or the workout in progress, and muscle groups can still be changed
 
 ---
 # Layer 2: Train and track

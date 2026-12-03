@@ -212,3 +212,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - There should also be a back button in the upper left of the leaderboard (GYM-78).
 - Let's call it AI coach, and let's make sure all these buttons on the AI coach page work (GYM-79).
 - Let's make sure everything I've said has a ticket where we can check if the function works before putting it into production (GYM-80).
+- 3a, 3b and 3c (the Workout tab, the muscle group page and Repeat a recent workout) should be removed. Delete them from the mockup (GYM-81).
+- Approved after seeing the picture sheet: Consent is 8a, Progress photos is 9a, the Menu is 13, and the three Options boards are removed (GYM-81, GYM-69).

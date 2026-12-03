@@ -27,6 +27,7 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 ### Navigation (on every screen, no exceptions)
 - **☰ menu:** Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
 - **Bottom tab bar:** Home · Social · Workout (the workout in progress, or Start workout) · Leaderboard · AI coach. Leaderboard replaced Exercises on 2026-12-02 (GYM-67): picking exercises is reached from the Workout page ("Pick today's exercises"), the Home muscle group tiles and the Exercises line in the menu.
+- **Removed 2026-12-02 (GYM-81):** the Workout tab page, the separate muscle group page and Repeat a recent workout. The Workout button opens Pick exercises, or the workout in progress. Where the line above or older tickets mention those pages, GYM-81 wins.
 
 ### Features Ryan has asked for
 - **Muscle groups** are everyday names, not scientific: Chest, Back, Shoulders, Arms, Legs, Glutes, Core. Scientific muscle names stay only in the player's highlights.
