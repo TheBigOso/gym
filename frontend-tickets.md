@@ -1587,6 +1587,31 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-83.4 `skill:expo-app` Pick exercises lists the exercises for every muscle group picked, with a clear message if a group has none
 - [ ] GYM-83.5 `skill:qa` Follow-up validation: pick exercises and change their numbers, leave by each route and come back, and confirm nothing is lost; pick every muscle group one at a time and confirm each lists exercises; check the back button label
 
+## GYM-84 Your stats chart: bars for pounds with a line for reps on top
+**Layer:** 2 (Train and track)
+**Skills:** `skill:charts`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 Workout (Your stats)
+**Build**
+- Asked for by Ryan on 2026-12-02 by voice while looking at Your stats on the Workout screen: the chart shows pounds but not the number of reps. He wants a bar graph for the pounds, as it is now, and the reps as a line graph on top of the bars. It builds on GYM-61 (live stats with the time slider). Mockup board: "5 Workout".
+- The Your stats chart for each exercise shows two things at once: a bar per point for pounds (the top set), with the number above the bar, and a line across the same points for reps, with a dot and the rep count at each point.
+- The reps line is a different colour from the bars (teal against the orange and grey bars) and sits in its own band above the tallest bar, so rep numbers and pound numbers never overlap. A legend under the chart says "Pounds (bars)" and "Reps (line)".
+- The reps line uses its own scale, from the lowest to the highest rep count shown, so a change of one or two reps is visible.
+- It follows the time slider: on 1 day there is one bar and one point per set done today; on longer ranges there is one per part of the range, showing the top set there.
+- It updates as sets are checked off, the same as the bars do: today's bar and today's reps point move together.
+- The reps count for a point is the reps of the set whose pounds the bar shows, so bar and point always describe the same set.
+- Screen readers get the same information as text: each point is read as pounds and reps together.
+**Acceptance**
+- [ ] Every point on the chart shows a pounds bar and a reps point, joined by a line.
+- [ ] Rep numbers and pound numbers do not overlap at any range or screen size.
+- [ ] The legend names both series.
+- [ ] Moving the time slider redraws both the bars and the line for that range.
+- [ ] Checking off a set updates today's bar and today's reps point at once.
+- [ ] Each bar's reps match the set the bar shows, checked against logged sets.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-84.1 `skill:charts` Combined chart: pounds bars with a reps line on its own scale in a band above the bars, legend, and text for screen readers
+- [ ] GYM-84.2 `skill:expo-app` Feed the chart pounds and reps for the same set at every range, and update both as sets are checked off
+- [ ] GYM-84.3 `skill:qa` Follow-up validation: on phone, tablet and web, check the bars and the line against logged sets at 1 day, 30 days and 1 year, check nothing overlaps, and check both move when a set is checked off
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
