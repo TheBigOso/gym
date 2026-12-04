@@ -251,3 +251,11 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Stack: Rust for backend services, React Native with Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data. Standard responsive layouts (no ticket yet: foundation planning).
 - Every ticket says what I said, how to build it with code, and its testing. Every function is tested 10 times, and formatting is checked 10 times at phone, tablet and desktop, before the flowchart and foundation (no ticket yet: foundation planning).
 - Free and Pro: Stay on Free keeps ads and the paywall. Free gets muscle groups, sets, reps, weight, every 3D model and adding workouts. Pro gets stats, leaderboards, progress photo compare and the AI coach (no ticket yet: foundation planning; see GYM-42 and GYM-75).
+
+## 2026-12-04 (voice, the Pro plan)
+- The Pro subscription: let's make it ten dollars. Chosen: 10 dollars a month, 100 dollars a year (GYM-94).
+- Stats and leaderboards should be added to the Pro plan. Picture comparison and profile picture should also be added (GYM-94).
+- Making a custom number extension for your username should be another part of the Pro plan (GYM-94).
+- If they paid for the Pro plan and changed their ID and their username, it should just stay, even if they go back to the Free plan (GYM-94).
+- Profile picture is Pro only and goes back to the default on Free; the old picture comes back when they pay for Pro again (GYM-94).
+- Make it a ticket too, so we can follow up on all these things (GYM-94).

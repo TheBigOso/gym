@@ -1011,6 +1011,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro (opens from 2 Free plan ad)
 **Build**
+- Updated by GYM-94 (2026-12-04): the prices are 10 dollars a month and 100 dollars a year, and the Pro list is the one in GYM-94.
 - Asked for by Ryan on 2026-12-02: clicking the Go Pro button should send you to the Go Pro page where you can choose your subscription, and the page should be listed as 2a, right under the ad. It builds on GYM-74 (the ad) and the earlier ads and Pro tickets. Mockup board: "2a Go Pro: choose your subscription".
 - "Go Pro, no ads" on the free plan ad opens the Go Pro page. Every other Go Pro button in the app (locked Stats and Leaderboards, Remove ads on a banner, the menu) opens the same page.
 - The page shows Free and Pro side by side in plain words, as it does now.
@@ -1155,6 +1156,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:auth`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** 1
 **Build**
+- Updated by GYM-94 (2026-12-04): a new user picks a profile name; the #tag number is assigned. Choosing the number needs Pro.
 - Sign up and log in with Supabase Auth:
   - Email + password, with an email magic link as an option.
   - **Continue with Facebook** (optional). Request only `public_profile`, `email` and `user_friends` (the last one powers friend suggestions in GYM-20).
@@ -1190,6 +1192,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:charts`, `skill:device`, `skill:expo-app`, `skill:postgres`
 **Storyboard step:** ☰ menu → Profile
 **Build**
+- Updated by GYM-94 (2026-12-04): choosing the #tag number and uploading a profile picture need Pro. A chosen number is kept on Free; the picture shows the default on Free.
 - **Profile name + #tag number:** every user has a profile name followed by a 4-digit tag, shown as `TheBigOso#7777`. Two people can share a profile name as long as their tag numbers differ; the name and number together are unique (ignoring capitals). Users can **pick their own tag number** (0001 to 9999) if it's free for that name; otherwise the app suggests free numbers, or assigns a random one. Profile names are 2 to 24 characters (letters, numbers, spaces, underscores); offensive and reserved names (admin, support, the app's name) are blocked. Chosen at sign-up; the name or number can be changed later, at most once every 30 days.
 - The profile name and tag are what other people see: on comments, leaderboards, challenges, shared workouts and friend search (search by name, or by exact `name#tag`). First and last name stay private unless the user chooses to show them.
 - Fields: profile name, first name, last name, the email address you log in with, a profile picture, height, and body weight.
@@ -1334,6 +1337,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:auth`, `skill:devops`, `skill:expo-app`, `skill:postgres`, `skill:qa`, `skill:research`
 **Storyboard step:** Go Pro screen, the video ad before a workout, banner spots on Home, the exercise list and the Exercise page
 **Build**
+- Updated by GYM-94 (2026-12-04): Pro is 10 dollars a month or 100 a year, and Pro unlocks stats, leaderboards, progress photo comparison, profile picture upload, the custom username number and the AI coach. Where this ticket differs, GYM-94 wins.
 - The app is close to free. **Free:** browse every muscle group and every exercise, create and save your own workouts, see how many sets and reps to do, and log sets. **Pro (paid):** statistics, leaderboards and the advanced features, with no ads at all. Which advanced features are Pro (for example AI coach, offline downloads, challenges) is Ryan's call before build.
 - **Two kinds of ad, free plan only:**
   - **Video ad:** one short video, shown when a free user is about to start: they cannot pick or start their first workout of the day until it has played. At most once a day per user. It never plays in the middle of a workout.
@@ -1905,6 +1909,49 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-93.3 `skill:devops` Build flag that removes the test box and buttons from production builds, with a check that fails the release if they are present
 - [ ] GYM-93.4 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review, including a production build without the test buttons and a workout left overnight
 
+## GYM-94 Pro plan: 10 dollars a month or 100 a year, and exactly what Pro unlocks
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:auth`, `skill:qa`
+**Storyboard step:** 2a Go Pro, 6 Stats, 7 Leaderboard, 9 Profile, 9a Progress photos, 10 AI coach
+**Build**
+- Asked for by Ryan on 2026-12-04 by voice: make the Pro subscription ten dollars. Stats and leaderboards are part of the Pro plan. Picture comparison and the profile picture are part of the Pro plan. Making a custom number extension for your username is part of the Pro plan. If someone paid for Pro and changed their ID and username, it stays, even if they go back to the Free plan. Make it a ticket so all of this can be followed up. He then chose: 10 dollars a month and 100 dollars a year; the profile picture is Pro only and goes back to the default on Free; and a returning Pro user gets their old profile picture back.
+- This ticket settles the prices GYM-75 left open and the "advanced features" GYM-42 left open. Where GYM-42, GYM-75, GYM-03, GYM-11 or GYM-12 say something different about what is Free or Pro, this ticket wins.
+- Prices: Monthly is 10 dollars a month. Yearly is 100 dollars a year. The Go Pro screen shows both, with Yearly marked as two months free.
+- Free plan (with ads, GYM-42 and GYM-74): muscle groups, picking exercises, sets, reps and weight, every 3D model, and adding workouts.
+- Pro plan, no ads, unlocks:
+  - Stats (screen 6 and the stats sections elsewhere).
+  - Leaderboards (screen 7 and 7a).
+  - Progress photo comparison (screen 9a). Taking and keeping private photos stays as GYM-12 says; comparing them is Pro.
+  - Uploading a profile picture.
+  - Choosing a custom number on the end of the username (the #tag in `name#tag`).
+  - The AI coach (screen 10).
+- A Free user who opens a Pro feature sees a locked card that says what Pro adds, with a Go Pro button that opens the Go Pro screen. Nothing is half shown.
+- Username number: every user gets a number assigned at first login. Choosing or changing the number needs Pro. A number chosen on Pro is kept for good: it stays when the user goes back to Free, and when they come back to Pro. This changes GYM-03 and GYM-11, where every new user picked their own number.
+- Profile picture: uploading or changing it needs Pro. When a user goes back to Free, everyone sees the default picture (their initial). The uploaded picture is kept on file and is shown again as soon as they pay for Pro again; they do not upload it twice.
+- Going back to Free never deletes data: logged workouts, stats history, photos and leaderboard entries are kept and come back with Pro.
+**Function review** (each is checked before release, per GYM-80, and each function is tested 10 times)
+- Go Pro screen shows 10 dollars monthly and 100 dollars yearly, and each plan can be bought.
+- Each of the six Pro features is locked on Free and open on Pro.
+- The locked card's Go Pro button opens the Go Pro screen from every Pro feature.
+- Free user: number is assigned and cannot be changed. Pro user: number can be chosen if it is free for that name.
+- Pro to Free: the chosen number stays, the profile picture shows the default, no data is lost.
+- Free back to Pro: the old profile picture is shown again without a new upload, and stats, leaderboards and the coach open again.
+- Free features (muscle groups, sets, reps, weight, 3D models, adding workouts) never show a lock.
+**Acceptance**
+- [ ] The prices are 10 dollars a month and 100 dollars a year everywhere they are shown.
+- [ ] Stats, leaderboards, progress photo comparison, profile picture upload, the custom username number and the AI coach need Pro; everything in the Free list works without it.
+- [ ] A username number chosen on Pro is unchanged after going back to Free.
+- [ ] A profile picture shows the default on Free and returns by itself on Pro.
+- [ ] All of the above hold on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-94.6 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-94.1 `skill:design` Go Pro screen with the two prices and the Pro list, and the locked card for each Pro feature, on all three sizes
+- [ ] GYM-94.2 `skill:postgres` Plan and entitlement tables: which plan a user is on, the six Pro features, the kept username number and the kept profile picture
+- [ ] GYM-94.3 `skill:expo-app` Lock and unlock each Pro feature from the user's plan, with the locked card and its Go Pro button
+- [ ] GYM-94.4 `skill:expo-app` Username number: assigned on Free, chosen on Pro, kept for good; profile picture: upload on Pro, default on Free, restored on Pro
+- [ ] GYM-94.5 `skill:auth` First-login flow assigns the number for Free users in place of the number picker (changes GYM-03.6 and GYM-11.1)
+- [ ] GYM-94.6 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review 10 times, including Pro to Free and back to Pro
+
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
@@ -2212,6 +2259,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
 **Storyboard step:** ☰ menu → Profile → Progress photos
 **Build**
+- Updated by GYM-94 (2026-12-04): comparing progress photos needs Pro.
 - Progress check (2026-11-30): the user poses (front, side, back or flexed) with an outline of the last photo to line up, takes today's photo, and the app compares it with the previous one and says, by body area, where they gained muscle or toned up. It is labelled as an estimate from two photos, not a measurement. Photos stay private unless the user chooses to post the comparison to friends. Where the photos are analysed and stored follows the same open decision as coach videos (GYM-47, and the future idea in GYM-50).
 - Add a progress photo from the camera or camera roll. It is saved with today's date (editable) and the latest body weight from GYM-11.
 - A timeline grid of all progress photos, newest first, each labelled with its date and body weight.
