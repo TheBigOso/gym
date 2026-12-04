@@ -243,14 +243,14 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - We are just going to keep Home. Home is perfect how it is: the weekly focus stays as the tag on Home, no weekly row of days (GYM-81).
 - Repeat a recent workout: leave it out (GYM-81).
 - Saved workouts in the menu and Save as a workout on Stats lead inside Pick exercises (GYM-81).
-- Today we work through the foundation: set it, draw it out, connect all the dots, look at each and every ticket and make sure all the tickets are there. Once we have all the tickets, draw up a wire diagram of how everything flows (no ticket yet: foundation planning).
+- Today we work through the foundation: set it, draw it out, connect all the dots, look at each and every ticket and make sure all the tickets are there. Once we have all the tickets, draw up a wire diagram of how everything flows (GYM-100).
 
 ## 2026-12-03 (voice, driving home; written up on 2026-12-04 from notes, not word for word)
-- The mockup is good enough. Start building the app foundation instead of perfecting the mockup, so nothing is built and tested twice (no ticket yet: foundation planning).
-- First a flowchart of how everything fits together, with a ticket for every button (no ticket yet: foundation planning).
-- Stack: Rust for backend services, React Native with Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data. Standard responsive layouts (no ticket yet: foundation planning).
-- Every ticket says what I said, how to build it with code, and its testing. Every function is tested 10 times, and formatting is checked 10 times at phone, tablet and desktop, before the flowchart and foundation (no ticket yet: foundation planning).
-- Free and Pro: Stay on Free keeps ads and the paywall. Free gets muscle groups, sets, reps, weight, every 3D model and adding workouts. Pro gets stats, leaderboards, progress photo compare and the AI coach (no ticket yet: foundation planning; see GYM-42 and GYM-75).
+- The mockup is good enough. Start building the app foundation instead of perfecting the mockup, so nothing is built and tested twice (GYM-100).
+- First a flowchart of how everything fits together, with a ticket for every button (GYM-100).
+- Stack: Rust for backend services, React Native with Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data. Standard responsive layouts (GYM-100).
+- Every ticket says what I said, how to build it with code, and its testing. Every function is tested 10 times, and formatting is checked 10 times at phone, tablet and desktop, before the flowchart and foundation (GYM-100).
+- Free and Pro: Stay on Free keeps ads and the paywall. Free gets muscle groups, sets, reps, weight, every 3D model and adding workouts. Pro gets stats, leaderboards, progress photo compare and the AI coach (GYM-94).
 
 ## 2026-12-04 (voice, the Pro plan)
 - The Pro subscription: let's make it ten dollars. Chosen: 10 dollars a month, 100 dollars a year (GYM-94).
@@ -259,3 +259,10 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - If they paid for the Pro plan and changed their ID and their username, it should just stay, even if they go back to the Free plan (GYM-94).
 - Profile picture is Pro only and goes back to the default on Free; the old picture comes back when they pay for Pro again (GYM-94).
 - Make it a ticket too, so we can follow up on all these things (GYM-94).
+
+## 2026-12-04 (the ticket check and its gap tickets)
+- After Finish workout, a Free user sees a short summary (sets done, Save as a workout, Done) with the stats charts and the Leaderboard as locked cards (GYM-94, GYM-98).
+- Muscle groups: nine, as the mockup shows: Chest, Back, Shoulders, Arms, Legs, Glutes, Core, Cardio, Stretching (GYM-96, GYM-99).
+- Two-factor sign-in: later, not in the first build (GYM-97, GYM-99).
+- Approved writing the six gap tickets from the ticket check: navigation, search everywhere, sign in, every unclear button screen by screen, the ticket clean-up, and the foundation (GYM-95, GYM-96, GYM-97, GYM-98, GYM-99, GYM-100).
+- Where a ticket does not say what a control does, follow the newest ticket first and the mockup second; anything neither settles is a question for Ryan and is not guessed (GYM-98, docs/reviews/open-questions-2026-12-04.md).

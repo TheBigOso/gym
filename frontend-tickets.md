@@ -405,6 +405,63 @@ Nothing works without these.
 - [ ] GYM-59.3 `skill:research` Run the review before building starts and add the missing ticket references to the decisions log
 - [ ] GYM-59.4 `skill:qa` Follow-up validation: add a test decision with no ticket and confirm the next review catches it and proposes a ticket
 
+## GYM-99 Ticket clean-up: fix older ticket text that newer tickets and decisions have overtaken
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:devops`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- Asked for by Ryan on 2026-12-04: look at each and every ticket and make sure all the tickets are there. The ticket check found older tickets that still say things a newer ticket or one of Ryan's dated decisions has changed. A builder who opens the older ticket first would build the wrong thing.
+- The list is in docs/tickets/GYM-99-cleanup.md. Part 1 has 128 exact changes, each with the current text, the corrected text and what settles it. Part 2 has 112 more items reported by the screen checks, many of them repeats.
+- The main groups: nine muscle groups where tickets say seven; two-factor sign-in taken out of the first build; the removed Workout tab, muscle group page and Repeat a recent workout still being pointed at; the bottom bar and screen numbering; eleven time range stops where tickets say ten; the ad showing after sign-in, not before the first workout; the stack decision; and Free versus Pro, now settled by GYM-94.
+- Only settled items are changed. Where a newer ticket or a dated decision does not settle it, the item is a question for Ryan in docs/reviews/open-questions-2026-12-04.md and the old text is left alone until he answers.
+- A changed line keeps a short note of which ticket or decision changed it, so the history can be followed.
+- GitHub issues whose title or body repeats changed text are updated to match, and the three tasks that are no longer built have their issues closed with a note.
+**Function review** (each is checked before release, per GYM-80)
+- Every Part 1 item is applied, and its OLD text no longer appears in frontend-tickets.md.
+- Every Part 2 item is applied, already covered by Part 1, or listed as waiting on a question.
+- No ticket says seven muscle groups, builds two-factor sign-in, or points at a removed page.
+- Issue titles and bodies match the changed tickets.
+**Acceptance**
+- [ ] All settled items in docs/tickets/GYM-99-cleanup.md are applied.
+- [ ] A search of frontend-tickets.md for the old wording of each group finds nothing.
+- [ ] The repeat ticket check (GYM-100.3) reports no older ticket that disagrees with a newer one.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-99.1 `skill:research` Apply the Part 1 changes to frontend-tickets.md, each found by its exact OLD text
+- [ ] GYM-99.2 `skill:research` Go through Part 2: apply what Part 1 does not cover, and list anything waiting on a question
+- [ ] GYM-99.3 `skill:devops` Update the GitHub issues to match: changed titles and bodies, and close the issues for the three tasks no longer built
+- [ ] GYM-99.4 `skill:qa` Follow-up validation: confirm every settled item is applied, search for the old wording of each group, and confirm the issues match
+
+## GYM-100 Foundation: the stack, how every ticket is written and tested, and the wire diagram
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:research`, `skill:design`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- Asked for by Ryan on 2026-12-03 while driving home (written up from notes, not word for word) and on 2026-12-04 by voice: the mockup is good enough, so start building the app foundation and stop perfecting the mockup, so nothing is built and tested twice. Set the foundation, draw it out and connect all the dots. Look at each and every ticket and make sure all the tickets are there. Once all the tickets are there, draw up a wire diagram of how everything flows, with a ticket for every button.
+- The mockup phase is closed. The 18 mockup screens (1 Sign in to 13 Menu) are the reference for the build. This completes the review step in GYM-32. Mockup changes from here on are made only when Ryan asks for one.
+- Stack, decided by Ryan on 2026-12-03: Rust for backend services, React Native with Expo for the app (phone, tablet and web from one codebase), TypeScript for the app and for edge functions, and Postgres on Supabase for data. Layouts are standard responsive layouts. This settles "pick one" in GYM-22.
+- Every ticket has three parts: what Ryan said, how to build it (with code or the exact files and functions where it helps), and how it is tested. New tickets are written this way from now on, and older tickets are brought up to it as they are picked up for building.
+- Testing rule: every function is tested 10 times, and the layout of every screen is checked 10 times at phone, tablet and computer sizes, before the ticket's check task can pass. This adds to the release gate in GYM-80 and the validation in GYM-28.
+- Ticket check: the check of 2026-12-04 compared every control on the 18 screens and every line of docs/decisions.md with the tickets. Its report is kept at docs/reviews/ticket-check-2026-12-04.md. The gaps it found are closed by GYM-94 to GYM-99. The check is run again after those tickets are in, and must find no control without a ticket.
+- Wire diagram: one diagram of the whole app showing every screen, every button and control on it, where each one leads, and the ticket number that covers it. It is drawn only after the repeat ticket check is clean. Ryan reviews and approves it before any app code is written.
+**Function review** (each is checked before release, per GYM-80)
+- The stack is recorded in the README and CLAUDE.md, and no ticket still says the stack is undecided.
+- The ticket template has the three parts, and a new ticket missing one is sent back.
+- The 10-times rule is in the check task wording used for new tickets and in the validation instructions.
+- The repeat ticket check lists zero controls without a ticket.
+- Every button on the wire diagram carries a ticket number, and every ticket with a control appears on the diagram.
+**Acceptance**
+- [ ] The stack decision is written in the repo and GYM-22 no longer says "pick one".
+- [ ] The ticket template and the 10-times testing rule are written in the repo and used by new tickets.
+- [ ] A repeat ticket check finds no control on any of the 18 screens without a ticket.
+- [ ] The wire diagram exists, shows every button with its ticket, and Ryan has approved it.
+- [ ] No app code is written before Ryan approves the wire diagram.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-100.1 `skill:devops` Record the stack (Rust services, React Native with Expo, TypeScript, Postgres on Supabase) in the README and CLAUDE.md, and lay out the repo folders for it
+- [ ] GYM-100.2 `skill:devops` Ticket template with the three parts, and the 10-times testing rule added to the check task wording, the validation instructions and CLAUDE.md
+- [ ] GYM-100.3 `skill:research` Run the ticket check again after GYM-94 to GYM-99 are in, and list any control still without a ticket
+- [ ] GYM-100.4 `skill:design` Wire diagram of the whole app: every screen, every button, where it leads and its ticket number, for Ryan to approve
+- [ ] GYM-100.5 `skill:qa` Follow-up validation: confirm the stack and rules are in the repo, the repeat check is clean, and every button on the wire diagram has a ticket and leads where its ticket says
+
 ---
 
 # Layer 1: Browse and play
@@ -1146,6 +1203,109 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - [ ] GYM-87.2 `skill:expo-app` Invite link, create a challenge and Facebook friends on Social and Leaderboard
 - [ ] GYM-87.3 `skill:device` Camera and photo picker for Change photo and Take today's photo, plus delete and see all
 - [ ] GYM-87.4 `skill:qa` Follow-up validation: on phone, tablet and web, tap every button on every screen, confirm none is silent, and check each line of the function review
+
+## GYM-95 Navigation on every screen: the gymbro name, the profile button, the account chip, and where Settings, Privacy and Sign out lead
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** every screen (top bar, tablet rail, computer side menu, and 13 Menu)
+**Build**
+- Asked for by Ryan on 2026-12-04: look at each and every ticket and make sure all the tickets are there, with a ticket for every button. The ticket check that day found these navigation controls on almost every mockup screen with no ticket saying what they do. Their behavior below is taken from the mockup, which Ryan said is good enough to build from.
+- The "gymbro" name at the top of the computer side menu opens Home.
+- The round profile button (the user's picture or initial) at the top right on phone, and on the tablet rail, opens Profile.
+- The account chip at the bottom of the computer side menu shows the profile picture or initial, the username with its number (for example TheBigOso#7777) and "Focus:" with the current goal. Tapping it opens the Menu.
+- The identity header at the top of the Menu on phone and tablet shows the same three things and opens Profile.
+- On a computer the side menu is always open and lists every menu line. On tablet the rail shows the five main buttons, the menu button and the profile button. On phone the bottom bar shows the five main buttons (GYM-67).
+- Menu lines and where they lead: Profile opens Profile. Workout settings opens Settings (screen 11) and shows the current goal on the line. Saved workouts opens Pick exercises at the Saved workouts list (GYM-81) and shows how many are saved. AI coach opens the AI coach. Friends and challenges opens Social. Stats opens Stats. Settings opens Profile. Privacy opens the Privacy part of Profile. Developer panel opens the Developer panel and is shown only to developers (GYM-43, GYM-77). Sign out signs the user out and opens Sign in.
+- This settles the older tickets that disagreed about Settings and Privacy (GYM-20 said Settings then Privacy; GYM-46 said Profile): both live in Profile.
+- Sign out is in the Menu, in the computer side menu, and on Profile (GYM-66). It asks nothing and loses nothing: a workout in progress is kept for the next sign-in (GYM-92).
+- Pro features in the menu (Stats, AI coach, Leaderboard) stay visible to Free users and open the locked card (GYM-94).
+**Function review** (each is checked before release, per GYM-80, and each function is tested 10 times)
+- The gymbro name opens Home from every screen on a computer.
+- The profile button opens Profile from every screen on phone and tablet.
+- The account chip shows the right name, number and goal, and opens the Menu.
+- Every menu line opens the place listed above, at all three sizes.
+- Settings and Privacy both land in Profile, Privacy at its Privacy part.
+- Sign out works from the Menu, the side menu and Profile, and a workout in progress is still there after signing back in.
+**Acceptance**
+- [ ] Every control named in this ticket is on every screen where the mockup shows it, and does what this ticket says.
+- [ ] No menu line leads to a removed page.
+- [ ] All of the above hold on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-95.3 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-95.1 `skill:design` The top bar, tablet rail and computer side menu with the gymbro name, profile button, account chip and identity header, at all three sizes
+- [ ] GYM-95.2 `skill:expo-app` Wire the gymbro name, profile button, account chip and every menu line to the places listed, including Sign out
+- [ ] GYM-95.3 `skill:qa` Follow-up validation: on phone, tablet and web, from every one of the 18 screens, use each navigation control and menu line 10 times and confirm where it lands
+
+## GYM-96 Search on every screen: the top search box on tablet and computer, and where each result opens
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** every screen on tablet and computer (top bar); 3 Home on phone
+**Build**
+- Asked for by Ryan on 2026-12-04: look at each and every ticket and make sure all the tickets are there, with a ticket for every button. The ticket check found the "Search muscle groups and exercises" box in the top bar of every tablet and computer screen in the mockup, while GYM-13 describes search on Home only and sends muscle group results to a page that GYM-81 removed.
+- On phone the search box is on Home, as GYM-13 says. On tablet and computer the same search box is in the top bar of every screen.
+- It searches muscle groups and exercises, with the same matching rules as GYM-13.
+- Picking an exercise result opens that exercise on the Workout screen, the same as tapping a favorite on Home.
+- Picking a muscle group result opens Pick exercises at the exercise step with that muscle group selected. This replaces the group list page in GYM-13, following GYM-81: everything that used to open a removed page opens Pick exercises.
+- There are nine muscle groups: Chest, Back, Shoulders, Arms, Legs, Glutes, Core, Cardio and Stretching (Ryan, 2026-12-04). GYM-13 said seven.
+- Searching never ends or changes a workout in progress. Exercises already picked for today and their sets are kept (GYM-83).
+- Nothing found shows a plain message saying so, with the words that were searched.
+**Function review** (each is checked before release, per GYM-80, and each function is tested 10 times)
+- The search box is on Home on phone and in the top bar of all 18 screens on tablet and computer.
+- An exercise result opens that exercise.
+- A muscle group result opens Pick exercises with that group selected, for each of the nine groups.
+- Searching in the middle of a workout keeps the workout and the checked sets.
+- A search with no match shows the nothing-found message.
+**Acceptance**
+- [ ] Search works the same from every screen where it is shown.
+- [ ] No search result opens a removed page.
+- [ ] All nine muscle groups can be found.
+- [ ] Nothing in this ticket ships to production until GYM-96.3 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-96.1 `skill:expo-app` Search box in the shared top bar on tablet and computer, with the two kinds of result opening the Workout screen or Pick exercises
+- [ ] GYM-96.2 `skill:postgres` Search over all nine muscle groups and the full exercise library, fast enough to answer as the user types
+- [ ] GYM-96.3 `skill:qa` Follow-up validation: on phone, tablet and web, search from every screen 10 times for an exercise, a muscle group and a word with no match, including during a workout
+
+## GYM-98 Every button the ticket check found without a clear ticket, screen by screen
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 2 Free plan ad through 13 Menu (17 screens; 1 Sign in is GYM-97)
+**Build**
+- Asked for by Ryan on 2026-12-04: look at each and every ticket and make sure all the tickets are there, with a ticket for every button. The ticket check that day went through every control on the 18 mockup screens. It found 67 controls that a ticket mentions without saying what happens when they are used, and 16 with no ticket. This ticket says what each one does.
+- The text is too long for one ticket, so it is kept in 17 files, one per screen, in docs/tickets/GYM-98/. Those files are part of this ticket and carry the same weight as text written here. Together they hold 249 build lines, each with its own function review.
+- How each line was decided: the newest ticket that speaks about the control comes first. Where no ticket settles it, the line follows what the mockup does, because Ryan said the mockup is good enough to build from. Each line names its source.
+- Where neither a ticket nor the mockup settles a point, nothing was guessed. The point is a question for Ryan in docs/reviews/open-questions-2026-12-04.md, and it is not built until he answers.
+- These files follow Ryan's decisions of 2026-12-04: nine muscle groups, two-factor sign-in not in the first build, Home stays as the mockup shows it, the Pro plan in GYM-94, and the short summary a Free user sees after finishing a workout.
+- Navigation controls are in GYM-95, the top search box is in GYM-96, and the Sign in screen is in GYM-97.
+**Function review** (each is checked before release, per GYM-80, and each function is tested 10 times)
+- Every control listed in the 17 files does what its line says, on phone, tablet and web.
+- Every Pro feature shows the locked card to a Free user and opens for a Pro user (GYM-94).
+- A Free user who finishes a workout sees the short summary, and a Pro user sees the full Stats page.
+- No point marked as a question was built before Ryan answered it.
+**Acceptance**
+- [ ] A repeat ticket check (GYM-100.3) finds no control on these 17 screens without a clear ticket line.
+- [ ] Every build line in the 17 files is built, or is waiting on a listed question.
+- [ ] Every function review line in the 17 files has passed 10 times at all three sizes.
+- [ ] Nothing in this ticket ships to production until GYM-98.19 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-98.1 `skill:expo-app` Screen 2 Free plan ad: build every line in docs/tickets/GYM-98/02-free-plan-ad.md (10 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.2 `skill:expo-app` Screen 2a Go Pro: build every line in docs/tickets/GYM-98/02a-go-pro.md (12 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.3 `skill:expo-app` Screen 3 Home: build every line in docs/tickets/GYM-98/03-home.md (9 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.4 `skill:expo-app` Screen 4 Pick exercises: build every line in docs/tickets/GYM-98/04-pick-exercises.md (16 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.5 `skill:expo-app` Screen 4a Search all exercises: build every line in docs/tickets/GYM-98/04a-search-all-exercises.md (16 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.6 `skill:expo-app` Screen 5 Workout: build every line in docs/tickets/GYM-98/05-workout.md (16 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.7 `skill:expo-app` Screen 6 Stats: build every line in docs/tickets/GYM-98/06-stats.md (28 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.8 `skill:expo-app` Screen 7 Leaderboard: build every line in docs/tickets/GYM-98/07-leaderboard.md (16 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.9 `skill:expo-app` Screen 7a Weight class: build every line in docs/tickets/GYM-98/07a-weight-class.md (10 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.10 `skill:expo-app` Screen 8 Social: build every line in docs/tickets/GYM-98/08-social.md (22 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.11 `skill:expo-app` Screen 8a Consent: build every line in docs/tickets/GYM-98/08a-consent.md (19 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.12 `skill:expo-app` Screen 9 Profile: build every line in docs/tickets/GYM-98/09-profile.md (21 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.13 `skill:expo-app` Screen 9a Progress photos: build every line in docs/tickets/GYM-98/09a-progress-photos.md (14 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.14 `skill:expo-app` Screen 10 AI coach: build every line in docs/tickets/GYM-98/10-ai-coach.md (8 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.15 `skill:expo-app` Screen 11 Settings: build every line in docs/tickets/GYM-98/11-settings.md (10 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.16 `skill:expo-app` Screen 12 Developer panel: build every line in docs/tickets/GYM-98/12-developer-panel.md (11 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.17 `skill:expo-app` Screen 13 Menu: build every line in docs/tickets/GYM-98/13-menu.md (11 lines), leaving out any point still under QUESTIONS
+- [ ] GYM-98.18 `skill:design` Add to the designs the things these files call for that the mockup does not show (for example the Saved workouts list, the locked cards, the Free finish summary, the friend search and requests), at all three sizes
+- [ ] GYM-98.19 `skill:qa` Follow-up validation: on phone, tablet and web, check every function review line in the 17 files 10 times, and confirm no control on any screen is silent or undefined
 
 ---
 # Layer 2: Train and track
@@ -1926,6 +2086,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
   - Choosing a custom number on the end of the username (the #tag in `name#tag`).
   - The AI coach (screen 10).
 - A Free user who opens a Pro feature sees a locked card that says what Pro adds, with a Go Pro button that opens the Go Pro screen. Nothing is half shown.
+- After Finish workout (Ryan, 2026-12-04): a Free user sees a short summary with the number of sets done, Save as a workout and Done. The stats charts and the Leaderboard show under it as locked cards with Go Pro. A Pro user sees the full Stats page and then the Leaderboard, as GYM-76 and GYM-78 say. The detail is in docs/tickets/GYM-98/06-stats.md.
 - Username number: every user gets a number assigned at first login. Choosing or changing the number needs Pro. A number chosen on Pro is kept for good: it stays when the user goes back to Free, and when they come back to Pro. This changes GYM-03 and GYM-11, where every new user picked their own number.
 - Profile picture: uploading or changing it needs Pro. When a user goes back to Free, everyone sees the default picture (their initial). The uploaded picture is kept on file and is shown again as soon as they pay for Pro again; they do not upload it twice.
 - Going back to Free never deletes data: logged workouts, stats history, photos and leaderboard entries are kept and come back with Pro.
@@ -1937,6 +2098,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Pro to Free: the chosen number stays, the profile picture shows the default, no data is lost.
 - Free back to Pro: the old profile picture is shown again without a new upload, and stats, leaderboards and the coach open again.
 - Free features (muscle groups, sets, reps, weight, 3D models, adding workouts) never show a lock.
+- Finish workout on Free opens the short summary with the two locked cards; on Pro it opens the full Stats page.
 **Acceptance**
 - [ ] The prices are 10 dollars a month and 100 dollars a year everywhere they are shown.
 - [ ] Stats, leaderboards, progress photo comparison, profile picture upload, the custom username number and the AI coach need Pro; everything in the Free list works without it.
@@ -1951,6 +2113,55 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-94.4 `skill:expo-app` Username number: assigned on Free, chosen on Pro, kept for good; profile picture: upload on Pro, default on Free, restored on Pro
 - [ ] GYM-94.5 `skill:auth` First-login flow assigns the number for Free users in place of the number picker (changes GYM-03.6 and GYM-11.1)
 - [ ] GYM-94.6 `skill:qa` Follow-up validation: on phone, tablet and web, check every line of the function review 10 times, including Pro to Free and back to Pro
+
+## GYM-97 Sign in: every button on the screen, new accounts, the email link, and what happens when sign-in fails
+**Layer:** 2 (Train and track)
+**Skills:** `skill:auth`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 1 Sign in
+**Build**
+- Asked for by Ryan on 2026-12-04: look at each and every ticket and make sure all the tickets are there, with a ticket for every button. The ticket check found that GYM-03 names the sign-in methods without saying what each button does, and that nothing covers a failed sign-in or a forgotten password. The lines below follow the newest ticket first and the mockup second. Points that neither settles are questions for Ryan in docs/reviews/open-questions-2026-12-04.md and are not built until he answers: the password rule, email confirmation, an email that is already registered, the sign-in link's expiry and where it opens, the wording of failure messages, forgotten password, and whether the first-login step comes before or after the ad.
+- Two-factor sign-in is not in the first build (Ryan, 2026-12-04). This replaces the two-factor parts of GYM-03.
+- Continue with Apple: signs the user in with their Apple account, on iPhone, Android and web. The app never sees the Apple password. An Apple email that already has an account is linked to that account, not made into a second one. Then the user follows the "After any successful sign-in" line below. (from GYM-03)
+- Continue with Google: signs the user in with their Google account, on iPhone, Android and web, the same way as Apple and Facebook. The app never sees the Google password. A Google email that already has an account is linked to that account, not made into a second one. Then the user follows the "After any successful sign-in" line below. Google needs its own setup task, like Apple (GYM-03.2) and Facebook (GYM-03.3). (from GYM-03, where Google is named only in the OAuth lines, and from the mockup, which shows the button on all three sizes)
+- Continue with Facebook: signs the user in with their Facebook account, on iPhone, Android and web. A Facebook email that already has an account is linked to that account. Then the user follows the "After any successful sign-in" line below. (from GYM-03)
+- "or with email" divider: plain text between the three buttons above and the email boxes. It does nothing when pressed. (from the mockup)
+- Email box: the user types the email they sign in with. The hint inside reads "you@example.com". The same box is used by Sign in, Create account and Email me a sign-in link. (from the mockup)
+- Password box: the user types their password; the letters are hidden. The hint inside reads "Your password". The same box is used by Sign in and Create account. (from the mockup)
+- Sign in: signs in with the typed email and password. Then the user follows the "After any successful sign-in" line below. On desktop, pressing Enter in either box does the same as pressing Sign in. (from GYM-03 and GYM-22)
+- Create account: makes a new account from the email and password already typed in the two boxes on this screen. There are no other boxes and no second page of fields. A new account then goes to the first-login step. (from the mockup and GYM-03)
+- Email me a sign-in link: needs the Email box filled; the Password box is not used. It emails a link to that address and shows a short message on the Sign in screen saying the link was sent. Opening the link signs the user in with no password. Then the user follows the "After any successful sign-in" line below. (from GYM-03)
+- First-login step (new users only, once): the user picks a profile name. The name is 2 to 24 characters: letters, numbers, spaces and underscores. Offensive names and reserved names (admin, support, the app's name) are refused with a message. The app then assigns the number after the name, from 1 to 9999, so the name and number together belong to nobody else. The user does not choose the number here; choosing it needs Pro. Nothing about workout goal or routine is asked. No mockup board shows this step yet. (from GYM-94, GYM-11 and GYM-66)
+- After any successful sign-in: a returning user on the Free plan sees the daily video ad if it has not been shown yet today, then Home. If today's ad was already shown, or the ad cannot load, the user goes straight to Home. A Pro user always goes straight to Home. Home shows things as the user left them, including an unfinished workout. (from GYM-74 and GYM-93)
+- "Two-factor sign-in is available in Profile, under Privacy." sentence: removed from the Sign in screen on phone, tablet and desktop. Two-factor is not in the first build, so the screen says nothing about it and there is no code entry step at sign-in. (from GYM-66 and Ryan's decision of 2026-12-04)
+- Test only box, "Sign in, new session (test only)": test builds only. Signs in with no workout in progress, skips the ad and opens Home with Start workout and nothing selected. Not present in a production build. (from GYM-93)
+- Test only box, "Sign in, current session (test only)": test builds only. Signs in and keeps the workout in progress, skips the ad and opens Home with Resume workout and Stop workout. Not present in a production build. (from GYM-93)
+**Function review** (each is checked before release, per GYM-80, and each function is tested 10 times)
+- Continue with Apple signs in on iPhone, Android and web.
+- Continue with Google signs in on iPhone, Android and web.
+- Continue with Facebook signs in on iPhone, Android and web.
+- Signing in with Apple, Google or Facebook using an email that already has an account opens that account; no second account is made.
+- Sign in with a correct email and password works; on desktop Enter does the same.
+- Create account makes a new account from the two boxes and leads to the first-login step.
+- Email me a sign-in link sends the email, shows the "link sent" message, and the link signs the user in.
+- First-login step: a good name is accepted, a too short, too long, offensive or reserved name is refused with a message, and a number is assigned without the user choosing it.
+- First-login step shows once only; a returning user never sees it.
+- Free plan: the first sign-in of the day shows the ad then Home; a second sign-in the same day goes straight to Home.
+- Pro: sign-in goes straight to Home with no ad.
+- A user who signs in with an unfinished workout sees it on Home.
+- The two-factor sentence is not on the screen on phone, tablet or desktop, and no code is asked for at sign-in.
+- Every answer Ryan gives under QUESTIONS (password rule, email confirmation, email already registered, link expiry, failed sign-in messages, forgotten password, order of the first-login step and the ad) is checked once it is decided.
+- The two test-only buttons work in test builds and are absent in a production build.
+**Acceptance**
+- [ ] Every button on the Sign in screen does what this ticket says on phone, tablet and web.
+- [ ] A new user picks a profile name and is given a number (GYM-94); nothing about a workout goal is asked.
+- [ ] The Sign in screen says nothing about two-factor sign-in.
+- [ ] The test-only buttons are absent from a production build (GYM-93).
+- [ ] Nothing in this ticket ships to production until GYM-97.4 has passed.
+**Skill tasks** (each becomes its own issue)
+- [ ] GYM-97.1 `skill:auth` Sign-in methods on the screen: Apple, Google, Facebook, email with password, and the emailed sign-in link, with matching-email accounts linked
+- [ ] GYM-97.2 `skill:auth` Create account and the first-login step: profile name picked, number assigned
+- [ ] GYM-97.3 `skill:expo-app` The Sign in screen: every button and box, the messages after each action, and the two-factor sentence removed
+- [ ] GYM-97.4 `skill:qa` Follow-up validation: on phone, tablet and web, use every button on Sign in 10 times, including a new account, a returning account and each sign-in method
 
 ---
 # Layer 3: Quality loop
