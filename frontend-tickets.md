@@ -1041,19 +1041,22 @@ First goal: show off your exercise library. Someone can open the app on any devi
 - Everything that used to open one of the removed pages opens Pick exercises: Start workout on Home, the muscle group tiles on Home, and the Exercises line in the menu.
 - Picking muscle groups is still possible: it is the first step inside Pick exercises, reached with the "Muscle groups" back button there.
 - This changes earlier tickets: the Workout tab and weekly focus switch (GYM-38), repeat a recent workout and the pick flow (GYM-51), and the bottom bar (GYM-02, GYM-67). Where they describe the removed pages, this ticket wins.
-- Open questions for Ryan, to settle before build (label `ask-ryan`): where the weekly focus and weekly plan live now, if anywhere (Settings still has the goal and style choices); whether Repeat a recent workout comes back as part of Pick exercises; and where "Saved workouts" in the menu and "Save as a workout" on Stats should lead, since both pointed at the removed Workout tab.
+- Answered by Ryan on 2026-12-04 (the three open questions): (1) Home is perfect how it is. "This week's focus" stays as the tag on the Home card with Change, which opens Settings where the goal and style are picked. There is no weekly row of days. (2) Repeat a recent workout stays out. (3) "Saved workouts" in the menu and "Save as a workout" on Stats both open Pick exercises, which gets a Saved workouts list at the top; picking one loads its exercises and numbers.
 - The three "Options A, B, C" boards (plus and minus on sets) are removed from the mockup. The Workout screen uses "tap a set to open it".
 **Acceptance**
 - [ ] The app has no Workout tab page, no separate muscle group page and no Repeat a recent workout page.
 - [ ] The Workout button in the bottom bar opens Pick exercises, or the workout in progress.
 - [ ] No button or link in the app leads to a removed page.
 - [ ] Muscle groups can still be changed from inside Pick exercises.
-- [ ] Ryan has answered the three open questions, and the tickets they touch are updated.
+- [ ] Ryan answered the three open questions on 2026-12-04; the tickets they touch are updated to match.
+- [ ] Pick exercises has a Saved workouts list at the top, and the menu's "Saved workouts" and "Save as a workout" on Stats both lead to it.
 - [ ] The mockup, the storyboard and GYM-69 show the same 1 to 13 order.
 **Skill tasks** (each becomes its own issue)
 - [ ] GYM-81.1 `skill:expo-app` Remove the three pages from the routes and point the Workout button, Home and the menu at Pick exercises
 - [ ] GYM-81.2 `skill:expo-app` Apply Ryan's answers on weekly focus, repeat a recent workout and saved workouts
 - [ ] GYM-81.3 `skill:qa` Follow-up validation: on phone, tablet and web, tap every button on every screen and confirm none leads to a removed page, the Workout button opens Pick exercises or the workout in progress, and muscle groups can still be changed
+- [ ] GYM-81.4 `skill:expo-app` Saved workouts list at the top of Pick exercises: load a saved workout's exercises and numbers, and point the menu's "Saved workouts" and "Save as a workout" on Stats at it
+- [ ] GYM-81.5 `skill:qa` Follow-up validation: on phone, tablet and web, save a workout from Stats, open it from the menu and from Pick exercises, and confirm Home has the focus tag and no weekly row of days
 
 ## GYM-82 Free plan ad: 12 second countdown placeholder and a test-only Skip button
 **Layer:** 1 (Browse and play)

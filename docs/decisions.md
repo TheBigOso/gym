@@ -238,3 +238,16 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - For testing, the sign-in screen has a button to sign in as a new session or use the current session. A new session removes the user from the current workout, and the current session brings the user into the current workout (GYM-93).
 - If a user leaves the old session on from the previous workout without completing it, he still sees the selection and needs to finish the workout before starting a new one (GYM-93).
 - Real users do not get the new session button: they close the last workout and that gives a new one. The two buttons are test only. No separate button for a workout left from days ago, the app just remembers the current session (GYM-93).
+
+## 2026-12-04 (voice, going through the open questions)
+- We are just going to keep Home. Home is perfect how it is: the weekly focus stays as the tag on Home, no weekly row of days (GYM-81).
+- Repeat a recent workout: leave it out (GYM-81).
+- Saved workouts in the menu and Save as a workout on Stats lead inside Pick exercises (GYM-81).
+- Today we work through the foundation: set it, draw it out, connect all the dots, look at each and every ticket and make sure all the tickets are there. Once we have all the tickets, draw up a wire diagram of how everything flows (no ticket yet: foundation planning).
+
+## 2026-12-03 (voice, driving home; written up on 2026-12-04 from notes, not word for word)
+- The mockup is good enough. Start building the app foundation instead of perfecting the mockup, so nothing is built and tested twice (no ticket yet: foundation planning).
+- First a flowchart of how everything fits together, with a ticket for every button (no ticket yet: foundation planning).
+- Stack: Rust for backend services, React Native with Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data. Standard responsive layouts (no ticket yet: foundation planning).
+- Every ticket says what I said, how to build it with code, and its testing. Every function is tested 10 times, and formatting is checked 10 times at phone, tablet and desktop, before the flowchart and foundation (no ticket yet: foundation planning).
+- Free and Pro: Stay on Free keeps ads and the paywall. Free gets muscle groups, sets, reps, weight, every 3D model and adding workouts. Pro gets stats, leaderboards, progress photo compare and the AI coach (no ticket yet: foundation planning; see GYM-42 and GYM-75).
