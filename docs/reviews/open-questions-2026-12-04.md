@@ -16,14 +16,17 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 9. What shows for other sign-in problems (empty box, badly formed email, cancelled Apple, Google or Facebook sign-in, no connection)? Options: A short plain message on the Sign in screen for each one, and the user stays there / The same, except a cancelled Apple, Google or Facebook sign-in returns to the screen with no message
 10. Forgotten password is in no ticket and not on the mockup. What should a user who forgot their password do? Options: Add a "Forgot password?" link that emails a link to set a new password / No new link: they use Email me a sign-in link to get in
 11. For a brand new user on the Free plan, which comes first? Options: Profile name step, then the ad, then Home / The ad, then the profile name step, then Home / Profile name step, then Home, with no ad on the very first sign-in
+   - **Answered by Ryan on 2026-12-04:** Challenges are put off until after the app is built and published. Not in the first build.
 
 ## Screen 2 Free plan ad
 
 12. A Free user taps "Go Pro, no ads" on the ad, then leaves the Go Pro page without paying (Stay on Free or Back). The mockup sends them to Home. What happens to today's ad? Options: They go to Home and today's ad counts as shown / They go back to the ad and the countdown starts again from 12 / They go to Home but the ad shows again at the next sign-in that day
+   - **Answered by Ryan on 2026-12-04:** The two photos and the What changed text.
 
 ## Screen 2a Go Pro
 
 13. A Free user opens Go Pro from the daily ad, then taps Back to Home or Stay on Free. The mockup sends them to Home. What happens to today's ad? (Same question as on 2 Free plan ad; one answer covers both.) Options: They go to Home and today's ad counts as shown / They go back to the ad and the countdown starts again from 12 / They go to Home but the ad shows again at the next sign-in that day
+   - **Answered by Ryan on 2026-12-04:** They are separate: posting shares only that one comparison.
 14. Where does Restore purchases sit? The mockup has no such control. Options: On the Go Pro page, a small link under "Go Pro with this plan" / In Settings / Both places
 15. Where does a Pro user cancel? The mockup only has the words "Cancel anytime". Options: A "Manage subscription" button on the Go Pro page that opens the store's own subscription page (or the billing page on the web) / The same button in Settings / No button, the user cancels in the App Store, Google Play or web account on their own
 16. What does an account that is already Pro see on the Go Pro page? Options: Their plan (Monthly or Yearly) and the date it renews, with no buy button / They never see this page: every Go Pro entry is hidden for Pro / The same page as Free, with the button changed to "You are on Pro"
@@ -32,15 +35,19 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 ## Screen 3 Home
 
 18. Which exercises does Start workout on Home begin with? Options: Always the plan on the card (today's suggested workout) / The exercises I last picked in Pick exercises if I have any, and the plan on the card if I have none
+   - **Answered by Ryan on 2026-12-04:** 
 19. If I have selected muscle groups on Home and then press Start workout instead of Next, what happens? Options: Start the plan on the card and ignore my selection / Start a suggested workout for the groups I selected
+   - **Answered by Ryan on 2026-12-04:** 
 20. In the Home search, what does tapping a muscle group result do, now that the separate muscle group page is gone? Options: Select that muscle group tile on Home, nothing opens / Open Pick exercises with that muscle group selected
 21. On the Free plan, what does the Last session card on Home show (14 sets, 9,840 lb moved, +5 lb)? Options: A locked card with Go Pro, because stats are Pro / The same numbers as the mockup, and only See stats leads to the locked Stats page
+   - **Answered by Ryan on 2026-12-04:** 
 
 ## Screen 4 Pick exercises
 
 22. What does the phone search box on the muscle groups step do when a result is tapped? Options: The same as the top search on tablet and desktop (GYM-96) / A group result selects that tile and an exercise result picks it for today / Remove this box, since "Search all exercises" is on the next step
 23. What should the phone search box be called? Options: "Search muscle groups and exercises", as on tablet and desktop / "Search all exercises", as the phone mockup shows
 24. Before the Cardio and Stretching tickets (GYM-34, GYM-36) are built, what does a user see after selecting Cardio or Stretching and pressing Next? Options: A "Coming soon" message in the list / The cardio and stretch moves already in the library, with sets and reps / Hide both tiles until those tickets are built
+   - **Answered by Ryan on 2026-12-04:** 
 25. What does Download for offline download on Pick exercises? Options: Every exercise in today's muscle groups / Only the exercises picked so far / Remove the button, since picked exercises already download by themselves (GYM-53)
 26. When a saved workout is picked and exercises are already picked for today, what happens? Options: The saved workout replaces today's picks, after asking first / The saved workout is added to today's picks
 27. Where does the user land after picking a saved workout? Options: On "Your workout", ready to review and start / On the exercise step, with its exercises shown as picked
@@ -68,6 +75,7 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 40. Profile has a "Workouts done" switch under What friends can see. If that is off, what does the Share switch on Stats do? Options: It still shares this one workout / It cannot be turned on, and a line says to turn on "Workouts done" in Profile first / Turning it on asks once to also turn on "Workouts done"
 41. Does the note ("How did it feel?") show in the post friends see? Options: No, the note stays private / Yes, the note shows under the post
 42. In the mockup, Save as a workout leaves Stats for Pick exercises, so Done, the note and the share choice are skipped. What should the tap do? Options: Stay on Stats, show "Saved as [name]" and change the button to Saved / Save the note and share choice first, then open Pick exercises with the new workout at the top of Saved workouts / Open Pick exercises as the mockup does, with a short "Saved as [name]" message
+   - **Answered by Ryan on 2026-12-04:** 
 43. When does the Where you left off card show? Options: Always, as the mockup shows / Only while the workout still has sets not checked off / Only when Stats is opened from the menu or Home, since Back to the workout already does this after Finish
 44. In the Favorites panel, when does a row say "Not done in N days" in place of "Last: ..."? Options: When the exercise was not done in the last 7 days / When it was not done in the last 14 days / Always show both lines
 45. When Stats is opened from the menu on a day with no workout, what does it show? Options: The last finished workout / A "No workout today yet" message with a Start workout button / Today with zeros, and the slider to look back
@@ -91,9 +99,13 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 ## Screen 8 Social
 
 56. What should Create a challenge open? GYM-21 says the user picks what is measured and the dates. The mockup makes a ready-made challenge in one tap ("most weight moved this week") with no choices. Options: A short form (name, what is measured, start and end dates, friends to invite, with Create and Cancel) / One tap makes "most weight moved this week" and friends are invited afterwards
+   - **Answered by Ryan on 2026-12-04:** 
 57. If a form opens, what can a challenge measure? Options: Total weight moved only, for all exercises or one chosen exercise / The same four as the friends leaderboard: total weight moved, workout streak, most improved, personal records set
+   - **Answered by Ryan on 2026-12-04:** 
 58. How does an invited friend join a challenge? No mockup shows it. Options: An invite card in the Challenges part of Social with Join and Not now, plus a notification / A notification only, which opens the challenge with a Join button
+   - **Answered by Ryan on 2026-12-04:** 
 59. Leaderboards are Pro. Are challenges Pro too? Options: Challenges are free for everyone / Challenges are Pro, and a Free user sees a locked card with Go Pro in place of the challenge card / Anyone can join a challenge, but only Pro can create one
+   - **Answered by Ryan on 2026-12-04:** 
 60. Who sees the From Facebook button? GYM-20 says people who did not sign in with Facebook see no Facebook part. The mockup shows the button to everyone. Options: Only people who signed in with Facebook / Everyone, and Connect Facebook links their Facebook account
 61. Friend search, friend requests and the friends list have no place on the mockup. Where do they go? Options: On Social itself: a search box at the top of the Find friends card, then Friend requests and My friends lists below it / On a separate Friends screen opened by a "Friends" button in the Find friends card
 62. Can a friend request be turned down? GYM-20 only names Accept. Options: Accept and Decline / Accept only, and a request that is not accepted just stays in the list
@@ -118,11 +130,15 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 ## Screen 9a Progress photos
 
 74. When "Post this comparison to friends" is turned on, what do friends get to see? Options: The two photos and the What changed text / The What changed text only, no photos / The two photos only, no text
+   - **Answered by Ryan on 2026-12-04:** 
 75. How does "Post this comparison to friends" tie to the "Progress photos" switch under What friends can see on Profile? Options: They are one setting shown in two places and always match / The Profile switch must be on first, then this switch posts one comparison / They are separate: this one posts only this comparison, the Profile one shares the photo list
+   - **Answered by Ryan on 2026-12-04:** 
 76. GYM-12 asks for a compare view where the user picks any two photos, but the mockup only compares last time with today. Build the pick-any-two view in the first build? Options: Yes, picked from the all photos list (Pro only) / No, last time against today is enough for the first build
 77. GYM-12 says the date of a photo can be changed, but the mockup has no control for it. Should the date be editable? Options: Yes, by tapping the date in the all photos list / No, the date is always the day the photo was added
 78. The mockup has no consent step before the first photo, and where photos are stored and analysed is still open (GYM-47, GYM-50). When should the app ask? Options: One short consent screen before the very first photo is saved / Only before the first comparison, when a photo is sent to be analysed / No consent screen, the Private tag is enough
+   - **Answered by Ryan on 2026-12-04:** 
 79. On Free, should the Last time and Today photos still sit side by side with the outline, with only the What changed card locked? Options: Yes, only the What changed card is locked / No, Free sees only today's photo and the all photos list, and the side by side view is locked too
+   - **Answered by Ryan on 2026-12-04:** 
 
 ## Screen 10 AI coach
 
@@ -136,6 +152,7 @@ These are the points that neither a ticket nor the mockup settles. Nothing was g
 84. When are goal and style saved? The mockup has a Save button, but its own message after a tap says "Your workouts are set up this way from now on." Options: Saved the moment a card or chip is tapped, and Save just closes the screen / Saved only when Save is pressed, and leaving with Back drops the changes
 85. Where does Save land? The mockup always opens Pick exercises, even when the screen was opened from Change on Home. Options: Always Pick exercises, as the mockup shows / Back to where the user came from (Home, Profile or the menu)
 86. How does a set scheme (5x5, Pyramid 10-8-6-4-2, Reverse pyramid) fit with the standard sets and reps gear? GYM-09 says rep targets match the pyramid exactly. GYM-89 says starting numbers come only from last time or from the standard (10 sets of 12). Options: The set scheme fills the starting sets and reps for an exercise never done before, in place of the standard (5x5 gives 5 sets of 5) / The gear always wins, and the set scheme is only shown as a label and used by the AI coach / Take the set schemes off this screen and keep only the four splits
+   - **Answered by Ryan on 2026-12-04:** 
 
 ## Screen 12 Developer panel
 

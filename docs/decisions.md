@@ -266,3 +266,18 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Two-factor sign-in: later, not in the first build (GYM-97, GYM-99).
 - Approved writing the six gap tickets from the ticket check: navigation, search everywhere, sign in, every unclear button screen by screen, the ticket clean-up, and the foundation (GYM-95, GYM-96, GYM-97, GYM-98, GYM-99, GYM-100).
 - Where a ticket does not say what a control does, follow the newest ticket first and the mockup second; anything neither settles is a question for Ryan and is not guessed (GYM-98, docs/reviews/open-questions-2026-12-04.md).
+
+## 2026-12-04 (voice while driving: the 14 decisions from the open questions)
+- A brand new Free user picks a profile name, then goes to Home, with no ad on the very first sign-in (GYM-97, GYM-74).
+- If a Free user taps Go Pro on the ad and leaves without paying, today's ad counts as shown (GYM-98, GYM-74).
+- Start workout on Home begins with the exercises I last picked, and the plan on the card if I picked none (GYM-98, GYM-92).
+- Start workout ignores the muscle group tiles selected on Home; Next uses them (GYM-98, GYM-86).
+- The Last session card on Home is a locked card with Go Pro on the Free plan (GYM-98, GYM-94).
+- Cardio and Stretching show Coming soon until their lists are built (GYM-98).
+- Save as a workout saves and stays on Stats (GYM-98, GYM-81).
+- Challenges are going to be a future thing after we see progress. Push that way far out, after the app is even built and published (GYM-98, GYM-21).
+- A posted photo comparison shows friends the photos and the text (GYM-98, GYM-12).
+- Posting one comparison and sharing the photo list are separate (GYM-98, GYM-12).
+- Ask permission before the first photo comparison (GYM-98, GYM-12).
+- Side by side photos are locked on the Free plan (GYM-98, GYM-94).
+- A new exercise starts at the gear's standard sets and reps. The style picked in Settings is a label and is used by the AI coach (GYM-98, GYM-89).
