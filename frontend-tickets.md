@@ -1097,6 +1097,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro (opens from 2 Free plan ad)
 **Build**
+- Changed by Ryan on the mockup walk of 2026-12-05: the Go Pro page opens with Monthly chosen, not Yearly. His words: "It should open on monthly." Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where this ticket says Yearly is chosen first, this line wins. Testing: open the Go Pro page 10 times at phone, tablet and desktop and confirm Monthly is the chosen plan each time.
 - Updated by GYM-94 (2026-12-04): the prices are 10 dollars a month and 100 dollars a year, and the Pro list is the one in GYM-94.
 - Asked for by Ryan on 2026-12-02: clicking the Go Pro button should send you to the Go Pro page where you can choose your subscription, and the page should be listed as 2a, right under the ad. It builds on GYM-74 (the ad) and the earlier ads and Pro tickets. Mockup board: "2a Go Pro: choose your subscription".
 - "Go Pro, no ads" on the free plan ad opens the Go Pro page. Every other Go Pro button in the app (locked Stats and Leaderboards, Remove ads on a banner, the menu) opens the same page.
@@ -2133,6 +2134,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:auth`, `skill:qa`
 **Storyboard step:** 2a Go Pro, 6 Stats, 7 Leaderboard, 9 Profile, 9a Progress photos, 10 AI coach
 **Build**
+- Changed by Ryan on the mockup walk of 2026-12-05: the Go Pro page opens with Monthly chosen, not Yearly. His words: "It should open on monthly." Words in quotation marks come from the notes of what he said aloud and may not be word for word. See the same note on GYM-75.
 - Changed by Ryan on 2026-12-05, see GYM-146: The Free summary shows sets done, Save as a workout, Done, and Back to the workout. No note and no Share switch. Where this ticket says something different, GYM-146 wins.
 - Changed by Ryan on 2026-12-05, see GYM-151: Lifts logged on Pro stay on the Leaderboard after you cancel. Lifts logged on Free stay hidden, then show once you pay for Pro again. Where this ticket says something different, GYM-151 wins.
 - Changed by Ryan on 2026-12-05, see GYM-169: A Free user picks a new name, and that name with their number is taken, so the app gives them a new free number. Where this ticket says something different, GYM-169 wins.
@@ -2552,6 +2554,12 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Changed by Ryan on the mockup walk of 2026-12-05: pressing "Forgot password?" must check the Email box first. His words: "if I don't put an email and press forgot password, it should say you need to enter an email, or if I enter in an incorrect formatted email, it should say you need to enter the correct email." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
+- Empty Email box: show "Enter your email first." and put the cursor in the Email box. No email is sent.
+- Email in the wrong format (for example no @ sign): show "Enter a correct email address." No email is sent.
+- Email in a correct format: show "Check your email for a link to set a new password." The message is the same whether or not the address has an account.
+- Testing added: each of the three cases 10 times at phone, tablet and desktop, and the three messages checked 10 times per size so no text is cut off or overlaps the link.
+- Mockup: done and shown to Ryan on 2026-12-05.
 - Asked for by Ryan: "Add a Forgot password link." (the notes of 2026-12-04.) Confirmed on the read back of 2026-12-05 (the read back notes of 2026-12-05): add the Forgot password link; the new password follows the Q1 rule; add it to the mockup and the wire diagram.
 - This ticket records Ryan's final answer to open question 10 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in: a new "Forgot password?" link near the Password box, on phone, tablet and desktop.
@@ -2832,6 +2840,11 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 3 Home
 **Build**
+- Changed by Ryan on the mockup walk of 2026-12-05: the question has a third button, Cancel. His words: "Let's put a cancel button now. If I don't need it, we can remove it." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
+- The question card has the heading "Add exercises first?" and three buttons: Add exercises, Start now and Cancel.
+- Cancel: closes the question and shows the Start workout button again. No workout is started, nothing opens, and the selected tiles stay selected.
+- Testing added: Cancel 10 times at phone, tablet and desktop, with one tile and with several tiles selected; confirm no workout starts and the tiles stay selected.
+- Mockup: done and shown to Ryan on 2026-12-05.
 - Asked for by Ryan: On 2026-12-05, at the read back with pictures, he changed his 2026-12-04 answer. When tiles are selected and the user taps Start workout, the app asks first, for example "You selected Legs. Add exercises for it before you start?", with Add exercises and Start now. With no tiles selected it just starts. His words: "you should be able to add something to that workout" and "Maybe it needs to be notified to the person."
 - This ticket records Ryan's final answer to open question 19 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 3 Home, the Start workout button on the top card, shown when no workout is in progress.
@@ -3082,6 +3095,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Confirmed by Ryan on 2026-12-05: the saved workout that the AI coach made has a Remove button too, the same as the workouts the user saved. He chose the recommended option when asked ("recommended one"). Words in quotation marks come from the notes of what he said aloud and may not be word for word. Testing: Remove on the AI coach row 10 times per size, with the question first.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: a saved workout has a Remove button that asks first.
 - This ticket records Ryan's final answer to open question 28 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 4 Pick exercises, Saved workouts list: every row has a Remove button, on phone, tablet and desktop. Tapping Remove never loads the workout. Tapping the rest of the row still loads it.
@@ -4138,6 +4152,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Confirmed by Ryan on the mockup walk of 2026-12-05: the menu order is header, Go Pro, Exercises, Profile. This closes the open point about the order with question 93.
+- Changed by Ryan on 2026-12-05: the menu line for the Social page reads "Friends", not "Friends and challenges". His words: "friends and challenges is just say friends." Words in quotation marks come from the notes of what he said aloud and may not be word for word. The same wording is used in the desktop side menu. Testing: read the line 10 times at phone, tablet and desktop.
+- Mockup: done on 2026-12-05 (phone menu, tablet menu, desktop side menu).
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "No, actually, it should be a full line. It would be more definitive and easier for the user to see." Go Pro is a full line across the menu, the first line under the header, not a corner button. For a Pro user that line shows their plan and opens the Go Pro page. A minute earlier he had said "The upper right hand corner."; the full line replaces that.
 - This ticket records Ryan's final answer to open question 91 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 13 Menu, phone and tablet: add Go Pro as a full-width menu line, the first line under the identity header (picture or initial, username with number, Focus). It is a line like the other menu lines, not a small button in the header corner. Nothing is added to the upper right corner of the header.
@@ -4223,6 +4240,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Confirmed by Ryan on the mockup walk of 2026-12-05: when the list is sorted by the ratio, lifters who hide their ratio are placed at the bottom of the list, for now. His words: "let's roll with that right now. We can change it later." Words in quotation marks come from the notes of what he said aloud and may not be word for word. This rule may change.
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "This should be a setting in the settings, but it should open as default on weight." The Leaderboard can be sorted by either column, weight moved or the ratio. It opens sorted by weight moved by default. Which sort it opens on is a setting in Settings. Where exactly in Settings is not decided.
 - This ticket records Ryan's final answer to open question 94 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 7 Leaderboard, the ranked list: the two column headings, Weight moved and the ratio (best set divided by body weight), can each be tapped to sort the list by that column. The heading in use is marked so the user can see which sort is on.
@@ -5423,6 +5441,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Confirmed by Ryan on the mockup walk of 2026-12-05: each row in My friends keeps both buttons, Remove and Block. His words: "we want remove and blocked buttons." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
+- Changed by Ryan on 2026-12-05: the menu line reads "Friends", not "Friends and challenges" (see GYM-188). Where this ticket names the menu line "Friends and challenges", read "Friends".
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): friend search, Friend requests and My friends live on the Social page. A search box sits at the top of the Find friends card, then the two lists sit below.
 - This ticket records Ryan's final answer to open question 61 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8 Social, Find friends card. Order inside the card, top to bottom: the friend search box, the Friend requests list, the My friends list. There is no separate Friends screen.
