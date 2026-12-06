@@ -48,11 +48,12 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 - **Future:** a 360° walkaround video of someone doing a new exercise becomes a draft Studio clay animation for Ryan to review.
 
 ## Decisions already made (don't reopen without asking)
+- **Stack (Ryan, 2026-12-03, GYM-100):** Rust for backend services, React Native + Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data.
 - **Backend:** Postgres on Supabase (Auth, Storage, edge functions, cron). Row-level security on every table. JSONB only for genuinely loose fields.
 - **App:** one codebase with React Native + Expo (Expo Router), exported to the web.
 - **Platforms:** Chrome and Edge on Windows and Mac; iPhone (iOS 16+); Android (8.0+); iPad and Android tablets. Responsive: phone, tablet (two panes), desktop.
 - **Content:** exercises and animations come from Ryan's server (Supabase Storage + CDN), not bundled. The app stays under a 50 MB install budget. Fixes reach users without an app update.
-- **Offline:** users can pre-download muscle groups, favorites or their next workout for gyms with no reception. Logging works offline and syncs later without duplicates.
+- **Offline:** no offline downloads in the first build (Ryan, 2026-12-05, GYM-124). Logging works offline and syncs later without duplicates. With no signal, videos show "No connection. The video will play when you are back online."
 - **References:** look at the American College of Sports Medicine (ACSM, https://acsm.org/) first whenever it covers the topic, then other peer-reviewed sources, then reputable websites. Recommended by a physical therapist. ACSM is preferred, not required: if it has nothing on the exact exercise, say so and use the next source. Rules are in `.claude/skills/acsm-references/SKILL.md`; the later review is GYM-64.
 - **Character:** Studio clay, male only for now; leave a hook for a male/female switch. Never rename library exercises.
 - **Look (from the mockups):** black, orange and white. Black is the main background (#0A0A0A); all lettering is white (#FFFFFF); bright orange (#FF7A1A) sits behind the lettering on buttons, selected chips, tabs and badges, and is used for icons and accent text on black (Ryan chose the bright orange over a deeper, higher-contrast one; keep lettering on orange bold); neutral greys for secondary text. Space Grotesk headings, Inter body text.
@@ -66,6 +67,10 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 - **Design before build.** Changes to screens are made in the mockups first, then built.
 
 ## How work is done
+**Ticket rules (GYM-100):** every ticket has three parts: what Ryan said, how to build it, and how it is tested. Use `docs/tickets/TEMPLATE.md`; a ticket missing a part is sent back. Every function is tested 10 times, and every screen's layout is checked 10 times at phone, tablet and computer sizes, before the check task can pass. Nothing ships until its check task passes.
+
+**Wire diagram approved:** Ryan approved the wire diagram on 2026-12-05 (GYM-100), so building has started. The start sequence below is done.
+
 **Start sequence (in this order, before any building):** 1. GYM-30 update Claude and all Claude plugins → 2. GYM-00 create the GitHub issues → 3. GYM-31 update the tickets → 4. GYM-38 design: Workout settings and the weekly focus switch, and every mockup screen at phone, tablet and desktop sizes → 5. GYM-32 Ryan reviews and approves the storyboard flow and mockups. Building starts only after Ryan's sign-off is in `docs/decisions.md`.
 
 1. **Layers, most important first.** 0 Foundation → 1 Browse and play → 2 Train and track → 3 Quality loop → 4 Social and AI → 5 Future. Finish and ship a layer before starting the next.

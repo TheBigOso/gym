@@ -10,7 +10,8 @@
 | Every video loads and plays | | | | |
 | Every selection changes and stays changed after reload | | | | |
 | Forms accept good input and reject bad input clearly | | | | |
-| Screens fit phone, tablet and desktop with nothing cut off | | | | |
+| Every function in the ticket run 10 times (GYM-100) | | | | |
+| Screens fit phone, tablet and desktop with nothing cut off, checked 10 times at each size (GYM-100) | | | | |
 | Docs and change document links work | | | | |
 | Nothing else broke (quick pass over neighbouring screens) | | | | |
 

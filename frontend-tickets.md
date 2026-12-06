@@ -273,7 +273,7 @@ Nothing works without these.
   - **iPhone:** App Store app, iOS 16 and newer.
   - **Android:** Play Store app, Android 8.0 (API 26) and newer, across phone screen sizes from small to large.
   - **Tablets:** iPad (iPadOS 16 and newer) and Android tablets, in portrait and landscape.
-- Recommended stack: React Native with Expo (Expo Router), exporting the same app to the web. An alternative is a web app wrapped with Capacitor for the stores. Pick one and record the choice in the repo README before GYM-02 starts.
+- Stack, decided by Ryan on 2026-12-03 (GYM-100): React Native with Expo (Expo Router), exporting the same app to the web, with TypeScript; Rust for backend services; Postgres on Supabase. Recorded in the README and CLAUDE.md on 2026-12-05.
 - Responsive layout with three breakpoints, recalculated live when the window resizes or the device rotates:
   - **Phone** (under 600 px wide): single column, bottom tab bar.
   - **Tablet** (600 to 1024 px): two panes where it helps, e.g. the muscle group list on the left and the player on the right, and stats with the graph beside the set list. Muscle group tiles grow to 3 or 4 per row. Bottom tab bar.
@@ -446,6 +446,7 @@ Nothing works without these.
 **Skills:** `skill:devops`, `skill:research`, `skill:design`, `skill:qa`
 **Storyboard step:** all
 **Build**
+- Done on 2026-12-05 after Ryan said "we're ready": the stack is in the README and CLAUDE.md and GYM-22 no longer says pick one (GYM-100.1; the Expo app is in gymbro/, Rust services go in services/ when the first one is built); the ticket template is docs/tickets/TEMPLATE.md and the 10 times rule is in CLAUDE.md and docs/validation/TEMPLATE.md (GYM-100.2); the repeat ticket check is docs/reviews/ticket-check-2026-12-05.md, 613 controls on 18 screens, 0 without a ticket, 0 pointing at a missing ticket (GYM-100.3). GYM-100.5 is left for a separate check.
 - Approved by Ryan on 2026-12-05 at 17:33 with the Approve button: the wire diagram (https://claude.ai/artifact/Hxcr4YzGjHgSUWe2BCJZsC, version 1796520489-e058) as it stands after the open points walk and mockup pass 2. 18 screens, 613 features, each with a repo ticket. Building can start. The release gate stands: nothing ships until its check task passes. GYM-100.5 (follow-up validation) is still open.
 - Asked for by Ryan on 2026-12-03 while driving home (written up from notes, not word for word) and on 2026-12-04 by voice: the mockup is good enough, so start building the app foundation and stop perfecting the mockup, so nothing is built and tested twice. Set the foundation, draw it out and connect all the dots. Look at each and every ticket and make sure all the tickets are there. Once all the tickets are there, draw up a wire diagram of how everything flows, with a ticket for every button.
 - The mockup phase is closed. The 18 mockup screens (1 Sign in to 13 Menu) are the reference for the build. This completes the review step in GYM-32. Mockup changes from here on are made only when Ryan asks for one.
@@ -461,15 +462,15 @@ Nothing works without these.
 - The repeat ticket check lists zero controls without a ticket.
 - Every button on the wire diagram carries a ticket number, and every ticket with a control appears on the diagram.
 **Acceptance**
-- [ ] The stack decision is written in the repo and GYM-22 no longer says "pick one".
-- [ ] The ticket template and the 10-times testing rule are written in the repo and used by new tickets.
-- [ ] A repeat ticket check finds no control on any of the 18 screens without a ticket.
+- [x] The stack decision is written in the repo and GYM-22 no longer says "pick one".
+- [x] The ticket template and the 10-times testing rule are written in the repo and used by new tickets.
+- [x] A repeat ticket check finds no control on any of the 18 screens without a ticket.
 - [x] The wire diagram exists, shows every button with its ticket, and Ryan has approved it.
-- [ ] No app code is written before Ryan approves the wire diagram.
+- [x] No app code is written before Ryan approves the wire diagram.
 **Skill tasks** (each becomes its own issue)
-- [ ] GYM-100.1 `skill:devops` Record the stack (Rust services, React Native with Expo, TypeScript, Postgres on Supabase) in the README and CLAUDE.md, and lay out the repo folders for it
-- [ ] GYM-100.2 `skill:devops` Ticket template with the three parts, and the 10-times testing rule added to the check task wording, the validation instructions and CLAUDE.md
-- [ ] GYM-100.3 `skill:research` Run the ticket check again after GYM-94 to GYM-99 are in, and list any control still without a ticket
+- [x] GYM-100.1 `skill:devops` Record the stack (Rust services, React Native with Expo, TypeScript, Postgres on Supabase) in the README and CLAUDE.md, and lay out the repo folders for it
+- [x] GYM-100.2 `skill:devops` Ticket template with the three parts, and the 10-times testing rule added to the check task wording, the validation instructions and CLAUDE.md
+- [x] GYM-100.3 `skill:research` Run the ticket check again after GYM-94 to GYM-99 are in, and list any control still without a ticket
 - [x] GYM-100.4 `skill:design` Wire diagram of the whole app: every screen, every button, where it leads and its ticket number, for Ryan to approve
 - [ ] GYM-100.5 `skill:qa` Follow-up validation: confirm the stack and rules are in the repo, the repeat check is clean, and every button on the wire diagram has a ticket and leads where its ticket says
 

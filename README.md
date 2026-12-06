@@ -60,3 +60,14 @@ For batch generation, give the model `src/schema.json` and ask it to return an e
 Centimetres and degrees in JSON; meters in glTF. Rig axes: +X forward (head direction on all fours), +Y up, +Z the figure's right. Exercises are authored for the right side; the left side is a mirror. Shoulder angles use the ISB Y-X-Y globe (plane, elevation, axial rotation).
 
 Muscle glow strength follows illustrative activation curves, not EMG data.
+
+## gymbro app stack (decided by Ryan on 2026-12-03, GYM-100)
+
+| Part | Choice | Where |
+|---|---|---|
+| App (phone, tablet, web) | React Native with Expo (Expo Router), one codebase exported to the web | `gymbro/` |
+| App and edge function language | TypeScript | `gymbro/`, Supabase edge functions |
+| Backend services | Rust | `services/` (created with the first service) |
+| Data, sign-in, storage | Postgres on Supabase, row-level security on every table | Supabase project |
+
+Tickets live in `frontend-tickets.md`, one GitHub issue per ticket. New tickets follow `docs/tickets/TEMPLATE.md`. The wire diagram of every screen and button was approved by Ryan on 2026-12-05 (GYM-100).

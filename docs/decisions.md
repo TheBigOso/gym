@@ -483,7 +483,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 
 ## 2026-12-05 (evening, voice: mockup pass 2 and the two checks; written from notes, not word for word)
 - All 35 open point questions are now answered (question 4 answered after the platform check).
-- Ryan removed the suggested day plan and the four day-type styles on 2026-12-05 (GYM-118, GYM-180). The app never plans which muscle groups a day is for. Where this ticket plans days or splits, GYM-118 and GYM-180 win. (GYM-9)
+- Ryan removed the suggested day plan and the four day-type styles on 2026-12-05 (GYM-118, GYM-180). The app never plans which muscle groups a day is for. Where this ticket plans days or splits, GYM-118 and GYM-180 win. (GYM-09)
 - The four day-type styles (Push-pull-legs, Upper/lower, Full body, Bro split) are removed, and there is no weekly focus (GYM-195). Workout settings keeps the goal and six set styles; the starting style is Straight sets, 4 sets of 10. Where this ticket says something different, GYM-180 and GYM-195 win. (GYM-38)
 - The Workout in progress bar names the exercise, not the day: "Close-grip press, set 3 of 5" (was "Push day: close-grip press, set 3 of 5"). Claude's follow-on change, told to Ryan, no objection. (GYM-48)
 - The standard starts at 4 sets of 10, from the starting style Straight sets (GYM-180, GYM-183). (GYM-89)
