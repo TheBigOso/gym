@@ -498,3 +498,7 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - The starting style is Straight sets, 4 sets of 10 (was Full body). Under the style buttons, each style's numbers show in plain words. (GYM-180)
 - The gear's standard starts at 4 sets of 10, from Straight sets (was 10 sets of 12). Claude's follow-on change, told to Ryan, confirmed with the Workout settings screen. (GYM-183)
 - The tag on Home reads "Your goal: muscle size" (was "This week's focus"). Change next to it opens Workout settings. Workout settings says the goal shows on Home with a Change link. Ryan chose the recommended option. (GYM-195)
+
+## 2026-12-05 (17:33, Approve button: the wire diagram)
+- Ryan approved the wire diagram as it stands tonight: 18 screens, 613 features, every feature with its ticket. Building can start under GYM-100. Nothing ships until its check task passes. (GYM-100)
+- The photo AI service and model are picked later, once the app is further along. The 30 day rule stays. (GYM-175)
