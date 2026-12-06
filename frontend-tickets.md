@@ -758,6 +758,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:offline-sync`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** 4 to 7
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): Ryan chose no offline downloads in the first build (GYM-124). This ticket moves to a later build. Where this ticket says something different, GYM-124 wins.
 - Asked for by Ryan on 2026-12-01: start downloading the 3D models onto the phone once the user has favorited an exercise or picked it for the workout, and do it without slowing the whole process down. This builds on GYM-18 (offline downloads, the download manager and the media cache); it adds the automatic start and the no-slowdown rules.
 - When it starts: the moment an exercise is starred as a favorite, picked for today's workout, or loaded through Repeat a recent workout, its 3D model is added to a background download list. The user does not press anything.
 - Order: the exercise on screen right now always goes first, then today's picks in workout order, then favorites.
@@ -2273,6 +2274,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the confirm your email link follows the sign-in link rules: it works for 1 hour, opens in the gymbro app when installed and in the browser when not, and a new one can be asked for after 20 seconds.
+- Decided by Ryan on 2026-12-05 (open points walk): an account whose email is not confirmed within 7 days is removed, which frees the email for a real sign-up.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): "Yes, the person must confirm their email before using the app."
 - This ticket records Ryan's final answer to open question 2 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, Create account button. After a valid email and password (Q1 rule), the account is made but not yet usable, and a confirmation email is sent.
@@ -2283,10 +2286,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Service call: Supabase Auth sign up with "Confirm email" switched on in the project settings. No Rust service needed.
 - Apple, Google and Facebook accounts and accounts made by the emailed sign-in link (Q4) do not get a second confirmation step, because the provider or the link has already proved the email.
 - Ticket text to change: GYM-97 and gain the confirmation step before the first-login step drops "email confirmation" from the open list, and GYM-97.2 and GYM-97.3 name the step and its message. GYM-03 gets a pointer.
-- Open point: can the person ask for the confirmation email again, and after how long? Q7 (20 seconds) was answered for the sign-in link only.
-- Open point: how long does the confirmation link work? Q6 (1 hour) was answered for the sign-in link only.
-- Open point: where does the confirmation link open on a phone? Q5 (in the app) was answered for the sign-in link only.
-- Open point: what happens to an account that is never confirmed (kept, or removed after some days), and the exact words of the messages.
+- Answered on 2026-12-05, see the decision lines under Build. Was: can the person ask for the confirmation email again, and after how long? Q7 (20 seconds) was answered for the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: how long does the confirmation link work? Q6 (1 hour) was answered for the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: where does the confirmation link open on a phone? Q5 (in the app) was answered for the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what happens to an account that is never confirmed (kept, or removed after some days), and the exact words of the messages.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Per the GYM-100 rule, each function below is tested 10 times, and the Sign in screen with the "check your email" message is checked 10 times at phone, tablet and desktop sizes.
 - Create account sends the email and shows the message. Home, the ad and the first-login step cannot be reached before confirming, including by closing and reopening the app or typing a web address.
@@ -2311,6 +2314,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): Sign in and Create account stay as they are, asked side by side: Sign in hides whether an email has an account; Create account says the email already has an account. The owner still gets the warning email.
+- Decided by Ryan on 2026-12-05 (open points walk): after 5 wrong password tries in a row the person waits 1 minute, and each time it happens again the wait grows, up to 15 minutes. The account is never fully locked, so a stranger cannot lock the owner out. The screen says how long to wait and offers Forgot password. The same limit covers the password check on Create account.
+- Decided by Ryan on 2026-12-05 (open points walk): Create account with an email that has an account waiting for confirmation sends the confirmation email again and says "Check your email to finish." No warning email goes to an address nobody has confirmed.
 - Asked for by Ryan: On 2026-12-04 (spoken): "Show the 'already has an account' message, and sign them in if the password is right." Added on 2026-12-05 in the walkthrough: "There's also a email that will be sent and notified to the person that someone is trying to sign in." On the warning email being only for Create account on an existing email with a wrong password: "No, I think that sounds right."
 - This ticket records Ryan's final answer to open question 3 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, Create account button, when the typed email already belongs to an account.
@@ -2325,10 +2331,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Ticket text to change: GYM-97 gains this case and the warning email drops "an email that is already registered" from the open list, a new function review line is added, and GYM-97.2 and GYM-97.3 name the case, the message and the warning email. A skill:auth task is added for sending the warning email.
 - Open point: the exact words of the warning email, and whether it gives a next step (for example a Forgot password link, Q10). Ryan has not said.
 - Open point: a limit on how often the warning email is sent to one address, so that pressing Create account many times cannot fill the owner's inbox. Suggested: at most one in a set time. Ryan has not said.
-- Open point: the email already has an account that is not confirmed yet (Q2). Sign them in is not possible. Send the confirmation email again, or show the confirm message? And is the warning email sent to an address nobody has confirmed? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the email already has an account that is not confirmed yet (Q2). Sign them in is not possible. Send the confirmation email again, or show the confirm message? And is the warning email sent to an address nobody has confirmed? Ryan has not said.
 - Open point: the email belongs to an account made only with Apple, Google, Facebook or the emailed link, so it has no password. The password can never be right, so the message shows and, by the rule above, the warning email is sent. Should the message point to the right button? Ryan has not said.
-- Open point: the on-screen message tells anyone who types an email whether it has an account. Q8 chose one message for a wrong email or wrong password, which hides that. Ryan confirmed both answers on 2026-12-05 but was not asked about the two screens differing.
-- Open point: the same sign-in attempt limit as the Sign in button should apply here, so Create account cannot be used to guess passwords. No ticket sets that limit yet.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the on-screen message tells anyone who types an email whether it has an account. Q8 chose one message for a wrong email or wrong password, which hides that. Ryan confirmed both answers on 2026-12-05 but was not asked about the two screens differing.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the same sign-in attempt limit as the Sign in button should apply here, so Create account cannot be used to guess passwords. No ticket sets that limit yet.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Per the GYM-100 rule, each function below is tested 10 times, and the Sign in screen with the message is checked 10 times at phone, tablet and desktop sizes. The warning email itself is checked 10 times in a phone mail app, a tablet mail app and a desktop mail app.
 - Used email with the right password: signed in, lands where Sign in would land (ad then Home on Free, Home on Pro, unfinished workout still shown). No second account exists afterwards (check auth.users and the User table). No warning email arrives.
@@ -2353,6 +2359,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): an account made with the emailed link has no password; it can get one through Forgot password (GYM-110).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): "Send the link, and create the account when the link is opened."
 - This ticket records Ryan's final answer to open question 4 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, Email me a sign-in link, with an email that has no account. The Password box is not used.
@@ -2362,7 +2369,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data stored: nothing new of ours. Supabase Auth holds the account. Our User row is made at the first-login step, as for any new user. The account has no password.
 - Service call: Supabase Auth email link sign-in with "create the user if missing" left on. skill:auth must check when the service writes its own row (at send or at open) and make sure an unopened link leaves nothing that blocks Create account later.
 - Ticket text to change: GYM-97 and gain the no-account case and the first-login step after it, and GYM-97.1 and GYM-97.2 name it. GYM-03 gets a pointer.
-- Open point: an account made this way has no password. How does the person add one later? Forgot password (Q10) could do it, but Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: an account made this way has no password. How does the person add one later? Forgot password (Q10) could do it, but Ryan has not said.
 - Open point: what the Sign in button says for such an account (it has no password). Q8 gives one message for a wrong email or wrong password, which would fit, but Ryan has not been asked.
 - Open point: whether rows for links that were never opened are cleaned up, and after how long.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -2388,6 +2395,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the confirm your email link and the reset password link open the same way as the sign-in link: in the app when installed, in the browser when not.
 - Asked for by Ryan: On 2026-12-04 (spoken): "The link opens in the gymbro app." Confirmed on 2026-12-05 with a fallback, read back as: the link opens in the gymbro app when installed, and if the app is not installed it opens in the browser (web version or app store). His words: "Yeah, that sounds good".
 - This ticket records Ryan's final answer to open question 5 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, Email me a sign-in link. Applies when the link in the email is tapped on a phone.
@@ -2402,7 +2410,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Open point: the app is installed but the mail app opens links in its own built-in browser. Suggested: same as the fallback, the browser. Ryan has not been asked.
 - Open point: the link is opened on a different device from the one that asked for it (asked on the phone, opened on a computer). Suggested: the computer opens the web version, signed in. The chosen sign-in flow must allow this, and skill:auth must confirm it does.
 - Open point: tablets were not named. Suggested: same as the phone, open the app when installed, the browser when not.
-- Open point: do the confirmation link (Q2) and the forgot password link (Q10) also open in the app, with the same fallback? Ryan answered only for the sign-in link.
+- Answered on 2026-12-05, see the decision lines under Build. Was: do the confirmation link (Q2) and the forgot password link (Q10) also open in the app, with the same fallback? Ryan answered only for the sign-in link.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Per the GYM-100 rule, each function below is tested 10 times, and the screen the link lands on is checked 10 times at phone, tablet and desktop sizes.
 - iPhone and Android with the app installed: tapping the link opens gymbro, signed in, on the right screen (ad then Home on Free, Home on Pro, first-login step for a new account).
@@ -2427,6 +2435,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the confirm your email link and the reset password link also work for 1 hour.
 - Asked for by Ryan: "The link works for 1 hour." (the notes of 2026-12-04, spoken 2026-12-04 or 2026-12-05; the file does not say which day for this line.)
 - This ticket records Ryan's final answer to open question 6 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, the "Email me a sign-in link" button (GYM-97).
@@ -2437,7 +2446,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The email text says the link works for 1 hour.
 - Ticket text to change: in GYM-97 add "The link works for 1 hour and can be used once." In take "the sign-in link's expiry" out of the list of open points. GYM-03 can point to GYM-97 for the time limit.
 - Open point: the exact words shown when an expired link is opened. Ryan has not chosen them. A suggestion to read to him: "This link has expired. Ask for a new one."
-- Open point: whether the "Forgot password?" link (Q10) and the confirm your email link (Q2) also last 1 hour. Ryan's answer covers the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: whether the "Forgot password?" link (Q10) and the confirm your email link (Q2) also last 1 hour. Ryan's answer covers the sign-in link only.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times: a link opened inside 1 hour signs in (try at 1 minute, 30 minutes and 59 minutes); a link opened after 1 hour does not sign in and shows the expired message (try at 61 minutes and the next day).
 - Edge cases: a link used twice (second use fails); two links asked for, older one opened after the newer one; a link opened on a different device from the one that asked; a link for an email with no account yet (Q4: the account is made when the link is opened, and only inside the hour); phone clock set wrong (the server time decides, not the phone).
@@ -2459,6 +2468,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the same 20 second wait applies to the confirm your email link and the reset password link.
 - Asked for by Ryan: "Maybe do 20 seconds." (the read back notes of 2026-12-05, read back on 2026-12-05.) This changes his earlier answer of 60 seconds recorded on 2026-12-04.
 - This ticket records Ryan's final answer to open question 7 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, the "Email me a sign-in link" button (GYM-97).
@@ -2470,7 +2480,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Ticket text to change: in GYM-97 add "The person can ask for another link after 20 seconds." Add a matching line to the GYM-97 function review after.
 - Open point: whether the button shows a countdown ("Send again in 15 seconds") or is only greyed out during the wait. Ryan has not said.
 - Open point: when a second link is sent, does the first link stop working at once? Ryan has not said. The first link otherwise still follows the 1 hour rule from Q6.
-- Open point: whether the same 20 second wait applies to the "Forgot password?" email (Q10). Ryan's answer covers the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: whether the same 20 second wait applies to the "Forgot password?" email (Q10). Ryan's answer covers the sign-in link only.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times: pressing the button again at 5, 10 and 19 seconds sends nothing and no second email arrives; pressing at 21 seconds sends a second email; the second link signs in.
 - Service check: the Supabase email sending setting reads 20 seconds in the test project and in production, and a second email to the same address at 21 seconds is accepted by the server, not refused.
@@ -2492,6 +2502,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): after 5 wrong tries in a row: a 1 minute wait, growing up to 15 minutes, never a full lock (see GYM-103). Create account keeps saying an email already has an account; Ryan kept both screens as they are.
 - Asked for by Ryan: "One message for a wrong email or a wrong password." (the notes of 2026-12-04, spoken 2026-12-04 or 2026-12-05; the file does not say which day for this line.) The option read to him was: One message for both: "Email or password is not right."
 - This ticket records Ryan's final answer to open question 8 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 1 Sign in, the Sign in button with the Email and Password boxes (GYM-97).
@@ -2501,8 +2512,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: nothing stored by the app. Supabase Auth handles the check.
 - Ticket text to change: in GYM-97 add after: 'A wrong email or a wrong password shows one message, "Email or password is not right.", and the user stays on Sign in.' In take "the wording of failure messages" out of the open list for this case. Add a function review line.
 - Open point: confirm the exact words "Email or password is not right." with Ryan, since the notes of 2026-12-04 records only "one message".
-- Open point: Q3 says Create account with an email that already has an account shows an "already has an account" message. That tells a stranger the email is registered, which is the thing this one message hides. Both answers stand as given; raise it with Ryan so he knows.
-- Open point: what happens after many wrong tries in a row (a wait or a lock). Ryan has not been asked.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Q3 says Create account with an email that already has an account shows an "already has an account" message. That tells a stranger the email is registered, which is the thing this one message hides. Both answers stand as given; raise it with Ryan so he knows.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what happens after many wrong tries in a row (a wait or a lock). Ryan has not been asked.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times: right email with wrong password; an email with no account and any password; both wrong. All three show exactly the same message and layout. A right email and password signs in and no message shows.
 - Edge cases: an account made only with Apple, Google or Facebook (no password) shows the same one message; email typed with capital letters or a space at the end; a very long password; an email not yet confirmed (Q2) must not show a message that gives the account away, check its wording with the Q2 ticket; pressing Enter on desktop gives the same result as the button (GYM-97).
@@ -2554,6 +2565,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the reset password link follows the sign-in link rules: 1 hour, opens in the app when installed, 20 second wait.
+- Decided by Ryan on 2026-12-05 (open points walk): an account with no password (made with Apple, Google, Facebook or the emailed link) can set one through Forgot password. Its other ways to sign in keep working.
+- Decided by Ryan on 2026-12-05 (open points walk): after saving the new password the person is signed in at once on that device, and every other device signed in to the account is signed out.
 - Changed by Ryan on the mockup walk of 2026-12-05: pressing "Forgot password?" must check the Email box first. His words: "if I don't put an email and press forgot password, it should say you need to enter an email, or if I enter in an incorrect formatted email, it should say you need to enter the correct email." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
 - Empty Email box: show "Enter your email first." and put the cursor in the Email box. No email is sent.
 - Email in the wrong format (for example no @ sign): show "Enter a correct email address." No email is sent.
@@ -2570,11 +2584,11 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - After Save the old password no longer works and the new one does.
 - Data: no new table. Supabase Auth stores the reset token and the new password hash.
 - Ticket text to change: in GYM-97 add a build line for the "Forgot password?" link and the "Set a new password" screen, add function review lines, add the control to task GYM-97.3, and take "forgotten password" out of the open list and.
-- Open point: where the reset link opens on a phone. Q5 says the sign-in link opens in the gymbro app when it is installed, and in the browser when it is not; confirm the same for this link.
-- Open point: how long the reset link works. Q6 (1 hour) covers the sign-in link only.
-- Open point: after saving the new password, is the person signed in at once, or sent back to Sign in to type it? And are other devices signed out?
+- Answered on 2026-12-05, see the decision lines under Build. Was: where the reset link opens on a phone. Q5 says the sign-in link opens in the gymbro app when it is installed, and in the browser when it is not; confirm the same for this link.
+- Answered on 2026-12-05, see the decision lines under Build. Was: how long the reset link works. Q6 (1 hour) covers the sign-in link only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: after saving the new password, is the person signed in at once, or sent back to Sign in to type it? And are other devices signed out?
 - Open point: exact placement and wording on the screen. Ryan has not chosen them; the mockup change above is where he sees and approves them.
-- Open point: an account made only with Apple, Google or Facebook has no password. Does the reset link let that person set one, or does the email tell them to use that button?
+- Answered on 2026-12-05, see the decision lines under Build. Was: an account made only with Apple, Google or Facebook has no password. Does the reset link let that person set one, or does the email tell them to use that button?
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times: the link shows on Sign in; pressing it with a known email sends the email; the emailed link opens the "Set a new password" screen; a good new password saves; the old password then fails with the Q8 message; the new password signs in.
 - Password rule 10 times: every password that Create account refuses is refused here with a message, and every one it accepts is accepted here. Try 11 characters, exactly 12 characters, no letter, no number, no symbol, only capital letters with a number and a symbol, and only small letters with a number and a symbol.
@@ -2597,6 +2611,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:auth`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 1 Sign in
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a brand new person's whole first day is ad free: no video ad and no banner ads, even if they sign in again later that day. Both start the next day. After that it is one video ad per day (GYM-74).
 - Asked for by Ryan: On 2026-12-04, by voice while driving, and confirmed on 2026-12-05 at the read back with pictures: a brand new Free user picks a profile name, then goes to Home, with no ad on the very first sign-in.
 - This ticket records Ryan's final answer to open question 11 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screens: 1 Sign in, the first-login step (profile name), 2 Free plan ad, 3 Home.
@@ -2605,8 +2620,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The check runs on the server, in the same call that tells the app whether to show today's ad, so a second device follows the same answer.
 - Text to change in GYM-97: take "whether the first-login step comes before or after the ad" out of the open questions, add a line "A brand new user: first-login step, then Home, no ad on the very first sign-in", and change to say the rule is for a returning user.
 - Text to change in GYM-74: get the words "except a brand new account on its very first sign-in, which goes from the profile name step to Home".
-- Open point: does "no ad on the very first sign-in" cover the whole first day (the ad starts on day two), or only that one sign-in (a second sign-in the same day would show the ad)? The build line above assumes the whole first day. The read back on 2026-12-05 did not cover this.
-- Open point: do the banner ads on Home show on that first visit? Ryan's answer speaks only of the ad after sign-in.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does "no ad on the very first sign-in" cover the whole first day (the ad starts on day two), or only that one sign-in (a second sign-in the same day would show the ad)? The build line above assumes the whole first day. The read back on 2026-12-05 did not cover this.
+- Answered on 2026-12-05, see the decision lines under Build. Was: do the banner ads on Home show on that first visit? Ryan's answer speaks only of the ad after sign-in.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function is tested 10 times, and the layout of each screen is checked 10 times at phone, tablet and desktop sizes (GYM-100 rule).
 - New account by email and password: profile name step, then Home, no ad screen. Repeat with Apple, Google, Facebook and the emailed sign-in link.
@@ -2747,6 +2762,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a Pro user's Go Pro page has a "Switch to Yearly" or "Switch to Monthly" button that opens the App Store, Google Play or web billing, where the change is made. The app never handles the money itself.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "A Pro user sees their plan and renewal date."
 - This ticket records Ryan's final answer to open question 16 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 2a Go Pro, all three sizes: when the account is Pro, the page shows "You are on Pro", the plan (Monthly or Yearly) and the date it renews. The Yearly and Monthly choice, "Go Pro with this plan" and "Stay on Free" are not shown, so a second purchase cannot be made by mistake.
@@ -2755,7 +2771,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - If the plan has been cancelled and is running out, the page shows the end date and days left in place of the renewal date (Q17).
 - Way in: the Pro line in the menu opens this page (Ryan's answer to question 90). Back to Home stays.
 - Ticket text to change: add this as a Build line and an Acceptance line in GYM-75; in docs/tickets/GYM-98/02a-go-pro.md and function review, replace "under QUESTIONS" and "what Ryan picks" with this answer, and correct "none of the Free ones exist" to say the menu Pro line is the way in. Remove question 16 from the open questions list.
-- Open point: Ryan did not say whether the Pro view lets a Monthly user switch to Yearly (or back). Until he does, no switch is built.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan did not say whether the Pro view lets a Monthly user switch to Yearly (or back). Until he does, no switch is built.
 - Open point: does the Pro view keep the Free and Pro side by side list, or show only the plan and date?
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times, and the layout checked 10 times at phone, tablet and desktop sizes (GYM-100 rule). Checks: a Pro monthly account sees Monthly and the right date; a Pro yearly account sees Yearly and the right date; no buy button, plan choice or Stay on Free shows for Pro; a Free account still sees the normal page; straight after a purchase the page (if reopened) shows the Pro view without a new sign-in; the date is right across time zones and on the renewal day itself; a plan bought on iPhone shows the same plan and date on Android and the web; a cancelled plan shows the end date, not a renewal date; a lapsed plan shows the Free page again; offline shows the last known plan or a clear message, never a buy button for a Pro user.
@@ -2775,6 +2791,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the "Pro ends on ... days left" line shows on the Go Pro page Pro view, next to Manage subscription on Profile, and on a card on Home. The Home card is its own ticket, GYM-199, and shows only in the last 14 days. The Go Pro page and Profile show the line the whole time.
+- Decided by Ryan on 2026-12-05 (open points walk): before a cancelled Pro ends, the app sends an email and a phone notification 30, 14 and 3 days before the end. This is its own ticket, GYM-200.
+- Decided by Ryan on 2026-12-05 (open points walk): when a renewal payment fails, Pro turns off right away and comes back as soon as the payment goes through. Nothing is deleted. The app says why: "Your payment did not go through," with a button that opens the store. The builder must check the App Store and Google Play settings for failed payments so the store and the app agree.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "Pro stops at the end of the paid period, and the app tells the user when it is ending and how many days are left."
 - This ticket records Ryan's final answer to open question 17 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - After a cancel in the App Store, Google Play or on the web, the account stays Pro until the end of the month or year already paid for. Every Pro feature stays open and ads stay off until then.
@@ -2784,10 +2803,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - At the end time the server sets the account to Free: ads come back, the six Pro features show locked cards, the profile picture shows the default, the chosen username number stays, and no data is deleted (all as GYM-94 says).
 - If the user turns renewal back on before the end, the notice goes away and the renewal date shows again.
 - Ticket text to change: add "will renew" and "end date" to GYM-75.1 and GYM-42.2; add a Build line to GYM-94 next to "Going back to Free never deletes data"; in docs/tickets/GYM-98/02a-go-pro.md and function review, replace "at the time Ryan picks" with "at the end of the paid period, with the end date and days left shown (Ryan, question 17)". Remove question 17 from the open questions list.
-- Open point: Ryan said the app tells the user, but not where. The two places above are a proposal. Should it also show on Home or in the menu Pro line?
-- Open point: does the notice show for the whole remaining period, or only in the last days (and how many)?
-- Open point: should the app also send a phone notification or an email before Pro ends? Ryan did not ask for one, so none is built.
-- Open point: a failed renewal payment (card declined) is a different case from a cancel. The stores give a grace time. What the app shows then is not decided.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan said the app tells the user, but not where. The two places above are a proposal. Should it also show on Home or in the menu Pro line?
+- Answered on 2026-12-05, see the decision lines under Build. Was: does the notice show for the whole remaining period, or only in the last days (and how many)?
+- Answered on 2026-12-05, see the decision lines under Build. Was: should the app also send a phone notification or an email before Pro ends? Ryan did not ask for one, so none is built.
+- Answered on 2026-12-05, see the decision lines under Build. Was: a failed renewal payment (card declined) is a different case from a cancel. The stores give a grace time. What the app shows then is not decided.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times, and the layout checked 10 times at phone, tablet and desktop sizes (GYM-100 rule). Checks: cancel a monthly test plan and confirm Pro still works the same minute, the next day and on the last day; the same for a yearly plan; the notice shows the right end date and the right days left at 30 days, 9 days, 1 day and 0 days ("ends today"); days left is right across a time zone change and at midnight; at the end time the account is Free on every signed-in device without a new sign-in; after the end, ads are back, locked cards show, the picture is the default, the number is kept and no workouts, stats, photos or leaderboard entries are lost; turning renewal back on removes the notice; a plan cancelled on iPhone shows the same notice on Android and the web; an account that never cancelled never sees the notice; offline shows the last known end date and does not cut Pro off early; the notice line fits on one or two lines at all three sizes.
 **Function review** (each is checked before release, per GYM-80)
@@ -2806,6 +2825,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 3 Home
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): once exercises are picked for today, the Home card shows the picks, for example "Your workout today: Legs. 6 exercises.", so the words match what Start workout does. With nothing picked it shows the suggested plan as now. This needs a mockup change (second pass).
 - Asked for by Ryan: On 2026-12-04, by voice while driving: Start workout on Home begins with the exercises he picked, and the plan on the card if he picked none. On 2026-12-05, at the read back with pictures, he confirmed and sharpened it: Start workout begins with the exercises already picked today when the user came back to Home; with nothing picked it starts the plan on the card.
 - This ticket records Ryan's final answer to open question 18 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 3 Home, the Start workout button on the top card (shown when no workout is in progress).
@@ -2816,7 +2836,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - With muscle group tiles selected on Home, the app asks one question before it starts (the Q19 ticket). "Start now" there follows this rule. With no tiles selected, the workout just starts.
 - Data: no new table. The workout in progress row (GYM-92.3) is made from today's picks or from the card's plan. The choice is made on the server so two devices agree.
 - Text to change: GYM-81, take "Start workout on Home" out of the list of things that open Pick exercises. GYM-92, add which exercises the workout starts with. The GYM-98 screen file for 3 Home moves this point from QUESTIONS to a build line.
-- Open point: when picks exist for today, the card still reads "Today is push day" with its own exercise count, but Start workout begins the picked exercises. Should the card show the picked workout then? Ryan said Home stays as the mockup shows it, so this is not changed without asking.
+- Answered on 2026-12-05, see the decision lines under Build. Was: when picks exist for today, the card still reads "Today is push day" with its own exercise count, but Start workout begins the picked exercises. Should the card show the picked workout then? Ryan said Home stays as the mockup shows it, so this is not changed without asking.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function is tested 10 times, and the layout of Home and the Workout screen is checked 10 times at phone, tablet and desktop sizes (GYM-100 rule).
 - Nothing picked today, no tiles selected: Start workout opens the Workout screen with the card's plan, the same exercises and count the card names.
@@ -2840,6 +2860,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 3 Home
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the question is only asked when a selected group has no exercises picked today. If every selected group already has picks, Start workout just starts.
+- Decided by Ryan on 2026-12-05 (open points walk): when the only tiles selected are Cardio or Stretching (Coming soon), the question is skipped, the plan on the card starts, and a short line says Cardio and Stretching are coming soon.
+- Decided by Ryan on 2026-12-05 (open points walk): after Stop workout the groups stay selected, and Start workout asks only if a selected group has no picks today (follows from the rule above; told to Ryan, no objection).
 - Changed by Ryan on the mockup walk of 2026-12-05: the question has a third button, Cancel. His words: "Let's put a cancel button now. If I don't need it, we can remove it." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
 - The question card has the heading "Add exercises first?" and three buttons: Add exercises, Start now and Cancel.
 - Cancel: closes the question and shows the Start workout button again. No workout is started, nothing opens, and the selected tiles stay selected.
@@ -2856,10 +2879,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: nothing new is stored. The tile selection is screen state only. The picks are saved as GYM-83 says and the workout in progress row is written as GYM-92 says.
 - Ticket text to change: GYM-81, take "Start workout on Home" out of the list; GYM-86, add a line "Start workout with tiles selected asks first, with Add exercises and Start now"; GYM-92, add the question; docs/tickets/GYM-98/03-home.md, replace "never opens Pick exercises" with this rule; reword the GYM-99 clean-up item for GYM-81.
 - Open point: the wording of the question when two or more groups are selected. Ryan gave the one group example only. The build line assumes the groups are listed by name ("You selected Legs and Glutes. Add exercises for them before you start?").
-- Open point: is the question still asked when today's picks already hold exercises for every selected group? Ryan has not said. The build line asks it whenever a tile is selected.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is the question still asked when today's picks already hold exercises for every selected group? Ryan has not said. The build line asks it whenever a tile is selected.
 - Open point: what closing the question without choosing does (a tap outside it, or the phone's back button). The safe reading is that nothing starts and the user stays on Home with the tiles still selected.
-- Open point: after Stop workout the groups stay selected on Home (GYM-92). Should Start workout ask the question then too? Ryan has not said.
-- Open point: when the only tiles selected are Cardio or Stretching, Add exercises opens a list that says Coming soon (Q24), so nothing can be added. Ryan has not said whether the question is skipped for those two.
+- Answered on 2026-12-05, see the decision lines under Build. Was: after Stop workout the groups stay selected on Home (GYM-92). Should Start workout ask the question then too? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: when the only tiles selected are Cardio or Stretching, Add exercises opens a list that says Coming soon (Q24), so nothing can be added. Ryan has not said whether the question is skipped for those two.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times, per GYM-100: with no tiles selected press Start workout; no question shows and the Q18 workout starts.
 - Select one tile and press Start workout 10 times: the question shows, names that group, and has Add exercises and Start now. Nothing has started while it is on screen.
@@ -2886,6 +2909,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 3 Home
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a muscle group tapped from search, from an exercise page link or as a tile is added to the groups already selected today. Nothing is replaced.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "A muscle group search result opens Pick exercises with that group selected."
 - This ticket records Ryan's final answer to open question 20 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 3 Home, the "Search muscle groups and exercises" box (phone), and the same box in the top bar on tablet and desktop (GYM-96). Results list Muscle groups first.
@@ -2894,7 +2918,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Exercises already picked for today, their sets and numbers, and a workout in progress are kept (GYM-83, GYM-96).
 - No new table or field. The search call is the one in GYM-13.1 and GYM-96.2; the selected group is passed to Pick exercises as a screen parameter.
 - Ticket text to change: in GYM-13, replace "Tapping a muscle group opens its list (GYM-06)" with "Tapping a muscle group opens Pick exercises with that group selected (GYM-96, Ryan, question 20)". Add the same line to docs/tickets/GYM-98/03-home.md next to, with a function review line. Remove question 20 from the open questions list.
-- Open point: if the user already has other muscle groups selected for today, does the tapped group replace that selection or get added to it? Ryan's answer does not say.
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the user already has other muscle groups selected for today, does the tapped group replace that selection or get added to it? Ryan's answer does not say.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times, and the layout checked 10 times at phone, tablet and desktop sizes (GYM-100 rule). Checks: each of the nine groups, typed in full, opens Pick exercises with that group selected; partial words and other letter case ("che", "LEGS") do the same; each nickname opens the mapped group; the Muscle group filter on Pick exercises shows the group as selected and the list holds only that group; tapping an exercise result still opens the exercise on the Workout screen; a search with no match shows the nothing-found message and opens nothing; a search in the middle of a workout keeps the workout and its checked sets; today's earlier picks and numbers are still there; Back from Pick exercises returns to where the search was made; offline search over the cached catalog behaves the same (GYM-13.3); no result opens the removed muscle group page; the results list and the opened screen fit at all three sizes.
 **Function review** (each is checked before release, per GYM-80)
@@ -2945,6 +2969,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a group result tapped in search is added to the groups already selected today (see GYM-120).
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: the phone search box on Pick exercises works like the main search, with the same label.
 - This ticket records Ryan's final answer to open question 22, 23 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 4 Pick exercises, muscle groups step, phone only: the box at the top, above "What are you training today?".
@@ -2954,7 +2979,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Nothing found shows the plain nothing-found message with the words searched. Searching never ends or changes a workout in progress, and today's picks and their numbers are kept (GYM-83).
 - No new table or field. No new service call.
 - Text to change: GYM-96 and add "and at the top of Pick exercises on phone". The GYM-98 screen 4 file replaces its "waits on the first question" line with this behaviour and drops the two questions.
-- Open point: when muscle groups are already selected for today and a group result is tapped, is that group added to the selected groups, or does it become the only one? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: when muscle groups are already selected for today and a group result is tapped, is that group added to the selected groups, or does it become the only one? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times on phone: type an exercise name and tap the result (exercise opens on the Workout screen), type each of the nine groups and tap it (exercise step opens with that group selected), type a nickname such as "pecs", type a word with no match. Compare each result with the same search typed on Home, they must match. Edge cases: search with picks already made (picks and numbers kept), search during a workout in progress (workout and checked sets kept), empty box, one letter, no connection (search over the saved catalog, GYM-13.3). Layout checked 10 times at phone, tablet and desktop: the label reads "Search muscle groups and exercises", is not cut off on a small phone, and tablet and desktop still show one search box in the top bar and not a second one on the step.
 **Function review** (each is checked before release, per GYM-80)
@@ -2973,6 +2998,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): stretch and cardio moves already in the library show in Search all exercises and the Home search while their tiles say Coming soon.
 - Asked for by Ryan: On 2026-12-04, by voice while driving: "Cardio and Stretching show Coming soon until their lists are built." Confirmed on 2026-12-05 at the read back with pictures. On 2026-12-04 he kept nine muscle groups, with Cardio and Stretching as tiles.
 - This ticket records Ryan's final answer to open question 24 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 3 Home and screen 4 Pick exercises. The Cardio and Stretching tiles stay, and select, unselect and star like the other seven (GYM-86, GYM-51).
@@ -2994,7 +3020,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Layout checked 10 times at phone, tablet and desktop: the message is fully readable, not cut off, and not hidden behind the Today bar or the bottom bar.
 **Function review** (each is checked before release, per GYM-80)
 - Selecting Cardio or Stretching and pressing Next always shows Coming soon for that group, never an empty list or an error, and the other groups still work.
-- Open point: the library already holds some stretch and cardio moves (GYM-36 says "Stretches already in the library move here"). Ryan has not said whether those moves can still be found in Search all exercises and the Home search while their tiles say Coming soon.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the library already holds some stretch and cardio moves (GYM-36 says "Stretches already in the library move here"). Ryan has not said whether those moves can still be found in Search all exercises and the Home search while their tiles say Coming soon.
 - Open point: the exact wording of the message beyond the words "Coming soon" has not been given.
 **Acceptance**
 - [ ] Until cardio and stretching are built, picking either one and pressing Next shows a Coming soon message.
@@ -3010,6 +3036,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): no offline downloads in the first build. The Download for offline button comes off everywhere (Pick exercises, Favorites, My next workout), and the "Auto-download favorites on Wi-Fi" setting and the Storage list come out too.
+- Decided by Ryan on 2026-12-05 (open points walk): with no signal a video cannot load, so the app shows "No connection. The video will play when you are back online." Sets still save and send later.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: remove the Download for offline button. This replaces his request of 2026-12-02 to place it below the ad. Also remove it from the mockup.
 - This ticket records Ryan's final answer to open question 25 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 4 Pick exercises, exercise step, phone, tablet and desktop: there is no Download for offline button, and no size prompt or progress bar tied to it.
@@ -3019,8 +3047,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Text to change in GYM-70: delete, the acceptance and task GYM-70.3, and cut "and Download for offline is below the ad" from the check task.
 - Text to change in GYM-18: and task GYM-18.5 no longer put a button on Pick exercises. The GYM-98 screen 4 file drops its two Download for offline build lines, its five review lines and the question.
 - Add to decisions.md: the 2026-12-02 line "Download for offline should be below the ad (GYM-70)" is replaced by this answer.
-- Open point: GYM-18 also names a Download for offline button on Favorites and on "My next workout". Ryan's answer was about the button on Pick exercises. Do those two go as well?
-- Open point: do the Settings option "Auto-download favorites on Wi-Fi" and the Storage list that removes downloads stay? GYM-53 depends on the first one. Nothing Ryan said removes them.
+- Answered on 2026-12-05, see the decision lines under Build. Was: GYM-18 also names a Download for offline button on Favorites and on "My next workout". Ryan's answer was about the button on Pick exercises. Do those two go as well?
+- Answered on 2026-12-05, see the decision lines under Build. Was: do the Settings option "Auto-download favorites on Wi-Fi" and the Storage list that removes downloads stay? GYM-53 depends on the first one. Nothing Ryan said removes them.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each check 10 times. On phone, tablet and desktop, open the exercise step of Pick exercises with no picks, with picks, on Free and on Pro, and confirm no Download for offline button, no size prompt and no gap or empty space where it was (the ad and the list sit as designed). Search the app and the mockup for the words "Download for offline" on screen 4 and find none. Edge cases: pick three exercises, wait, turn on airplane mode, and confirm each picked exercise still plays (GYM-53); pick on mobile data; pick with no connection, then reconnect and confirm the models download with no button pressed. Layout checked 10 times at phone, tablet and desktop.
 **Function review** (each is checked before release, per GYM-80)
@@ -3039,6 +3067,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): loading a saved workout is blocked while a workout is in progress. The app says "Finish or stop your workout first." Checked sets are never touched.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: a saved workout replaces today's picks after asking.
 - This ticket records Ryan's final answer to open question 26 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 4 Pick exercises, Saved workouts list at the top of the muscle groups step (GYM-81.4), phone, tablet and desktop.
@@ -3047,7 +3076,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Replace clears today's picked exercises and their sets, reps and weight, then loads the saved workout's exercises in order with its saved numbers. Today's muscle groups become the saved workout's groups. Cancel changes nothing.
 - Data: the replace is one change to today's picks saved on the account (GYM-83.1), done as a single database step so a lost connection cannot leave a half-replaced list. The saved workout itself is read only and is not changed by loading it.
 - Text to change: GYM-44 and GYM-83 add "or by agreeing to replace them with a saved workout". GYM-81 and task GYM-81.4 add the ask-then-replace rule. The GYM-98 screen 4 file drops the question.
-- Open point: what if a workout is in progress with sets already checked off? Ryan's answer covers today's picks. It does not say whether loading is blocked, or whether the checked sets are kept or lost.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what if a workout is in progress with sets already checked off? Ryan's answer covers today's picks. It does not say whether loading is blocked, or whether the checked sets are kept or lost.
 - Open point: the exact words on the confirm box and its two buttons are not chosen yet.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times at phone, tablet and desktop: load with no picks (no question shown), load with one pick and with many picks (question shown), press Cancel (picks and every number unchanged), press Replace (only the saved workout's exercises and numbers remain, in saved order). Edge cases: the saved workout shares some exercises with today's picks (the saved numbers win, no duplicate row); closing the box by tapping outside or the back button counts as Cancel; double tap on Replace loads once; connection lost during Replace (list is either fully old or fully new); reopen the app and a second device show the replaced picks; favorites and stars are untouched; the saved workout is unchanged after loading. Layout of the confirm box checked 10 times at all three sizes, with a long workout name.
@@ -3095,6 +3124,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a removed saved workout is kept for 30 days in a "Recently removed" list and can be restored. After 30 days it is deleted. This is its own ticket, GYM-201.
+- Decided by Ryan on 2026-12-05 (open points walk): a shared link to a saved workout keeps working with no end date while the workout is in the list. After the workout is removed, the link keeps working for 90 more days, then stops. Friends' own saved copies always stay. Ryan wants links to keep working so friends can pass them on. The workout's contents are kept out of sight until day 90 only for the link.
 - Confirmed by Ryan on 2026-12-05: the saved workout that the AI coach made has a Remove button too, the same as the workouts the user saved. He chose the recommended option when asked ("recommended one"). Words in quotation marks come from the notes of what he said aloud and may not be word for word. Testing: Remove on the AI coach row 10 times per size, with the question first.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: a saved workout has a Remove button that asks first.
 - This ticket records Ryan's final answer to open question 28 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -3105,8 +3136,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Removing a saved workout never touches today's picks, a workout in progress, logged sets, stats or leaderboard entries, even when they were loaded from it.
 - Works the same on Free and Pro, with no lock (GYM-94).
 - Text to change: GYM-81 and task GYM-81.4 add the Remove button. The GYM-98 screen 4 file drops the question and gains the build line. GYM-98.18 adds the Remove button and its confirm box to the designs, since the mockup has no Saved workouts list.
-- Open point: no undo was asked for. Is a removed saved workout gone for good, or kept for a time so it can be brought back?
-- Open point: if the workout was shared (GYM-25), does the share link stop working, and do friends' saved copies stay? The Menu file says a friend's copy is separate, but Ryan has not answered for the link.
+- Answered on 2026-12-05, see the decision lines under Build. Was: no undo was asked for. Is a removed saved workout gone for good, or kept for a time so it can be brought back?
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the workout was shared (GYM-25), does the share link stop working, and do friends' saved copies stay? The Menu file says a friend's copy is separate, but Ryan has not answered for the link.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function 10 times at phone, tablet and desktop: tap Remove and Cancel (row stays, count unchanged), tap Remove and confirm (row gone, menu count down by one, still gone after reopening the app and on a second device). Edge cases: remove the last saved workout (the empty list then shows what Q29 decided); remove the workout that today's picks were loaded from (picks and numbers stay); remove while a workout loaded from it is in progress (workout and checked sets stay, stats unchanged); double tap on Remove removes once; remove with no connection, then reconnect (removed once, does not come back); another account cannot remove it; a very long workout name in the row and in the confirm box; the Remove button is at least 44 px and cannot be hit by mistake when tapping the row to load. Layout of the row and the confirm box checked 10 times at all three sizes.
 **Function review** (each is checked before release, per GYM-80)
@@ -3338,6 +3369,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the link adds that exercise's muscle group to the groups already selected today (see GYM-120).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): All exercises opens Pick exercises on that exercise's muscle group.
 - This ticket records Ryan's final answer to open question 35 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 5 Workout, the "All exercises" link beside the Similar exercises heading, at phone, tablet and web.
@@ -3346,7 +3378,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Today's picks, sets, reps, weights and checked sets are kept (GYM-83). The workout stays in progress.
 - No new table or field. The group comes from the exercise's muscle group in the library. No new service call.
 - Ticket text to change: GYM-45, "with a link to the whole muscle group" becomes "with an All exercises link that opens Pick exercises (screen 4) on this exercise's muscle group". Move the point out of QUESTIONS in docs/tickets/GYM-98/05-workout.md.
-- Open point: does the link show only this exercise's muscle group, or add it to the groups already selected for today? Ryan said "on that exercise's muscle group" and did not say what happens to the other groups.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does the link show only this exercise's muscle group, or add it to the groups already selected for today? Ryan said "on that exercise's muscle group" and did not say what happens to the other groups.
 - Open point: if the library lists an exercise under more than one muscle group, which one is used? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Tap the link 10 times on each of the four demo exercises. Each time Pick exercises opens with the right muscle group set and that group's exercises listed.
@@ -3369,6 +3401,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a person sees their own link as "Waiting for review" and gets a notice inside the app when it is approved or turned down.
+- Decided by Ryan on 2026-12-05 (open points walk): up to 5 links waiting at a time per person. The same video added twice to one exercise is refused with a message. Free and Pro users can both add links.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): Any user can add a YouTube link, shown after the app team approves it.
 - This ticket records Ryan's final answer to open question 36 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 5 Workout, section Watch it done, the "Add a YouTube link" box and Add button. Every signed-in user sees it, at phone, tablet and web.
@@ -3377,10 +3411,10 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Only rows with status `approved` are shown in Watch it done, to everyone. A pending link is not shown on the exercise.
 - The app team sees pending links in the admin list per exercise (GYM-40) and can approve or reject each one. Approving makes it show, with the GYM-40 match rating rules still applied.
 - Ticket text to change: GYM-40, "Ryan can add a video himself" becomes "any user can add a YouTube link, and it shows after the app team approves it". GYM-26 gets a line that a YouTube link waits for approval. Move the point out of QUESTIONS in docs/tickets/GYM-98/05-workout.md.
-- Open point: is the user told when their link is approved or rejected? Ryan has not said.
-- Open point: can the person who added a link see it as "waiting for review" before it is approved? Ryan has not said.
-- Open point: is there a limit on how many links one user can add, and what happens when the same video is added twice? Ryan has not said.
-- Open point: is adding a link for Free and Pro users alike? "Any user" suggests yes. Confirm.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is the user told when their link is approved or rejected? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: can the person who added a link see it as "waiting for review" before it is approved? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is there a limit on how many links one user can add, and what happens when the same video is added twice? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is adding a link for Free and Pro users alike? "Any user" suggests yes. Confirm.
 - Open point: GYM-26 also lets users upload their own video. Ryan's answer covers YouTube links only, so uploads are left as GYM-26 says.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Add a real YouTube link 10 times with a normal account. Each time the message shows, the box clears, a pending row is saved with the right user and exercise, and the video does not show in Watch it done.
@@ -3404,6 +3438,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): reply notices go inside the app and to the phone, can be switched off on Profile like the other notices, and are not sent when a person replies to their own comment.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): A reply notifies the person.
 - This ticket records Ryan's final answer to open question 37 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 5 Workout, Comments, the Reply button on a comment. Reply still puts the commenter's name and number in the "Add a public comment" box (GYM-98 screen 5 file).
@@ -3412,8 +3447,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The person sees the notification, and a tap opens that exercise at the reply.
 - One reply makes one notification, including a reply written offline that posts later (GYM-63).
 - Ticket text to change: GYM-15 gain "a reply from any user also notifies the person replied to". Add a function review line to docs/tickets/GYM-98/05-workout.md.
-- Open point: is it a push notification on the phone, a notice inside the app, or both? Ryan has not said.
-- Open point: can the user switch reply notifications off, like the ones in GYM-20? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is it a push notification on the phone, a notice inside the app, or both? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: can the user switch reply notifications off, like the ones in GYM-20? Ryan has not said.
 - Open point: is a person told when they reply to their own comment? Suggested no, but Ryan has not said.
 - Open point: if the user deletes the @name from the box before posting, is it still a reply? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -3438,6 +3473,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the highest weight on kilograms is 4,500 kg. 9,999 lb is about 4,535 kg, so a weight entered in pounds near the limit must still show correctly after a switch to kilograms.
+- Decided by Ryan on 2026-12-05 (open points walk): plus from 9,995 lb goes to 9,999 lb and stops (default, told to Ryan).
 - Asked for by Ryan: On 2026-12-05 (spoken, at the read back): "reps should be 999. and weight should be 9999." Reps go up to 999 (three digits) and weight up to 9,999 lb (four digits). This replaces 3,000 lb and 100 reps.
 - This ticket records Ryan's final answer to open question 38 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 5 Workout, Sets and reps, the weight box and the reps box of each set (number pad and the plus and minus buttons), at phone, tablet and web.
@@ -3448,8 +3485,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: `set_logs` (GYM-08.2) gets check rules so weight is between 0 and 9,999 lb and reps between 1 and 999. The server refuses anything outside them, so a changed app cannot save a bigger number.
 - No new service call. The same check runs when a set saved offline is sent later (GYM-08.3).
 - Ticket text to change: GYM-08 gain "weight up to 9,999 lb, reps up to 999". Move the point out of QUESTIONS in docs/tickets/GYM-98/05-workout.md.
-- Open point: what is the limit for a user on kilograms? 9,999 lb is about 4,535 kg. Ryan gave the number in pounds only.
-- Open point: plus adds 5 lb at a time and 9,999 is not a step of 5. From 9,995 lb, does plus go to 9,999 or do nothing? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what is the limit for a user on kilograms? 9,999 lb is about 4,535 kg. Ryan gave the number in pounds only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: plus adds 5 lb at a time and 9,999 is not a step of 5. From 9,995 lb, does plus go to 9,999 or do nothing? Ryan has not said.
 - Open point: do the same limits apply where sets are edited on "Your workout" (GYM-90)? Ryan was asked about the Workout screen only.
 - Open point: the standard reps in the gear stop at 30 (GYM-89). Ryan has not said whether that changes.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -3474,6 +3511,13 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): on kilograms, plus and minus change the weight by 2.5 kg each tap, to match gym plates. This is the one exception to the whole number rule for plus and minus. Pounds stay at 5 lb.
+- Decided by Ryan on 2026-12-05 (open points walk): the half set row adds to weight moved exactly what is typed in it, weight times the reps typed. The app does not halve anything.
+- Decided by Ryan on 2026-12-05 (open points walk): the number of sets can only be a whole number or end in .5. Typing 4.3 shows "Sets can be a whole number or a half." The last row is always called "half set". Weight and reps keep any one digit decimal.
+- Decided by Ryan on 2026-12-05 (open points walk): sets and reps never go under 1. The smallest number of sets with a half is 1.5. Minus stops at the lowest: from 1.5 sets it does nothing.
+- Decided by Ryan on 2026-12-05 (open points walk): decimals are typed only, a hidden feature. No button, label or hint shows that they exist. The sets message shows only after a wrong decimal is typed. Ryan: "we need to type that in. It's kind of like a hidden feature." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- Decided by Ryan on 2026-12-05 (open points walk): the Standard sets number in the gear box takes a typed half the same way (default, told to Ryan).
+- Decided by Ryan on 2026-12-05 (open points walk): switching units converts past workouts too; this is its own ticket, GYM-202.
 - Asked for by Ryan: On 2026-12-05, by voice: "you can only type in a decimal number and it should be only one decimal... when you press the up arrow or the down arrow, it should change by whole numbers... if you want to change the decimal number, you should have to type that in." On the count of sets: "Can be counted as decimal, like 4.5 sets." On the design read back to him (typing 4.5 shows 5 rows, rows 1 to 4 full sets, row 5 marked "half set", stats count 4.5 sets, plus and minus move by whole numbers, only the last row can be a part set): "Yeah, that sounds good". On the ticket: "Make that a new ticket".
 - This ticket records Ryan's final answer to open question 39 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - This is its own ticket with its own check task. Screens: 5 Workout (the set editor and the set count on the Sets and reps card) and the "Your workout" step of 4 Pick exercises (the Sets, Reps and Weight numbers). Control: the number pad that opens when a number is tapped, and the minus and plus buttons.
@@ -3485,12 +3529,12 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Show a number without ".0" when it is whole (50, not 50.0) and with one decimal when it is not (47.5). Stats, the "Last time" column and totals use the stored decimals.
 - Ticket text to change: GYM-89 changes so the count of sets can be a typed decimal (the read back notes of 2026-12-05 says this line must change). GYM-08 and GYM-08.1 add "the number pad takes one digit after the point; plus and minus never change it". GYM-01 adds the number types and the part set field. GYM-90 and GYM-91 add the part set row and how it counts. GYM-65 adds "a part set counts as its part".
 - Limits already decided (Q38, 2026-12-05): reps up to 999 and weight up to 9,999 lb. GYM-89 and GYM-91 allow up to 10 sets.
-- Open point: the kg step is 2.5 kg in GYM-08. That is not a whole number and would change the decimal digit. Ryan has not said what the kg step becomes.
-- Open point: the row is called "half set" for .5. What is the last row called for another decimal, like 4.3 sets? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the kg step is 2.5 kg in GYM-08. That is not a whole number and would change the decimal digit. Ryan has not said what the kg step becomes.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the row is called "half set" for .5. What is the last row called for another decimal, like 4.3 sets? Ryan has not said.
 - Open point: when plus or minus changes 4.5 sets, the part row is taken to stay as the last row, and a full row is added or removed just before it. Confirm with Ryan.
-- Open point: lowest and highest values with a decimal. Can reps or sets be 0.5 (GYM-44 stops both at 1)? Does minus on 1.5 stop or go to 0.5? Can a decimal sit on top of a limit (10.5 sets, 999.5 reps, 9,999.5 lb)? Ryan has not said.
-- Open point: does the half set row count its full weight times reps in "weight moved", or half? Ryan only said stats count 4.5 sets.
-- Open point: do the standard sets and standard reps in the gear panel (GYM-89) also take a typed decimal? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: lowest and highest values with a decimal. Can reps or sets be 0.5 (GYM-44 stops both at 1)? Does minus on 1.5 stop or go to 0.5? Can a decimal sit on top of a limit (10.5 sets, 999.5 reps, 9,999.5 lb)? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does the half set row count its full weight times reps in "weight moved", or half? Ryan only said stats count 4.5 sets.
+- Answered on 2026-12-05, see the decision lines under Build. Was: do the standard sets and standard reps in the gear panel (GYM-89) also take a typed decimal? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times: type 47.5 as a weight, 8.5 as reps and 4.5 as the count of sets; try a second decimal digit (47.55); try two points; try a lone point; press plus and minus on 7.5 reps and confirm 8.5 and 6.5; press plus and minus on 47.5 lb and on 4.5 sets and confirm the digit after the point never changes; press plus and minus on whole numbers and confirm no decimal ever appears; type a whole number over a decimal and confirm it is whole again; delete the decimal and confirm it is whole again; type 4.5 sets and confirm 5 rows with only row 5 marked "half set"; type 5 sets and confirm no part row; check all rows of a 4.5 set exercise and confirm Stats and the Free summary count 4.5; check only the 4 full rows and confirm 4; restart the app and confirm every number and the half set row are the same; log decimal sets with no reception and confirm they sync. Check that Stats and "Last time" show the same decimals that were saved in `set_logs`. Check lb and kg. Layout checked 10 times at phone, tablet and desktop sizes: 47.5, 9.5 and 4.5 fit in the set row and the number tile, and the "half set" mark fits on the last row with no cut off text. Edge cases: 0, 0.5, 1.5 with minus, a whole number shown without ".0", pasted text with letters, a comma typed as the decimal mark, the Q38 tops (999 reps, 9,999 lb), 10 sets, a part row removed with minus and added back (GYM-91), a part row left unchecked, and "Set today's exercises to my standard" on an exercise with a part row.
 **Function review** (each is checked before release, per GYM-80)
@@ -3564,6 +3608,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): there is no unsave from Stats. A saved workout is taken away with Remove on the Saved workouts list, which keeps it in Recently removed for 30 days (GYM-201).
 - Asked for by Ryan: On 2026-12-04, by voice while driving: "Save as a workout saves and stays on Stats." Confirmed on 2026-12-05 at the read back with pictures. The option he chose reads: stay on Stats, show "Saved as [name]" and change the button to Saved. This replaces his earlier answer of the same day that the tap leads inside Pick exercises.
 - This ticket records Ryan's final answer to open question 42 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 6 Stats, the Save as a workout button on the "Finish up this workout" card, and the same button on the Free summary (GYM-98 Stats file says Free and Pro work the same).
@@ -3587,7 +3632,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Function review** (each is checked before release, per GYM-80)
 - Save as a workout saves the finished workout once, keeps the user on Stats with the note and share choice untouched, confirms with "Saved as [name]" and a Saved button, and the workout is in the Saved workouts list.
 - Open point: Ryan's confirmed words are "saves and stays on Stats". The "Saved as [name]" message and the button changing to Saved come from the option text. The confirmation on 2026-12-05 does not mention them, so they still need his yes.
-- Open point: Ryan has not said whether a workout that was saved can be unsaved from Stats, or only removed with the Remove button on the Saved workouts list (Q28).
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan has not said whether a workout that was saved can be unsaved from Stats, or only removed with the Remove button on the Saved workouts list (Q28).
 **Acceptance**
 - [ ] Save as a workout saves the workout and stays on Stats.
 - [ ] It holds on phone, tablet and web.
@@ -3630,6 +3675,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a favorite that has never been done says "Not done yet" where the last numbers would show.
 - Asked for by Ryan: On 2026-12-05, by voice, he confirmed this wording when it was read back: a Favorites row shows "Not done in N days" when the exercise was not done in the last 7 days, otherwise the "Last: ..." line. No new words of his were recorded for this one.
 - This ticket records Ryan's final answer to open question 44 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Control: the second line of each row in the Favorites panel. The panel is on Home (phone, tablet, desktop), on the Menu (tablet, desktop) and on Stats (desktop). The rule is the same in all three places.
@@ -3639,7 +3685,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: no new table. One query returns, for each favorite exercise, the date of the last session with a checked set, the set count and the top set, from `favorites`, `workout_sessions` and `set_logs`. Add it to the ordering queries in GYM-14.1.
 - Ticket text to change: GYM-14 adds a build line with this rule, and changes "hasn't been done recently" to "has not been done in the last 7 days".
 - Open point: an exercise last done exactly 7 days ago. Does the row still say "Last", or does it already say "Not done in 7 days"? "The last 7 days" can be read both ways.
-- Open point: what does the row say for a favorite that has never been done? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what does the row say for a favorite that has never been done? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times with test data dated on purpose: last done today, 1 day ago, 6 days ago, 7 days ago, 8 days ago, 9 days ago (the mockup case) and 30 days ago; confirm the right line and the right N each time; do the exercise and confirm the row goes back to "Last" with the new numbers; confirm Home, Menu and Stats show the same line for the same exercise; confirm the count changes at midnight in the user's own time zone. Layout checked 10 times at phone, tablet and desktop sizes: both lines fit the row with a long exercise name, and a three digit N fits. Edge cases: never done, a workout ended early with one checked set, a session with no checked sets, a last session with a half set (Q39), a time zone change, and a workout logged with no reception that syncs later.
 **Function review** (each is checked before release, per GYM-80)
@@ -3658,6 +3704,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a person who has never finished a workout sees a friendly empty Stats screen: "No workouts yet. Finish your first workout to see your stats here." with a Start workout button.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): "Stats from the menu opens on the last finished workout."
 - This ticket records Ryan's final answer to open question 45 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 6 Stats, opened from the Stats line in the menu (phone and tablet menu, computer side menu), Pro users only. Free users still get the locked card (GYM-94, GYM-95).
@@ -3666,7 +3713,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The finish-up card and the floating Done stay hidden, as GYM-76 says.
 - Data: no new table. One query on `WorkoutSession` (user, newest `finished_at`), reusing the total-workout stats query from GYM-65.2 with that session's day.
 - Ticket text to change: GYM-65, add "or the last finished workout when there is no workout today". GYM-65, the drop-down lists the exercises of the workout shown. Move the question out of QUESTIONS in the GYM-98 Stats file into a build line.
-- Open point: what shows for a user who has never finished a workout. Ryan did not say.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what shows for a user who has never finished a workout. Ryan did not say.
 - Open point: where the time slider sits in this case (1 day on the date of that workout, or another stop). Ryan did not say.
 - Open point: the question was about a day with no workout. What Stats from the menu shows while a workout is in progress today was not asked.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -3691,6 +3738,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a Free user's finish summary shows weight moved, sets done and time, with Save as a workout above Done. Done opens the Leaderboard, which shows its locked card, "Unlock with Pro to see the Leaderboard", with Go Pro. A Done button there goes to Home. No AI critique button. This keeps Ryan's earlier decision that Done on the Free summary goes to the Leaderboard.
 - Asked for by Ryan: On 2026-12-05 (spoken) he confirmed: Done on the Free summary goes to the Leaderboard with its locked card ("locked card"). He was told this means Free users end every workout on a locked screen, and he confirmed it. This replaces his first lean, Home.
 - This ticket records Ryan's final answer to open question 46 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 6, the short summary a Free user sees after Finish workout. Control: the Done button.
@@ -3699,7 +3747,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The checked sets are already saved before Done is pressed. Done saves nothing new on Free, because the note and Share switch are not on the Free summary (Q47).
 - Data: none new. Reads the user's plan from the plan and entitlement tables in GYM-94.2. No service call beyond the plan check.
 - Ticket text to change: GYM-94, add "Done opens the Leaderboard, which shows its locked card". GYM-73 and GYM-76, add that Done opens the Leaderboard on Free too. GYM-98 Stats file, move the question into a build line and reword the note that says "a plain Done".
-- Open point: what the Free user sees on the locked Leaderboard to close out the workout. GYM-78 gives Pro a floating Finish (goes Home), Ask AI for a critique and a back button to Stats. Ryan has not said which of these a Free user gets. The AI coach is Pro.
+- Answered on 2026-12-05, see the decision lines under Build. Was: what the Free user sees on the locked Leaderboard to close out the workout. GYM-78 gives Pro a floating Finish (goes Home), Ask AI for a critique and a back button to Stats. Ryan has not said which of these a Free user gets. The AI coach is Pro.
 - Open point: the wording on the button for Free. GYM-73 says "Done: see how you compare"; the Free summary says "Done". Ryan has not chosen.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times: Free account, finish a workout from each of the three Finish buttons, press Done, and check the Leaderboard page opens with the locked card and no ranks or numbers.
@@ -3722,6 +3770,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): Save as a workout sits above Done on the Free summary (see GYM-145).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): "The Free summary also keeps Back to the workout." He did not choose the option that also kept the note and the Share switch.
 - This ticket records Ryan's final answer to open question 47 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 6, the short summary a Free user sees after Finish workout. Add a Back to the workout button. The summary then has: number of sets done, Save as a workout, Back to the workout, Done, and the two locked cards.
@@ -3730,7 +3779,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The note box and the Share to friends' activity switch are not on the Free summary.
 - Data: no new table or field. The workout session is opened again the same way as on Pro (the `WorkoutSession` row is the same row, not a new one).
 - Ticket text to change: GYM-94, list "Back to the workout" in the summary. GYM-98 Stats file, add it to the Free summary build line and function review. GYM-98.18, the design of the Free finish summary shows the button at all three sizes.
-- Open point: where the button sits on the Free summary (above or below Done). To settle on the wire diagram.
+- Answered on 2026-12-05, see the decision lines under Build. Was: where the button sits on the Free summary (above or below Done). To settle on the wire diagram.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times: Free account, finish a workout, press Back to the workout, and check the same exercise opens with every set, weight and rep as left.
 - Check that after going back, adding or unchecking a set and pressing Finish again, the summary shows the new number of sets done, 10 times.
@@ -3752,6 +3801,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a height that cannot be saved (out of range or empty) when the person leaves the box or page goes back to the last saved height, with the message "Height was not saved. Enter a height between 3 ft 0 and 8 ft 11."
 - Asked for by Ryan: On 2026-12-05 Ryan said height saves both ways: "both would be good. So you can press the save button or you can exit and it'll save it." The Body section has a Save button, and leaving the box or the page also saves. Nothing is dropped. This replaces his 2026-12-04 answer (a Save button only). He also made it the general rule, Save button plus save on leaving, and Workout settings (Q84) follows it.
 - This ticket records Ryan's final answer to open question 68 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Body section: add a Save button for the Height box.
@@ -3761,7 +3811,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Pressing Save with an empty or out of range height saves nothing and shows a plain message that says why.
 - Log weight keeps its own button and works as GYM-66 says. Saving height does not log a weigh-in.
 - GYM-66 must change to name the Body Save button and saving on leaving, and its function review must list both. docs/tickets/GYM-98/09-profile.md must replace the "open, see QUESTIONS" wording for saving. The mockup needs the button added at all three sizes.
-- Open point: Ryan said nothing is dropped, but he has not said what happens when the height typed is empty or outside the range (Q69) and the user leaves without pressing Save. It cannot be saved as typed. He should choose: the box goes back to the last saved height with a message, or the app keeps the user on the box until it is fixed.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan said nothing is dropped, but he has not said what happens when the height typed is empty or outside the range (Q69) and the user leaves without pressing Save. It cannot be saved as typed. He should choose: the box goes back to the last saved height with a message, or the app keeps the user on the box until it is fixed.
 - Open point: Ryan has not said whether "Height saved." also shows when the save happens on leaving, or only after the button.
 - Open point: Ryan has not said whether the units switch (lb, ft or kg, cm) saves as soon as it is tapped or follows the same rule as height.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -3784,6 +3834,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): height may have one decimal digit, for example 5 ft 11.5 or 180.5 cm.
 - Asked for by Ryan: On 2026-12-04 Ryan said height runs from 3 ft 0 to 8 ft 11 (91 to 272 cm).
 - This ticket records Ryan's final answer to open question 69 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Body section, Height box. With "lb, ft" picked the app accepts 3 ft 0 to 8 ft 11. With "kg, cm" picked it accepts 91 to 272 cm.
@@ -3791,7 +3842,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The same range is enforced on the server and in Postgres, with a check rule on `User.height`, so a bad value cannot be saved by another route.
 - Height is stored in one unit (cm is suggested) and shown in the user's units. Switching units converts the saved height and switching back gives the same value.
 - GYM-66 must add the range and the refusal message. GYM-01 must note the limit on `height`. docs/tickets/GYM-98/09-profile.md must replace "once the range is chosen" with this range.
-- Open point: Ryan has not said whether inches may have fractions (5 ft 11.5) or cm may have decimals (180.5), or whole numbers only.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan has not said whether inches may have fractions (5 ft 11.5) or cm may have decimals (180.5), or whole numbers only.
 - Open point: the two ends do not convert exactly (3 ft 0 is 91.44 cm and 8 ft 11 is 271.78 cm). The builder must make sure 91 cm and 272 cm are accepted and still pass after a units switch. If Ryan wants a different rounding rule he should say so.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each: 3 ft 0 saves; 8 ft 11 saves; 2 ft 11 is refused; 9 ft 0 is refused; 91 cm saves; 272 cm saves; 90 cm is refused; 273 cm is refused; a refused value shows the range message and the old height stays.
@@ -3813,6 +3864,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the new email must be confirmed, by opening the link sent to it, before Facebook is disconnected. A typo cannot lock the person out.
+- Decided by Ryan on 2026-12-05 (open points walk): defaults told to Ryan: the Email box starts filled with the email from Facebook; an email that belongs to another account is refused with a message; the form is skipped for a person who also signs in with Apple or Google.
 - Asked for by Ryan: On 2026-12-04 Ryan said that when Facebook is the only sign in, the app asks for an email and password right there first, then disconnects. He stressed the email must be made before disconnecting.
 - This ticket records Ryan's final answer to open question 70 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Sign-in card, Disconnect Facebook button. The app checks whether the user has any other way to sign in.
@@ -3822,9 +3875,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - After success the app shows a short message, for example "Facebook is disconnected. You can still sign in with your email.", and the "Signed in as" line shows the email. The Facebook "People you may know" list no longer shows.
 - Closing or cancelling the form changes nothing. The user is still signed in with Facebook.
 - GYM-66 must add this case. docs/tickets/GYM-98/09-profile.md must replace the "open, see QUESTIONS" line. GYM-66.5 (`skill:auth`) carries the server order.
-- Open point: Q2 says a person must confirm their email before using the app. Ryan has not said whether the new email must be confirmed (link opened) before Facebook is removed, or whether typing it is enough.
-- Open point: Ryan has not said whether the Email box starts filled with the email from Facebook, or what the user sees if the email typed already belongs to another account.
-- Open point: a user with Facebook plus Apple or Google, but no email, has another way to sign in. By the wording of the question the form does not show for them. Ryan should confirm.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Q2 says a person must confirm their email before using the app. Ryan has not said whether the new email must be confirmed (link opened) before Facebook is removed, or whether typing it is enough.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan has not said whether the Email box starts filled with the email from Facebook, or what the user sees if the email typed already belongs to another account.
+- Answered on 2026-12-05, see the decision lines under Build. Was: a user with Facebook plus Apple or Google, but no email, has another way to sign in. By the wording of the question the form does not show for them. Ryan should confirm.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each: Facebook-only user taps Disconnect Facebook and the form opens; a valid email and password are set, Facebook is removed and the message shows; the user signs out and signs back in with the new email and password; Continue with Facebook no longer opens that account as a linked sign-in; cancel leaves Facebook connected; a user who already has an email sign-in is disconnected with no form.
 - Formatting, 10 times each at phone, tablet and desktop: the form, both boxes, the messages and the buttons fit and are not hidden behind the keyboard or the bottom bar.
@@ -3845,6 +3898,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): friend requests sent from a Facebook suggestion and not yet accepted stay pending after the person disconnects (default, told to Ryan).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which day), for question 71: friends added from Facebook stay friends after disconnect. The words heard were "yeah, one" inside an unrelated remark, so this is marked CHECK and must be confirmed.
 - This ticket records Ryan's final answer to open question 71 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Sign-in card, Disconnect Facebook button.
@@ -3852,7 +3906,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Friendships are rows in the friends table in Postgres (GYM-20). A friendship row does not depend on the Facebook link, so the disconnect call deletes no friendship rows and no accepted or pending requests.
 - The disconnect service call (Supabase Auth unlink, GYM-66.5) removes only the Facebook identity and the stored Facebook friend suggestions for this user.
 - Ticket text to change: add one line to GYM-66 and to docs/tickets/GYM-98/09-profile.md (after): "Friends already added from Facebook suggestions stay friends after Disconnect Facebook."
-- Open point: friend requests sent from a Facebook suggestion and not yet accepted when the user disconnects. Ryan has not said whether they stay pending or are withdrawn.
+- Answered on 2026-12-05, see the decision lines under Build. Was: friend requests sent from a Facebook suggestion and not yet accepted when the user disconnects. Ryan has not said whether they stay pending or are withdrawn.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule: each function below is tested 10 times, and the Profile and Social layouts are checked 10 times at phone, tablet and desktop sizes.
 - Add 3 friends from Facebook suggestions, disconnect Facebook, and confirm all 3 are still in the friends list on Social, 10 times.
@@ -3876,6 +3930,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): defaults told to Ryan: a Free person who chose a number on Pro and later hits a name clash gets a new number from the app; if all 9999 numbers are taken for a name, the name is refused.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which day), for question 72: when a Free user's new name with their number is taken, the app gives them a new free number.
 - This ticket records Ryan's final answer to open question 72 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Profile name box and its Save button, Free plan.
@@ -3884,9 +3939,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The page then shows the new full name with its number at the top and in the "is yours" line, with a short message that the number changed because the old one was taken for that name.
 - Service call: extend the availability and save RPC from GYM-11.6 with this "assign a new free number on clash" path for Free users.
 - Ticket text to change: GYM-66, add "For a Free user, a taken name and number is not refused: the name is saved and the app gives a new free number." GYM-94, change to "Free user: number is assigned and the user cannot change it. The app gives a new one only when a name change makes the pair taken." Add the same line to docs/tickets/GYM-98/09-profile.md.
-- Open point: a Free user who chose their number while on Pro. The EXTRA answer says a chosen number stays with that person for good. Ryan has not said whether this person gets a new number on a clash or is told to pick another name.
+- Answered on 2026-12-05, see the decision lines under Build. Was: a Free user who chose their number while on Pro. The EXTRA answer says a chosen number stays with that person for good. Ryan has not said whether this person gets a new number on a clash or is told to pick another name.
 - Open point: whether the user is shown the new number and asked to confirm before the name is saved, or it is saved straight away with a message after.
-- Open point: what happens if all 9999 numbers are taken for that name (most likely the name is refused).
+- Answered on 2026-12-05, see the decision lines under Build. Was: what happens if all 9999 numbers are taken for that name (most likely the name is refused).
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule: each function below is tested 10 times, and the Profile layout with the new number message is checked 10 times at phone, tablet and desktop sizes.
 - Free user A is Sam#42. User B is Alex#42. A renames to Alex: the save works, A gets a new number that is not 42 and is free for Alex, 10 times.
@@ -3910,6 +3965,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the first number choice after buying Pro is free of the 30 day limit, so a person who changed their name shortly before buying Pro can choose their number at once. After that the normal limit applies.
+- Decided by Ryan on 2026-12-05 (open points walk): a number the app gives on a name clash does not count toward the 30 day limit (default, told to Ryan).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which day), for question 73: keep the limit, the name or number can change at most once every 30 days.
 - This ticket records Ryan's final answer to open question 73 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Profile name box, Tag number box and their Save button.
@@ -3918,8 +3975,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Inside the 30 days the page shows a plain message with the date the next change is allowed, and nothing is saved. The mockup has no such message, so it needs a small design.
 - One limit covers both: changing the name or the number, or both in one Save, uses the one change.
 - Ticket text to change: GYM-66, add "A change is allowed at most once every 30 days (GYM-11)". Add the same line to docs/tickets/GYM-98/09-profile.md and to the GYM-94 function review.
-- Open point: when the app gives a Free user a new number on a name clash (question 72), that happens inside one name change. Ryan has not said whether a number given by the app can ever be blocked by the limit or counts on its own.
-- Open point: a user who changed their name less than 30 days ago and then buys Pro. As written they must wait to choose their number. Ryan has not said whether the first number choice on Pro is free of the limit.
+- Answered on 2026-12-05, see the decision lines under Build. Was: when the app gives a Free user a new number on a name clash (question 72), that happens inside one name change. Ryan has not said whether a number given by the app can ever be blocked by the limit or counts on its own.
+- Answered on 2026-12-05, see the decision lines under Build. Was: a user who changed their name less than 30 days ago and then buys Pro. As written they must wait to choose their number. Ryan has not said whether the first number choice on Pro is free of the limit.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule: each function below is tested 10 times, and the Profile layout with the limit message is checked 10 times at phone, tablet and desktop sizes.
 - Change the name, then try to change it again the same day: refused with the date of the next allowed change, 10 times.
@@ -3943,6 +4000,9 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 11 Settings
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the numbers each set style writes into the standard: Pyramid 10-8-6-4-2 is 5 sets with reps 10, 8, 6, 4, 2. Reverse pyramid is 5 sets with reps 2, 4, 6, 8, 10. 5x5 is 5 sets of 5. Straight sets is 4 sets of 10. Drop sets is 3 sets of 10 with the last set marked as the drop set. Supersets is 3 sets of 10 with the exercises paired two by two in the order picked (first with second, third with fourth).
+- Decided by Ryan on 2026-12-05 (open points walk): on Drop sets any set can be switched between a normal set and a drop set, so a person can have, for example, one normal set and two drop sets. The standard stays 3 sets of 10 with only the last set a drop set, because more drop sets are used less. Ryan: "it shouldn't be the standard for drop sets, but you can do it." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- Decided by Ryan on 2026-12-05 (open points walk): still open, for the second mockup pass: how the gear box shows a pyramid's different reps on each set, and which muscle group order a set style uses when no split is picked.
 - Asked for by Ryan: On 2026-12-04, by voice: style is one pick, and the default is Full body. It stood as recorded after the read back on 2026-12-05. That day he also changed Q86: "maybe the style should set the numbers", so the one picked style can also fill the gear's standard sets and reps.
 - This ticket records Ryan's final answer to open question 83 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 11 Settings, Style chips: one list of ten (Push-pull-legs, Upper/lower, Full body, Bro split, Pyramid 10-8-6-4-2, Reverse pyramid, 5x5, Straight sets, Drop sets, Supersets). Tapping one picks it and unpicks the other nine. Exactly one is picked at all times.
@@ -3951,7 +4011,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Everything that reads the style (the sequencer in GYM-09, the AI coach, the "What the coach can see" panel, the gear's standard sets and reps) reads this one value.
 - After the Q86 change: when the saved style is one with its own numbers (Pyramid 10-8-6-4-2, Reverse pyramid, 5x5, Straight sets, Drop sets, Supersets) it fills the gear's standard sets and reps. When it is one of the four split styles (Push-pull-legs, Upper/lower, Full body, Bro split) the standard is left alone. Full body is the default, so a new user's standard stays 10 sets of 12 reps. The rules for the gear itself (last time still wins, hand changes, the line at the bottom of the gear) are in the Q86 ticket.
 - Text to change: GYM-38 becomes "Until a user picks, the app uses a default of Muscle size for the goal and Full body for the style." In docs/tickets/GYM-98/11-settings.md, "Which style is the default waits on Question 1" becomes "the default style is Full body".
-- Open point: the numbers for each of the six set-scheme styles are not chosen yet (open under Q86).
+- Answered on 2026-12-05, see the decision lines under Build. Was: the numbers for each of the six set-scheme styles are not chosen yet (open under Q86).
 - Open point: with one pick, Ryan has not said which muscle group order is used when a set-scheme style such as 5x5 is picked, since no split is picked then.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - 10 times each of the ten chips: tap it, confirm it is picked and the other nine are not.
@@ -4011,6 +4071,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 11 Settings
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): when Workout settings is opened from the computer side menu, Save returns to the screen that was showing before.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken answer to question 85): Save goes back to where the user came from (Home, Profile or the menu).
 - This ticket records Ryan's final answer to open question 85 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 11 Settings, the orange Save button at the bottom, at phone, tablet and computer sizes.
@@ -4020,7 +4081,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - No new table or field is needed. The screen the user came from is kept in the app's navigation state only.
 - Ticket text to change: in docs/tickets/GYM-98/11-settings.md, replace "Where Save lands waits on Question 3." with "Save lands on the screen the user came from (Home, Profile or the menu)", and change the function review line "Save lands on the screen Ryan chose in Question 3" the same way. Add one line to GYM-38 saying the same.
 - The mockup still links Save to Pick exercises. The mockup is closed (GYM-100), so the build follows this ticket, not the mockup link.
-- Open point: on a computer the side menu is always open, so "the menu" is not a screen to return to there. Ryan has not said where Save lands when Settings is opened from the computer side menu (for example, the screen that was showing before).
+- Answered on 2026-12-05, see the decision lines under Build. Was: on a computer the side menu is always open, so "the menu" is not a screen to return to there. Ryan has not said where Save lands when Settings is opened from the computer side menu (for example, the screen that was showing before).
 - Open point: Ryan has not said where Save lands if Settings was opened some other way, such as a direct web address with no earlier screen.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function is tested 10 times, and the layout is checked 10 times at phone, tablet and computer sizes (GYM-100 rule).
@@ -4045,6 +4106,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 11 Settings
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the standard numbers for the six set styles are in GYM-180. When the AI coach's workout is added, the coach's numbers win over the standard for that workout (GYM-196).
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "maybe the style should set the numbers", "a little message at the bottom saying change your style to change the standard reps", "yeah go with that". A style with its own numbers fills the gear's standard. The four split styles have no numbers, so the standard stays. "Use what I did last time" still wins. This replaces what he said on 2026-12-04.
 - This ticket records Ryan's final answer to open question 86 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 11 Settings (titled Workout settings), Style chips. When a set-scheme style is saved (Pyramid 10-8-6-4-2, Reverse pyramid, 5x5, Straight sets, Drop sets, Supersets), the app writes that style's numbers into the user's standard sets and reps, the same saved values the gear shows (GYM-89). The style itself is saved in `workout_settings.style` (GYM-38.3).
@@ -4054,7 +4116,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - New small line at the bottom of the gear panel, on both screens: "Change your style in Workout settings to change the standard reps."
 - Data: the standard must hold reps for each set, not one reps number, so a pyramid can be stored (for example a `standard_reps_per_set` list next to the standard sets count in the per-user row from GYM-89). The numbers for each style live in one table or one constant list in the service, so they can be changed in one place.
 - Ticket text to change: GYM-89 gets the rule that the style fills the standard, the reps for each set, and the gear line. GYM-90 gets the gear line on the Workout screen. GYM-09 and add that the numbers reach a new exercise through the standard and that last time still wins. GYM-07 says the same. GYM-55: the third source is the standard, which the style fills. GYM-38 adds the gear. In docs/tickets/GYM-98/11-settings.md, replace the Question 4 review line with this answer.
-- Open point: the numbers for each of the six set-scheme styles. Ryan has not given them. Draft for him to confirm, taken from GYM-09 and GYM-07:
+- Answered on 2026-12-05, see the decision lines under Build. Was: the numbers for each of the six set-scheme styles. Ryan has not given them. Draft for him to confirm, taken from GYM-09 and GYM-07:
   - Pyramid 10-8-6-4-2: 5 sets, reps 10, 8, 6, 4, 2 (from GYM-07 and the chip name).
   - Reverse pyramid: 5 sets, reps 2, 4, 6, 8, 10 (the pyramid turned round; GYM-09 says it must match exactly but gives no numbers).
   - 5x5: 5 sets of 5 reps (from the chip name).
@@ -4064,7 +4126,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Open point: how the gear panel shows a standard with different reps on each set (a pyramid), and what its one reps minus and plus do then.
 - Open point: if the user changed the standard by hand and later picks another set-scheme style, the style writes over the hand change. The gear line points that way, but Ryan has not said it.
 - Open point: going from a set-scheme style to a split style, does the standard keep the last numbers or go back to 10 sets of 12? Ryan said "the standard stays".
-- Open point: when the AI coach suggests a workout and the user accepts it, do the coach's numbers win over the standard for that workout?
+- Answered on 2026-12-05, see the decision lines under Build. Was: when the AI coach suggests a workout and the user accepts it, do the coach's numbers win over the standard for that workout?
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times, per GYM-100: for each of the ten styles, save the style, open the gear and confirm the standard shown; add an exercise never done before and confirm it starts at that standard; confirm the gear line shows on "Your workout" and on the Workout screen with the exact words.
 - Edge cases: Pyramid 10-8-6-4-2 gives a new exercise 5 sets of 10, 8, 6, 4, 2; 5x5 gives 5 sets of 5; each split style leaves the standard as it was; a brand new user on a split style gets 10 sets of 12; an exercise done before still loads last time, whatever the style; "Use what I did last time" off, every exercise starts at the style's standard; "Use my standard" off and no history gives empty sets; change the standard by hand after the style filled it and confirm the hand change is used; the style is saved by the Save button and also on leaving (Q84), and the standard changes at that moment; the same standard shows on a second device; changing style in the middle of a workout does not change sets already checked off.
@@ -4116,6 +4178,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the computer side menu gets the Go Pro (or plan) line first in the list under the gymbro name.
 - Asked for by Ryan: On 2026-12-05, about the Go Pro line (question 91, his last word on it): "No, actually, it should be a full line. It would be more definitive and easier for the user to see." Recorded with it: for a Pro user that line shows their plan and opens the Go Pro page. His earlier answer the same day, a small button in "the upper right hand corner" of the header, is replaced and must not be built.
 - This ticket records Ryan's final answer to open question 90 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 13 Menu, at phone, tablet and computer sizes (the Go Pro line is on all three, GYM-98 13-menu.md).
@@ -4127,7 +4190,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Ticket text to change: in docs/tickets/GYM-98/13-menu.md, add "The Go Pro line is a full line, the first line under the header. Pro accounts see the same line showing their plan (Pro), and it opens the Go Pro page." In docs/tickets/GYM-98/02a-go-pro.md, replace the text with "An already-Pro user reaches this page from the plan line in the menu, and sees their plan and renewal date with no buy button." GYM-95 gains the Go Pro line and the plan line as the first entry in its list of menu lines.
 - Open point: the exact words on the line are not decided (for example "Pro", "Your plan: Pro", or Pro monthly and Pro yearly shown apart). Ryan said only that it shows their plan.
 - Open point: Ryan has not said what the line shows after a Pro user cancels but is still inside the paid period (question 17 says the app shows the end date and how many days are left, and does not say where).
-- Open point: the computer side menu has no identity header (GYM-95 puts the gymbro name and the account chip there). Ryan has not said what "first line under the header" means on a computer, for example first in the list of menu lines.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the computer side menu has no identity header (GYM-95 puts the gymbro name and the account chip there). Ryan has not said what "first line under the header" means on a computer, for example first in the list of menu lines.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function is tested 10 times, and the layout is checked 10 times at phone, tablet and computer sizes (GYM-100 rule).
 - Pro monthly account and Pro yearly account: the menu shows the plan line, not Go Pro, as the first line under the header, and tapping it opens the Go Pro page. 10 times per size, per plan.
@@ -4152,6 +4215,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the computer side menu gets the same Go Pro line, first in the list under the gymbro name.
 - Confirmed by Ryan on the mockup walk of 2026-12-05: the menu order is header, Go Pro, Exercises, Profile. This closes the open point about the order with question 93.
 - Changed by Ryan on 2026-12-05: the menu line for the Social page reads "Friends", not "Friends and challenges". His words: "friends and challenges is just say friends." Words in quotation marks come from the notes of what he said aloud and may not be word for word. The same wording is used in the desktop side menu. Testing: read the line 10 times at phone, tablet and desktop.
 - Mockup: done on 2026-12-05 (phone menu, tablet menu, desktop side menu).
@@ -4162,7 +4226,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Free user: the line reads Go Pro. Pro user: the same line, in the same place, shows their plan (Pro) and still opens the Go Pro page, where they see the plan and renewal date and no buy button (questions 90 and 16).
 - Data: no new table. The app reads the user's plan (Free or Pro) that GYM-94 already keeps, to choose the wording of the line.
 - Ticket text to change: GYM-95, start the list of menu lines with "Go Pro is a full line, the first line under the identity header, and opens the Go Pro page; for a Pro user it shows their plan". GYM-02, add Go Pro as the first drawer item. GYM-98.18, add the full Go Pro line to the Menu design at all three sizes.
-- Open point: the computer side menu. Ryan's words were about the menu and its header. This ticket assumes the same full line sits first in the computer side menu. He did not say so in so many words.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the computer side menu. Ryan's words were about the menu and its header. This ticket assumes the same full line sits first in the computer side menu. He did not say so in so many words.
 - Open point: order with question 93. Ryan said Go Pro is the first line under the header, and separately that Exercises is the first menu line, above Profile. Put together the order is header, Go Pro, Exercises, Profile. He did not say it as one sentence, so read it back to him.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each, on phone, tablet and web: open the menu as a Free user and tap Go Pro, the Go Pro page opens. Open the menu as a Pro user, the line shows the plan and opens the Go Pro page. Tapping anywhere along the full width of the line works.
@@ -4184,6 +4248,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the Saved workouts count also shows on the computer side menu once a workout is saved.
 - Asked for by Ryan: On 2026-12-05, after seeing the two pictures side by side: "Oh, I like the right." The Saved workouts line shows no number when nothing is saved, and the count box appears once a workout is saved. This replaces his earlier answer, which was to show the number 0.
 - This ticket records Ryan's final answer to open question 92 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 13 Menu, Saved workouts line: when the user has no saved workouts, the line shows its name only, with no number and no empty count box. When the user has one or more, the count box shows at the end of the line with the number (1, 2, 3 and so on). The number 0 is never shown.
@@ -4191,7 +4256,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The count box appears straight away when the first workout is saved, and goes away straight away when the last saved workout is removed, without reopening the app.
 - Tapping the line still opens Pick exercises at the Saved workouts list (GYM-81, GYM-95), also when nothing is saved. The empty list there shows how to save one (question 29).
 - Ticket text to change: GYM-95, change "shows how many are saved" to "shows how many are saved, and shows no number when none are saved". GYM-98.18, draw the line in both states.
-- Open point: the mockup shows no number on the computer side menu even with workouts saved. Ryan's answer is about the line in general, so this ticket assumes the count box also shows on the computer side menu once a workout is saved. Confirm on the wire diagram.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the mockup shows no number on the computer side menu even with workouts saved. Ryan's answer is about the line in general, so this ticket assumes the count box also shows on the computer side menu once a workout is saved. Confirm on the wire diagram.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each, on phone, tablet and web: a new account with nothing saved shows no number. Save one workout, the count box appears and shows 1. Remove it, the count box goes away. Tap the line with nothing saved, Pick exercises opens at the Saved workouts list.
 - Formatting, 10 times at phone, tablet and desktop sizes: with nothing saved there is no number, no 0 and no empty box, and the line still lines up with the other menu lines. With workouts saved, the count box sits in the same place and style as the other tags on the menu (the goal on Workout settings, New on AI coach).
@@ -4212,6 +4277,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): Exercises in the menu during a workout opens Pick exercises. The workout keeps running and the Resume bar stays.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken answers to the open questions): Exercises is the first line of the phone and tablet menu, above Profile.
 - This ticket records Ryan's final answer to open question 93 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 13 Menu, phone and tablet: add an Exercises line as the first menu line, directly above Profile. The computer side menu already has it in that place, so all three sizes list the menu lines in the same order.
@@ -4219,7 +4285,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - The Go Pro line (Q91, final answer 2026-12-05) is a full line and the first line under the identity header. Exercises comes straight after it, so the order is identity header, Go Pro, Exercises, Profile, then the rest as GYM-95 lists them. Ryan gave the two answers separately, so read the order back to him.
 - Data: none. No service call beyond what Pick exercises already makes.
 - Ticket text to change: GYM-95, start the list of menu lines with "Exercises opens Pick exercises" before "Profile opens Profile". GYM-02, put Exercises first in the drawer items. GYM-98.18, add the Exercises line to the phone and tablet Menu design.
-- Open point: with a workout in progress, does Exercises in the menu open Pick exercises or the workout in progress? GYM-81 says the bottom bar Workout button opens the workout in progress, but says nothing of this for the menu line. Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: with a workout in progress, does Exercises in the menu open Pick exercises or the workout in progress? GYM-81 says the bottom bar Workout button opens the workout in progress, but says nothing of this for the menu line. Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each, on phone, tablet and web: open the menu, tap Exercises, Pick exercises opens. Back returns to where the user was.
 - Order, 10 times at phone, tablet and desktop sizes: Exercises is above Profile, and the order of the menu lines is the same at all three sizes.
@@ -4240,6 +4306,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): tapping the same column heading again flips the order (lowest first), with an arrow on the heading showing which way.
+- Decided by Ryan on 2026-12-05 (open points walk): on the All exercises board the ratio column is hidden and the list sorts by weight moved. The ratio shows when one exercise is picked. If the opening sort setting is the ratio, All exercises still opens on weight moved.
 - Confirmed by Ryan on the mockup walk of 2026-12-05: when the list is sorted by the ratio, lifters who hide their ratio are placed at the bottom of the list, for now. His words: "let's roll with that right now. We can change it later." Words in quotation marks come from the notes of what he said aloud and may not be word for word. This rule may change.
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "This should be a setting in the settings, but it should open as default on weight." The Leaderboard can be sorted by either column, weight moved or the ratio. It opens sorted by weight moved by default. Which sort it opens on is a setting in Settings. Where exactly in Settings is not decided.
 - This ticket records Ryan's final answer to open question 94 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4255,8 +4323,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Open point: the field name and place for the saved choice are a proposal for the builder, not something Ryan decided.
 - Open point: a Free user sees the Leaderboard as a locked card. Whether the setting shows for Free users (it would do nothing for them) is not decided.
 - Open point: where lifters with a hidden ratio (the dash) go when sorting by ratio: left out of the list, or listed at the bottom with no rank number. GYM-21 says only that they cannot rank on that column.
-- Open point: whether tapping the same heading again flips the order (highest first to lowest first). Ryan did not ask for it. Build highest first only unless he says so.
-- Open point: on the "All exercises" board the ratio of one best set is not clearly defined. Confirm what the ratio column shows there, or whether ratio sort is only offered when one exercise is picked.
+- Answered on 2026-12-05, see the decision lines under Build. Was: whether tapping the same heading again flips the order (highest first to lowest first). Ryan did not ask for it. Build highest first only unless he says so.
+- Answered on 2026-12-05, see the decision lines under Build. Was: on the "All exercises" board the ratio of one best set is not clearly defined. Confirm what the ratio column shows there, or whether ratio sort is only offered when one exercise is picked.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Function, 10 times each, on phone, tablet and web: tap Weight moved, the list is in weight moved order. Tap the ratio heading, the list is in ratio order. Rank numbers and the highlighted own row are right each time.
 - Opening sort, 10 times each, on phone, tablet and web: a new account opens the Leaderboard on weight moved. Change the setting to the ratio, close and reopen the app, the Leaderboard opens on the ratio. Change it back, it opens on weight moved. Tapping a heading on the Leaderboard does not change the setting.
@@ -4279,6 +4347,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): tapping Save as a workout twice keeps one copy. Any finished workout opened on Stats has the button, so it can be saved later.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken answers to the open questions): finished workouts are saved only when the user taps Save as a workout. On 2026-12-04 he also said Repeat a recent workout stays out, and that Save as a workout saves and stays on Stats.
 - This ticket records Ryan's final answer to open question 97 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 6 Stats, the "Finish up this workout" card (Pro), and the short finish summary (Free): Save as a workout is the only thing that puts a finished workout into the Saved workouts list. Finishing a workout by itself adds nothing to that list.
@@ -4287,8 +4356,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: GYM-01 has no table for this. Proposed: a `saved_workouts` table (user, name, muscle groups, created_at) and a `saved_workout_exercises` table (saved workout, exercise, position, sets, reps, weight), with row-level security so users see only their own rows. A row is written only by the Save as a workout action. `skill:offline-sync` queues the save when there is no signal.
 - The Saved workouts list on Pick exercises (GYM-81.4) and the count on the menu line (Q92) read from this table only.
 - Ticket text to change: GYM-51, replace with "A finished workout is saved as a plan only when the user taps Save as a workout (Ryan, question 97)". GYM-51.5, change "Save every finished workout as a plan" to "Save a workout as a plan when the user taps Save as a workout", and drop "a query for the last 10 plans". GYM-51 and GYM-44 still describe the last 10 list, which GYM-81 removed, so they go with the GYM-99 clean-up. GYM-01, add the two tables.
-- Open point: tapping Save as a workout twice on the same finished workout. One saved copy with the button changing to "Saved", or two copies? Ryan has not said.
-- Open point: whether the user can still save a finished workout later, after leaving Stats. The answer only covers the button on the finish screen.
+- Answered on 2026-12-05, see the decision lines under Build. Was: tapping Save as a workout twice on the same finished workout. One saved copy with the button changing to "Saved", or two copies? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: whether the user can still save a finished workout later, after leaving Stats. The answer only covers the button on the finish screen.
 - Open point: a workout the AI coach proposes and the user accepts (GYM-78) is also "saved". Whether it appears in the Saved workouts list is question 96, not this answer.
 - Open point: the table names above are a proposal for the builder, not something Ryan decided.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -4344,6 +4413,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the menu lines "Workout settings" and "Settings" keep their names for now.
 - Asked for by Ryan: "One screen called Workout settings." Answered by voice on 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which of the two days).
 - This ticket records Ryan's final answer to open question 99 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 11 is the goal and style screen. Its title, its route name, its menu line and every button that leads to it use the name "Workout settings". There is no other screen called "Settings".
@@ -4352,7 +4422,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Ticket text to change: GYM-69 "11. Settings" becomes "11. Workout settings". GYM-81 "opens Settings" becomes "opens Workout settings". GYM-95 "opens Settings (screen 11)" becomes "opens Workout settings (screen 11)". GYM-87, GYM-98.15 and GYM-77 change "11 Settings" to "11 Workout settings".
 - The file docs/tickets/GYM-98/11-settings.md is named in GYM-98.15. Its heading and text should use the new name too.
 - Data: no change. The screen reads and writes the user's row in the workout settings table (GYM-38.3, called `WorkoutSettings` in GYM-01) through the update call in GYM-38.3.
-- Open point: with a menu line "Workout settings" that opens screen 11 and a menu line "Settings" that opens Profile, the two names are close. Ryan has not asked for the "Settings" line to be renamed or removed, so it is left alone.
+- Answered on 2026-12-05, see the decision lines under Build. Was: with a menu line "Workout settings" that opens screen 11 and a menu line "Settings" that opens Profile, the two names are close. Ryan has not asked for the "Settings" line to be renamed or removed, so it is left alone.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule. Each way in (Profile line, Menu line, computer side menu line, Change on the Home focus tag) is used 10 times and must land on the same screen with the title "Workout settings".
 - The menu line "Settings" is tapped 10 times and must open Profile, not screen 11.
@@ -4376,6 +4446,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a brand new person's Home focus tag shows the starting goal, Muscle size. No extra "Set your workout focus" card.
 - Asked for by Ryan: "One goal only, shown as the focus tag on Home." Confirmed by Ryan on 2026-12-05 when the answer was read back to him.
 - This ticket records Ryan's final answer to open question 100 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - The user has one goal (Strength, Endurance, HIIT, One-rep max or Muscle size). It is picked on Workout settings (screen 11). There is no second value for the week.
@@ -4385,7 +4456,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Data: the workout settings table keeps goal, style and when they were set. The `weekly_focus` and `focus_set_at` fields are removed from GYM-01 and from GYM-38.3. The update call in GYM-38.3 saves goal and style only.
 - Ticket text to change: GYM-38, remove the weekly focus switch and its acceptance line, and rename the ticket to drop "weekly focus switch". GYM-09 becomes "the goal sets the rep and rest ranges", and becomes "Changing the goal changes the next suggestions and rep targets immediately". GYM-19 becomes "goal and style (GYM-38)". GYM-02 loses the switch. Line 149 drops "and weekly focus switch". The GYM-99 clean-up list already carries the GYM-38.3 and GYM-19 changes.
 - Remove the sentence about the quick weekly switch on the Workout tab from the Workout settings screen text (already written in 11-settings.md).
-- Open point: GYM-38 says that until the user picks, Home shows a "Set your workout focus" card and the app uses a balanced default (Muscle size, full body, straight sets). Ryan has not said whether a new user sees that card or the focus tag with the default goal.
+- Answered on 2026-12-05, see the decision lines under Build. Was: GYM-38 says that until the user picks, Home shows a "Set your workout focus" card and the app uses a balanced default (Muscle size, full body, straight sets). Ryan has not said whether a new user sees that card or the focus tag with the default goal.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule. Change the goal on Workout settings 10 times, covering all five goals. Each time the Home tag, the account chip, the menu line, the next suggestions and the rep targets all show the new goal.
 - Tap Change on the Home tag 10 times. It opens Workout settings each time, and Back returns Home.
@@ -4408,6 +4479,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): Add to today's workout brings the coach's sets, reps and starting weight with the exercises. The person can still change them.
+- Decided by Ryan on 2026-12-05 (open points walk): during a workout, Add to today's workout puts the coach's exercises at the end. Checked sets are not touched, and Undo takes the new ones out.
 - Asked for by Ryan: "One button." Confirmed by Ryan on 2026-12-05: the AI coach has one button, called Add to today's workout.
 - This ticket records Ryan's final answer to open question 101 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 10 AI coach. An answer that suggests exercises shows one button under it, "Add to today's workout". There is no "Apply to workout" button anywhere in the app.
@@ -4415,8 +4488,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Exercises already picked for today, and their sets, reps and weights, are kept (GYM-83). An exercise that is already in today's workout is not added twice.
 - Data: the suggestion comes from the coach answer saved in `CoachMessage` (the `suggested_plan` field, GYM-01). The add writes to today's picks through the same call Pick exercises uses. No new table.
 - Ticket text to change: GYM-19, remove the sentence about the "Apply to workout" button. GYM-19, remove "and "Apply to workout" fills the player correctly". GYM-19.5 is replaced by GYM-79.5 and closed with a note. The GYM-99 clean-up list already carries this. Add one line for the button to docs/tickets/GYM-98/10-ai-coach.md.
-- Open point: the mockup answer lists each exercise with numbers ("4 × 8 to 10, start at 45 lb"). Ryan chose one button, but he has not said whether the one button also carries the suggested sets, reps and starting weight into the workout, or whether the numbers come from the user's standard and last time settings (GYM-89, and question 86 as changed on 2026-12-05).
-- Open point: what the button does when a workout is already in progress (add to the end of the running workout, or ask first). Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the mockup answer lists each exercise with numbers ("4 × 8 to 10, start at 45 lb"). Ryan chose one button, but he has not said whether the one button also carries the suggested sets, reps and starting weight into the workout, or whether the numbers come from the user's standard and last time settings (GYM-89, and question 86 as changed on 2026-12-05).
+- Answered on 2026-12-05, see the decision lines under Build. Was: what the button does when a workout is already in progress (add to the end of the running workout, or ask first). Ryan has not said.
 - Open point: on an answer that suggests only numbers for an exercise already in today's workout (the old "Apply to workout" case), whether the button shows at all. Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule. Tap Add to today's workout 10 times on answers with one, three and many suggested exercises. Each time the exercises show in today's workout on Pick exercises and on the Workout screen, and the picked count goes up by the right number.
@@ -4440,6 +4513,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9 Profile
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a number chosen on Pro moves with the owner to a new profile name when that pair is free. If it is taken, they pick a different number, and the old pair is let go.
+- Decided by Ryan on 2026-12-05 (open points walk): when an account is deleted, its name and number is free for others right away.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which day), asked by Ryan during question 73: a number chosen on Pro stays with that person for good, even back on Free. A new person with the same name who wants that number is told the name and number is taken and must pick a different number. He asked for this to go on the Pro plan ticket GYM-94 with a test.
 - This ticket records Ryan's final answer to a point Ryan raised during the read back (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile, Tag number box (Pro), and the first-login name step.
@@ -4447,8 +4522,8 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - When another Pro user with the same name types that number, the live check and the Save both answer taken. The page shows that the name and number is taken and asks for a different number. Nothing is saved.
 - The random number given to Free users (first login, and the name clash in question 72) never hands out a pair that is held. The unique index on the pair (GYM-11.6) is the final guard.
 - Ticket text to change in GYM-94: add to "A new person with the same name who wants that number is told the name and number is taken and must pick a different number." Add a function review line and an acceptance line for it, and add the test below to GYM-94.6.
-- Open point: if the owner later changes their profile name, Ryan has not said whether the chosen number goes with them to the new name, or what happens if it is taken there (see question 72).
-- Open point: if the owner deletes their account, Ryan has not said whether the name and number becomes free for others.
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the owner later changes their profile name, Ryan has not said whether the chosen number goes with them to the new name, or what happens if it is taken there (see question 72).
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the owner deletes their account, Ryan has not said whether the name and number becomes free for others.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Follow the GYM-100 rule: each function below is tested 10 times, and the Profile layout with the taken message is checked 10 times at phone, tablet and desktop sizes.
 - User A on Pro chooses Sam#7777, then goes back to Free. A still shows as Sam#7777 everywhere, 10 times.
@@ -4465,6 +4540,145 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-197.1 skill:qa: Follow-up validation (add to GYM-94.6): on phone, tablet and web, check 10 times that a number chosen on Pro is kept on Free and that another person with the same name is refused that number with a clear message.
 - [ ] GYM-197.2 Function review: go through each function review line above and record the result.
+---
+## GYM-199 Home: a "Pro ends" card in the last 14 days of a cancelled Pro
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 3 Home
+**Build**
+- Asked for by Ryan on 2026-12-05 (open points walk, GYM-117): when Pro is cancelled, the "Pro ends" line also shows as a card on Home, only in the last 14 days before Pro ends. He asked for its own ticket: "Make sure it's a ticket that we can test as well." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- Screen 3 Home: a card reading, for example, "Pro ends on 14 January. 9 days left." with a Keep Pro button that opens the store or web billing. On the last day it reads "Pro ends today".
+- It shows only while the plan is cancelled and not yet ended, and only in the last 14 days. Days are counted in the user's time zone. If renewal is turned back on, the card goes away.
+- Ryan's rule: the card must not get in the way of anything that works on Home, and no text may bleed over. Ryan: "it doesn't interfere with any of the working items and it doesn't bleed over to things." It never covers or pushes into the muscle group tiles, the Start workout card, the search box, the Resume bar or the bottom bar.
+- Data: reads the will renew flag and the end date from the plan row (GYM-117). No new table. The server decides, not the device.
+- Mockup: add the card to Home at all three sizes (second mockup pass).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: a cancelled plan 20 days from its end shows no card; 14 days from its end shows the card; 1 day shows the right count; the last day shows "Pro ends today"; turning renewal back on removes the card; a plan that is not cancelled never shows it. A test plan whose end date can be moved is used, so nobody waits real days.
+- Keep Pro opens the right store or web billing on each platform, 10 times.
+- Formatting checked 10 times at phone, tablet and desktop: the card covers nothing, pushes nothing off screen, and no text is cut off or bleeds over, with the longest month name and a two digit day count.
+**Function review** (each is checked before release, per GYM-80)
+- A cancelled Pro shows a Pro ends card on Home only in its last 14 days, and the card never gets in the way of anything on Home.
+**Acceptance**
+- [ ] The Home card shows only in the last 14 days of a cancelled Pro, with the date and days left. Right?
+- [ ] The card never covers or pushes anything on Home, and no text bleeds over.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-199.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-199.1 skill:qa: on phone, tablet and web, move a test plan's end date through 20, 14, 1 and 0 days left, 10 times each, and confirm the card shows only in the last 14 days, reads right, and covers nothing on Home.
+- [ ] GYM-199.2 Function review: go through each function review line above and record the result.
+---
+
+## GYM-200 Email and phone notification 30, 14 and 3 days before a cancelled Pro ends
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:rust-service`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 2a Go Pro, notifications
+**Build**
+- Asked for by Ryan on 2026-12-05 (open points walk, GYM-117): "An email and a phone notification thirty days, fourteen days, and three days." Then: "Make that a ticket" and "we'll have to test it." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- When a Pro plan is cancelled and not yet ended, the app sends one email and one phone notification at each of three points: 30 days, 14 days and 3 days before Pro ends.
+- A message is only sent if that point is still ahead when the person cancels. A monthly plan cancelled with 20 days left gets the 14 day and 3 day messages only. (Claude's reading, told to Ryan.)
+- Each message says the date Pro ends and has one button or link to keep Pro, which opens the store or web billing.
+- If the person turns renewal back on, no more messages are sent. Each message is sent once, never twice.
+- A Rust service runs the schedule from the plan row (GYM-117) on the server. Email goes through the app's email sender; phone notifications through the app's push service. The phone notification follows the person's notification setting.
+- Data: one small table or fields recording which of the three messages were sent for that plan period, so none is sent twice.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times for the email and 10 times for the phone notification at each send point (30, 14 and 3 days), using a test plan whose end date can be moved.
+- Edge cases: cancelled with less than 30 days left (no 30 day message); cancelled with less than 3 days left (no message); renewal turned back on between messages (no more messages); the service restarted near a send time (no double send); notifications switched off on the phone (email still sent).
+- Formatting checked 10 times at phone, tablet and desktop for the email and the notification text: nothing cut off, the date and button readable.
+**Function review** (each is checked before release, per GYM-80)
+- A cancelled Pro gets an email and a phone notification 30, 14 and 3 days before it ends, each once, and none after renewal is turned back on.
+**Acceptance**
+- [ ] Email and phone notification go out 30, 14 and 3 days before a cancelled Pro ends. Right?
+- [ ] No message is sent twice, and none after renewal is turned back on.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-200.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-200.1 skill:qa: with test plans whose end date can be moved, check 10 times each that the 30, 14 and 3 day email and phone notification arrive once, that skipped points send nothing, and that turning renewal back on stops them.
+- [ ] GYM-200.2 Function review: go through each function review line above and record the result.
+---
+
+## GYM-201 Recently removed workouts: a removed saved workout can be restored for 30 days
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 9 Profile, Settings card; 4 Pick exercises, Saved workouts
+**Build**
+- Asked for by Ryan on 2026-12-05 (open points walk, GYM-127): a removed saved workout is kept for 30 days in a Recently removed list where it can be brought back. Ryan placed it in Settings: "probably settings, actually." Then: "we gotta add that to the wire, to tickets. And we also gotta test it." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- Screen 9 Profile, Settings card: a line "Recently removed workouts". The exact spot inside the Settings card is Claude's choice, told to Ryan.
+- Tapping it opens a list. Each row shows the workout name, how many days are left, and a Restore button. An empty list says "Nothing removed in the last 30 days."
+- Restore puts the workout back in Saved workouts with the same exercises and numbers.
+- After 30 days the workout leaves the list and cannot be restored. Its contents are kept out of sight until 90 days after removal only so its share link still works (GYM-127), then deleted.
+- Data: a removed time on the saved workout row; the list and the 30 and 90 day rules are worked out on the server.
+- Wire diagram: add the line to the Profile screen with this ticket's number. Mockup: add it to Profile (second mockup pass).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: remove a workout and see it in the list with 30 days left; Restore it and see it back with the same exercises and numbers; the coach row removed and restored the same way.
+- After 30 days (a date that can be moved) the workout is gone from the list and cannot be restored; its share link still works until day 90, then stops.
+- Formatting checked 10 times at phone, tablet and desktop for the Settings line and the list: long workout names, 30 rows, nothing cut off or covering a button.
+**Function review** (each is checked before release, per GYM-80)
+- A removed saved workout can be restored from Recently removed workouts in Settings for 30 days.
+**Acceptance**
+- [ ] Recently removed workouts in the Settings card on Profile lists removed workouts for 30 days with Restore. Right?
+- [ ] After 30 days a workout cannot be restored.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-201.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-201.1 skill:qa: on phone, tablet and web, remove and restore saved workouts 10 times each, move the date past 30 days and confirm they cannot be restored, and check the list layout at all three sizes.
+- [ ] GYM-201.2 Function review: go through each function review line above and record the result.
+---
+
+## GYM-202 Switching lb and kg converts past workouts, stats and the Leaderboard
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 9 Profile (Body, units); 5 Workout; 6 Stats; 7 Leaderboard
+**Build**
+- Asked for by Ryan on 2026-12-05 (open points walk): he asked whether he can change from pounds to kilograms after submitting a workout. No ticket covered past workouts. His rule: "It should use the exact measurement and do a point." Then: "We got to make sure that it can fit." and "No styling." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- When the units switch on Profile changes, every past workout, Stats and the Leaderboard show weights in the unit now selected.
+- The conversion is exact and is shown with one decimal digit. 100 lb shows as 45.4 kg.
+- The weight is stored exactly as entered, with its unit, so switching back shows the original number with no rounding drift (100 lb shows 100 lb again).
+- Ryan's fit rule, read back to him and confirmed: the longer numbers must fit everywhere a weight shows, and the screen keeps its look. The app does not shrink text or change the layout to squeeze a number in; the space is made big enough from the start.
+- Data: weights keep the value and unit as entered; conversion is done for display. Leaderboard ranking compares real weights, so the unit never changes a rank.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: log in lb, switch to kg, check past workouts, Stats and the Leaderboard show the exact converted value with one decimal; switch back and see the original numbers.
+- Edge cases: a weight logged in kg viewed in lb; values near the limits (9,999 lb and 4,500 kg); a typed decimal weight; a half set row; mixed units across workouts.
+- Formatting checked 10 times at phone, tablet and desktop with the longest values (for example 9,999.9 lb and 4,535.9 kg) in set rows, Your workout, Stats, the Leaderboard and saved workouts: nothing cut off, wrapped badly or pushed over a button, and no change to text size or layout.
+**Function review** (each is checked before release, per GYM-80)
+- Switching units converts every past weight exactly, shown with one decimal, and switching back shows the original numbers.
+**Acceptance**
+- [ ] Past workouts, Stats and the Leaderboard follow the units switch, with one decimal. Right?
+- [ ] The longest numbers fit everywhere with no change to the screen's look.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-202.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-202.1 skill:qa: on phone, tablet and web, switch units both ways 10 times and confirm past workouts, Stats and the Leaderboard show exact one decimal values, switch back to the originals, and fit at all three sizes.
+- [ ] GYM-202.2 Function review: go through each function review line above and record the result.
+---
+
+## GYM-203 Record celebration when a set beats a record
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:rust-service`, `skill:qa`
+**Storyboard step:** 5 Workout
+**Build**
+- Asked for by Ryan on 2026-12-05: "when someone completes a set, I want it to say new world record, new 90 day record, new record for you ... I want to show the user if they complete something that possibly is good." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- When a set is checked off and it beats a record, the app shows a congratulations message right away, naming the record.
+- Three kinds of record count, all three chosen by Ryan: heaviest weight for that exercise at any reps; heaviest weight for that number of reps; most total weight in one set (weight times reps).
+- Three levels: world record (best on the World leaderboard for that lift), new record for you (best ever), and new 90 day record (best in the last 90 days).
+- When one set beats several records, one big message names the biggest, with a small tappable line "Plus 2 more records" that lists the rest. Order from biggest: world record, then best ever, then best in 90 days.
+- A lift held by the 20 lb rule (GYM-21) still celebrates the person's own records. A world record from a held lift shows "Possible world record. Pending review." and becomes a world record only once approved.
+- Free users get their own records. A world record shows "You may have set a world record. Go Pro to see the Leaderboard." with a Go Pro button.
+- The message never blocks the next set: it closes on its own or with a tap, and the set logger stays usable.
+- Data: records are worked out on the server from logged sets (GYM-10.1 personal records, GYM-68 ranks). The world check uses only approved lifts.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times for each kind and level: beat heaviest weight, heaviest for the reps, most total weight; at 90 day, best ever and world level.
+- Edge cases: one set beats several records (one message plus the count, in the right order); a held lift (own records celebrated, world shown as pending); the held lift approved later (becomes a world record); a Free user (Go Pro line for a world record); a set that ties a record (no message); kg and lb users; a typed decimal weight.
+- Formatting checked 10 times at phone, tablet and desktop: the message and the "Plus more records" list are readable, nothing cut off, and the next set can be logged at once.
+**Function review** (each is checked before release, per GYM-80)
+- A set that beats a record shows a message naming the biggest record, with the rest one tap away.
+**Acceptance**
+- [ ] Checking off a set that beats a record shows the right message, biggest record first. Right?
+- [ ] Held lifts and Free users get the messages Ryan chose.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-203.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-203.1 skill:qa: on phone, tablet and web, log sets that beat each kind and level of record 10 times each, including several at once, a held lift and a Free user, and check the message wording, order and layout.
+- [ ] GYM-203.2 Function review: go through each function review line above and record the result.
 ---
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
@@ -5263,6 +5477,10 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 7 Leaderboard
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the youngest age allowed to use gymbro is 13. A person confirms it by ticking a box, "I am 13 or older", when the account is created. No ID is checked. This needs a legal check before launch, because age rules for apps with photos and body data differ by country.
+- Decided by Ryan on 2026-12-05 (open points walk): Year of birth on Profile stays optional. A person who leaves it empty is left out of the age groups on the World ranking and still ranks on the main World list.
+- Decided by Ryan on 2026-12-05 (open points walk): age group gets its own hide switch on Profile, the same as weight class. Turned off, the person is left out of the age groups and still ranks on the main World list.
+- Decided by Ryan on 2026-12-05 (open points walk): the age group picker is on the World ranking only, not on Friends, and one age group is picked at a time.
 - Asked for by Ryan: On 2026-12-04 (spoken): add an age group picker on the world ranking and ask year of birth in Profile. On 2026-12-05 (spoken) he set the groups: "Yeah, by decade.", then "Can we do 80 and over?", then "Actually, 100 and over." The last one stands: ten groups, under 20 up to 100 and over.
 - This ticket records Ryan's final answer to open question 49 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9 Profile: add a Year of birth box (four digits, year only, no day or month). It saves with the profile. Only the user sees it. It is never sent to other users.
@@ -5273,11 +5491,11 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Service: the ranking query in GYM-68.1 and the world ranking views in GYM-21.4 take an age group. Ranks are worked out on the server.
 - The picker is part of the Leaderboard, so it is Pro only, behind the same locked card. The Year of birth box is in Profile for every user.
 - Ticket text to change: GYM-21, name the ten groups, and, place the picker in the layout order. GYM-68, add the picker to the control list, the function review and task GYM-68.1. GYM-66 and GYM-11, add Year of birth to the Profile fields. GYM-01, add `birth_year`. GYM-98 Leaderboard file, move the question into a build line. GYM-98.18, add both controls to the designs at all three sizes.
-- Open point: the youngest age allowed to use the app, and whether very young users can appear on the World ranking. Ryan has not set an age rule. Until he does, the lowest year the box accepts and who is counted in "under 20" cannot be final.
-- Open point: is year of birth required or optional, and what happens on World for a user who has not given it (left out of age groups, or asked for it when they open the picker).
-- Open point: showing someone inside an age group tells others their rough age. Weight class has its own switch for this reason (GYM-46). Ryan has not said whether age group needs a switch too.
-- Open point: he said "on the world ranking". Whether the picker also shows on Friends was not asked.
-- Open point: whether one group or several can be picked at once (weight class allows several). Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the youngest age allowed to use the app, and whether very young users can appear on the World ranking. Ryan has not set an age rule. Until he does, the lowest year the box accepts and who is counted in "under 20" cannot be final.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is year of birth required or optional, and what happens on World for a user who has not given it (left out of age groups, or asked for it when they open the picker).
+- Answered on 2026-12-05, see the decision lines under Build. Was: showing someone inside an age group tells others their rough age. Weight class has its own switch for this reason (GYM-46). Ryan has not said whether age group needs a switch too.
+- Answered on 2026-12-05, see the decision lines under Build. Was: he said "on the world ranking". Whether the picker also shows on Friends was not asked.
+- Answered on 2026-12-05, see the decision lines under Build. Was: whether one group or several can be picked at once (weight class allows several). Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times: type a year of birth in Profile, save, close and reopen the app, and check it is still there; pick each of the ten age groups on World and check the list against hand-calculated ranks.
 - Check the picker shows exactly ten groups, in order, with the labels above, 10 times.
@@ -5355,6 +5573,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 7 Leaderboard
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): if the person cancels a second time, the lifts from Free time go out of view again. Nothing is deleted, and they come back whenever the person is on Pro.
+- Decided by Ryan on 2026-12-05 (open points walk): the privacy switches on Profile (hide my ratio, hide my weight class, hide my age group) still work on Free.
 - Asked for by Ryan: 2026-12-05, by voice, his own answer, confirmed on the read back: rows a person earned while Pro stay on the Leaderboard after they cancel, because they paid for Pro when they set them. Lifts done on Free do not show. When the person pays for Pro again, the lifts from their Free time show up: "the free time now shows up".
 - This ticket records Ryan's final answer to open question 52 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 7 Leaderboard, the ranked list as other people see it. This is a server rule, with no new control on screen.
@@ -5365,8 +5585,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - The three privacy switches in GYM-46 still apply. A row shows only to the people those switches allow. The held lift rule in GYM-21 also still applies to lifts from the Free time when they start to show.
 - The user who went back to Free still sees only the locked card on their own Leaderboard (Q51). Other people can still see that user's Pro rows.
 - Change GYM-94 to: "Going back to Free never deletes data. Leaderboard rows from lifts logged while on Pro stay visible to others. Lifts logged on Free are kept but do not show on any leaderboard until the user pays for Pro again, and then they show too (Ryan, 2026-12-05, Q52)."
-- Open point: if the user pays for Pro again and later cancels a second time, do the lifts from the earlier Free time stay in view or go out of view again? Ryan has not said. Until he does, build the rule above as written (they go out of view again, and nothing is deleted).
-- Open point: a user on Free cannot open the Leaderboard or the switches under it. GYM-98 (file 07-leaderboard.md) already says the same three switches stay usable in Profile on Free, so a lapsed user can still hide their old rows. Ryan has not spoken to this himself. Confirm with him.
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the user pays for Pro again and later cancels a second time, do the lifts from the earlier Free time stay in view or go out of view again? Ryan has not said. Until he does, build the rule above as written (they go out of view again, and nothing is deleted).
+- Answered on 2026-12-05, see the decision lines under Build. Was: a user on Free cannot open the Leaderboard or the switches under it. GYM-98 (file 07-leaderboard.md) already says the same three switches stay usable in Profile on Free, so a lapsed user can still hide their old rows. Ryan has not spoken to this himself. Confirm with him.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each check is run 10 times, and the list layout is checked 10 times at phone, tablet and desktop sizes (GYM-100 rule). With two accounts: A on Pro logs a lift with sharing on, and B sees the row. A cancels and the paid period ends: B still sees the same row with the same numbers. A logs a bigger lift on Free: B still sees the old row and the old numbers, and the new lift is not in the data sent to B. A pays for Pro again: B now sees the bigger lift from the Free time, with its real date, and the totals for "weight moved" go up to match. Totals count only the sets that are allowed to show at each step. A's own log and stats history hold every lift at every step. Edge cases: a lift logged on the last paid day and on the first Free day, a lift logged offline on Pro that syncs after Pro has ended (it goes by the time it was logged), a lift logged offline on Free that syncs after Pro is paid again (it shows), a user who was never Pro (no row at all, then all their lifts show once they pay), a Free-time lift that is over the 20 lb rule (it is held for review when it starts to show, not ranked), a held lift from the Pro time, a Free-time lift that is older than the chosen time range when Pro is paid again (it shows only in the longer ranges), a Pro row that ages out of the chosen time range, a failed or refunded payment (the Free-time lifts do not show), the user turning "Show me to the whole world" off after cancelling (the row goes at once), paying again with the switches off (nothing shows to others), Friends and World, and weight class rankings.
 **Function review** (each is checked before release, per GYM-80)
@@ -5412,6 +5632,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a Facebook account already tied to a different gymbro account cannot be connected; a message says so and nothing is merged (default, told to Ryan).
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: "Everyone sees From Facebook, and it lets them connect their Facebook account."
 - This ticket records Ryan's final answer to open question 60 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8 Social, Find friends card: the From Facebook button shows for every signed-in user, whichever way they signed in (Apple, Google, Facebook, email with password, or the emailed link), on phone, tablet and web.
@@ -5421,7 +5642,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - After that the user is back on Social. Facebook friends who use the app show under "People you may know", each with a friend request button. Nobody is added by itself. If Facebook returns none, a short message says so and points to Copy an invite link.
 - Data: the link is kept by Supabase Auth as a Facebook identity on the user. The friend matches are stored as suggestions only, and are removed by Disconnect Facebook (his answers to Q70 and Q71 cover disconnecting).
 - Change GYM-20: "for users who signed in with Facebook (GYM-03)" becomes "for any user who connects Facebook, from sign in or from the From Facebook button on Social". Change GYM-20 to: "Everyone sees From Facebook. A user who connects Facebook sees their Facebook friends who use the app as suggestions."
-- Open point: if the Facebook account is already linked to a different gymbro account, what does the app do? Ryan has not said. Nothing is merged until he does.
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the Facebook account is already linked to a different gymbro account, what does the app do? Ryan has not said. Nothing is merged until he does.
 - Open point: confirm that after connecting, Facebook also works as a way to sign in for that account, and that Profile then shows Disconnect Facebook.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each check is run 10 times, and the Find friends card and the consent screen are checked 10 times at phone, tablet and desktop sizes (GYM-100 rule). Sign in each of the five ways and confirm From Facebook shows every time. As an email user: tap From Facebook, press Connect Facebook, finish Facebook's prompt, and confirm the same account now has a Facebook link, no second account exists, and Facebook friends who use the app are listed. Not now leaves Facebook not connected and does not ask again in that session. Backing out of Facebook's own prompt returns to Social with nothing linked. Edge cases: a Facebook account already linked to another gymbro account (per the open point, and never a silent merge), a Facebook email that differs from the gymbro email, the friends permission refused while sign-in is allowed, Facebook returning no friends, no connection, a user already signed in with Facebook (no second link), connect then Disconnect Facebook then connect again, and the web browser on a computer (his answer to Q65).
@@ -5473,6 +5694,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): a declined request: the sender is not told; they can send a new request after 30 days; the declined request is not kept as a record.
+- Decided by Ryan on 2026-12-05 (open points walk): right after Decline, a bar shows "Request declined. Undo" for about 10 seconds, and the person who declined can always send their own request later. This is its own ticket, GYM-204.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): a friend request has Accept and Decline.
 - This ticket records Ryan's final answer to open question 62 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8 Social, Friend requests list (placed by Q61). Each incoming request row shows the sender's profile name and tag, then two buttons: Accept and Decline.
@@ -5481,9 +5704,9 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Data: the request row in the GYM-20.1 friendships data gets a declined state (or is removed, see the open point). Enforced by row-level security so only the person who received the request can accept or decline it.
 - Service call: one call to answer a request, taking accept or decline.
 - Ticket text to change: GYM-20 should read that the other person can accept or decline. docs/tickets/GYM-98/08-social.md should read "listed with an Accept button and a Decline button", and its function review should add a decline check.
-- Open point: is the sender told when a request is declined? GYM-20 only has notifications for a new request and an accepted one. Ryan has not said.
-- Open point: after a decline, can the same person send a new request, and is there any wait first? Ryan has not said.
-- Open point: is a declined request kept as a record or deleted? This depends on the answer to the point above.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is the sender told when a request is declined? GYM-20 only has notifications for a new request and an accepted one. Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: after a decline, can the same person send a new request, and is there any wait first? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is a declined request kept as a record or deleted? This depends on the answer to the point above.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times: Accept makes both people friends; Decline removes the request and makes nobody friends; the list count is right after each.
 - Layout checked 10 times at phone, tablet and desktop: both buttons show on every row, are easy to tap (at least 44 px), and a long profile name does not push them off the row.
@@ -5504,6 +5727,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): the app has a "Scan a code" button next to Show my QR code, which opens the camera. The phone's own camera works too. The code never expires; it changes only with "Make a new code", which stops the old one. Needs a mockup addition (second pass).
 - Asked for by Ryan: On 2026-12-04 (spoken), choosing this over the recommendation to leave QR codes out: "let's add that as a to do item. Make sure that's ticketed everywhere to test it and we got to find a good place to put it." On 2026-12-05 (spoken, read back) he confirmed it and decided the place: "Both places." That means in the Find friends card right under Copy an invite link, and on Profile next to the name and picture.
 - This ticket records Ryan's final answer to open question 63 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Place 1: screen 8 Social, Find friends card. A button labelled "Show my QR code" sits right under Copy an invite link.
@@ -5513,8 +5737,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Following the invite still needs a request and an accept. Nobody becomes a friend from a scan alone (GYM-20).
 - Data: no new table. It uses whatever stores the invite link for GYM-20. The code is drawn on the device from the link, so no extra service call is needed beyond the one that gets the invite link.
 - Ticket text to change: GYM-20 gets a new skill task for the QR button in both places. docs/tickets/GYM-98/08-social.md gets a build line and a function review line for the button under Copy an invite link. docs/tickets/GYM-98/09-profile.md gets a build line and a function review line for the button next to the name and picture. GYM-11 gets a line for the button on Profile. GYM-98.18 adds both buttons and the sheet to the designs at all three sizes. GYM-100.4 puts both buttons on the wire diagram with this ticket's number.
-- Open point: does the app get its own "Scan a code" camera button, or is scanning left to the phone's camera? Ryan has not said.
-- Open point: does the QR code ever change or expire, for example if the user changes their name or tag, or wants to cancel an old code? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does the app get its own "Scan a code" camera button, or is scanning left to the phone's camera? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does the QR code ever change or expire, for example if the user changes their name or tag, or wants to cancel an old code? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Each function tested 10 times, from the Social button and again from the Profile button: the button opens the sheet; both buttons show the same code; the code scans with an iPhone camera and an Android camera; the scan opens the right person's invite; the request then needs an accept; Close closes the sheet and returns to the page it was opened from.
 - Layout checked 10 times at phone, tablet and desktop: on Social the button sits right under Copy an invite link and is not cut off; on Profile it sits next to the name and picture and does not cover the name, the tag or Change photo; the code is square, sharp, fully on screen with a clear border, and readable in both portrait and landscape.
@@ -5661,6 +5885,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): friends see the two photos with their dates, for example Oct 30 and Nov 30. Each post is one pose, and the switch turns off again after posting so nothing is posted by accident.
+- Decided by Ryan on 2026-12-05 (open points walk): posts already made stay up for friends after the poster goes back to Free. Only new comparisons need Pro.
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "it should be just the photo, I think" and "What changed is really kind of individual to the user." A posted comparison shows friends the two photos only. This replaces what he said on 2026-12-04.
 - This ticket records Ryan's final answer to open question 74 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9a Progress photos, the "Post this comparison to friends" switch. Pro only, since Free has no comparison (GYM-94).
@@ -5670,9 +5896,9 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Friends see it in Friends' activity on Social (8). Only accepted friends can load it. The service hands out the two photos through short-lived signed links from the private bucket (GYM-12.2), and never to a non-friend. The call that returns a friend's post never returns the What changed text. A Free friend can see the post too (see the block NEW-free-friend-sees-post).
 - Turning the switch off removes the post from friends' view. Deleting either photo also removes the post.
 - Ticket text to change: GYM-12 should say that posting shares the two photos only and the What changed text stays private. GYM-12.5 gets a check that the text is never shown to a friend. The switch line in docs/tickets/GYM-98/09a-progress-photos.md should drop "waits on the first two questions" and state this answer. decisions.md should be corrected.
-- Open point: do the two photos carry their dates or the "Last time" and "Today" labels when friends see them? Ryan said just the photos.
-- Open point: is a post for one pose only, and does a new comparison the next time need the switch turned on again?
-- Open point: if the poster goes back to Free after posting, does the post stay in friends' view?
+- Answered on 2026-12-05, see the decision lines under Build. Was: do the two photos carry their dates or the "Last time" and "Today" labels when friends see them? Ryan said just the photos.
+- Answered on 2026-12-05, see the decision lines under Build. Was: is a post for one pose only, and does a new comparison the next time need the switch turned on again?
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the poster goes back to Free after posting, does the post stay in friends' view?
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times, per GYM-100: switch on, the friend account sees both photos and no What changed text; switch off, the friend sees nothing; a non-friend and a signed-out caller never get the photos; the owner still sees the What changed text on 9a while the post is live.
 - Edge cases: the service reply for a friend holds no What changed text and no body weight (checked on the service side, not only on screen); switch off by default for a new user; delete today's photo after posting; only one photo exists, so no comparison to post; a friend is removed after posting; each of the four poses; the choice survives closing and reopening the app.
@@ -5783,6 +6009,9 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): progress photos are kept until the person deletes them: one photo, all photos, or the account, which deletes every photo. Nothing removes them on a timer.
+- Decided by Ryan on 2026-12-05 (open points walk): the AI service that compares photos is chosen by a rule: it may not keep the photos after the comparison and may not use them to train its AI. Claude owes Ryan a short comparison of services, with current terms and prices, and a recommendation. The consent wording waits on that choice.
+- Decided by Ryan on 2026-12-05 (open points walk): posting a comparison to friends needs the same photo consent as the comparison itself.
 - Asked for by Ryan: On 2026-12-04, by voice while driving: "Ask permission before the first photo comparison." Confirmed on 2026-12-05 when read back: "you have to ask".
 - This ticket records Ryan's final answer to open question 78 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 9a Progress photos, Pro user. Saving a photo never shows a consent screen.
@@ -5793,7 +6022,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Free users never see it, because they have no comparison (GYM-94).
 - Ticket text to change: GYM-12 Build gets a line for this consent step and GYM-12.5 gets a check for it. The question is removed from docs/tickets/GYM-98/09a-progress-photos.md and the line is added there.
 - Open point: the exact words on the consent screen. They depend on where photos are analysed and how long they are kept, which is still open (GYM-47, GYM-50).
-- Open point: does a posted comparison (Q74) need this consent first? It should, since there is no comparison without it, but Ryan has not said so.
+- Answered on 2026-12-05, see the decision lines under Build. Was: does a posted comparison (Q74) need this consent first? It should, since there is no comparison without it, but Ryan has not said so.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times, per GYM-100: first comparison shows the consent screen; Allow runs the comparison; Not now sends nothing (checked on the service side, not only on screen); the screen is not shown again after Allow, also after a restart and on a second device.
 - Edge cases: first photo ever, no last photo, so no consent screen yet; consent given on front pose is not asked again on side, back or flexed; consent withdrawn then asked again; Free user never sees it; Free user who goes Pro sees it at their first comparison; a call to the comparison service with no consent row is refused; offline at the moment of the first comparison.
@@ -5844,6 +6073,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:ai`, `skill:qa`
 **Storyboard step:** 10 AI coach
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): there is only ever one coach row in Saved workouts. It stays until the person removes it. Accepting a new coach workout replaces it.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: an accepted coach workout is offered at the top of the Saved workouts list inside Pick exercises. Home is unchanged.
 - This ticket records Ryan's final answer to open question 80 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 10 AI coach, "Your next workout" card, Use this next time: saves the proposed workout (exercises, sets, reps, weights) for this user in Postgres, in the same table the Saved workouts list reads (GYM-81.4), with a field that marks it as coming from the AI coach and the time it was accepted.
@@ -5852,7 +6082,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Undo on the coach card removes that row. After Undo it is not offered anywhere.
 - Home gets no new card, tag or button. Start workout on Home still opens Pick exercises, where the row is seen.
 - Text to change: GYM-78 becomes "An accepted workout is saved and offered at the top of the Saved workouts list inside Pick exercises. Home is unchanged." GYM-78.3 gets the same wording. In docs/tickets/GYM-98/10-ai-coach.md the function review line "in the place Ryan picks (see QUESTIONS)" becomes "at the top of the Saved workouts list inside Pick exercises".
-- Open point: Ryan has not said what happens to the row after the workout is done, or when a second coach workout is accepted while one is already there (replace it, or keep both).
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan has not said what happens to the row after the workout is done, or when a second coach workout is accepted while one is already there (replace it, or keep both).
 - Open point: Ryan has not said how the row is labelled so it stands apart from the user's own saved workouts.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - 10 times each: accept a coach workout, open Pick exercises, confirm it is the first row of Saved workouts and loads the right exercises, sets, reps and weights.
@@ -5876,6 +6106,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:ai`, `skill:qa`
 **Storyboard step:** 10 AI coach
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): if the coach changes a workout the person already accepted, the coach row updates to the changed version.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: after Change it, the "Your next workout" card at the top updates to the new version.
 - This ticket records Ryan's final answer to open question 81 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 10 AI coach, "Your next workout" card, Change it: as now, it puts "Change my next workout: " in the message box with the cursor after it and saves nothing by the tap itself.
@@ -5885,7 +6116,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - If the coach cannot make the change (no signal, daily limit, an exercise not in the library), the card stays as it was and a clear message says so.
 - Text to change: in docs/tickets/GYM-98/10-ai-coach.md the Change it line ends "The AI coach answers in the chat with the changed workout." Change it to say the "Your next workout" card at the top updates to the new version. Add one line to GYM-78 after saying the same.
 - Open point: Ryan has not said whether the chat also shows a short written reply (for example what was changed) while the card updates.
-- Open point: Ryan has not said what happens if the workout was already accepted with Use this next time and is then changed: whether the saved copy updates too, or the changed version must be accepted again.
+- Answered on 2026-12-05, see the decision lines under Build. Was: Ryan has not said what happens if the workout was already accepted with Use this next time and is then changed: whether the saved copy updates too, or the changed version must be accepted again.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - 10 times: tap Change it, send a change (swap an exercise, change sets, change weight), and confirm the top card shows the new version and no second card appears in the chat.
 - 10 times: change twice in a row and confirm the card shows the latest version only.
@@ -5936,6 +6167,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 8 Social, 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-05 (open points walk): posts stay up after the poster goes back to Free (see GYM-171).
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures, he picked the first choice: "number one is the correct". A Free friend sees a Pro user's posted comparison, the two photos, the same as a Pro friend. Posting is the Pro feature. Seeing a friend's post is free.
 - This ticket records Ryan's final answer to a point Ryan raised during the read back (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8 Social, Friends' activity. A posted comparison (see the Q74 ticket) shows the two photos to every accepted friend, Free or Pro. No locked card and no Go Pro button on a friend's post.
@@ -5945,7 +6177,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - The post is the two photos only. The What changed text is never shown to any friend, Free or Pro (Q74).
 - No new table. It uses the comparison post table from the Q74 ticket and the photo links from the private bucket (GYM-12.2).
 - Ticket text to change: GYM-94 gets a line after: seeing a friend's posted comparison is free; posting one needs Pro. GYM-12 says the same. docs/tickets/GYM-98/09a-progress-photos.md gets the line too.
-- Open point: if the poster goes back to Free after posting, does the post stay in friends' view? Ryan has not said.
+- Answered on 2026-12-05, see the decision lines under Build. Was: if the poster goes back to Free after posting, does the post stay in friends' view? Ryan has not said.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times, per GYM-100: a Pro user posts; a Free friend account sees both photos; a Pro friend account sees the same two photos; the two views match.
 - Edge cases: the Free friend sees no locked card and no Go Pro button on the post; the Free friend's own 9a still shows the locked card; the Free friend never gets the What changed text (checked on the service side); a Free user who is not a friend gets nothing; the poster turns the switch off and the Free friend no longer sees it; the viewer goes from Pro to Free and still sees the post; the viewer is removed as a friend and no longer sees it.
@@ -5959,6 +6191,32 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-198.1 skill:qa: Follow-up validation: on phone, tablet and web, check 10 times that a Free friend and a Pro friend both see the two photos of a posted comparison, and that a Free user still cannot post one.
 - [ ] GYM-198.2 Function review: go through each function review line above and record the result.
+---
+## GYM-204 Declined friend request: 10 second Undo and the 30 day rule
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 8 Social, Friend requests
+**Build**
+- Asked for by Ryan on 2026-12-05 (open points walk, GYM-159). He asked what happens if someone declines by mistake because they did not notice the name. He kept the rule and asked for the fix as a ticket: "Make that a ticket. And make sure we test that." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
+- Right after Decline, a bar shows "Request declined. Undo" for about 10 seconds. Undo puts the request back as if Decline was never pressed.
+- The sender is not told the request was declined. On their side it stays as sent for a while, then goes away.
+- The declined sender can send a new request after 30 days. The person who declined can send their own request to the sender at any time.
+- The declined request is not kept as a record.
+- Data: a short lived declined time on the request so the 30 day rule and Undo work; removed after 30 days.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: Decline then Undo within 10 seconds puts the request back; after 10 seconds the bar is gone; the person who declined sends their own request later and the other accepts.
+- The declined sender cannot send again before 30 days and can after (a date that can be moved). The declined sender is never told, on screen or in notifications.
+- Formatting checked 10 times at phone, tablet and desktop for the Undo bar: nothing cut off and no button covered.
+**Function review** (each is checked before release, per GYM-80)
+- A mistaken Decline can be undone within 10 seconds, and the person who declined can always send their own request later.
+**Acceptance**
+- [ ] Decline shows a 10 second Undo, the sender is never told, and they can ask again after 30 days. Right?
+- [ ] The person who declined can send their own request at any time.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-204.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-204.1 skill:qa: on phone, tablet and web, decline and undo 10 times, check the 30 day rule with a moved date, confirm the sender is never told, and check the Undo bar layout at all three sizes.
+- [ ] GYM-204.2 Function review: go through each function review line above and record the result.
 ---
 # Layer 5: Future
 Ideas for later; explore before committing.
