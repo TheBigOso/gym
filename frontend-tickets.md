@@ -3240,6 +3240,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4a Search all exercises
 **Build**
+- Decided by Ryan on 2026-12-06 (by tap): the same rule holds for the 8a consent screens: a pop-up on tablet and computer covers everything behind it, and on a phone the screen has no bottom bar (GYM-163).
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): while a sheet is open, everything behind it is covered and cannot be used, including the "Workout in progress, Resume" bar and the top search box on tablet and computer. The only ways out are the sheet's own Close and Done or Confirm buttons.
 - Asked for by Ryan: "A sheet covers the navigation until it is closed." (answered by voice, 2026-12-04 or 2026-12-05). One answer for question 31 (Search all exercises), question 54 (Weight class on phone) and question 55 (Weight class on tablet and desktop).
 - This ticket records Ryan's final answer to open question 31, 54, 55 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4706,12 +4707,13 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided by Ryan on 2026-12-06 (by tap): the Starred only switch starts off every time Pick exercises is opened. It does not remember the last setting.
 - Asked for by Ryan on 2026-12-05 (night, by tap): the computer mockup of Pick exercises has a "Starred only" switch that no ticket covered and that phone and tablet did not have. He chose "Keep, on all sizes": phone, tablet and computer all get it. Words in quotation marks are the words on the card Ryan tapped.
 - Screen 4 Pick exercises, the exercise list: a switch "Starred only". On: the list shows only the person's starred exercises in today's groups. Off: the full list, with starred exercises first as before (GYM-51).
 - On the computer it sits in the side card with the equipment tick boxes, as the mockup shows. On phone and tablet it sits beside the equipment drop-down. The exact spot on phone and tablet is Claude's choice, to be shown to Ryan on the mockup.
 - It works together with the equipment filter and the search box. Picks already made stay picked and counted when the switch hides them.
 - With the switch on and nothing starred in today's groups, the list says so in plain words and how to star an exercise.
-- The switch starts off each time Pick exercises is opened. Open point: whether it should remember the last setting.
+- The switch starts off each time Pick exercises is opened. Answered on 2026-12-06, see the decision lines under Build. Was: whether it should remember the last setting.
 - Wire diagram: the switch carries this ticket's number. Mockup: add it on phone and tablet (third mockup pass).
 - Mockup pass 3, 2026-12-06: drawn on the mockup and shown to Ryan with a picture. He confirmed it by tap: "Yes, that's right". On the phone it is a button beside Picked only, under Search all exercises; on the tablet it is at the end of the filter row; the computer keeps it in the side card.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -5878,6 +5880,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8a Consent
 **Build**
+- Decided by Ryan on 2026-12-06 (by tap): on a phone the consent screens (contacts, Facebook, Google) fill the screen with no bottom bar. The only ways forward are the two buttons, for example Allow contacts and Not now. On tablet and computer they are pop-ups and everything behind them is covered (GYM-130). The phone mockup of 8a is redrawn without the bar.
 - Asked for by Ryan: On 2026-12-04 Ryan said the contacts consent screen uses the mockup wording with headings and the Profile line, and the Facebook and Share screens get headings too.
 - This ticket records Ryan's final answer to open question 66 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8a Consent, "Find friends from your contacts". Three blocks, each a small heading with one line under it: "Only matches" with "We check which of your contacts already use gymbro."; "Nothing uploaded" with "Your contacts are scrambled on your phone first. We never upload or keep your contact list."; "You stay in control" with "Nobody is added or messaged unless you tap."
@@ -6282,13 +6285,14 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 8 Social, Friends' activity; 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-06 (by tap): Remove does not ask first. It takes the post down right away and shows a short message, "Post removed".
 - Asked for by Ryan on 2026-12-05 (night, by tap): he was told the tickets gave no clear way to take a posted comparison down, and chose "Remove button": a Remove button on your own post, in Friends' activity on Social, plus the same Remove on the Progress photos page next to that pose. Words in quotation marks are the words on the card Ryan tapped.
 - Screen 8 Social, Friends' activity: the person's own posted comparison shows a Remove button. Nobody else sees that button.
 - Screen 9a Progress photos: while a comparison for the pose on screen is posted, a line says it is posted to friends, with a Remove button beside it.
 - Remove takes the post out of every friend's view at once. The two photos are not deleted and stay private.
 - Deleting either photo still takes the post down (GYM-171). The "Post this comparison to friends" switch still turns itself off after posting (GYM-171).
 - Data: the post row is removed or marked removed on the server; a friend's device can no longer load the photos through the post.
-- Open point: whether Remove asks first. This draft does not ask, because the photos are kept and the comparison can be posted again.
+- Answered on 2026-12-06, see the decision lines under Build. Was: whether Remove asks first. This draft does not ask, because the photos are kept and the comparison can be posted again.
 - Wire diagram: Remove on Social and on Progress photos carry this ticket's number. Mockup: add both (third mockup pass).
 - Mockup pass 3, 2026-12-06: drawn on the mockup and shown to Ryan with a picture. He confirmed it by tap: "Yes, that's right". On Social the Remove button sits at the top right of the person's own post; on Progress photos the posted line with Remove sits under the switch.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)

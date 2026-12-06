@@ -3054,7 +3054,7 @@ def consent(size):
     BOARD_SIZE[0] = size
     if size == 'phone':
         body = f'<div class="col g20" style="padding: 56px 20px 0">{consent_body(size)}</div>'
-        return page(size, 'Consent', 'Find friends from your contacts', body, 'Social', resume=False)
+        return page(size, 'Consent', 'Find friends from your contacts', body, 'Social', resume=False, nav=False)
     under = topbar(size, 'Social') + (f'<div class="row top g24"><div class="col g24" style="width: 380px; flex: none">{feed()}{find_friends(size)}</div><div class="col g24 grow">{board()}</div></div>')
     left = 96 if size == 'tablet' else 256
     ov = (f'<div class="scrim"></div><div role="dialog" aria-modal="true" aria-label="Find friends from your contacts" class="card col g20" '
