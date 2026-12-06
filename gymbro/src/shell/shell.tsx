@@ -1,0 +1,345 @@
+/**
+ * The app frame (GYM-02): the bottom bar on a phone, the rail on a tablet and
+ * the side menu on a computer, with the top bar. Screens are drawn inside it.
+ */
+
+import { Redirect, usePathname } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '@/components/avatar';
+import { Icon } from '@/components/icon';
+import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useHydrated } from '@/hooks/use-hydrated';
+import { useInert } from '@/hooks/use-inert';
+import { useScreenSize, type ScreenSize } from '@/hooks/use-screen-size';
+import { useSession } from '@/state/session';
+
+import { useFrameCovered } from './frame-cover';
+import { MenuOverlay } from './menu-overlay';
+import { Divider, MainNavButtons, MenuLines } from './nav-buttons';
+import { open, useGoTo } from './navigate';
+import { href, screenForPath, screens, type ScreenInfo } from './routes';
+
+export function Shell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const size = useScreenSize();
+  const session = useSession();
+  const coveredByScreen = useFrameCovered();
+  const screen = screenForPath(pathname);
+  const hydrated = useHydrated();
+  const [underMenu, setUnderMenu] = useState<ScreenInfo | undefined>(undefined);
+
+  // On the web the server does not know the window width or who is signed in,
+  // so the frame is drawn only once the page is running in the browser.
+  if (!hydrated) {
+    return <View style={styles.root} />;
+  }
+
+  if (!session.signedIn && screen?.path !== screens.signIn.path) {
+    return <Redirect href={href(screens.signIn.path)} />;
+  }
+
+  // While the Menu is open, the frame still shows the screen underneath it.
+  const isMenu = screen?.path === screens.menu.path;
+  if (screen && !isMenu && screen !== underMenu) setUnderMenu(screen);
+  const shown = isMenu ? (underMenu ?? screens.home) : screen;
+
+  // The Developer panel is for developer accounts only, also by address (GYM-43, GYM-77).
+  if (screen?.path === screens.developer.path && !session.isDeveloper) {
+    return <Redirect href={href(screens.home.path)} />;
+  }
+
+  const mode = shown?.frame ?? 'full';
+  // On a phone a sheet fills the screen, so the frame is not drawn at all (GYM-130, GYM-163).
+  const showFrame = mode === 'full' || (mode === 'sheet' && size !== 'phone');
+  // On tablet and computer the frame stays in view behind a sheet but cannot be used.
+  const covered = showFrame && (mode === 'sheet' || coveredByScreen);
+
+  if (!showFrame) {
+    return <View style={styles.root}>{children}</View>;
+  }
+
+  const frameProps = { screen: shown, size, covered: covered || isMenu };
+
+  return (
+    <View style={[styles.root, size !== 'phone' && styles.rootWide]}>
+      {size === 'desktop' && <SideMenu {...frameProps} />}
+      {size === 'tablet' && <Rail {...frameProps} />}
+      <View style={styles.main}>
+        <TopBar {...frameProps} />
+        <Coverable covered={isMenu} dim={false} style={styles.content}>
+          {children}
+        </Coverable>
+        <ResumeBarSlot />
+        {size === 'phone' && <BottomBar {...frameProps} />}
+      </View>
+      {isMenu && <MenuOverlay />}
+    </View>
+  );
+}
+
+type FrameProps = { screen?: ScreenInfo; size: ScreenSize; covered: boolean };
+
+/** Dims a part of the frame and stops it from being used while a sheet is open. */
+function Coverable({
+  covered,
+  dim = true,
+  style,
+  children,
+}: {
+  covered: boolean;
+  /** The frame is dimmed when covered. The page under the Menu is not: the Menu has its own shade. */
+  dim?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const ref = useInert(covered);
+  return (
+    <View
+      ref={ref}
+      style={[style, covered && dim && styles.covered]}
+      pointerEvents={covered ? 'none' : 'auto'}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+      aria-hidden={covered}
+      testID={covered ? 'frame-covered' : undefined}>
+      {children}
+    </View>
+  );
+}
+
+function BottomBar({ screen, covered }: FrameProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Coverable covered={covered}>
+      <View
+        role="navigation"
+        aria-label="Main"
+        testID="bottom-bar"
+        style={[styles.bottomBar, { paddingBottom: insets.bottom }]}>
+        <MainNavButtons active={screen?.place} direction="stacked" />
+      </View>
+    </Coverable>
+  );
+}
+
+function Rail({ screen, covered }: FrameProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Coverable covered={covered}>
+      <View
+        testID="rail"
+        style={[styles.rail, { paddingTop: insets.top + spacing.md, paddingLeft: insets.left }]}>
+        <MenuButton />
+        <View style={styles.railButtons}>
+          <MainNavButtons active={screen?.place} direction="stacked" />
+        </View>
+        <View style={styles.grow} />
+        <ProfileButton />
+      </View>
+    </Coverable>
+  );
+}
+
+function SideMenu({ screen, covered }: FrameProps) {
+  const insets = useSafeAreaInsets();
+  const { profileName, goal } = useSession();
+  const goTo = useGoTo();
+  return (
+    <Coverable covered={covered}>
+      <View testID="side-menu" style={[styles.sideMenu, { paddingTop: insets.top + spacing.lg }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="gymbro, go to Home"
+          testID="wordmark"
+          onPress={() => goTo(screens.home.path)}
+          style={styles.wordmark}>
+          <Text style={styles.wordmarkText}>gymbro</Text>
+        </Pressable>
+        <ScrollView contentContainerStyle={styles.sideMenuLines}>
+          <MenuLines where="sideMenu" only="plan" />
+          <MainNavButtons active={screen?.place} direction="row" />
+          <Divider />
+          <MenuLines where="sideMenu" only="rest" activePath={screen?.path} />
+        </ScrollView>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Your account, open the menu"
+          testID="account-chip"
+          onPress={() => open(screens.menu.path)}
+          style={styles.accountChip}>
+          <Avatar name={profileName} />
+          <View style={styles.accountText}>
+            <Text numberOfLines={1} style={type.bodyBold}>
+              {profileName}
+            </Text>
+            <Text numberOfLines={1} style={type.small}>
+              Focus: {goal}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+    </Coverable>
+  );
+}
+
+function TopBar({ screen, size, covered }: FrameProps) {
+  const insets = useSafeAreaInsets();
+  const back = screen?.back;
+  const goTo = useGoTo();
+  return (
+    <Coverable covered={covered}>
+      <View
+        testID="top-bar"
+        style={[styles.topBar, { paddingTop: size === 'phone' ? insets.top : spacing.sm }]}>
+        {size === 'phone' && <MenuButton />}
+        {back && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Back to ${back.label}`}
+            testID="back-button"
+            onPress={() => goTo(back.path)}
+            style={({ pressed }) => [styles.backChip, pressed && styles.pressed]}>
+            <Icon name="back" size={20} />
+            <Text numberOfLines={1} style={type.bodyBold}>
+              {back.label}
+            </Text>
+          </Pressable>
+        )}
+        <Text
+          accessibilityRole="header"
+          numberOfLines={2}
+          style={[styles.title, size === 'phone' && back && styles.titleBesideBack]}>
+          {screen?.name ?? 'gymbro'}
+        </Text>
+        {/* The search box on tablet and computer goes here; it is built by GYM-96. */}
+        {size === 'phone' && <ProfileButton />}
+      </View>
+    </Coverable>
+  );
+}
+
+/**
+ * The place of the "Workout in progress, Resume" bar: above the bottom bar on every
+ * screen but Home (GYM-92). The bar itself is built with the Workout screen.
+ */
+function ResumeBarSlot() {
+  return null;
+}
+
+function MenuButton() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open menu"
+      testID="menu-button"
+      onPress={() => open(screens.menu.path)}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+      <Icon name="menu" />
+    </Pressable>
+  );
+}
+
+function ProfileButton() {
+  const { profileName } = useSession();
+  const goTo = useGoTo();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Your profile"
+      testID="profile-button"
+      onPress={() => goTo(screens.profile.path)}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+      <Avatar name={profileName} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  rootWide: { flexDirection: 'row' },
+  main: { flex: 1, minWidth: 0 },
+  content: { flex: 1 },
+  grow: { flex: 1 },
+  covered: { opacity: 0.35 },
+  pressed: { opacity: 0.7 },
+  bottomBar: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  rail: {
+    flex: 1,
+    width: layout.railWidth,
+    alignItems: 'center',
+    paddingBottom: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRightWidth: 1,
+    borderRightColor: colors.line,
+  },
+  railButtons: { alignSelf: 'stretch', marginTop: spacing.md, height: layout.bottomBarHeight * 5 },
+  sideMenu: {
+    flex: 1,
+    width: layout.sideMenuWidth,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRightWidth: 1,
+    borderRightColor: colors.line,
+    gap: spacing.md,
+  },
+  sideMenuLines: { gap: 2 },
+  wordmark: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md },
+  wordmarkText: { fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
+  accountChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    minHeight: touchTarget,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.background,
+  },
+  accountText: { flex: 1, minWidth: 0 },
+  topBar: {
+    minHeight: layout.topBarHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  title: { ...type.title, flex: 1, minWidth: 0 },
+  // On a phone the title shares the bar with the back button, so it is smaller and may wrap.
+  titleBesideBack: { fontSize: 18, lineHeight: 21 },
+  backChip: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+    maxWidth: 180,
+  },
+  iconButton: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
