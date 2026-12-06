@@ -34,13 +34,27 @@ export const radius = {
   full: 9999,
 } as const;
 
+/**
+ * The mockup's two typefaces. Each weight is its own font file, so a style picks its weight
+ * through the family name and never sets fontWeight (a weight on top would be faked by the phone).
+ * The files are loaded once in src/app/_layout.tsx.
+ */
+export const fonts = {
+  body: 'Barlow_400Regular',
+  bodyMedium: 'Barlow_500Medium',
+  bodySemiBold: 'Barlow_600SemiBold',
+  bodyBold: 'Barlow_700Bold',
+  displaySemiBold: 'BarlowCondensed_600SemiBold',
+  displayBold: 'BarlowCondensed_700Bold',
+} as const;
+
 export const type = {
-  title: { fontSize: 26, fontWeight: '700', color: colors.text },
-  heading: { fontSize: 21, fontWeight: '600', color: colors.text },
-  body: { fontSize: 16, fontWeight: '400', color: colors.text },
-  bodyBold: { fontSize: 16, fontWeight: '600', color: colors.text },
-  small: { fontSize: 14, fontWeight: '400', color: colors.textMuted },
-  label: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  title: { fontSize: 26, fontFamily: fonts.displayBold, color: colors.text },
+  heading: { fontSize: 21, fontFamily: fonts.displaySemiBold, color: colors.text },
+  body: { fontSize: 16, fontFamily: fonts.body, color: colors.text },
+  bodyBold: { fontSize: 16, fontFamily: fonts.bodySemiBold, color: colors.text },
+  small: { fontSize: 14, fontFamily: fonts.body, color: colors.textMuted },
+  label: { fontSize: 12, fontFamily: fonts.bodySemiBold, color: colors.textMuted },
 } as const;
 
 /** Smallest height and width of anything that can be tapped (GYM-22). */

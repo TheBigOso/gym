@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon } from '@/components/icon';
-import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { colors, fonts, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useInert } from '@/hooks/use-inert';
 import { useScreenSize, type ScreenSize } from '@/hooks/use-screen-size';
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   },
   sideMenuLines: { gap: 2 },
   wordmark: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md },
-  wordmarkText: { fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
+  wordmarkText: { fontSize: 30, fontFamily: fonts.displayBold, color: colors.text },
   accountChip: {
     flexDirection: 'row',
     alignItems: 'center',

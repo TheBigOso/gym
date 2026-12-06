@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 
 import { open, useGoTo } from './navigate';
@@ -131,7 +131,7 @@ export function PlaceholderButton({
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   body: { padding: spacing.lg, gap: spacing.md, maxWidth: 720 },
-  number: { fontSize: 56, fontWeight: '800', color: colors.accent },
+  number: { fontSize: 56, fontFamily: fonts.displayBold, color: colors.accent },
   button: {
     minHeight: touchTarget + 4,
     paddingHorizontal: spacing.lg,
