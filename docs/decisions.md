@@ -502,3 +502,13 @@ Steve (the project manager) checks every change against this file. Newest entry 
 ## 2026-12-05 (17:33, Approve button: the wire diagram)
 - Ryan approved the wire diagram as it stands tonight: 18 screens, 613 features, every feature with its ticket. Building can start under GYM-100. Nothing ships until its check task passes. (GYM-100)
 - The photo AI service and model are picked later, once the app is further along. The 30 day rule stays. (GYM-175)
+
+## 2026-12-05 (night, taps: seven questions raised by the wire diagram sweeps)
+- After a purchase the person lands back where they were: buying from a locked card opens the thing it locked; buying from the menu, Home or the ad lands on Home. (GYM-75, GYM-145, GYM-150)
+- While a sheet is open everything behind it is covered, including the Resume bar and the top search box. (GYM-130)
+- A posted photo comparison is taken down with a Remove button on the person's own post, on Social and on Progress photos. This is its own ticket, GYM-205. (GYM-171)
+- The locked Leaderboard card reads "Unlock with Pro to see the Leaderboard", and the sample on Go Pro matches. (GYM-150)
+- In the gear line, the words Workout settings are a link that opens Workout settings. (GYM-183, GYM-194)
+- Pick exercises gets a Starred only switch on phone, tablet and computer. This is its own ticket, GYM-206.
+- The All my photos list gets a "Delete all my photos" button that asks first. This is its own ticket, GYM-207. (GYM-175)
+- The follow-up validation GYM-100.5 is done and GYM-100 is closed. Picking the photo AI service is put at the very bottom of the list, after the app is built.

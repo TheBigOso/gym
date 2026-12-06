@@ -1102,6 +1102,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro (opens from 2 Free plan ad)
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): after a purchase the person lands back where they were. Buying from a locked card opens the thing that card locked: the full Leaderboard, the AI coach, Stats, or the Progress photos comparison. Buying from the menu, Home or the Free plan ad lands on Home. Where this ticket says every purchase opens Home, this line wins.
 - Changed by Ryan on the mockup walk of 2026-12-05: the Go Pro page opens with Monthly chosen, not Yearly. His words: "It should open on monthly." Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where this ticket says Yearly is chosen first, this line wins. Testing: open the Go Pro page 10 times at phone, tablet and desktop and confirm Monthly is the chosen plan each time.
 - Updated by GYM-94 (2026-12-04): the prices are 10 dollars a month and 100 dollars a year, and the Pro list is the one in GYM-94.
 - Asked for by Ryan on 2026-12-02: clicking the Go Pro button should send you to the Go Pro page where you can choose your subscription, and the page should be listed as 2a, right under the ad. It builds on GYM-74 (the ad) and the earlier ads and Pro tickets. Mockup board: "2a Go Pro: choose your subscription".
@@ -3239,6 +3240,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4a Search all exercises
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): while a sheet is open, everything behind it is covered and cannot be used, including the "Workout in progress, Resume" bar and the top search box on tablet and computer. The only ways out are the sheet's own Close and Done or Confirm buttons.
 - Asked for by Ryan: "A sheet covers the navigation until it is closed." (answered by voice, 2026-12-04 or 2026-12-05). One answer for question 31 (Search all exercises), question 54 (Weight class on phone) and question 55 (Weight class on tablet and desktop).
 - This ticket records Ryan's final answer to open question 31, 54, 55 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Applies to the Search all exercises sheet (4a, GYM-70), the Weight class screen (7a, GYM-71) and the Leaderboard "Pick an exercise" sheet (GYM-68).
@@ -3250,7 +3252,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - Ticket text to change: GYM-02 and GYM-67 get the words "except while a sheet or pop-up is open; it covers the navigation until it is closed". Add one Build line stating this rule to GYM-70 and to GYM-71, and add a sheet check to the navigation test GYM-02.4.
 - Open point: tapping the dimmed area outside the pop-up on tablet and desktop. This draft does nothing on that tap, so a tap near the menu cannot close 7a by mistake. Confirm.
 - Open point: the phone back button or back swipe. This draft treats it as Close. Confirm.
-- Open point: the "Workout in progress, Resume" bar (GYM-48) and the top search box on tablet and desktop (GYM-96). This draft covers both while a sheet is open, the same as the navigation. Confirm.
+- Answered on 2026-12-05, see the decision lines under Build. Was: the "Workout in progress, Resume" bar (GYM-48) and the top search box on tablet and desktop (GYM-96). This draft covers both while a sheet is open, the same as the navigation. Confirm.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - On phone, open each of the three sheets 10 times: the bottom bar is not visible and a tap where it sits does nothing to the page behind.
 - On tablet and desktop, open each sheet 10 times: every rail or side menu button is dimmed and does nothing by tap, by click or by Tab and Enter on the keyboard.
@@ -3749,6 +3751,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): after paying from the locked Leaderboard card, the full Leaderboard opens (see GYM-75). The card heading is "Unlock with Pro to see the Leaderboard".
 - Decided by Ryan on 2026-12-05 (open points walk): a Free user's finish summary shows weight moved, sets done and time, with Save as a workout above Done. Done opens the Leaderboard, which shows its locked card, "Unlock with Pro to see the Leaderboard", with Go Pro. A Done button there goes to Home. No AI critique button. This keeps Ryan's earlier decision that Done on the Free summary goes to the Leaderboard.
 - Asked for by Ryan: On 2026-12-05 (spoken) he confirmed: Done on the Free summary goes to the Leaderboard with its locked card ("locked card"). He was told this means Free users end every workout on a locked screen, and he confirmed it. This replaces his first lean, Home.
 - This ticket records Ryan's final answer to open question 46 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4120,6 +4123,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 11 Settings
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): in the gear line "Change your style in Workout settings", the words Workout settings are a link that opens screen 11 Workout settings, on Pick exercises and on the Workout screen. During a workout the workout keeps running and the Resume bar brings the person back.
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): the gear's standard starts at 4 sets of 10, from Straight sets (was 10 sets of 12). Claude's follow-on change, told to Ryan, confirmed with the Workout settings screen.
 - Decided by Ryan on 2026-12-05 (open points walk): the standard numbers for the six set styles are in GYM-180. When the AI coach's workout is added, the coach's numbers win over the standard for that workout (GYM-196).
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "maybe the style should set the numbers", "a little message at the bottom saying change your style to change the standard reps", "yeah go with that". A style with its own numbers fills the gear's standard. The four split styles have no numbers, so the standard stays. "Use what I did last time" still wins. This replaces what he said on 2026-12-04.
@@ -4428,6 +4432,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): the gear line on Pick exercises and on the Workout screen is one more way into Workout settings (see GYM-183).
 - Decided by Ryan on 2026-12-05 (open points walk): the menu lines "Workout settings" and "Settings" keep their names for now.
 - Asked for by Ryan: "One screen called Workout settings." Answered by voice on 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which of the two days).
 - This ticket records Ryan's final answer to open question 99 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4696,6 +4701,35 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-203.1 skill:qa: on phone, tablet and web, log sets that beat each kind and level of record 10 times each, including several at once, a held lift and a Free user, and check the message wording, order and layout.
 - [ ] GYM-203.2 Function review: go through each function review line above and record the result.
 ---
+## GYM-206 Pick exercises: a Starred only switch on phone, tablet and computer
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Pick exercises
+**Build**
+- Asked for by Ryan on 2026-12-05 (night, by tap): the computer mockup of Pick exercises has a "Starred only" switch that no ticket covered and that phone and tablet did not have. He chose "Keep, on all sizes": phone, tablet and computer all get it. Words in quotation marks are the words on the card Ryan tapped.
+- Screen 4 Pick exercises, the exercise list: a switch "Starred only". On: the list shows only the person's starred exercises in today's groups. Off: the full list, with starred exercises first as before (GYM-51).
+- On the computer it sits in the side card with the equipment tick boxes, as the mockup shows. On phone and tablet it sits beside the equipment drop-down. The exact spot on phone and tablet is Claude's choice, to be shown to Ryan on the mockup.
+- It works together with the equipment filter and the search box. Picks already made stay picked and counted when the switch hides them.
+- With the switch on and nothing starred in today's groups, the list says so in plain words and how to star an exercise.
+- The switch starts off each time Pick exercises is opened. Open point: whether it should remember the last setting.
+- Wire diagram: the switch carries this ticket's number. Mockup: add it on phone and tablet (third mockup pass).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: switch on shows only starred exercises; off shows all; with an equipment filter and a search at the same time the list is right; a pick hidden by the switch stays in the count and in the workout.
+- Nothing starred: the plain message shows, and starring one exercise makes it appear.
+- Formatting checked 10 times at phone, tablet and desktop: the switch does not push the drop-down or the search box off screen, and nothing is cut off.
+**Function review** (each is checked before release, per GYM-80)
+- Starred only narrows the Pick exercises list to starred exercises on every size, and never drops a pick.
+**Acceptance**
+- [ ] Starred only is on phone, tablet and computer. Right?
+- [ ] Picks stay picked when the switch hides them.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-206.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-206.1 skill:qa: on phone, tablet and web, use Starred only 10 times alone, with the equipment filter and with search, and check the layout at all three sizes.
+- [ ] GYM-206.2 Function review: go through each function review line above and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 
@@ -5563,6 +5597,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 7 Leaderboard
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): the locked card heading is "Unlock with Pro to see the Leaderboard", not "Leaderboards are part of Pro". The sample card on 2a Go Pro uses the same words. After paying from this card the full Leaderboard opens (GYM-75). Where this ticket gives the older heading, this line wins.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: "A Free user sees only the locked card on the Leaderboard, with no numbers."
 - This ticket records Ryan's final answer to open question 51 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 7 Leaderboard for a Free account, from the bottom bar, the tablet rail, the desktop side menu, and from Done on the Free finish summary (his answer to Q46).
@@ -5904,6 +5939,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): a posted comparison is taken down with a Remove button on the person's own post, in Friends' activity on Social and on the Progress photos page next to that pose. This is its own ticket, GYM-205. Deleting either photo still takes the post down. The switch still turns itself off after posting. Where this ticket says turning the switch off removes the post, this line wins.
 - Decided by Ryan on 2026-12-05 (open points walk): friends see the two photos with their dates, for example Oct 30 and Nov 30. Each post is one pose, and the switch turns off again after posting so nothing is posted by accident.
 - Decided by Ryan on 2026-12-05 (open points walk): posts already made stay up for friends after the poster goes back to Free. Only new comparisons need Pro.
 - Asked for by Ryan: On 2026-12-05, reading his answers back with pictures: "it should be just the photo, I think" and "What changed is really kind of individual to the user." A posted comparison shows friends the two photos only. This replaces what he said on 2026-12-04.
@@ -6028,6 +6064,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 9a Progress photos
 **Build**
+- Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): there is a "Delete all my photos" button at the bottom of the All my photos list. It asks first and cannot be undone. This is its own ticket, GYM-207.
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): the rule for the AI service that compares photos: it may keep photos for up to 30 days only to check for abuse, never for training, and never longer. Ryan relaxed the earlier "keep nothing" rule after the check. Ryan: "allow 30 days for abuse checks." Words in quotation marks come from the notes of what Ryan said aloud and may not be word for word.
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): check, 2026-12-05: on paid plans OpenAI, Anthropic and Google say they do not train on API data. OpenAI and Anthropic keep API data up to 30 days by default; Google keeps Gemini API prompts and outputs 55 days for abuse checks, which is over the limit; Amazon Bedrock can be set to keep nothing. OpenAI keeps images flagged as possible child abuse material even under zero retention. Prices were not compared. The consent screen must say the 30 day rule plainly.
 - Decided by Ryan on 2026-12-05 (open points walk): progress photos are kept until the person deletes them: one photo, all photos, or the account, which deletes every photo. Nothing removes them on a timer.
@@ -6239,6 +6276,65 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - [ ] GYM-204.1 skill:qa: on phone, tablet and web, decline and undo 10 times, check the 30 day rule with a moved date, confirm the sender is never told, and check the Undo bar layout at all three sizes.
 - [ ] GYM-204.2 Function review: go through each function review line above and record the result.
 ---
+## GYM-205 Remove button takes down a posted photo comparison
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 8 Social, Friends' activity; 9a Progress photos
+**Build**
+- Asked for by Ryan on 2026-12-05 (night, by tap): he was told the tickets gave no clear way to take a posted comparison down, and chose "Remove button": a Remove button on your own post, in Friends' activity on Social, plus the same Remove on the Progress photos page next to that pose. Words in quotation marks are the words on the card Ryan tapped.
+- Screen 8 Social, Friends' activity: the person's own posted comparison shows a Remove button. Nobody else sees that button.
+- Screen 9a Progress photos: while a comparison for the pose on screen is posted, a line says it is posted to friends, with a Remove button beside it.
+- Remove takes the post out of every friend's view at once. The two photos are not deleted and stay private.
+- Deleting either photo still takes the post down (GYM-171). The "Post this comparison to friends" switch still turns itself off after posting (GYM-171).
+- Data: the post row is removed or marked removed on the server; a friend's device can no longer load the photos through the post.
+- Open point: whether Remove asks first. This draft does not ask, because the photos are kept and the comparison can be posted again.
+- Wire diagram: Remove on Social and on Progress photos carry this ticket's number. Mockup: add both (third mockup pass).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: post a comparison, tap Remove on Social, and the post is gone for a friend account at once; the same from Progress photos; both photos are still in All my photos.
+- A friend never sees a Remove button on someone else's post. After Remove, the old post cannot be opened from a friend's device.
+- Formatting checked 10 times at phone, tablet and desktop: the Remove button does not cover the photos or the dates, and nothing is cut off.
+**Function review** (each is checked before release, per GYM-80)
+- A person can take down their own posted comparison with Remove, from Social and from Progress photos, and the photos are kept.
+**Acceptance**
+- [ ] Remove on your own post takes it down for every friend and keeps the photos. Right?
+- [ ] Remove shows on Social and on Progress photos, and only to the person who posted.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-205.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-205.1 skill:qa: on phone, tablet and web, post and remove a comparison 10 times from each place with a friend account watching, and check the layout at all three sizes.
+- [ ] GYM-205.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-207 Delete all my photos button on the All my photos list
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 9a Progress photos, All my photos
+**Build**
+- Asked for by Ryan on 2026-12-05 (night, by tap): GYM-175 keeps photos until the person deletes one photo, all photos or the account, but no screen had a way to delete all photos at once. He chose "Add Delete all my photos": at the bottom of the All my photos list, it asks first, and it takes down any posted comparisons. Words in quotation marks are the words on the card Ryan tapped.
+- Screen 9a Progress photos, the All my photos list: a "Delete all my photos" button at the bottom of the list.
+- Tapping it asks first, with a message that says every progress photo will be deleted and that this cannot be undone, and two buttons: Delete all and Keep them.
+- Delete all removes every progress photo of the person from storage, takes down every posted comparison (GYM-171, GYM-205), and leaves the account and everything else as it was.
+- It works on Free and on Pro, like deleting one photo (GYM-176).
+- Data: the server deletes the files and the rows; nothing is kept for later.
+- Wire diagram: the button carries this ticket's number. Mockup: add it to the All my photos list (third mockup pass).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: with several photos and a posted comparison, Delete all then Keep them changes nothing; Delete all then Delete all empties the list, removes the files from storage and takes the post down for a friend account.
+- The account, workouts and stats are untouched. A new photo can be taken right after.
+- Formatting checked 10 times at phone, tablet and desktop: the button sits at the bottom of a long list, the question fits with no text cut off.
+**Function review** (each is checked before release, per GYM-80)
+- A person can delete every progress photo at once from the All my photos list, after being asked, and posted comparisons come down.
+**Acceptance**
+- [ ] Delete all my photos sits at the bottom of the All my photos list, asks first, and cannot be undone. Right?
+- [ ] It takes down posted comparisons and leaves the account as it was.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-207.1 has passed.
+**Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
+- [ ] GYM-207.1 skill:qa: on phone, tablet and web, run Delete all my photos 10 times with a friend account watching a posted comparison, confirm storage is empty, and check the layout at all three sizes.
+- [ ] GYM-207.2 Function review: go through each function review line above and record the result.
+
+---
+
 # Layer 5: Future
 Ideas for later; explore before committing.
 
