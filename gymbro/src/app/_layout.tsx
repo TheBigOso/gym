@@ -1,18 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { colors } from '@/constants/theme';
+import { FrameCoverProvider } from '@/shell/frame-cover';
+import { Shell } from '@/shell/shell';
 
-SplashScreen.preventAutoHideAsync();
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.line,
+    primary: colors.accent,
+  },
+};
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style="light" />
+      <FrameCoverProvider>
+        <Shell>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}>
+            <Stack.Screen name="(main)" />
+            <Stack.Screen name="sign-in" />
+            <Stack.Screen name="ad" />
+            <Stack.Screen name="go-pro" />
+            <Stack.Screen name="stats" />
+            <Stack.Screen name="profile" />
+            <Stack.Screen name="progress-photos" />
+            <Stack.Screen name="workout-settings" />
+            <Stack.Screen name="developer" />
+            <Stack.Screen name="+not-found" />
+            <Stack.Screen
+              name="menu"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          </Stack>
+        </Shell>
+      </FrameCoverProvider>
     </ThemeProvider>
   );
 }

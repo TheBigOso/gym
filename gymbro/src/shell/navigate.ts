@@ -1,0 +1,47 @@
+import { router, usePathname } from 'expo-router';
+import { useCallback } from 'react';
+
+import { setSession } from '@/state/session';
+
+import { href, screenForPath, type MenuLine } from './routes';
+
+/** Opens a screen on top of the one showing, for example a sheet or the Menu. */
+export function open(path: string) {
+  router.navigate(href(path));
+}
+
+/**
+ * Goes to a screen from anywhere: a main button, a menu line or a back button.
+ * Each of the five main places keeps its own history, so moving between two of them
+ * switches place, and anything else closes what is on top until the screen is reached.
+ */
+export function goTo(path: string, fromPath: string) {
+  const from = screenForPath(fromPath)?.place;
+  const to = screenForPath(path)?.place;
+  if (from && to && from !== to) {
+    router.navigate(href(path));
+    return;
+  }
+  router.dismissTo(href(path));
+}
+
+export function openMenuLine(line: MenuLine, fromPath: string) {
+  if (line.signsOut) {
+    // Sign out asks nothing and loses nothing (GYM-95): a workout in progress is kept.
+    setSession({ signedIn: false });
+    router.replace(href(line.path));
+    return;
+  }
+  goTo(line.path, fromPath);
+}
+
+/** goTo for components: it reads the screen showing now by itself. */
+export function useGoTo() {
+  const pathname = usePathname();
+  return useCallback((path: string) => goTo(path, pathname), [pathname]);
+}
+
+export function useOpenMenuLine() {
+  const pathname = usePathname();
+  return useCallback((line: MenuLine) => openMenuLine(line, pathname), [pathname]);
+}
