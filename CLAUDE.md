@@ -50,7 +50,7 @@ A gym and fitness app built around Ryan's own library of **2,871+ custom 3D exer
 ## Decisions already made (don't reopen without asking)
 - **Stack (Ryan, 2026-12-03, GYM-100):** Rust for backend services, React Native + Expo for the app, TypeScript for the app and edge functions, Postgres on Supabase for data.
 - **Backend:** Postgres on Supabase (Auth, Storage, edge functions, cron). Row-level security on every table. JSONB only for genuinely loose fields.
-- **App:** one codebase with React Native + Expo (Expo Router), exported to the web.
+- **App:** one codebase with React Native + Expo (Expo Router), exported to the web. The Expo app lives in the `gymbro/` folder; Rust services go in `services/` when the first one is built.
 - **Platforms:** Chrome and Edge on Windows and Mac; iPhone (iOS 16+); Android (8.0+); iPad and Android tablets. Responsive: phone, tablet (two panes), desktop.
 - **Content:** exercises and animations come from Ryan's server (Supabase Storage + CDN), not bundled. The app stays under a 50 MB install budget. Fixes reach users without an app update.
 - **Offline:** no offline downloads in the first build (Ryan, 2026-12-05, GYM-124). Logging works offline and syncs later without duplicates. With no signal, videos show "No connection. The video will play when you are back online."

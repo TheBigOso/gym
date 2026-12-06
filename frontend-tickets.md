@@ -5567,6 +5567,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Screen 7 Leaderboard for a Free account, from the bottom bar, the tablet rail, the desktop side menu, and from Done on the Free finish summary (his answer to Q46).
 - The page shows one locked card: the heading "Leaderboards are part of Pro", the line "Go Pro to see how you rank against friends and the world", and a Go Pro button that opens 2a Go Pro.
 - Nothing else shows: no ranks, no own row, no own best set, no Compare on buttons, no time range, no weight class area, no switches. Screen 7a Weight class cannot be opened on Free.
+- Changed by Ryan on 2026-12-05, see GYM-145: the locked card also has a Done button that goes to Home, so a Free user can leave the locked Leaderboard after a workout. Where this ticket says nothing else shows, GYM-145 wins for the Done button. (Found by the GYM-100.5 check.)
 - The server checks the plan. For a Free account the ranking call returns no rows at all, so no number reaches the device.
 - The sentence "You can still see your own best set" is removed from the sample locked card on 2a Go Pro and from the mockup, so the sample matches the real card.
 - No ticket text has to change its meaning. Add a note to GYM-94: "On the Leaderboard this means no numbers at all, not even the user's own best set (Ryan, 2026-12-04, Q51)."
