@@ -480,41 +480,60 @@ Nothing works without these.
 # Layer 1: Browse and play
 First goal: show off your exercise library. Someone can open the app on any device, find an exercise and watch it.
 
-## GYM-02 App shell: hamburger menu and bottom tab bar
+## GYM-02 App shell: the bottom bar, the tablet rail, the computer side menu, the Menu and the routes
 **Layer:** 1 (Browse and play)
-**Skills:** `skill:expo-app`, `skill:qa`
-**Storyboard step:** every screen
+**Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
+**Storyboard step:** every screen (the frame around screens 1 to 13)
 **Build**
-- Changed by Ryan on 2026-12-05, see GYM-130: While a sheet is open, the bottom bar, rail and side menu are covered and cannot be used until you close it. Correct? Where this ticket says something different, GYM-130 wins.
-- Changed by Ryan on 2026-12-05, see GYM-153: Challenges are not in the first build. The challenge card and the Create a challenge button are hidden completely until challenges are built. Where this ticket says something different, GYM-153 wins.
-- Changed by Ryan on 2026-12-05, see GYM-154: What a challenge measures is not decided. Challenges are not in the first build, and the card and button are hidden. Where this ticket says something different, GYM-154 wins.
-- Changed by Ryan on 2026-12-05, see GYM-155: How a friend joins a challenge is not decided. Challenges are not in the first build, and the card and button are hidden. Where this ticket says something different, GYM-155 wins.
-- Changed by Ryan on 2026-12-05, see GYM-156: Whether challenges are Free or Pro is not decided. Challenges are not in the first build, and nothing about them is shown. Where this ticket says something different, GYM-156 wins.
-- Changed by Ryan on 2026-12-05, see GYM-195: There is one goal only. You pick it in Workout settings, and Home shows it as the focus tag. No separate weekly focus. Where this ticket says something different, GYM-195 wins.
-- Coach button (2026-11-30): the AI coach is a fifth button in the bottom bar (Home, Social, Workout, Exercises, Coach), and in the tablet rail and desktop sidebar main list, so it is always one tap away.
-- Top bar with a three-bar (hamburger) button on every screen.
-- Drawer items: Profile, Workout settings, Saved workouts, AI coach, Friends & challenges, Settings, Privacy.
-- **Bottom tab bar** on every screen and page in the app, with no exceptions, so you can jump anywhere in one tap. Four tabs with icons and labels:
-  - **Home:** the Home endless scroll (GYM-05).
-  - **Social:** friends, friend activity, leaderboards and challenges (GYM-20, GYM-21).
-  - **Workout:** a **This week's focus** switch at the top (GYM-38), then the workout in progress (player and set logging, GYM-07/08). With no workout running, it shows "Start workout" with today's suggested exercises for that focus and style (GYM-09).
-  - **Exercises:** takes you back to the exercise list for the muscle group you're working on (e.g. while doing chest, it opens the chest exercises). If you haven't picked a group yet, it opens the seven muscle group tiles.
-- The active tab is highlighted. Each tab remembers where you were; tapping the active tab again scrolls it back to the top.
-- The tab bar stays visible on every screen, including the player, set logging, profile, settings, AI coach and social pages. It never hides.
-- **The four tabs float while you scroll.** Home, Social, Workout and Exercises stay fixed in place as the page scrolls underneath, so they can always be tapped without scrolling back. This holds at phone, tablet and desktop sizes (see the three "Home while scrolling" screens in the mockups).
-- Router with routes for each storyboard screen.
+- Rewritten on 2026-12-06 in the three-part layout, as GYM-100 asks when an older ticket is picked up for building. Ryan asked for the rewrite by tap and approved it before any code was written. The text of 2026-11-30 (four tabs, a Workout tab page, a "This week's focus" switch, "the bar never hides") is replaced. It stays in the git history before this change.
+- Asked for by Ryan, in his own decisions over time. On 2026-11-30: a three-bar menu at the top to go anywhere, a bottom bar on every screen that stays pinned while scrolling, and the AI coach as a button at the bottom. On 2026-12-02: Leaderboard takes the place of Exercises in the bar (GYM-67), and the Workout tab page is removed (GYM-81). On 2026-12-05: the menu order is header, Go Pro, Exercises, Profile (GYM-188, GYM-190); the Social line reads "Friends" (GYM-188); a sheet covers everything behind it (GYM-130). On 2026-12-06: on a phone the consent screens have no bottom bar (GYM-163). Where an older ticket says something different about the frame, the tickets named here win.
+- What this ticket builds: the frame only. Every screen opens as a plain placeholder that shows its number and name (for example "7 Leaderboard") until its own ticket is built. No data is read except what the frame needs to draw itself.
+- Three sizes, worked out live when the window changes or the device turns (GYM-22): phone, under 600 wide, has the bottom bar. Tablet, 600 to 1024 wide, has the rail down the left side. Computer, over 1024 wide, has the side menu, always open. These widths come from GYM-22 and the mockup boards (390, 1024 and 1440 wide); Ryan has not been asked about the exact numbers.
+- The five main buttons, in this order on all three sizes: Home, Social, Workout, Leaderboard, AI coach (GYM-67, GYM-81). Each has an icon and its name. The button for the place the person is in is highlighted. While picking muscle groups, picking exercises or on the Workout screen, Workout is the one highlighted (GYM-67).
+- Where the five lead: Home opens 3 Home. Social opens 8 Social. Workout opens 4 Pick exercises, or 5 Workout when a workout is in progress (GYM-81). Leaderboard opens 7 Leaderboard. AI coach opens 10 AI coach. Leaderboard and AI coach show for everyone; a Free user gets the locked card there (GYM-94, built by those screens' tickets).
+- Phone: the bottom bar is pinned to the bottom and the page scrolls under it. The top bar has the three-bar menu button on the left and the round profile button on the right, which opens 9 Profile (GYM-95). The word Leaderboard fits under its icon at 360 wide with nothing cut off (GYM-67).
+- Tablet: the rail shows the five main buttons, the menu button and the profile button (GYM-95). The top bar holds the screen title and the search box (the box is built by GYM-96; this ticket leaves its place).
+- Computer: the side menu shows the gymbro name at the top, which opens Home, then the five main buttons, then the menu lines, then the account chip at the bottom, which opens the Menu (GYM-95).
+- The Menu (screen 13) on phone and tablet slides in from the three-bar button and closes with its Close button. Its lines, in order: the identity header, which opens Profile; Go Pro for a Free account, or the plan line for a Pro account, both open 2a Go Pro (GYM-187, GYM-188); Exercises opens 4 Pick exercises (GYM-190); Profile; Workout settings opens 11; Saved workouts opens 4 Pick exercises at the Saved workouts list; AI coach; Friends opens 8 Social; Stats opens 6; Settings opens 9 Profile; Privacy opens the Privacy part of 9 Profile; Developer panel opens 12 and shows only for developer accounts (GYM-43, GYM-77); Sign out opens 1 Sign in (GYM-95). The computer side menu lists the same lines in the same order.
+- In this ticket the menu lines only go to the right place. What they show beside the name (the goal on Workout settings, the Saved workouts count, the New tag on AI coach, the plan wording) is built by GYM-195, GYM-189, GYM-79 and GYM-187.
+- When the bar, rail and side menu are covered or hidden: while a sheet is open (4a Search all exercises, 7a Weight class, the Leaderboard exercise picker) nothing behind it can be used, on any size, including the Resume bar and the top search (GYM-130). The 8a consent screens are a pop-up on tablet and computer with everything behind covered, and a full screen with no bottom bar on a phone (GYM-163). 1 Sign in and 2 Free plan ad have no bar, rail, side menu or Menu. The frame gives screens one way to ask for this, so each sheet does not build its own cover.
+- The Resume bar ("Workout in progress") has a place in the frame above the bottom bar on every screen but Home (GYM-92, GYM-48). This ticket leaves the place and shows nothing in it; the bar itself is built with the Workout screen.
+- Back: every screen that is opened from another has a back button that says where it goes (GYM-48). The phone back swipe and the Android back button go to the same place. Each of the five main places remembers where the person was in it; tapping the highlighted button again goes to the top of that place.
+- Routes, one for each screen on the wire diagram: 1 Sign in, 2 Free plan ad, 2a Go Pro, 3 Home, 4 Pick exercises, 4a Search all exercises, 5 Workout, 6 Stats, 7 Leaderboard, 7a Weight class, 8 Social, 8a Consent, 9 Profile, 9a Progress photos, 10 AI coach, 11 Workout settings, 12 Developer panel, 13 Menu. On the web each has its own address, so a page can be reloaded or linked to.
+- How to build it: in the Expo app in `gymbro/`, with Expo Router (file routes under `gymbro/src/app/`). The starter's two sample tabs (`index`, `explore`, and `gymbro/src/components/app-tabs.tsx`) are replaced. One shell component picks the bottom bar, the rail or the side menu from a single size hook (the hook is GYM-22.3; if it is not built yet, build it here and GYM-22 reuses it). The list of main buttons and the list of menu lines are each written once and drawn by all three sizes, so they cannot drift apart. Colours, type and spacing come from the theme file (`gymbro/src/constants/theme.ts`), set to the mockup: black background, white text, bright orange for the highlight. Follow `gymbro/AGENTS.md`: read the Expo docs for the installed version before using any Expo part.
+- Data: none stored. The frame reads three things, each from a stub in this ticket and from the real source when its ticket lands: whether the account is Free or Pro (GYM-75, GYM-94), whether it is a developer account (GYM-77), and whether a workout is in progress (GYM-92).
+- Open point: tapping outside the Menu, or swiping it, to close it. No ticket says. This draft closes it on a tap outside.
+- Open point: on the computer the account chip "opens the Menu" (GYM-95), and the mockup draws a small account pop-up above the chip with the name, Go Pro, Profile, Workout settings, Settings, Privacy and Sign out. Ryan has not said this pop-up is what he wants there.
+- Open point: what the plan line reads for a Pro account (GYM-187 leaves the words open). The placeholder reads "Pro".
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: each of the five main buttons opens its place from every one of the 18 screens that shows them; Workout opens Pick exercises with no workout in progress and the Workout screen with one; the highlighted button is right on every screen.
+- Every Menu line opens its place, on phone, tablet and computer; the Free account sees Go Pro and the Pro account sees the plan line; Developer panel shows only for a developer account; Sign out lands on Sign in.
+- The menu opens and closes from every screen that has it. The profile button opens Profile. The gymbro name opens Home. The account chip opens the Menu.
+- Back from every screen goes where its button says, with the button, the swipe and the Android back button. Tapping the highlighted main button goes to the top of that place.
+- Covered and hidden: with each sheet open, nothing behind it responds; the phone consent screen has no bottom bar; Sign in and the ad have no frame.
+- Edge cases: turn the phone and resize the window across 600 and 1024 wide while on each screen, and the frame changes with nothing lost; reload each web address and land on the same screen; open a web address while signed out and land on Sign in; a very long profile name in the header and the chip; the largest text size the phone allows.
+- Formatting checked 10 times at phone, tablet and desktop: from 360 to 1920 wide nothing is cut off, no sideways scrolling, the bar stays pinned on a long page at the top, middle and bottom, every button is at least 44 high, and the frame matches the mockup boards.
+**Function review** (each is checked before release, per GYM-80)
+- The five main buttons are Home, Social, Workout, Leaderboard, AI coach, on every size, and each opens its place.
+- Workout opens Pick exercises, or the workout in progress.
+- The Menu lists its lines in the decided order and each opens its place; Go Pro is first under the header and Exercises comes next.
+- Phone has the bottom bar, tablet the rail, computer the side menu, and they change live with the width.
+- A sheet covers everything behind it; the phone consent screens have no bottom bar; Sign in and the ad have no frame.
+- Back works from every screen, and every screen has its own web address.
 **Acceptance**
-- [ ] Drawer opens and closes on every screen.
-- [ ] Each drawer item goes to its screen. A placeholder screen is fine until its own ticket lands.
-- [ ] Back navigation works from every screen.
-- [ ] The tab bar is visible on every screen in the app (check each one), and all four tabs work from each. During a chest workout, Exercises opens the chest list; with no group chosen, it opens the group tiles.
-- [ ] Workout shows the running workout, or "Start workout" with routine suggestions when none is running.
-- [ ] On a long page (Home, the Exercise page, Profile), scroll to the middle and to the bottom: Home, Social, Workout and Exercises are still on screen and each works, at phone, tablet and desktop sizes.
-**Skill tasks** (each becomes its own issue)
-- [ ] GYM-02.1 `skill:expo-app` Top bar with ☰ button and slide-in drawer listing every menu item
-- [ ] GYM-02.2 `skill:expo-app` Bottom tab bar (Home, Social, Workout, Exercises) on every screen, each tab remembering its place
-- [ ] GYM-02.3 `skill:expo-app` Exercises tab opens the nine muscle group tiles with a search box; the group list sits one level down with a back button to Exercises (changed 2026-11-30, was: the last group worked on). On the tiles you pick one group for the day, or two that go together (Chest and Back, Legs and Glutes); a "Today" bar shows the pick with a Clear button, tapping a tile again unselects it, and the pick resets the next day
-- [ ] GYM-02.4 `skill:qa` Navigation test that visits every screen and checks the tab bar and back button
+- [ ] On a phone, the bottom bar shows Home, Social, Workout, Leaderboard and AI coach on every screen that should have it, stays pinned while scrolling, and each button works. Right?
+- [ ] On a tablet the same five are in the rail, and on a computer in the side menu, with the menu lines under them.
+- [ ] The Menu opens from the three-bar button and its lines are in this order: header, Go Pro, Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends, Stats, Settings, Privacy, Developer panel, Sign out.
+- [ ] Every screen opens as a placeholder with its number and name, and back works from each.
+- [ ] With a sheet open nothing behind it can be tapped.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-02.4 has passed.
+**Skill tasks** (GYM-02.1 to GYM-02.4 each have their own GitHub issue from 2026-11-30; their wording is brought up to this ticket)
+- [ ] GYM-02.1 `skill:expo-app` Top bar with the three-bar button and the profile button, and the slide-in Menu with every line in the decided order
+- [ ] GYM-02.2 `skill:expo-app` The five main buttons (Home, Social, Workout, Leaderboard, AI coach) as the phone bottom bar, the tablet rail and the computer side menu, each place remembering where the person was
+- [ ] GYM-02.3 `skill:expo-app` Routes and placeholder screens for all 18 screens, back buttons that say where they go, and one way for a sheet or a consent screen to cover or hide the frame. (The muscle group tiles and the pick for the day that this task used to describe are built by the Pick exercises tickets, GYM-86 and GYM-51.)
+- [ ] GYM-02.4 `skill:qa` Follow-up validation, run separately with fresh context, against the testing list above: every screen, every main button, every menu line and back, 10 times each, at phone, tablet and desktop
+- [ ] GYM-02.5 Function review: go through each function review line above and record the result.
 
 ---
 
