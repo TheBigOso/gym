@@ -512,3 +512,6 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Pick exercises gets a Starred only switch on phone, tablet and computer. This is its own ticket, GYM-206.
 - The All my photos list gets a "Delete all my photos" button that asks first. This is its own ticket, GYM-207. (GYM-175)
 - The follow-up validation GYM-100.5 is done and GYM-100 is closed. Picking the photo AI service is put at the very bottom of the list, after the app is built.
+
+## 2026-12-06 (taps: mockup pass 3, each change shown with a picture)
+- Ryan confirmed all seven: Starred only on phone and tablet (GYM-206); Remove on a posted comparison on Social and Progress photos (GYM-205); the All my photos list with Delete all my photos (GYM-207); the locked card heading on the Go Pro sample (GYM-150); Keep Pro as a button that opens the store or web billing (GYM-199); the AI coach notice naming Saved workouts in Pick exercises (GYM-177); and the computer side card without the download note (GYM-124).

@@ -133,7 +133,7 @@ def pro_ends_card(size):
     return (f'<section class="card pad col g8" aria-label="Pro is ending" style="border-color: #6B3A12">'
             f'<div class="row g8" style="align-items: center"><span style="display: flex; color: #FF7A1A">{ic("star", 20)}</span><span class="b grow">Pro ends on 14 January. 9 days left.</span></div>'
             f'<span class="sm mute">After that, ads come back and the Pro features lock. Nothing you logged is deleted.</span>'
-            f'<a href="{href("Paywall", size)}" class="btn sec s">Keep Pro</a>'
+            f'<button type="button" class="btn sec s">Keep Pro</button><span class="xs mute">Keep Pro opens the App Store, Google Play or web billing.</span>'
             f'<span class="xs mute">Sample: this card only shows in the last 14 days of a cancelled Pro.</span></section>')
 
 
@@ -585,9 +585,10 @@ def group(size, preset=None, start=1, groups=('Chest', 'Back', 'Shoulders', 'Arm
     gsel = sel('gf', 'Muscle group', [('all', 'All my groups'), ('chest', 'Chest'), ('back', 'Back'), ('shoulders', 'Shoulders'), ('arms', 'Arms')])
     esel = sel('ef', 'Equipment', [('all', 'All equipment')] + [(g.lower(), g) for g in GEAR[1:]])
     ponly = '<label class="chip" style="flex: none; align-self: flex-end; height: 52px; border-radius: 10px"><input type="checkbox" id="po">Picked only</label>'
+    sonly = '<label class="chip" style="flex: none; align-self: flex-end; height: 52px; border-radius: 10px"><input type="checkbox" id="so">Starred only</label>'
     sall = f'<a href="{href("Picker", size)}" class="btn quiet s" style="flex: 1; white-space: nowrap">{ic("search", 20)}Search all exercises</a>'
-    which = (f'<div class="col g8"><div class="row g8">{gsel}{esel}</div><div class="row g8">{sall}{ponly.replace("height: 52px; border-radius: 10px", "height: 44px")}</div></div>' if size == 'phone'
-             else f'<div class="row g8" style="align-items: flex-end; max-width: 960px">{gsel}{esel if size != "desktop" else ""}{sall.replace("flex: 1;", "flex: none; height: 52px;")}{ponly}</div>')
+    which = (f'<div class="col g8"><div class="row g8">{gsel}{esel}</div><div class="row g8">{sall}</div><div class="row g8">{ponly.replace("flex: none; align-self: flex-end; height: 52px; border-radius: 10px", "flex: 1; height: 44px; justify-content: center")}{sonly.replace("flex: none; align-self: flex-end; height: 52px; border-radius: 10px", "flex: 1; height: 44px; justify-content: center")}</div></div>' if size == 'phone'
+             else f'<div class="row g8" style="align-items: flex-end; max-width: 960px">{gsel}{esel if size != "desktop" else ""}{sall.replace("flex: 1;", "flex: none; height: 52px;")}{ponly}{sonly if size != "desktop" else ""}</div>')
     none = '<p class="none sm mute" style="padding: 12px 4px">No exercises in today\'s groups use that equipment. Pick another.</p>'
     more = lambda n: f'<a href="{href("Player", size)}" class="xs b" aria-label="See how to do {n}" style="position: absolute; right: 10px; bottom: 8px; color: #D6D6D6; padding: 6px 4px">How to do it ›</a>'
     foot = pick_foot(size, 'Exercises', "Let\'s go to the workout", 'st-2', 'x')
@@ -702,8 +703,7 @@ def group(size, preset=None, start=1, groups=('Chest', 'Back', 'Shoulders', 'Arm
     else:
         checks = ''.join(f'<label class="row g12" style="height: 44px"><span class="chk{" on" if g == "All" else ""}" style="width: 24px; height: 24px; border-radius: 6px">{ic("check", 16, 2.6)}</span>{g}</label>' for g in GEAR)
         filt = (f'<aside class="card pad col g16" style="width: 248px; flex: none"><h2 class="d t3">Equipment</h2><div class="col">{checks}</div><div class="line"></div>'
-                f'<label class="row between g12"><span class="b">Starred only</span><span class="sw"></span></label><div class="line"></div>'
-                '<span class="note">Picked exercises download in the background, so they play with no reception.</span></aside>')
+                f'<label class="row between g12"><span class="b">Starred only</span><span class="sw"></span></label></aside>')
         body = (f'<form class="day col" style="position: relative" onClick="{{{{ gSave }}}}" onChange="{{{{ gSave }}}}" onInput="{{{{ gSave }}}}">{st}'
                 f'<div class="step0 col g20">{topbar(size, "Pick muscle groups")}{saved0}{ask0}{day_tiles(size, 5, groups)}{note0}{foot0}</div>'
                 f'<div class="step1 col g20">{hdr1}{today_bar(size, True)}<div class="row top g24">{filt}<div class="col g16 grow">{which}{count}{grid}{none}{none2}{ad_banner(size)}{foot}</div></div></div>'
@@ -2180,6 +2180,10 @@ def feed(wired=False):
     for i, n, w, t, c, on in items:
         out += (f'<article class="fr-list card pad col g12"><div class="row g12"><span class="av">{i}</span><span class="col grow" style="min-width: 0; align-items: flex-start">{_who(n, wired)}<span class="xs mute">{w}</span></span></div>'
                 f'<p style="font-size: 17px">{t}</p><div class="row g8"><button type="button" class="chip{" on" if on else ""}" aria-pressed="{"true" if on else "false"}">{ic("thumb", 18)}{c} kudos</button></div>{FR_MSG}</article>')
+    ph = lambda d: f'<div class="col g6 grow"><div class="ph col g6" style="aspect-ratio: 3 / 4; align-items: center; justify-content: center; max-height: 180px">{ic("camera", 24)}<span class="xs">Your photo</span></div><span class="xs mute">{d}</span></div>'
+    out += (f'<article class="card pad col g12"><div class="row g12"><span class="av">T</span><span class="col grow" style="min-width: 0; align-items: flex-start"><span class="b">You posted a progress comparison</span><span class="xs mute">Front pose, today</span></span>'
+            f'<button type="button" class="btn quiet s" style="flex: none">Remove</button></div><div class="row g12 top" style="max-width: 320px">{ph("Oct 30")}{ph("Nov 30")}</div>'
+            f'<span class="note">Sample: your own posted comparison. Only you see Remove. It takes the post down for every friend and keeps your photos.</span></article>')
     return f'<section class="col g12">{sec("Friends\' activity")}{out}</section>'
 
 
@@ -2667,7 +2671,7 @@ def coach_review(size):
            + f'</div><div class="co-acts row wrap g8"><button type="button" class="btn pri grow" onClick="{{{{ coAccept }}}}">{ic("check", 20, 2.6)}Use this next time</button>'
            f'<button type="button" class="btn sec grow" onClick="{{{{ coChange }}}}">Change it</button></div>'
            f'<div class="co-saved row g12" role="status" style="display: none; padding: 10px 14px; border-radius: 12px; background: rgba(255,122,26,.12); border: 1px solid rgba(255,122,26,.45)">{ic("check", 20, 2.6)}'
-           f'<span class="col grow"><span class="b">Saved for next time</span><span class="xs mute">It will be offered on Home and the Workout tab.</span></span><button type="button" class="chip" onClick="{{{{ coUndo }}}}" style="flex: none">Undo</button></div>'
+           f'<span class="col grow"><span class="b">Saved for next time</span><span class="xs mute">It is in Saved workouts in Pick exercises.</span></span><button type="button" class="chip" onClick="{{{{ coUndo }}}}" style="flex: none">Undo</button></div>'
            f'<a href="{href("Home", size)}" class="btn quiet s">Finish and go Home</a></section>')
     return crit + nxt
 
@@ -3234,11 +3238,18 @@ def photocheck(size):
              '<span class="note">This is an estimate from two photos, not a measurement. Same light, same pose and same distance make it more reliable.</span></section>')
     share = (f'<section class="card pad col g12"><h2 class="d t2">Who sees this</h2>'
              f'<label class="row between g12" style="min-height: 48px"><span class="col"><span class="b">Post this comparison to friends</span><span class="sm mute">Off: your photos stay just for you. On: friends see the two photos only. What changed stays private to you.</span></span><span class="sw" style="flex: none"></span></label>'
+             f'<div class="row between g12" style="min-height: 48px; padding: 8px 12px; border-radius: 10px; background: #1C1C1C"><span class="col"><span class="b">Front comparison is posted to friends</span><span class="xs mute">Sample: this line shows only while a comparison for this pose is posted.</span></span><button type="button" class="btn quiet s" style="flex: none">Remove</button></div>'
              f'<div class="row wrap g8"><button type="button" class="btn quiet s" style="flex: 1 1 150px">See all my photos</button><button type="button" class="btn quiet s" style="flex: 1 1 150px">Delete today\'s photo</button></div></section>')
+    prow = lambda d, w: (f'<div class="row g12" style="min-height: 56px; padding: 6px 0; border-top: 1px solid #2B2B2B"><span class="ph" style="width: 40px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center">{ic("camera", 18)}</span>'
+                         f'<span class="col grow"><span class="b">{d}</span><span class="xs mute">Front, {w}</span></span><button type="button" class="btn quiet s" style="flex: none">Delete</button></div>')
+    allp = (f'<section class="card pad col g8"><h2 class="d t2">All my photos</h2><span class="sm mute">Sample: the list that See all my photos opens. Newest first.</span>'
+            f'<div class="col">{prow("Nov 30", "200 lb")}{prow("Oct 30", "203 lb")}{prow("Sep 29", "205 lb")}</div>'
+            f'<button type="button" class="btn quiet s" style="color: #FF8A80">Delete all my photos</button>'
+            f'<span class="note">Delete all my photos asks first. It cannot be undone, and it takes down any posted comparison.</span></section>')
     if size == 'phone':
-        body = topbar(size, 'Progress photos', back='Profile') + f'<div class="col g16" style="padding: 0 16px">{take}{found}{share}</div>'
+        body = topbar(size, 'Progress photos', back='Profile') + f'<div class="col g16" style="padding: 0 16px">{take}{found}{share}{allp}</div>'
         return page(size, 'Photos', 'Progress photos', body, 'Home')
-    body = topbar(size, 'Progress photos', back='Profile') + f'<div class="row top g24"><div class="grow" style="max-width: 640px">{take}</div><div class="col g20 grow">{found}{share}</div></div>'
+    body = topbar(size, 'Progress photos', back='Profile') + f'<div class="row top g24"><div class="grow" style="max-width: 640px">{take}</div><div class="col g20 grow">{found}{share}{allp}</div></div>'
     return page(size, 'Photos', f'Progress photos ({size})', body, 'Home')
 
 
@@ -3603,7 +3614,7 @@ def paywall(size):
              f'<span class="pay-msg sm b" role="status" style="display: none; padding: 8px 12px; border-radius: 10px; background: rgba(255,122,26,.12); color: #FFA35C"></span>'
              f'<span class="note">Cancel anytime. Paid through the App Store, Google Play or the web.</span></section>')
     lock = (f'<section class="card pad col g12"><h2 class="d t2">What a locked screen looks like on Free</h2><div class="row g12" style="padding: 14px; border-radius: 12px; background: #1C1C1C">'
-            f'<span class="ib" style="background: #2B2B2B">{ic("lock", 22)}</span><span class="col grow"><span class="b">Leaderboards are part of Pro</span><span class="sm mute">Go Pro to see how you rank against friends and the world.</span></span>'
+            f'<span class="ib" style="background: #2B2B2B">{ic("lock", 22)}</span><span class="col grow"><span class="b">Unlock with Pro to see the Leaderboard</span><span class="sm mute">Go Pro to see how you rank against friends and the world.</span></span>'
             f'<a href="{href("Paywall", size)}" class="btn pri s" style="flex: none">Go Pro</a></div><span class="note">Stats and Leaderboards show this in place of their charts and rankings. The tabs themselves stay where they are.</span></section>')
     lay = f'<div class="row g24" style="align-items: stretch">{cards}</div>' if size != 'phone' else f'<div class="col g16">{cards}</div>'
     proview = (f'<section class="card pad col g12" aria-label="What a Pro user sees on this page"><h2 class="d t2">What a Pro user sees on this page</h2>'

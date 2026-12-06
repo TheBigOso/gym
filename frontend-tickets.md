@@ -4713,6 +4713,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - With the switch on and nothing starred in today's groups, the list says so in plain words and how to star an exercise.
 - The switch starts off each time Pick exercises is opened. Open point: whether it should remember the last setting.
 - Wire diagram: the switch carries this ticket's number. Mockup: add it on phone and tablet (third mockup pass).
+- Mockup pass 3, 2026-12-06: drawn on the mockup and shown to Ryan with a picture. He confirmed it by tap: "Yes, that's right". On the phone it is a button beside Picked only, under Search all exercises; on the tablet it is at the end of the filter row; the computer keeps it in the side card.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times: switch on shows only starred exercises; off shows all; with an equipment filter and a search at the same time the list is right; a pick hidden by the switch stays in the count and in the workout.
 - Nothing starred: the plain message shows, and starring one exercise makes it appear.
@@ -6289,6 +6290,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - Data: the post row is removed or marked removed on the server; a friend's device can no longer load the photos through the post.
 - Open point: whether Remove asks first. This draft does not ask, because the photos are kept and the comparison can be posted again.
 - Wire diagram: Remove on Social and on Progress photos carry this ticket's number. Mockup: add both (third mockup pass).
+- Mockup pass 3, 2026-12-06: drawn on the mockup and shown to Ryan with a picture. He confirmed it by tap: "Yes, that's right". On Social the Remove button sits at the top right of the person's own post; on Progress photos the posted line with Remove sits under the switch.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times: post a comparison, tap Remove on Social, and the post is gone for a friend account at once; the same from Progress photos; both photos are still in All my photos.
 - A friend never sees a Remove button on someone else's post. After Remove, the old post cannot be opened from a friend's device.
@@ -6318,6 +6320,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 - It works on Free and on Pro, like deleting one photo (GYM-176).
 - Data: the server deletes the files and the rows; nothing is kept for later.
 - Wire diagram: the button carries this ticket's number. Mockup: add it to the All my photos list (third mockup pass).
+- Mockup pass 3, 2026-12-06: drawn on the mockup and shown to Ryan with a picture. He confirmed it by tap: "Yes, that's right". The All my photos list is drawn for the first time: date, pose and body weight on each row with Delete, and Delete all my photos in red at the bottom.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
 - Every function tested 10 times: with several photos and a posted comparison, Delete all then Keep them changes nothing; Delete all then Delete all empties the list, removes the files from storage and takes the post down for a friend account.
 - The account, workouts and stats are untouched. A new photo can be taken right after.
