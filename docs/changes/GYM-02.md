@@ -1,6 +1,6 @@
 # GYM-02.1 to GYM-02.3: the app shell
 
-**Ticket:** GYM-02 (App shell: the bottom bar, the tablet rail, the computer side menu, the Menu and the routes) · **Skill lane:** `skill:expo-app` · **Branch / PR:** `gym-02-app-shell`
+**Ticket:** GYM-02 (App shell: the bottom bar, the tablet rail, the computer side menu, the Menu and the routes) · **Skill lane:** `skill:expo-app` · **Branch / PR:** `gym-02-app-shell`, pull request 821, merged to main on 2026-12-06
 **Date:** 2026-12-06
 
 ## What changed
@@ -33,7 +33,8 @@ More pictures:
 - [x] Typecheck passes (`npx tsc --noEmit`).
 - [ ] Lint was not run. The project has no lint setup yet, and setting it up needs a package install that could not be done from the build machine.
 - [x] Checked on: Chrome, at phone (390 and 360), tablet (1024) and computer (1440 and 1920) widths.
-- [ ] Not checked on: a real iPhone, a real Android phone, a tablet app, Edge. The build machine has no phone or simulator. This must be done before GYM-02.4 can pass.
+- [x] Checked on a real Android phone by Ryan on 2026-12-06: a Pixel 10 Fold in Expo Go. The five main buttons, the Menu and a Menu line, back, closing the Menu, the edges of the screen, the word Leaderboard and the back swipe all worked. Closed, the phone shows the bottom bar; opened, it changes to the rail. This was a hands-on check, not the 10 times run.
+- [ ] Not checked on: a real iPhone, a tablet app, Edge. An iPhone must be checked before GYM-02.4 can pass.
 - [ ] Acceptance items in GYM-02 are left unticked until GYM-02.4, the separate check, has passed.
 
 What the test covers, each time: every address opens its own screen with the right frame; each of the five main buttons opens its place from every screen and is highlighted; Workout opens the workout in progress when there is one; every Menu line opens its place, in the decided order; the Pro plan line and the developer-only line; the Menu opens and closes from every screen; back buttons and sheet Close buttons; the two consent buttons; the browser back button; signed out lands on Sign in, then the ad, then Home; a very long profile name causes no sideways scrolling. Also checked once: the frame changes live at 600 and 1025 wide; every button in the bar is at least 44 high; "Leaderboard" fits under its icon at 360 wide.
@@ -65,7 +66,7 @@ The starter's two sample tabs and sample components are removed. A shell compone
 - Removed: the starter's sample screens, components and hooks.
 
 ## Not done / follow-ups
-- Real phones and tablets are untested (see above).
+- An iPhone is untested (see above).
 - The mockup's fonts (Barlow and Barlow Condensed) are not loaded yet; the system font is used. Adding them needs a package install.
 - The search box on tablet and computer (GYM-96), the Resume bar (GYM-92), what the Menu lines show beside their names (GYM-189, GYM-195, GYM-79, GYM-187) and the real screens are left to their own tickets, as GYM-02 says.
 - Tapping the highlighted main button again goes to the first screen of that place. Scrolling a long page to the top comes with the first long page.
