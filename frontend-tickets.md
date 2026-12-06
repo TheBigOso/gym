@@ -447,6 +447,7 @@ Nothing works without these.
 **Storyboard step:** all
 **Build**
 - Done on 2026-12-05 after Ryan said "we're ready": the stack is in the README and CLAUDE.md and GYM-22 no longer says pick one (GYM-100.1; the Expo app is in gymbro/, Rust services go in services/ when the first one is built); the ticket template is docs/tickets/TEMPLATE.md and the 10 times rule is in CLAUDE.md and docs/validation/TEMPLATE.md (GYM-100.2); the repeat ticket check is docs/reviews/ticket-check-2026-12-05.md, 613 controls on 18 screens, 0 without a ticket, 0 pointing at a missing ticket (GYM-100.3). GYM-100.5 is left for a separate check.
+- GYM-100.5 done on 2026-12-05 (evening). Fresh checkers ran the follow-up validation four times. Each found a few places where the wire diagram was out of step with the newest tickets, so Ryan asked for every button to be checked: three full sweeps of 20 checkers each (171, 118 and 93 findings, all applied). The last fresh check passed the stack, the rules, the repeat ticket check and the structure, and found one wrong line (Close on the QR code sheet on Profile), which is fixed. The diagram now has 685 controls on 18 screens, 0 without a ticket, 0 pointing at a missing ticket. The counts of 613 above and in docs/reviews/ticket-check-2026-12-05.md are from before the sweeps.
 - Approved by Ryan on 2026-12-05 at 17:33 with the Approve button: the wire diagram (https://claude.ai/artifact/Hxcr4YzGjHgSUWe2BCJZsC, version 1796520489-e058) as it stands after the open points walk and mockup pass 2. 18 screens, 613 features, each with a repo ticket. Building can start. The release gate stands: nothing ships until its check task passes. GYM-100.5 (follow-up validation) is still open.
 - Asked for by Ryan on 2026-12-03 while driving home (written up from notes, not word for word) and on 2026-12-04 by voice: the mockup is good enough, so start building the app foundation and stop perfecting the mockup, so nothing is built and tested twice. Set the foundation, draw it out and connect all the dots. Look at each and every ticket and make sure all the tickets are there. Once all the tickets are there, draw up a wire diagram of how everything flows, with a ticket for every button.
 - The mockup phase is closed. The 18 mockup screens (1 Sign in to 13 Menu) are the reference for the build. This completes the review step in GYM-32. Mockup changes from here on are made only when Ryan asks for one.
@@ -472,7 +473,7 @@ Nothing works without these.
 - [x] GYM-100.2 `skill:devops` Ticket template with the three parts, and the 10-times testing rule added to the check task wording, the validation instructions and CLAUDE.md
 - [x] GYM-100.3 `skill:research` Run the ticket check again after GYM-94 to GYM-99 are in, and list any control still without a ticket
 - [x] GYM-100.4 `skill:design` Wire diagram of the whole app: every screen, every button, where it leads and its ticket number, for Ryan to approve
-- [ ] GYM-100.5 `skill:qa` Follow-up validation: confirm the stack and rules are in the repo, the repeat check is clean, and every button on the wire diagram has a ticket and leads where its ticket says
+- [x] GYM-100.5 `skill:qa` Follow-up validation: confirm the stack and rules are in the repo, the repeat check is clean, and every button on the wire diagram has a ticket and leads where its ticket says
 
 ---
 
