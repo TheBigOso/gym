@@ -1,5 +1,14 @@
+import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
+import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
+import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
+import { Barlow_500Medium } from '@expo-google-fonts/barlow/500Medium';
+import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
+import { Barlow_700Bold } from '@expo-google-fonts/barlow/700Bold';
+import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
 import { colors } from '@/constants/theme';
 import { FrameCoverProvider } from '@/shell/frame-cover';
@@ -17,7 +26,28 @@ const navigationTheme = {
   },
 };
 
+// The splash stays up until the fonts are in, so no screen is ever drawn in the wrong typeface.
+SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
+  // The names here are the family names used in src/constants/theme.ts.
+  const [fontsLoaded, fontError] = useFonts({
+    Barlow_400Regular,
+    Barlow_500Medium,
+    Barlow_600SemiBold,
+    Barlow_700Bold,
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
+  });
+  // If a font fails to load the app still opens, in the phone's own typeface.
+  const fontsSettled = fontsLoaded || fontError != null;
+
+  useEffect(() => {
+    if (fontsSettled) SplashScreen.hideAsync();
+  }, [fontsSettled]);
+
+  if (!fontsSettled) return null;
+
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="light" />
