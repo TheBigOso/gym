@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon } from '@/components/icon';
+import { SearchBox } from '@/home/search-box';
 import { colors, fonts, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useInert } from '@/hooks/use-inert';
@@ -198,7 +199,7 @@ function TopBar({ screen, size, covered }: FrameProps) {
   const back = screen?.back;
   const goTo = useGoTo();
   return (
-    <Coverable covered={covered}>
+    <Coverable covered={covered} style={styles.topBarLayer}>
       <View
         testID="top-bar"
         style={[styles.topBar, { paddingTop: size === 'phone' ? insets.top : spacing.sm }]}>
@@ -222,7 +223,8 @@ function TopBar({ screen, size, covered }: FrameProps) {
           style={[styles.title, size === 'phone' && back && styles.titleBesideBack]}>
           {screen?.name ?? 'gymbro'}
         </Text>
-        {/* The search box on tablet and computer goes here; it is built by GYM-96. */}
+        {/* On tablet and computer the Home search box sits in the top bar (GYM-96). */}
+        {size !== 'phone' && screen?.number === screens.home.number && <SearchBox floating />}
         {size === 'phone' && <ProfileButton />}
       </View>
     </Coverable>
@@ -314,6 +316,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   accountText: { flex: 1, minWidth: 0 },
+  /** Lifts the top bar over the page so the search results can lie on top of it. */
+  topBarLayer: { zIndex: 20 },
   topBar: {
     minHeight: layout.topBarHeight,
     flexDirection: 'row',

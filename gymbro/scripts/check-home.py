@@ -1,4 +1,4 @@
-"""Checks Home slice 1 (GYM-05) in a real browser: the goal tag, the Today card and the nine muscle group tiles.
+"""Checks Home slices 1 and 2 (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles and the search box.
 
 Build a TEST build and serve it first:
     EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web && node node_modules/expo/bin/cli serve --port 8082
@@ -216,6 +216,43 @@ async def run(size, reps):
             await pg.go_back(); await pg.wait_for_timeout(700)
             ok(not await shown(pg, 'workout-in-progress', 400), f'{size} workout still going after Stop it')
             ok(await checked(pg, 'Back') == 'true', f'{size} selection lost after Stop it')
+            # 11 search (slice 2): results as you type, groups first, then exercises
+            await home(pg)
+            box = '[data-testid="home-search"]'
+            ok(await shown(pg, 'home-search'), f'{size} no search box')
+            ok(await pg.get_attribute(box, 'aria-label') == 'Search muscle groups and exercises', f'{size} search label')
+            ok(not await shown(pg, 'search-results', 300), f'{size} results shown before typing')
+            await pg.fill(box, 'che'); await pg.wait_for_timeout(300)
+            ok(await shown(pg, 'result-group-Chest'), f'{size} Chest not found for che')
+            await pg.fill(box, 'curl'); await pg.wait_for_timeout(300)
+            kinds = await pg.evaluate("()=>[...document.querySelectorAll('[data-testid^=\"result-\"]')].map(e=>e.dataset.testid.split('-')[1])")
+            ok('exercise' in kinds, f'{size} no exercise for curl')
+            ok(kinds == sorted(kinds, key=lambda k: 0 if k == 'group' else 1), f'{size} groups not first {kinds[:4]}')
+            await pg.fill(box, 'zzqxj'); await pg.wait_for_timeout(300)
+            ok(await text(pg, 'search-none') == 'Nothing found', f'{size} nothing-found {await text(pg,"search-none")!r}')
+            await click(pg, 'search-clear')
+            ok(not await shown(pg, 'search-results', 300), f'{size} Clear left results')
+            for g in GROUPS:
+                await pg.fill(box, g.lower()); await pg.wait_for_timeout(200)
+                ok(await shown(pg, f'result-group-{g}', 800), f'{size} group {g} not findable')
+            # a group result adds to the groups already picked and opens Pick exercises
+            await home(pg, '?selected=Legs')
+            await pg.fill(box, 'shoulders'); await click(pg, 'result-group-Shoulders')
+            ok(await on(pg, '/pick-exercises'), f'{size} group result went to {await path(pg)}')
+            await pg.go_back(); await pg.wait_for_timeout(700)
+            ok(await checked(pg, 'Legs') == 'true' and await checked(pg, 'Shoulders') == 'true', f'{size} group result replaced picks')
+            # today's picks and a workout in progress are kept
+            await home(pg, '?workout=1&picked=Chest:2&selected=Chest')
+            await pg.fill(box, 'back'); await click(pg, 'result-group-Back')
+            await pg.go_back(); await pg.wait_for_timeout(700)
+            ok(await shown(pg, 'workout-in-progress'), f'{size} search stopped the workout')
+            ok(await checked(pg, 'Chest') == 'true' and await checked(pg, 'Back') == 'true', f'{size} workout selection lost')
+            # an exercise result opens the Workout screen
+            await home(pg)
+            await pg.fill(box, 'curl')
+            ex = await pg.query_selector('[data-testid^="result-exercise-"]')
+            await ex.click(); await pg.wait_for_timeout(400)
+            ok(await on(pg, '/workout'), f'{size} exercise result went to {await path(pg)}')
             # 10 tapping Home in the frame keeps the screen healthy
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll at the end')
         # every width: names never break, nothing cut off

@@ -31,6 +31,10 @@ export type Session = {
   addExercisesAsk: boolean;
   resumeOrStopAsk: boolean;
   todayMessage: string;
+  /** What is typed in the Home search box. Shared by the box on a phone and the box in the top bar. */
+  searchText: string;
+  /** The exercise last opened from a search result. The Workout screen (GYM-123) reads it. */
+  openedExercise: string;
 };
 
 function startingSession(): Session {
@@ -48,6 +52,8 @@ function startingSession(): Session {
     addExercisesAsk: false,
     resumeOrStopAsk: false,
     todayMessage: '',
+    searchText: '',
+    openedExercise: '',
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
