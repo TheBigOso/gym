@@ -9,6 +9,8 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { standInFavorites, standInHistory, type HistoryEntry } from '@/home/history';
+
 export type Session = {
   signedIn: boolean;
   plan: 'free' | 'pro';
@@ -35,6 +37,10 @@ export type Session = {
   searchText: string;
   /** The exercise last opened from a search result. The Workout screen (GYM-123) reads it. */
   openedExercise: string;
+  /** Stand-in workout history, most recent first (GYM-86). */
+  history: HistoryEntry[];
+  /** Starred exercises, by id (GYM-14, GYM-87). They show under Favorites on Home. */
+  starredExercises: string[];
 };
 
 function startingSession(): Session {
@@ -54,6 +60,8 @@ function startingSession(): Session {
     todayMessage: '',
     searchText: '',
     openedExercise: '',
+    history: standInHistory,
+    starredExercises: standInFavorites,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -69,6 +77,10 @@ function startingSession(): Session {
         const [group, count] = part.split(':');
         if (group && Number(count) > 0) session.pickedToday[group] = Number(count);
       }
+    }
+    if (query.get('history') === '0') {
+      session.history = [];
+      session.starredExercises = [];
     }
     const selected = query.get('selected');
     if (selected) session.selectedGroups = selected.split(',').filter(Boolean);

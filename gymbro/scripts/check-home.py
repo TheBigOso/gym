@@ -1,4 +1,4 @@
-"""Checks Home slices 1 and 2 (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles and the search box.
+"""Checks Home slices 1 to 3A (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites and Recent workouts.
 
 Build a TEST build and serve it first:
     EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web && node node_modules/expo/bin/cli serve --port 8082
@@ -253,6 +253,29 @@ async def run(size, reps):
             ex = await pg.query_selector('[data-testid^="result-exercise-"]')
             await ex.click(); await pg.wait_for_timeout(400)
             ok(await on(pg, '/workout'), f'{size} exercise result went to {await path(pg)}')
+            # 12 Favorites and Recent workouts (slice 3A)
+            await home(pg)
+            ok(await shown(pg, 'favorites') and await shown(pg, 'recent-workouts'), f'{size} no Favorites or Recent workouts')
+            ok('Yesterday: 4 sets of 8 at 70 kg' in (await text(pg, 'fav-row-barbell-bench-press') or ''), f'{size} fav line {await text(pg,"fav-row-barbell-bench-press")!r}')
+            ok('Not done in 9 days' in (await text(pg, 'fav-row-pull-up') or ''), f'{size} fav old line {await text(pg,"fav-row-pull-up")!r}')
+            ok('Not done yet' in (await text(pg, 'fav-row-dumbbell-lateral-raise') or ''), f'{size} fav never line')
+            ok('Yesterday: 3 sets of 15, bodyweight' in (await text(pg, 'recent-row-push-up') or ''), f'{size} recent line {await text(pg,"recent-row-push-up")!r}')
+            ok(await shown(pg, 'recent-row-barbell-full-squat'), f'{size} last recent row missing')
+            await click(pg, 'fav-unstar-pull-up')
+            ok(not await shown(pg, 'fav-row-pull-up', 300) and await path(pg) == '/', f'{size} unstar left the row or opened {await path(pg)}')
+            ok(await shown(pg, 'recent-row-pull-up'), f'{size} unstar removed it from Recent')
+            await click(pg, 'recent-star-pull-up')
+            ok(await shown(pg, 'fav-row-pull-up') and await path(pg) == '/', f'{size} recent star did not add the favorite or opened {await path(pg)}')
+            await click(pg, 'recent-row-push-up')
+            ok(await on(pg, '/workout'), f'{size} recent row went to {await path(pg)}')
+            await home(pg); await click(pg, 'fav-row-barbell-bench-press')
+            ok(await on(pg, '/workout'), f'{size} favorite row went to {await path(pg)}')
+            await home(pg); await click(pg, 'all-history')
+            ok(await on(pg, '/stats'), f'{size} All history went to {await path(pg)}')
+            await home(pg, '?history=0')
+            ok(await shown(pg, 'recent-empty') and await shown(pg, 'favorites-empty'), f'{size} no empty messages for a new person')
+            ok(await shown(pg, 'group-Chest'), f'{size} new person lost the tiles')
+            ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll with lists')
             # 10 tapping Home in the frame keeps the screen healthy
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll at the end')
         # every width: names never break, nothing cut off

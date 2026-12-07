@@ -1,6 +1,6 @@
 /**
- * Screen 3, Home (GYM-05). Slices 1 and 2: the search box (in the top bar on tablet and computer), the goal tag,
- * the Today card and the nine muscle group tiles. The banner ad, Favorites, Recent workouts and Last session come in later slices.
+ * Screen 3, Home (GYM-05). Slices 1 to 3A: the search box (in the top bar on tablet and computer), the goal tag,
+ * the Today card, the nine muscle group tiles, Favorites and Recent workouts. The banner ad, Last session, the Pro ends card and the Unfinished workout card come in slice 3B.
  */
 
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
 import { MuscleGroups } from '@/home/muscle-groups';
+import { Favorites, RecentWorkouts } from '@/home/exercise-lists';
 import { NextBar } from '@/home/next-bar';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
@@ -35,6 +36,7 @@ export default function Screen() {
           <View style={styles.columns}>
             <View style={styles.main}>
               <MuscleGroups maxColumns={3} />
+              <Lists />
             </View>
             <View style={[styles.side, { width: width < 1000 ? 320 : 360 }]}>
               <TodayCard />
@@ -45,6 +47,7 @@ export default function Screen() {
             {size === 'phone' ? <SearchBox /> : null}
             <TodayCard />
             <MuscleGroups maxColumns={wide ? 3 : 2} />
+            <Lists />
           </View>
         )}
       </ScrollView>
@@ -56,7 +59,18 @@ export default function Screen() {
   );
 }
 
+/** Favorites, then Recent workouts, under the muscle group tiles. */
+function Lists() {
+  return (
+    <View style={styles.lists}>
+      <Favorites />
+      <RecentWorkouts />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  lists: { gap: spacing.xl, marginTop: spacing.xl },
   root: { flex: 1 },
   body: { padding: spacing.lg, paddingBottom: 190 },
   bodyWide: { padding: spacing.xl, paddingBottom: 150 },
