@@ -43,6 +43,8 @@ export type Session = {
   starredExercises: string[];
   /** A workout from an earlier day was left unfinished (GYM-93). A test sets it with ?unfinished=1. */
   unfinishedEarlier: boolean;
+  /** Which of the three steps Pick exercises shows (GYM-51): muscle groups, the exercise list, or Your workout. */
+  pickStep: 'groups' | 'exercises' | 'workout';
   /** Days left of a cancelled Pro, only in its last 14 days (GYM-199). A test sets it with ?proEnds=9. */
   proEndsInDays: number | null;
 };
@@ -67,6 +69,7 @@ function startingSession(): Session {
     history: standInHistory,
     starredExercises: standInFavorites,
     unfinishedEarlier: false,
+    pickStep: 'groups',
     proEndsInDays: null,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -95,6 +98,8 @@ function startingSession(): Session {
       session.plan = 'pro';
       session.proEndsInDays = proEnds;
     }
+    const step = query.get('step');
+    if (step === 'groups' || step === 'exercises' || step === 'workout') session.pickStep = step;
     const selected = query.get('selected');
     if (selected) session.selectedGroups = selected.split(',').filter(Boolean);
   }

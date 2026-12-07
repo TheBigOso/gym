@@ -13,6 +13,7 @@ import type { TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
+import { openPickExercises } from '@/pick/enter';
 import { setSession, useSession } from '@/state/session';
 
 import { search } from './search';
@@ -34,6 +35,7 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
     // The group joins the ones already picked; nothing is replaced.
     const selected = session.selectedGroups.includes(group) ? session.selectedGroups : [...session.selectedGroups, group];
     setSession({ selectedGroups: selected, searchText: '', addExercisesAsk: false, todayMessage: '' });
+    openPickExercises(selected);
     goTo(screens.pickExercises.path);
   };
 

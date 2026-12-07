@@ -9,19 +9,26 @@ import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
+import { openPickExercises } from '@/pick/enter';
 import { setSession, useSession } from '@/state/session';
 
-export function NextBar() {
+/** On Home the bar opens Pick exercises. On Pick exercises (`onPick`) it moves to the exercise step instead. */
+export function NextBar({ onPick }: { onPick?: () => void }) {
   const session = useSession();
   const goTo = useGoTo();
-  const asking = session.resumeOrStopAsk && session.workoutInProgress;
+  const asking = !onPick && session.resumeOrStopAsk && session.workoutInProgress;
   const count = session.selectedGroups.length;
 
   const next = () => {
+    if (onPick) {
+      onPick();
+      return;
+    }
     if (session.workoutInProgress) {
       setSession({ resumeOrStopAsk: true });
       return;
     }
+    openPickExercises(session.selectedGroups);
     goTo(screens.pickExercises.path);
   };
 
@@ -66,6 +73,7 @@ export function NextBar() {
             style={styles.stop}
             onPress={() => {
               setSession({ resumeOrStopAsk: false, workoutInProgress: false });
+              openPickExercises(session.selectedGroups);
               goTo(screens.pickExercises.path);
             }}
           />
