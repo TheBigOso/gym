@@ -36,3 +36,4 @@ Favorites and Recent workouts are how a returning person jumps straight back to 
 - Tapping a row sets `openedExercise` and opens the Workout screen, which is still a placeholder (GYM-123).
 - All history opens Stats, but Stats is a placeholder, so it does not yet land on Total workout with the slider on 1 day, and a Free person does not yet see the locked card.
 - The list shows every exercise in the stand-in history. Where long lists get cut off or "see more" is not decided.
+- Found by the separate validation (PASS): on tablet and computer the last Recent workouts row sat about 11 px behind the Next bar at the bottom. Fixed by more space at the bottom. Still open, low: long exercise names are cut at two lines with "..." on Home. "Not done in N days" starts at 8 days (day 7 still shows the last session); say if it should start at 7.

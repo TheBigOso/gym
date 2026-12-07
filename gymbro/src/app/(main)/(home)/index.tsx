@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   lists: { gap: spacing.xl, marginTop: spacing.xl },
   root: { flex: 1 },
   body: { padding: spacing.lg, paddingBottom: 190 },
-  bodyWide: { padding: spacing.xl, paddingBottom: 150 },
+  bodyWide: { padding: spacing.xl, paddingBottom: 190 },
   stack: { gap: spacing.xl },
   columns: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
