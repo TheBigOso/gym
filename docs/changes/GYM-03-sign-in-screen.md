@@ -60,16 +60,15 @@ Sign in is one screen file with two parts: the form and the profile name step. T
 - The picture of the 3D athlete from the mockup is not on the screen yet. The tablet and computer left side is a plain dark panel with the words; the phone has no picture.
 - The stand-in messages under the Test only box and for the emailed links say plainly that nothing is sent in this build.
 - Typed text in the boxes is lost if a window is dragged across 600 wide, because the phone and wide layouts are separate. Turning a phone sideways keeps the text. This only shows on a dragged desktop window.
-- The profile name step has no Back, Close or Sign out. A person there can only pick a name. Whether it needs one is an open point below.
+- The profile name step had no way back; the Back link pull request adds one.
 - Small looseness of the stand-in checks: the email check accepts "a@b.c"; the refused word list also refuses harmless names such as "Scunthorpe"; "ADM1N" and a name of only underscores are accepted; the Password box is marked as a current password even on Create account; the page title is empty. The server will own the real versions.
-- Open points for Ryan (below).
+- Open points for Ryan: all settled, see below.
 
-## Open points for Ryan
-- The "I am 13 or older" tick box (GYM-148) is not on the mockup's Sign in boards. It is built as a row under Sign in, always visible, and Create account says "Tick the box to say you are 13 or older." if it is not ticked. Keep that, or show the box only after Create account is pressed?
-- The profile name step is built as a second view on the Sign in screen, not a new screen, and no mockup board shows it yet. Its words are my first draft: "Pick a profile name", and the refusal messages in `rules.ts`.
-- The exact words of the password rule message are my draft: "The password needs at least 12 characters, a number and a symbol." (GYM-101 leaves them open).
-- Should the profile name step have a way back, such as Use a different email or Sign out? Today a person there can only pick a name.
-- A symbol is built as anything that is not a letter, a number or a space (GYM-101's suggested reading).
+## Settled by Ryan
+- The "I am 13 or older" box stays always visible, between Sign in and Create account.
+- The profile name step gets a "Back to sign in" link (added in the Back link pull request; typed email and tick are cleared when going back).
+- The profile name messages and the password rule message keep their drafted words. A symbol is anything that is not a letter, a number or a space.
+- Still to do: the mockup does not yet show the 13 box or the profile name step.
 
 ## How to undo
 Revert the pull request. Nothing is stored and no data changes.
