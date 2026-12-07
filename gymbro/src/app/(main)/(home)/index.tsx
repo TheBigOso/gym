@@ -1,6 +1,7 @@
 /**
- * Screen 3, Home (GYM-05). Slices 1 to 3A: the search box (in the top bar on tablet and computer), the goal tag,
- * the Today card, the nine muscle group tiles, Favorites and Recent workouts. The banner ad, Last session, the Pro ends card and the Unfinished workout card come in slice 3B.
+ * Screen 3, Home (GYM-05). Slices 1 to 3B: the search box (in the top bar on tablet and computer), the goal tag,
+ * the Today card (with the Unfinished workout card), the nine muscle group tiles, the banner ad,
+ * Favorites, Recent workouts, Last session and the Pro ends card.
  */
 
 import { useState } from 'react';
@@ -8,8 +9,11 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
 import { MuscleGroups } from '@/home/muscle-groups';
+import { BannerAd } from '@/home/banner-ad';
 import { Favorites, RecentWorkouts } from '@/home/exercise-lists';
+import { LastSession } from '@/home/last-session';
 import { NextBar } from '@/home/next-bar';
+import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
 import { useScreenSize } from '@/hooks/use-screen-size';
@@ -59,12 +63,15 @@ export default function Screen() {
   );
 }
 
-/** Favorites, then Recent workouts, under the muscle group tiles. */
+/** Under the tiles: the banner ad, Favorites, Recent workouts, Last session and the Pro ends card. */
 function Lists() {
   return (
     <View style={styles.lists}>
+      <BannerAd />
       <Favorites />
       <RecentWorkouts />
+      <LastSession />
+      <ProEndsCard />
     </View>
   );
 }
