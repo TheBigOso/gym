@@ -91,7 +91,7 @@ function startingSession(): Session {
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
     if (query.get('noAds') === '1') session.noAdsToday = true;
     const proEnds = Number(query.get('proEnds'));
-    if (proEnds >= 1 && proEnds <= 14) {
+    if (Number.isInteger(proEnds) && proEnds >= 1 && proEnds <= 14) {
       session.plan = 'pro';
       session.proEndsInDays = proEnds;
     }

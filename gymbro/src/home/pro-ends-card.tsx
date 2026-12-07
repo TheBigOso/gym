@@ -32,7 +32,7 @@ export function ProEndsCard() {
       </Text>
       <Button label="Keep Pro" variant="secondary" testID="keep-pro" onPress={() => setNote(true)} />
       {note ? (
-        <Text style={type.small} testID="keep-pro-note">
+        <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={type.small} testID="keep-pro-note">
           This will open the app store or billing page to turn renewal back on. Billing is not connected yet.
         </Text>
       ) : null}

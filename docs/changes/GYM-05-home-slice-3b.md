@@ -35,3 +35,4 @@ Wire diagram, Home: sections "Banner ad", "Last session", "Pro ends card" and "U
 - The wire diagram has not decided what the Last session place shows for a new person, so it shows nothing for now.
 - The Pro ends date is worked out from today, with the month name in English and the day first ("16 December"), as in the wire diagram.
 - Finish it now just ends the old workout; saving its checked sets is GYM-92.
+- Found by the separate validation (PASS). Fixed: the Keep Pro note is now announced by a screen reader, and `?proEnds` only takes whole numbers. Still open, all low: with the "workout in progress" question open, the taller Next bar covers the Pro ends card until the question is answered; after Finish it now by keyboard, focus drops to the page; the first-day banner rule works only through `?noAds=1` (it comes with the server); the whole Pro ends sentence is a level 1 heading like every heading in the app.
