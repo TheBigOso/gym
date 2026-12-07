@@ -26,3 +26,9 @@ Nothing else changed. No new screens.
 - `scripts/check-shell.py` (the app frame) at phone, tablet and computer, because the top bar title style changed: 400, 394 and 320 checks, 0 failed.
 - Lint and the type check are clean.
 - Separate validation: see `docs/validation/GYM-05-home-fixes.md`.
+
+## Found by the separate validation (PASS), not changed
+- Opening the Menu (or the Profile button) with text typed in the search box empties it, because the Menu is its own screen and Home loses focus. It follows "leaving Home empties the box". Say if the text should be kept for the Menu.
+- Escape only works while the cursor is in the search box, not when focus is on Clear or a result.
+- On a 320 or 340 wide phone, a few titles beside a Back link (Workout settings, Progress photos, Developer panel) take two lines. That is the existing phone design.
+- In a window under 500 tall the search box uses the phone layout on the page, which is how it already worked.
