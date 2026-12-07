@@ -1,0 +1,56 @@
+/**
+ * Stand-in for the workout history behind Favorites and Recent workouts (GYM-86, GYM-14, GYM-87, GYM-143).
+ * The server (GYM-18, GYM-54) replaces it. A test can set it in the address:
+ * ?history=0 is a brand new person with no history and no favorites.
+ */
+
+export type HistoryEntry = {
+  /** The exercise id, the same ids as the exercise names in the search index. */
+  id: string;
+  name: string;
+  /** How many days ago it was last done. 0 is today. */
+  daysAgo: number;
+  sets: number;
+  reps: number;
+  /** Weight in kilograms; 0 is bodyweight. */
+  kg: number;
+};
+
+/** Most recent first. */
+export const standInHistory: HistoryEntry[] = [
+  { id: 'barbell-bench-press', name: 'Barbell Bench Press', daysAgo: 1, sets: 4, reps: 8, kg: 70 },
+  { id: 'push-up', name: 'Push-up', daysAgo: 1, sets: 3, reps: 15, kg: 0 },
+  { id: 'barbell-deadlift', name: 'Barbell Deadlift', daysAgo: 3, sets: 3, reps: 5, kg: 110 },
+  { id: 'dumbbell-bench-press', name: 'Dumbbell Bench Press', daysAgo: 5, sets: 3, reps: 10, kg: 26 },
+  { id: 'pull-up', name: 'Pull-up', daysAgo: 9, sets: 3, reps: 8, kg: 0 },
+  { id: 'barbell-full-squat', name: 'Barbell Full Squat', daysAgo: 12, sets: 4, reps: 6, kg: 90 },
+];
+
+/** Starred exercises a person starts with in the stand-in. One has never been done. */
+export const standInFavorites = ['barbell-bench-press', 'pull-up', 'dumbbell-lateral-raise'];
+
+export const standInNames: Record<string, string> = { 'dumbbell-lateral-raise': 'Dumbbell Lateral Raise' };
+
+/** "Today", "Yesterday" or "3 days ago". */
+export function whenDone(daysAgo: number): string {
+  if (daysAgo <= 0) return 'Today';
+  if (daysAgo === 1) return 'Yesterday';
+  return `${daysAgo} days ago`;
+}
+
+/** "4 sets of 8 at 70 kg" or "3 sets of 15, bodyweight". */
+export function setsText(entry: HistoryEntry): string {
+  const sets = `${entry.sets} ${entry.sets === 1 ? 'set' : 'sets'} of ${entry.reps}`;
+  return entry.kg > 0 ? `${sets} at ${entry.kg} kg` : `${sets}, bodyweight`;
+}
+
+/**
+ * The small line under a favorite: the last session when it was in the last 7 days,
+ * "Not done in N days" when it was longer ago, "Not done yet" when never (GYM-143).
+ */
+export function favoriteLine(history: HistoryEntry[], id: string): string {
+  const entry = history.find((item) => item.id === id);
+  if (!entry) return 'Not done yet';
+  if (entry.daysAgo > 7) return `Not done in ${entry.daysAgo} days`;
+  return `${whenDone(entry.daysAgo)}: ${setsText(entry)}`;
+}
