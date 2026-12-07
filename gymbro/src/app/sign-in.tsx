@@ -73,7 +73,7 @@ export default function SignInScreen() {
       {step === 'sign-in' ? (
         <SignInForm wide={wide} onNewAccount={() => setStep('profile-name')} />
       ) : (
-        <ProfileNameStep />
+        <ProfileNameStep onBack={() => setStep('sign-in')} />
       )}
     </View>
   );
@@ -281,7 +281,7 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
 }
 
 /** The step a brand new user sees once: pick a profile name. The number comes from the app (GYM-94, GYM-111). */
-function ProfileNameStep() {
+function ProfileNameStep({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -328,6 +328,9 @@ function ProfileNameStep() {
         {problem ?? ''}
       </Text>
       <Button label="Continue" variant="primary" testID="profile-name-continue" onPress={save} />
+      <View style={styles.linkRow}>
+        <TextLink label="Back to sign in" testID="profile-name-back" onPress={onBack} />
+      </View>
     </View>
   );
 }

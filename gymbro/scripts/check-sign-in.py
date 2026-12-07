@@ -138,6 +138,12 @@ async def run(size,reps,mode):
             for n,expect in names:
                 await pg.fill(T('profile-name'),n); await click(pg,'profile-name-continue'); ok(await msg(pg,'profile-name-message')==expect, f'{size} name {n!r}: {await msg(pg,"profile-name-message")!r}')
                 ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} bad name {n!r} moved on')
+            # Back goes to Sign in, and the name step can be reached again
+            await click(pg,'profile-name-back')
+            ok(await seen(pg,'sign-in'), f'{size} Back did not show Sign in')
+            ok(not await pg.is_visible(T('profile-name-step')), f'{size} name step still showing after Back')
+            await fill(pg,'new@example.com','abcdefghijkl1!'); await click(pg,'age-ok'); await click(pg,'create-account')
+            ok(await seen(pg,'profile-name-step'), f'{size} name step not reachable again after Back')
             await pg.fill(T('profile-name'),'x'*24); await click(pg,'profile-name-continue'); ok(await on(pg,'/'), f'{size} 24 character name refused')
             await fresh(pg,base); await fill(pg,'new@example.com','abcdefghijkl1!'); await click(pg,'age-ok'); await click(pg,'create-account')
             await pg.fill(T('profile-name'),'Big Oso_1'); await pg.press(T('profile-name'),'Enter')
