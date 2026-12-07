@@ -18,6 +18,19 @@ export type Session = {
   goal: string;
   /** The first day of a new account has no ads at all (GYM-111). */
   noAdsToday: boolean;
+  /** Muscle groups ticked on Home today (GYM-86). Kept while the person moves between screens. */
+  selectedGroups: string[];
+  /** Muscle groups starred on Home (GYM-87). Starred groups come first. */
+  starredGroups: string[];
+  /**
+   * Stand-in for the exercises picked today (GYM-123): how many are picked in each muscle group.
+   * Pick exercises (GYM-06) replaces it. A test can set it in the address, for example ?picked=Chest:2,Back:1.
+   */
+  pickedToday: Record<string, number>;
+  /** Home's two questions and its short message live here so a resized window does not lose them. */
+  addExercisesAsk: boolean;
+  resumeOrStopAsk: boolean;
+  todayMessage: string;
 };
 
 function startingSession(): Session {
@@ -29,6 +42,12 @@ function startingSession(): Session {
     profileName: 'TheBigOso#7777',
     goal: 'muscle size',
     noAdsToday: false,
+    selectedGroups: [],
+    starredGroups: ['Chest', 'Back'],
+    pickedToday: {},
+    addExercisesAsk: false,
+    resumeOrStopAsk: false,
+    todayMessage: '',
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -38,6 +57,15 @@ function startingSession(): Session {
     if (query.get('signedOut') === '1') session.signedIn = false;
     const name = query.get('name');
     if (name) session.profileName = name;
+    const picked = query.get('picked');
+    if (picked) {
+      for (const part of picked.split(',')) {
+        const [group, count] = part.split(':');
+        if (group && Number(count) > 0) session.pickedToday[group] = Number(count);
+      }
+    }
+    const selected = query.get('selected');
+    if (selected) session.selectedGroups = selected.split(',').filter(Boolean);
   }
   return session;
 }

@@ -1,0 +1,103 @@
+/**
+ * The bar at the bottom of Home: how many muscle groups are picked, Clear, and Next (GYM-86, GYM-92).
+ * With a workout in progress, Next asks whether to resume it or stop it first.
+ */
+
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { useGoTo } from '@/shell/navigate';
+import { screens } from '@/shell/routes';
+import { setSession, useSession } from '@/state/session';
+
+export function NextBar() {
+  const session = useSession();
+  const goTo = useGoTo();
+  const asking = session.resumeOrStopAsk && session.workoutInProgress;
+  const count = session.selectedGroups.length;
+
+  const next = () => {
+    if (session.workoutInProgress) {
+      setSession({ resumeOrStopAsk: true });
+      return;
+    }
+    goTo(screens.pickExercises.path);
+  };
+
+  return (
+    <View style={styles.bar} testID="next-bar">
+      <View style={styles.row}>
+        <View style={styles.counts}>
+          <Text accessibilityLiveRegion="polite" testID="groups-count" style={styles.count}>
+            {count === 1 ? '1 muscle group' : `${count} muscle groups`} picked
+          </Text>
+          {count > 0 ? (
+            <Text numberOfLines={1} style={type.label} testID="groups-list">
+              {session.selectedGroups.join(', ')}
+            </Text>
+          ) : null}
+        </View>
+        <Button
+          label="Clear"
+          variant="quiet"
+          testID="clear-groups"
+          style={styles.clear}
+          onPress={() => setSession({ selectedGroups: [], todayMessage: '' })}
+        />
+      </View>
+      {asking ? (
+        <View accessibilityRole="alert" style={styles.ask} testID="resume-or-stop-ask">
+          <Text style={type.heading}>You have a workout in progress</Text>
+          <Text style={type.small}>Do you want to resume your workout, or stop it and pick new exercises?</Text>
+          <Button
+            label="Resume my workout"
+            variant="primary"
+            testID="ask-resume"
+            onPress={() => {
+              setSession({ resumeOrStopAsk: false });
+              goTo(screens.workout.path);
+            }}
+          />
+          <Button
+            label="Stop it and pick new exercises"
+            variant="quiet"
+            testID="ask-stop"
+            style={styles.stop}
+            onPress={() => {
+              setSession({ resumeOrStopAsk: false, workoutInProgress: false });
+              goTo(screens.pickExercises.path);
+            }}
+          />
+          <Button label="Cancel" variant="quiet" testID="ask-resume-cancel" onPress={() => setSession({ resumeOrStopAsk: false })} />
+        </View>
+      ) : (
+        <Button label="Next: pick your exercises" variant="primary" testID="next-pick" onPress={next} />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg + 4,
+    backgroundColor: 'rgba(20,20,20,0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,122,26,0.55)',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  counts: { flex: 1, minWidth: 0 },
+  count: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: '#FFA35C' },
+  clear: { minWidth: 88, paddingHorizontal: spacing.md },
+  ask: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    backgroundColor: colors.surfaceRaised,
+  },
+  stop: { borderWidth: 1, borderColor: '#5A2A2A' },
+});

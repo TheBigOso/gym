@@ -121,11 +121,11 @@ async def run(size,reps):
             for btn in ('consent-allow','consent-not-now'):
                 await goto(pg,'/consent'); ok(await click(pg,btn), f'{size} no {btn}'); ok(await shows(pg,'8'), f'{size} {btn} shows {await cur(pg)}')
             # in-app flow with browser back
-            await goto(pg,'/'); await click(pg,'open-4'); await click(pg,'open-5'); await click(pg,'open-6')
+            await goto(pg,'/'); await click(pg,'next-pick'); await click(pg,'open-5'); await click(pg,'open-6')
             ok(await shows(pg,'6'), f'{size} flow to stats shows {await cur(pg)}')
             await pg.go_back(); await pg.wait_for_timeout(400); ok(await shows(pg,'5'), f'{size} browser back from stats shows {await cur(pg)}')
             # place remembers: go to workout screen, switch to social, come back via... tab re-press goes to top
-            await goto(pg,'/'); await click(pg,'open-4'); await click(pg,'open-5'); await click(pg,'main-social'); await click(pg,'main-workout')
+            await goto(pg,'/'); await click(pg,'next-pick'); await click(pg,'open-5'); await click(pg,'main-social'); await click(pg,'main-workout')
             ok(await shows(pg,'4'), f'{size} Workout button after leaving shows {await cur(pg)}')
             # 6 signed out, sign out, sign in
             await goto(pg,'/stats','?signedOut=1'); ok(await shows(pg,'1'), f'{size} signed out address shows {await cur(pg)}')
