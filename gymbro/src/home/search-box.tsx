@@ -5,10 +5,11 @@
  * An exercise result opens that exercise on the Workout screen.
  */
 
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import type { TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -22,6 +23,8 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
   const session = useSession();
   const goTo = useGoTo();
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextFieldHandle>(null);
+  const { height } = useWindowDimensions();
   const text = session.searchText;
   const results = search(text);
   const typing = text.trim().length > 0;
@@ -44,6 +47,7 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
       <View style={[styles.field, focused && styles.fieldFocused]}>
         <Icon name="search" size={20} color={colors.textMuted} />
         <TextInput
+          ref={input}
           testID="home-search"
           accessibilityLabel={searchLabel}
           placeholder={searchLabel}
@@ -53,6 +57,10 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
+          // Escape empties the box, which closes the results.
+          onKeyPress={(event) => {
+            if (event.nativeEvent.key === 'Escape') setSession({ searchText: '' });
+          }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={styles.input}
@@ -62,7 +70,10 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
             accessibilityRole="button"
             accessibilityLabel="Clear search"
             testID="search-clear"
-            onPress={() => setSession({ searchText: '' })}
+            onPress={() => {
+              setSession({ searchText: '' });
+              input.current?.focus();
+            }}
             style={styles.clear}>
             <Text style={styles.clearMark}>✕</Text>
           </Pressable>
@@ -73,7 +84,7 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
         <View
           testID="search-results"
           accessibilityLiveRegion="polite"
-          style={[styles.panel, floating && styles.panelFloating]}>
+          style={[styles.panel, floating && styles.panelFloating, floating && { maxHeight: Math.max(160, Math.min(460, height - 90)) }]}>
           {results.groups.length > 0 ? <Text style={styles.heading}>Muscle groups</Text> : null}
           {results.groups.map((group) => (
             <Pressable
@@ -118,7 +129,8 @@ export function SearchBox({ floating = false }: { floating?: boolean }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, zIndex: 20 },
-  wrapFloating: { position: 'relative', width: 420, maxWidth: '100%' },
+  // Up to 420 wide, but it gives way so the screen title never wraps in a narrow window.
+  wrapFloating: { position: 'relative', width: 420, flexShrink: 50, minWidth: 200 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',

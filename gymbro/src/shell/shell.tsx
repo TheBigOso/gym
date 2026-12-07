@@ -326,7 +326,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
-  title: { ...type.title, flex: 1, minWidth: 0 },
+  // Takes its own text width first, so the search box (which gives way) shrinks before the title wraps.
+  title: { ...type.title, flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
   // On a phone the title shares the bar with the back button, so it is smaller and may wrap.
   titleBesideBack: { fontSize: 18, lineHeight: 21 },
   backChip: {

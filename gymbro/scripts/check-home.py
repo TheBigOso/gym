@@ -320,6 +320,19 @@ async def run(size, reps):
             ok(await on(pg, '/workout'), f'{size} Unfinished Resume went to {await path(pg)}')
             await home(pg, '?unfinished=1&workout=1')
             ok(await shown(pg, 'workout-in-progress') and not await shown(pg, 'unfinished-card', 200), f'{size} both cards at once')
+            # 14 small fixes: Escape, leaving Home clears the box, title never wraps, results fit a short window
+            await home(pg)
+            await pg.fill(box, 'che'); await pg.focus(box); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+            ok(not await shown(pg, 'search-results', 300) and await pg.input_value(box) == '', f'{size} Escape did not empty the box')
+            await pg.fill(box, 'che'); await click(pg, 'search-clear')
+            ok(await pg.evaluate("document.activeElement&&document.activeElement.dataset.testid")=='home-search', f'{size} focus not back in the box after Clear')
+            await pg.fill(box, 'che')
+            await pg.goto(BASE + '/', wait_until='networkidle')
+            await shown(pg, 'screen-3')
+            await pg.fill(box, 'che')
+            await click(pg, 'result-group-Chest'); await on(pg, '/pick-exercises')
+            await pg.go_back(); await pg.wait_for_timeout(600)
+            ok(await pg.input_value(box) == '', f'{size} box not empty after coming back')
             # 10 tapping Home in the frame keeps the screen healthy
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll at the end')
         # every width: names never break, nothing cut off
@@ -329,6 +342,15 @@ async def run(size, reps):
             ok(all(x[0] >= 100 for x in m), f'{size} at {rw} a tile is only {min(x[0] for x in m)} wide')
             ok(all(x[1] < 34 for x in m), f'{size} at {rw} a tile name wraps (height {max(x[1] for x in m)})')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} at {rw} sideways scroll')
+        if size in ('tablet', 'desktop'):
+            for rw in (600, 605, 609, 700):
+                await pg.set_viewport_size({'width': rw, 'height': 800}); await home(pg)
+                t = await pg.evaluate("()=>{const e=document.querySelector('[role=heading]');return e?e.getBoundingClientRect().height:0}")
+                ok(t < 40, f'{size} at {rw} the Home title wraps (height {t})')
+            await pg.set_viewport_size({'width': w, 'height': 500}); await home(pg)
+            await pg.fill('[data-testid="home-search"]', 'curl'); await pg.wait_for_timeout(400)
+            bottom = await pg.evaluate("()=>{const e=document.querySelector('[data-testid=\"search-results\"]');const r=e.getBoundingClientRect();return [r.bottom,innerHeight]}")
+            ok(bottom[0] <= bottom[1], f'{size} results run past a short window {bottom}')
         ok(not errs, f'{size} errors: {errs[:3]}')
         await b.close()
     print(json.dumps({'size': size, 'reps': reps, 'checks': checks, 'fails': fails}, indent=1))
