@@ -6,10 +6,11 @@ Then run, once per size, with how many times to repeat:
     python3 scripts/check-pick.py phone 3
 Prints the number of checks and every failure.
 """
+import os
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 
-BASE = 'http://localhost:8082'
+BASE = os.environ.get('GYM_BASE', 'http://localhost:8082')
 SIZES = {'phone': (390, 844), 'narrow': (360, 740), 'tablet': (1024, 768), 'desktop': (1440, 900)}
 GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core', 'Cardio', 'Stretching']
 fails = []; checks = 0
