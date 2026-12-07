@@ -28,3 +28,6 @@ Left out: Sign in (waits for the server), Menu (waits on Ryan's three open answe
 - The heavy steps share one machine (2 CPUs, 7 GB). Run every `expo export` and every browser check under `flock /tmp/gym-heavy.lock`, and serve on your own port.
 - Proof as in CLAUDE.md: screenshots at phone, tablet and desktop, a phone recording, `docs/changes/<ticket>-<stream>.md`. A separate checker validates before Ryan sees it.
 - House style: never the section symbol, no em or en dashes, plain words.
+
+## Approvals (Ryan, 2026-12-07, voice)
+"One tap for the batch": every stream that passes its own checks and a separate checker is brought to Ryan together. One Approve opens and merges the whole batch. Ryan tries the merged app on his Pixel afterward. The release gate (GYM-80) is unchanged.
