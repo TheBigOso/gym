@@ -519,3 +519,8 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - GYM-02, the app shell, is the first build ticket. Its text of 2026-11-30 was out of date, so it was rewritten in the three-part layout from the newer decisions (GYM-67, GYM-81, GYM-95, GYM-130, GYM-163, GYM-187 to GYM-190) and the wire diagram, and approved by Ryan before any code was written.
 - GYM-02 was built on the branch gym-02-app-shell (pull request 821). After the checks Ryan decided by tap: the Workout button stays as built, Pick exercises unless a workout is in progress. It does not return to the last Workout screen.
 - Ryan tried the GYM-02 app frame on his own phone, a Pixel 10 Fold (Android), closed and opened, and said it all checks out. He then asked for pull request 821 to be merged and approved it with the Approve button; it is on main. GYM-02.4 stays open until an iPhone has been checked.
+
+## 2026-12-06 (taps: GYM-03 Sign in, after it was built)
+- GYM-03, the Sign in screen, was built as a stand-in for the server (pull request 823) and Ryan tried it on his Pixel, said it looks right, and approved the merge. A separate checker passed it twice. Real sign in waits for the server project.
+- Ryan decided by tap: the "I am 13 or older" box stays always visible between Sign in and Create account; the Pick a profile name step gets a Back to sign in link (pull request 824, merged after his Pixel look); the drafted wording of the profile name messages and the password rule message stays; a symbol is anything that is not a letter, a number or a space.
+- The mockup now shows the 13 box on the three Sign in boards and has a new board, 1b Pick a profile name, on each size, with Back to sign in and Continue to Home.

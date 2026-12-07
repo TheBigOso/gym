@@ -47,13 +47,25 @@ def signin_form(size):
 <div class="fld"><label class="lbl" for="pw">Password</label><input id="pw" class="inp" type="password" placeholder="Your password"></div>
 <div class="row sm" style="min-height: 40px; margin: -4px 0"><span class="m-msg b" role="status" style="display: none; color: #FFA35C; flex: 1; min-width: 0; line-height: 1.25; padding-right: 10px"></span><a href="#" class="acc b m-fgt" onClick="{{{{ mForgot }}}}" style="color: #FF7A1A; padding: 6px 0; margin-left: auto; white-space: nowrap">Forgot password?</a></div>
 <a href="{href('AdVideo', size)}" class="btn pri" style="margin-top: 4px">Sign in</a>
-<div class="row between sm" style="padding-top: 4px"><a href="{href('AdVideo', size)}" class="acc b" style="color: #FF7A1A">Create account</a><a href="{href('AdVideo', size)}" class="acc b" style="color: #FF7A1A">Email me a sign-in link</a></div>
+<label class="row g12" style="min-height: 44px; cursor: pointer"><input type="checkbox" aria-label="I am 13 or older" style="width: 24px; height: 24px; accent-color: #FF7A1A; color-scheme: dark; flex: none"><span>I am 13 or older</span></label>
+<div class="row between sm" style="padding-top: 4px"><a href="{href('ProfileName', size)}" class="acc b" style="color: #FF7A1A">Create account</a><a href="{href('AdVideo', size)}" class="acc b" style="color: #FF7A1A">Email me a sign-in link</a></div>
 <div class="col g8" style="margin-top: 8px; padding: 12px; border-radius: 12px; border: 1px dashed #5A5A5A">
 <span class="sm b">Test only: removed before release</span>
 <span class="xs mute">These skip the ad and open Home. Real users always return to where they were.</span>
 <a href="{href('Home', size)}" class="btn quiet s" onClick="{{{{ mNew }}}}" style="border: 1px dashed #5A5A5A">Sign in, new session (test only)</a>
 <a href="{href('Home', size)}" class="btn quiet s" onClick="{{{{ mCur }}}}" style="border: 1px dashed #5A5A5A">Sign in, current session (test only)</a>
 <span class="xs mute">New session: no workout in progress. Current session: back in your workout.</span></div>
+</form>"""
+
+
+def profile_form(size):
+    return f"""<form class="col g12" style="width: 100%" onsubmit="return false">
+<span class="mute">2 to 24 characters: letters, numbers, spaces and underscores. We add a number after it so your name is yours alone.</span>
+<div class="fld"><label class="lbl" for="pn">Profile name</label><input id="pn" class="inp" type="text" autocomplete="off" autocapitalize="none" placeholder="Your profile name"></div>
+<div class="row sm" style="min-height: 40px; margin: -4px 0"><span class="b" role="status" style="color: #FFA35C"></span></div>
+<a href="{href('Home', size)}" class="btn pri">Continue</a>
+<div class="row sm" style="padding-top: 4px"><a href="{href('Main', size)}" class="acc b" style="color: #FF7A1A">Back to sign in</a></div>
+<span class="note">New accounts go straight to Home, with no ad on the first day.</span>
 </form>"""
 
 
@@ -71,15 +83,16 @@ MSCRIPT = """class Component extends DCLogic {
 }"""
 
 
-def main(size):
+def main(size, form=None, name='Main', title='Sign in', heading='Sign in'):
+    form = form or signin_form
     if size == 'phone':
         body = f"""<div style="position: relative; height: 300px">{img('hero', 'A 3D athlete model pressing dumbbells on a bench, with the working muscles glowing', 'thumb', 'width: 100%; height: 300px; border-radius: 0')}
 <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, #000000 100%)"></div>
 <div style="position: absolute; left: 20px; bottom: 8px">{wordmark(44)}</div></div>
 <div class="col g20" style="padding: 8px 20px 32px">
-<p class="d t2" style="font-weight: 600">Every exercise, animated in 3D. Log your sets and see what's working.</p>
-{signin_form(size)}</div>"""
-        return page(size, 'Main', 'Sign in', body, nav=False, script=MSCRIPT)
+{('<h1 class="d" style="font-size: 32px">' + heading + '</h1>') if heading != 'Sign in' else "<p class=\"d t2\" style=\"font-weight: 600\">Every exercise, animated in 3D. Log your sets and see what's working.</p>"}
+{form(size)}</div>"""
+        return page(size, name, title, body, nav=False, script=MSCRIPT)
     lw = 520 if size == 'tablet' else 800
     fw = SIZE[size] - lw
     body = f"""<div class="row" style="align-items: stretch; min-height: {768 if size == 'tablet' else 900}px">
@@ -90,8 +103,12 @@ def main(size):
 <p class="d" style="font-size: {44 if size == 'tablet' else 56}px">Every exercise, animated in 3D.</p>
 <p style="font-size: 18px; color: #E3E3E3; max-width: 30em">See which muscles work, log your sets in a couple of taps, and watch your numbers move.</p></div></div>
 <div class="col g24" style="width: {fw}px; padding: 0 {56 if size == 'tablet' else 110}px; justify-content: center">
-<h1 class="d" style="font-size: 40px">Sign in</h1>{signin_form(size)}</div></div>"""
-    return page(size, 'Main', 'Sign in', body, nav=False, script=MSCRIPT)
+<h1 class="d" style="font-size: 40px">{heading}</h1>{form(size)}</div></div>"""
+    return page(size, name, title, body, nav=False, script=MSCRIPT)
+
+
+def profile_name(size):
+    return main(size, profile_form, 'ProfileName', 'Pick a profile name', 'Pick a profile name')
 
 
 # ------------------------------------------------------------------ Home
@@ -3631,5 +3648,5 @@ def paywall(size):
     return page(size, 'Paywall', f'Go Pro ({size})', body, 'Home', resume=False, script=PAYSCRIPT)
 
 
-SCREENS = [('Main', main), ('Home', home), ('Group', group), ('Player', player), ('Routine', routine),
+SCREENS = [('Main', main), ('ProfileName', profile_name), ('Home', home), ('Group', group), ('Player', player), ('Routine', routine),
            ('Stats', stats), ('Menu', menu), ('Social', social), ('Board', leaderboard), ('Coach', coach), ('Profile', profile), ('Consent', consent), ('Picker', picker), ('WeightClass', weightclass), ('AdVideo', advideo), ('Paywall', paywall), ('Dev', dev), ('Photos', photocheck)]
