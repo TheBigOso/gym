@@ -129,6 +129,7 @@ async def run(size,reps):
             ok(await shows(pg,'4'), f'{size} Workout button after leaving shows {await cur(pg)}')
             # 6 signed out, sign out, sign in
             await goto(pg,'/stats','?signedOut=1'); ok(await shows(pg,'1'), f'{size} signed out address shows {await cur(pg)}')
+            await pg.fill('[data-testid="email"]','test@example.com'); await pg.fill('[data-testid="password"]','a password'); await pg.wait_for_timeout(200)
             ok(await click(pg,'sign-in'), f'{size} no sign in button'); ok(await shows(pg,'2'), f'{size} after sign in (Free) shows {await cur(pg)}')
             ok(await click(pg,'ad-continue'), f'{size} no continue'); ok(await shows(pg,'3'), f'{size} after ad shows {await cur(pg)}')
             # 7 long name, no sideways scroll

@@ -1,0 +1,77 @@
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+
+import { colors, fonts, radius, spacing, touchTarget } from '@/constants/theme';
+
+type Variant = 'primary' | 'secondary' | 'quiet' | 'test';
+
+/** One button for the whole app: a primary, a secondary, a quiet one and the dashed test-only one. */
+export function Button({
+  label,
+  onPress,
+  variant = 'secondary',
+  testID,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: Variant;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      onPress={onPress}
+      style={({ pressed }) => [styles.base, styles[variant], pressed && styles.pressed, style]}>
+      <Text
+        numberOfLines={variant === 'test' ? 2 : 1}
+        style={[styles.label, variant === 'primary' && { color: colors.onAccent }, variant === 'test' && styles.testLabel]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** A plain accent coloured link in the text, such as Forgot password? */
+export function TextLink({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    minHeight: 52,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primary: { backgroundColor: colors.accent },
+  secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line },
+  quiet: { backgroundColor: colors.surface },
+  test: { minHeight: touchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderStyle: 'dashed', borderColor: '#5A5A5A' },
+  pressed: { opacity: 0.7 },
+  label: { fontFamily: fonts.displayBold, fontSize: 21, letterSpacing: 0.4, color: colors.text },
+  testLabel: { fontFamily: fonts.bodySemiBold, fontSize: 15, letterSpacing: 0, textAlign: 'center' },
+  link: { minHeight: touchTarget, justifyContent: 'center' },
+  linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.accent },
+});
