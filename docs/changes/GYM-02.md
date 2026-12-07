@@ -31,7 +31,7 @@ More pictures:
 ## How it was tested
 - [x] Tests run and passing: `gymbro/scripts/check-shell.py`, in Chrome against the built web app, 10 times at each size, on the final build: 11,113 checks (phone 3,991, tablet 3,931, computer 3,191). 4 came back as misses, all on the computer, in two runs of one flow. The test had clicked before a button had appeared. That flow was run 120 more times with the test waiting properly, with 0 misses, and the script now waits the same way.
 - [x] Typecheck passes (`npx tsc --noEmit`).
-- [ ] Lint was not run. The project has no lint setup yet, and setting it up needs a package install that could not be done from the build machine.
+- [x] Lint passes. It was set up afterwards in pull request 822 (see [GYM-02-lint-and-fonts.md](GYM-02-lint-and-fonts.md)); it was not run on the first build.
 - [x] Checked on: Chrome, at phone (390 and 360), tablet (1024) and computer (1440 and 1920) widths.
 - [x] Checked on a real Android phone by Ryan on 2026-12-06: a Pixel 10 Fold in Expo Go. The five main buttons, the Menu and a Menu line, back, closing the Menu, the edges of the screen, the word Leaderboard and the back swipe all worked. Closed, the phone shows the bottom bar; opened, it changes to the rail. This was a hands-on check, not the 10 times run.
 - [ ] Not checked on: a real iPhone, a tablet app, Edge. An iPhone must be checked before GYM-02.4 can pass.
@@ -67,7 +67,7 @@ The starter's two sample tabs and sample components are removed. A shell compone
 
 ## Not done / follow-ups
 - An iPhone is untested (see above).
-- The mockup's fonts (Barlow and Barlow Condensed) are not loaded yet; the system font is used. Adding them needs a package install.
+- The mockup's fonts (Barlow and Barlow Condensed) were added afterwards in pull request 822, merged on 2026-12-06, and Ryan saw them on his Pixel. The first build used the system font.
 - The search box on tablet and computer (GYM-96), the Resume bar (GYM-92), what the Menu lines show beside their names (GYM-189, GYM-195, GYM-79, GYM-187) and the real screens are left to their own tickets, as GYM-02 says.
 - Tapping the highlighted main button again goes to the first screen of that place. Scrolling a long page to the top comes with the first long page.
 - The three open points in GYM-02 are built as the draft says and are easy to change: a tap outside the Menu closes it; on a computer the account chip opens the same Menu panel; the Pro plan line reads "Pro".
