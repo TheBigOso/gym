@@ -4,7 +4,8 @@
  * Favorites, Recent workouts, Last session and the Pro ends card.
  */
 
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
@@ -17,7 +18,7 @@ import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
 import { useScreenSize } from '@/hooks/use-screen-size';
-import { useSession } from '@/state/session';
+import { setSession, useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
 
 /** Side by side (tiles left, Today card right) only when the screen is wide enough for both. */
@@ -26,6 +27,10 @@ const sideBySideFrom = 760;
 export default function Screen() {
   const size = useScreenSize();
   const session = useSession();
+  // Leaving Home empties the search box, so coming back shows the normal Home.
+  useFocusEffect(
+    useCallback(() => () => setSession({ searchText: '' }), [])
+  );
   const wide = size !== 'phone';
   const [width, setWidth] = useState(0);
   const sideBySide = wide && width >= sideBySideFrom;
