@@ -1,6 +1,6 @@
 /**
- * Screen 3, Home (GYM-05). Slice 1: the goal tag, the Today card and the nine muscle group tiles.
- * Search (GYM-13), the banner ad, Favorites, Recent workouts and Last session come in later slices.
+ * Screen 3, Home (GYM-05). Slices 1 and 2: the search box (in the top bar on tablet and computer), the goal tag,
+ * the Today card and the nine muscle group tiles. The banner ad, Favorites, Recent workouts and Last session come in later slices.
  */
 
 import { useState } from 'react';
@@ -9,8 +9,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { spacing } from '@/constants/theme';
 import { MuscleGroups } from '@/home/muscle-groups';
 import { NextBar } from '@/home/next-bar';
+import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
 import { useScreenSize } from '@/hooks/use-screen-size';
+import { useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
 
 /** Side by side (tiles left, Today card right) only when the screen is wide enough for both. */
@@ -18,6 +20,7 @@ const sideBySideFrom = 760;
 
 export default function Screen() {
   const size = useScreenSize();
+  const session = useSession();
   const wide = size !== 'phone';
   const [width, setWidth] = useState(0);
   const sideBySide = wide && width >= sideBySideFrom;
@@ -39,13 +42,15 @@ export default function Screen() {
           </View>
         ) : (
           <View style={styles.stack}>
+            {size === 'phone' ? <SearchBox /> : null}
             <TodayCard />
             <MuscleGroups maxColumns={wide ? 3 : 2} />
           </View>
         )}
       </ScrollView>
       <View style={[styles.barSlot, wide && styles.barSlotWide]} pointerEvents="box-none">
-        <NextBar />
+        {/* While something is typed in the search box, its results use the space the bar takes. */}
+        {session.searchText.trim() === '' ? <NextBar /> : null}
       </View>
     </View>
   );
