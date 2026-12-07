@@ -41,6 +41,10 @@ export type Session = {
   history: HistoryEntry[];
   /** Starred exercises, by id (GYM-14, GYM-87). They show under Favorites on Home. */
   starredExercises: string[];
+  /** A workout from an earlier day was left unfinished (GYM-93). A test sets it with ?unfinished=1. */
+  unfinishedEarlier: boolean;
+  /** Days left of a cancelled Pro, only in its last 14 days (GYM-199). A test sets it with ?proEnds=9. */
+  proEndsInDays: number | null;
 };
 
 function startingSession(): Session {
@@ -62,6 +66,8 @@ function startingSession(): Session {
     openedExercise: '',
     history: standInHistory,
     starredExercises: standInFavorites,
+    unfinishedEarlier: false,
+    proEndsInDays: null,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -81,6 +87,13 @@ function startingSession(): Session {
     if (query.get('history') === '0') {
       session.history = [];
       session.starredExercises = [];
+    }
+    if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
+    if (query.get('noAds') === '1') session.noAdsToday = true;
+    const proEnds = Number(query.get('proEnds'));
+    if (Number.isInteger(proEnds) && proEnds >= 1 && proEnds <= 14) {
+      session.plan = 'pro';
+      session.proEndsInDays = proEnds;
     }
     const selected = query.get('selected');
     if (selected) session.selectedGroups = selected.split(',').filter(Boolean);

@@ -1,4 +1,4 @@
-"""Checks Home slices 1 to 3A (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites and Recent workouts.
+"""Checks Home slices 1 to 3B (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites, Recent workouts, the banner ad, Last session, the Pro ends card and the Unfinished workout card.
 
 Build a TEST build and serve it first:
     EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web && node node_modules/expo/bin/cli serve --port 8082
@@ -8,7 +8,7 @@ Then run, once per size, with how many times to repeat:
     python3 scripts/check-home.py desktop 5
 Prints the number of checks and every failure.
 """
-import asyncio, sys, json
+import asyncio, sys, json, datetime
 from playwright.async_api import async_playwright
 
 BASE = 'http://localhost:8082'
@@ -276,6 +276,50 @@ async def run(size, reps):
             ok(await shown(pg, 'recent-empty') and await shown(pg, 'favorites-empty'), f'{size} no empty messages for a new person')
             ok(await shown(pg, 'group-Chest'), f'{size} new person lost the tiles')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll with lists')
+            # 13 slice 3B: banner ad, Last session, Pro ends card, Unfinished workout card
+            await home(pg)
+            ok(await shown(pg, 'banner-ad') and 'Ad' in (await text(pg, 'banner-ad') or ''), f'{size} no banner ad on Free')
+            await click(pg, 'remove-ads')
+            ok(await on(pg, '/go-pro'), f'{size} Remove ads went to {await path(pg)}')
+            await home(pg, '?plan=pro')
+            ok(not await shown(pg, 'banner-ad', 300), f'{size} banner ad shown to Pro')
+            await home(pg, '?noAds=1')
+            ok(not await shown(pg, 'banner-ad', 300), f'{size} banner ad on the first day')
+            await home(pg)
+            ok(await shown(pg, 'last-session-locked') and not await shown(pg, 'last-session-numbers', 200) and not await shown(pg, 'see-stats', 200), f'{size} Free Last session not locked')
+            ok(not any(ch.isdigit() for ch in (await text(pg, 'last-session-locked') or '')), f'{size} locked card shows numbers')
+            await click(pg, 'last-session-go-pro')
+            ok(await on(pg, '/go-pro'), f'{size} locked Go Pro went to {await path(pg)}')
+            await home(pg, '?plan=pro')
+            ok(await text(pg, 'last-session-numbers') == '7 sets, 2,240 kg moved', f'{size} last session numbers {await text(pg,"last-session-numbers")!r}')
+            ok(await text(pg, 'last-session-change') == '+590 kg from last time', f'{size} last session change {await text(pg,"last-session-change")!r}')
+            await click(pg, 'see-stats')
+            ok(await on(pg, '/stats'), f'{size} See stats went to {await path(pg)}')
+            await home(pg, '?history=0')
+            ok(not await shown(pg, 'last-session-locked', 300) and not await shown(pg, 'last-session', 300), f'{size} new person sees Last session')
+            await home(pg)
+            ok(not await shown(pg, 'pro-ends-card', 300), f'{size} Pro ends card without a cancelled Pro')
+            await home(pg, '?plan=pro')
+            ok(not await shown(pg, 'pro-ends-card', 300), f'{size} Pro ends card on a normal Pro')
+            await home(pg, '?proEnds=9')
+            d = datetime.date.today() + datetime.timedelta(days=9)
+            want = f'Pro ends on {d.day} {d.strftime("%B")}. 9 days left.'
+            ok(await text(pg, 'pro-ends-text') == want, f'{size} Pro ends text {await text(pg,"pro-ends-text")!r} want {want!r}')
+            await click(pg, 'keep-pro')
+            ok(await path(pg) == '/' and await shown(pg, 'keep-pro-note'), f'{size} Keep Pro went to {await path(pg)}')
+            await home(pg, '?proEnds=1')
+            ok('1 day left' in (await text(pg, 'pro-ends-text') or ''), f'{size} one day wording {await text(pg,"pro-ends-text")!r}')
+            ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll with cards')
+            await home(pg, '?unfinished=1')
+            ok(await shown(pg, 'unfinished-card') and not await shown(pg, 'start-workout', 200), f'{size} no Unfinished workout card')
+            ok(await shown(pg, 'goal-tag'), f'{size} Unfinished card lost the goal tag')
+            await click(pg, 'unfinished-finish')
+            ok(not await shown(pg, 'unfinished-card', 300) and 'Build' in (await text(pg, 'today-card') or ''), f'{size} Finish it now did not bring back Build today')
+            await home(pg, '?unfinished=1')
+            await click(pg, 'unfinished-resume')
+            ok(await on(pg, '/workout'), f'{size} Unfinished Resume went to {await path(pg)}')
+            await home(pg, '?unfinished=1&workout=1')
+            ok(await shown(pg, 'workout-in-progress') and not await shown(pg, 'unfinished-card', 200), f'{size} both cards at once')
             # 10 tapping Home in the frame keeps the screen healthy
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll at the end')
         # every width: names never break, nothing cut off

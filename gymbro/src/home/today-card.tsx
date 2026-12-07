@@ -56,7 +56,32 @@ export function TodayCard() {
         <TextLink label="Change" testID="goal-change" onPress={() => goTo(screens.workoutSettings.path)} />
       </View>
 
-      {session.workoutInProgress ? (
+      {session.unfinishedEarlier && !session.workoutInProgress ? (
+        <View style={styles.block} testID="unfinished-card">
+          <View style={styles.text}>
+            <Text accessibilityRole="header" style={type.heading}>
+              Unfinished workout
+            </Text>
+            <Text style={type.small}>A workout from an earlier day was never finished. Resume it, or finish it now.</Text>
+          </View>
+          <Button
+            label="Resume workout"
+            variant="primary"
+            testID="unfinished-resume"
+            onPress={() => {
+              setSession({ unfinishedEarlier: false, workoutInProgress: true });
+              goTo(screens.workout.path);
+            }}
+          />
+          {/* Saving the checked sets is GYM-92. Here the workout just ends. */}
+          <Button
+            label="Finish it now"
+            variant="secondary"
+            testID="unfinished-finish"
+            onPress={() => setSession({ unfinishedEarlier: false, todayMessage: 'Workout finished.' })}
+          />
+        </View>
+      ) : session.workoutInProgress ? (
         <View style={styles.block} testID="workout-in-progress">
           <View style={styles.text}>
             <Text accessibilityRole="header" style={type.heading}>
