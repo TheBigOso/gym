@@ -223,8 +223,10 @@ function TopBar({ screen, size, covered }: FrameProps) {
           style={[styles.title, size === 'phone' && back && styles.titleBesideBack]}>
           {screen?.name ?? 'gymbro'}
         </Text>
-        {/* On tablet and computer the Home search box sits in the top bar (GYM-96). */}
-        {size !== 'phone' && screen?.number === screens.home.number && <SearchBox floating />}
+        {/* On tablet and computer the search box sits in the top bar on Home and Pick exercises (GYM-96, GYM-122). */}
+        {size !== 'phone' && (screen?.number === screens.home.number || screen?.number === screens.pickExercises.number) && (
+          <SearchBox floating />
+        )}
         {size === 'phone' && <ProfileButton />}
       </View>
     </Coverable>

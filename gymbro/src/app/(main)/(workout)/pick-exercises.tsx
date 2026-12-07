@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { PickScreen } from '@/pick/pick-screen';
 
 export default function Screen() {
-  return <Placeholder screen="pickExercises" opens={['searchExercises', 'workout']} />;
+  return <PickScreen />;
 }

@@ -9,6 +9,7 @@ import { Button, TextLink } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
+import { openPickExercises } from '@/pick/enter';
 import { setSession, useSession } from '@/state/session';
 
 import { comingSoonGroups, groupsWithoutPicks, joinGroups, pickedCount, planSummary } from './groups';
@@ -119,6 +120,7 @@ export function TodayCard() {
                 testID="ask-add-exercises"
                 onPress={() => {
                   setSession({ addExercisesAsk: false });
+                  openPickExercises(session.selectedGroups);
                   goTo(screens.pickExercises.path);
                 }}
               />
