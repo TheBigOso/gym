@@ -39,3 +39,10 @@ Search finishes the top of Home and is how a person jumps straight to a muscle g
 - The exercise last opened from a result is kept in the session stand-in (`openedExercise`); the Workout screen (GYM-123) will read it. The Workout screen itself is still a placeholder.
 - Muscle groups with the exercises in a group (for example searching "chest" finds exercises with Chest in the name) is by name only; matching by muscle comes with the catalog.
 - Not fixed from slice 1: focus handling when a question opens or closes, Tab order on wide screens, missing button icons.
+- Found by the separate validation (PASS) and not fixed in this slice, all low:
+  - At window widths 600 to 609 the title "Home" wraps because the 420 wide box squeezes it.
+  - In a window about 500 tall on tablet or computer, the last 26 px of the results list cannot be reached.
+  - Text typed in the box stays when you leave Home and come back.
+  - Escape and Enter do nothing in the box, clicking outside does not close the results, and focus does not return to the box after Clear.
+  - The box is many Tab stops in on computer (already listed from slice 1).
+  - A group matches inside a word ("hest" finds Chest) but exercises match only at the start of a word.
