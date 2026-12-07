@@ -29,6 +29,8 @@ export type Session = {
    * Pick exercises (GYM-06) replaces it. A test can set it in the address, for example ?picked=Chest:2,Back:1.
    */
   pickedToday: Record<string, number>;
+  /** The exercises picked today, in the order picked (GYM-44, GYM-83). `pickedToday` is kept in step with it. */
+  pickedExercises: string[];
   /** Home's two questions and its short message live here so a resized window does not lose them. */
   addExercisesAsk: boolean;
   resumeOrStopAsk: boolean;
@@ -61,6 +63,7 @@ function startingSession(): Session {
     selectedGroups: [],
     starredGroups: ['Chest', 'Back'],
     pickedToday: {},
+    pickedExercises: [],
     addExercisesAsk: false,
     resumeOrStopAsk: false,
     todayMessage: '',
