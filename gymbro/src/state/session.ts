@@ -16,6 +16,8 @@ export type Session = {
   workoutInProgress: boolean;
   profileName: string;
   goal: string;
+  /** The first day of a new account has no ads at all (GYM-111). */
+  noAdsToday: boolean;
 };
 
 function startingSession(): Session {
@@ -26,6 +28,7 @@ function startingSession(): Session {
     workoutInProgress: false,
     profileName: 'TheBigOso#7777',
     goal: 'muscle size',
+    noAdsToday: false,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
