@@ -5,8 +5,8 @@
  * version only. It cannot be scanned yet, and the sheet says so.
  */
 
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
@@ -16,6 +16,7 @@ import { useSession } from '@/state/session';
 
 import { setProfile, useProfile } from './store';
 import { Message, SmallButton } from './ui';
+import { useDialogFocus } from './use-dialog-focus';
 
 const CELLS = 21;
 
@@ -48,19 +49,13 @@ export function QrSheet({ onClose }: { onClose: () => void }) {
   const size = useScreenSize();
   const [message, setMessage] = useState('');
   useCoverFrame(true);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialogRef = useDialogFocus(onClose);
   const cells = pattern(`${session.profileName}:${profile.qrVersion}`);
   const cell = size === 'phone' ? 9 : 10;
   return (
     <View style={[styles.area, size !== 'phone' && styles.areaWide]} testID="qr-sheet">
       <View
+        ref={dialogRef}
         accessibilityViewIsModal
         aria-modal
         role="dialog"

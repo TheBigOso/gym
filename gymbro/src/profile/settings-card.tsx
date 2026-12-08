@@ -6,7 +6,7 @@
  * `restoredWorkouts` for Saved workouts (another stream) to pick up.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/text-field';
@@ -39,6 +39,8 @@ export function SettingsCard() {
   const [showRemoved, setShowRemoved] = useState(false);
   const [message, setMessage] = useState('');
   const left = session.proEndsInDays;
+  // After a restore the next row slides under the finger, so a quick second tap is ignored.
+  const lastRestore = useRef(0);
   return (
     <Card title="Settings" testID="card-settings">
       {pro ? (
@@ -95,6 +97,9 @@ export function SettingsCard() {
                   accessibilityLabel={`Restore ${workout.name}`}
                   testID={`restore-${workout.id}`}
                   onPress={() => {
+                    const now = Date.now();
+                    if (now - lastRestore.current < 700) return;
+                    lastRestore.current = now;
                     setProfile({
                       removedWorkouts: profile.removedWorkouts.filter((w) => w.id !== workout.id),
                       restoredWorkouts: [...profile.restoredWorkouts, workout],

@@ -70,6 +70,9 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
   else if (taken) help = pro ? `${pair} is taken. Pick another number.` : `${pair} is taken. Save gives you a new free number.`;
   else help = `${pair} is free.`;
 
+  // The line at the top previews only a name and number that could be saved.
+  const preview = `${nameProblem(name) ? saved.name : name.trim()}#${shownTag && Number(shownTag) >= 1 ? shownTag : saved.tag}`;
+
   const save = () => {
     if (problem) return setMessage({ text: `Not saved. ${problem}`, warn: true });
     if (!changed) return setMessage({ text: 'Nothing changed.', warn: false });
@@ -100,10 +103,10 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
   return (
     <Card title="Name and photo" testID="card-name">
       <View style={styles.identity}>
-        <BigAvatar name={name || saved.name} picture={pro && profile.hasPicture} />
+        <BigAvatar name={nameProblem(name) ? saved.name : name} picture={pro && profile.hasPicture} />
         <View style={shared.grow}>
           <Text style={styles.fullName} numberOfLines={2} testID="profile-full-name">
-            {(name.trim() || saved.name) + '#' + (shownTag || saved.tag)}
+            {preview}
           </Text>
           <Text style={type.small}>{pro ? 'Pro' : 'Free'} plan</Text>
         </View>

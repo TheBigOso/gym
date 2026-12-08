@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
+import { useInert } from '@/hooks/use-inert';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { open } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
@@ -27,6 +28,8 @@ export function ProfileScreen() {
   const size = useScreenSize();
   const [qr, setQr] = useState(false);
   const two = size === 'desktop';
+  // While the QR sheet is open the page behind it cannot be reached by Tab, taps or screen readers.
+  const behind = useInert(qr);
 
   const left = (
     <>
@@ -50,6 +53,7 @@ export function ProfileScreen() {
 
   return (
     <View style={styles.root} testID={`screen-${screens.profile.number}`}>
+      <View ref={behind} style={styles.scroll}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]}
@@ -79,6 +83,7 @@ export function ProfileScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </View>
       {qr ? <QrSheet onClose={() => setQr(false)} /> : null}
     </View>
   );

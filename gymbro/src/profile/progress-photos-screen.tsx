@@ -11,6 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useInert } from '@/hooks/use-inert';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useCoverFrame } from '@/shell/frame-cover';
 import { screens } from '@/shell/routes';
@@ -22,6 +23,7 @@ import { addTodayPhoto } from './photos-card';
 import { deletePhotos, poses, setProfile, useProfile, type Pose, type ProgressPhoto } from './store';
 import { Card, Choice, LockedCard, Message, PrivateTag, SmallButton, SwitchRow, shared } from './ui';
 import { dayText, today, weightText, type Units } from './units';
+import { useDialogFocus } from './use-dialog-focus';
 
 function weightOf(photo: ProgressPhoto, units: Units): string {
   return photo.weight ? weightText(photo.weight, units) : 'no weight logged';
@@ -31,9 +33,11 @@ function weightOf(photo: ProgressPhoto, units: Units): string {
 function PermissionSheet({ onAllow, onNotNow }: { onAllow: () => void; onNotNow: () => void }) {
   const size = useScreenSize();
   useCoverFrame(true);
+  // Escape counts as Not now.
+  const dialogRef = useDialogFocus(onNotNow);
   return (
     <View style={[styles.sheetArea, size !== 'phone' && styles.sheetAreaWide]} testID="permission-sheet">
-      <View role="dialog" aria-modal aria-label="Compare your photos?" style={[styles.sheet, size !== 'phone' && styles.sheetWide]}>
+      <View ref={dialogRef} role="dialog" aria-modal aria-label="Compare your photos?" style={[styles.sheet, size !== 'phone' && styles.sheetWide]}>
         <Text accessibilityRole="header" style={type.title}>
           Compare your photos?
         </Text>
@@ -146,6 +150,7 @@ export function ProgressPhotosScreen() {
   const [list, setList] = useState(false);
   const [asking, setAsking] = useState<'' | 'compare' | 'post'>('');
   const [message, setMessage] = useState('');
+  const behind = useInert(asking !== '');
 
   const day = today();
   const ofPose = profile.photos.filter((photo) => photo.pose === pose);
@@ -168,6 +173,7 @@ export function ProgressPhotosScreen() {
 
   return (
     <View style={styles.root} testID={`screen-${screens.progressPhotos.number}`}>
+      <View ref={behind} style={styles.root}>
       <ScrollView contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]} aria-hidden={asking !== ''}>
         <View style={[styles.stack, styles.limit]}>
           {list ? (
@@ -301,6 +307,7 @@ export function ProgressPhotosScreen() {
           )}
         </View>
       </ScrollView>
+      </View>
       {asking ? (
         <PermissionSheet
           onAllow={allow}

@@ -27,7 +27,9 @@ import {
   parseHeight,
   parseWeight,
   today,
+  unusualWeightMessage,
   weightMessage,
+  weightUnusual,
   weightText,
   weightValue,
   type Units,
@@ -94,6 +96,7 @@ export function BodyCard() {
   const [heightNote, setHeightNote] = useState<Note | null>(null);
   const [weight, setWeight] = useState('');
   const [weightNote, setWeightNote] = useState<Note | null>(null);
+  const [unusual, setUnusual] = useState(false);
 
   // Leaving the page saves a changed height, or puts it back (GYM-165).
   const draftRef = useRef({ height, units });
@@ -122,11 +125,14 @@ export function BodyCard() {
     setHeightNote(null);
     setWeight('');
     setWeightNote(null);
+    setUnusual(false);
   };
 
   const logWeight = () => {
     const parsed = parseWeight(weight, units);
-    if (!parsed) return setWeightNote({ text: weightMessage(units), warn: true });
+    setUnusual(false);
+    if (!parsed) return setWeightNote({ text: weightMessage, warn: true });
+    setUnusual(weightUnusual(parsed));
     const day = today();
     setProfile({ weighIns: [...profile.weighIns, { day, weight: parsed }] });
     setWeight('');
@@ -198,6 +204,7 @@ export function BodyCard() {
         <SmallButton label="Log weight" primary testID="log-weight" style={styles.inlineButton} onPress={logWeight} />
       </View>
       <Message text={weightNote?.text ?? ''} tone={weightNote?.warn ? 'warn' : 'info'} testID="weight-message" />
+      <Message text={unusual ? unusualWeightMessage : ''} tone="warn" testID="weight-unusual" />
       <Text style={type.bodyBold} testID="latest-weigh-in">
         {latest ? `Latest weigh-in: ${weightText(latest.weight, units)} on ${dayText(latest.day)}` : 'No weigh-ins yet'}
       </Text>

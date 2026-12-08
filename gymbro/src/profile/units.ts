@@ -16,7 +16,7 @@ const KG_PER_LB = 0.45359237;
 
 /** Allowed heights (GYM-166): 3 ft 0 to 8 ft 11, 91 to 272 cm. */
 export const heightRange = { minIn: 36, maxIn: 107, minCm: 91, maxCm: 272 } as const;
-/** Allowed body weights. The tickets only say "impossible"; this range is a stand-in (open question). */
+/** Usual body weights (Ryan, 2026-12-07): any positive weight is saved; outside this range a gentle warning shows. */
 export const weightRange = { minLb: 50, maxLb: 1000, minKg: 23, maxKg: 454 } as const;
 
 export function round1(n: number): number {
@@ -83,21 +83,23 @@ export function weightText(weight: Weight, units: Units): string {
   return `${num(weightValue(weight, units))} ${units}`;
 }
 
-/** Reads a typed body weight: digits with at most one decimal, inside the allowed range. */
+/** Reads a typed body weight: digits with at most one decimal, above 0. There is no upper limit (Ryan, 2026-12-07). */
 export function parseWeight(text: string, units: Units): Weight | null {
   const clean = text.trim();
-  if (!/^\d{1,4}(?:\.\d)?$/.test(clean)) return null;
+  if (!/^\d+(?:\.\d)?$/.test(clean)) return null;
   const value = Number(clean);
-  const [min, max] = units === 'lb' ? [weightRange.minLb, weightRange.maxLb] : [weightRange.minKg, weightRange.maxKg];
-  if (value < min || value > max) return null;
+  if (!(value > 0)) return null;
   return { unit: units, value };
 }
 
-export function weightMessage(units: Units): string {
-  return units === 'lb'
-    ? 'Weight was not logged. Enter a body weight between 50 and 1000 lb.'
-    : 'Weight was not logged. Enter a body weight between 23 and 454 kg.';
+/** True for a weight outside the usual range, which still saves with a warning. */
+export function weightUnusual(weight: Weight): boolean {
+  const [min, max] = weight.unit === 'lb' ? [weightRange.minLb, weightRange.maxLb] : [weightRange.minKg, weightRange.maxKg];
+  return weight.value < min || weight.value > max;
 }
+
+export const weightMessage = 'Weight was not logged. Enter a body weight above 0, with at most one decimal digit.';
+export const unusualWeightMessage = 'That looks unusual. Check the number.';
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

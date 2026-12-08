@@ -74,6 +74,20 @@ async def unnamed(pg, root):
     return await pg.evaluate("""(r)=>{const root=[...document.querySelectorAll('[data-testid="'+r+'"]')].pop();if(!root)return ['no root'];
       return [...root.querySelectorAll('[role=button],[role=switch],[role=radio],[role=link],input')].filter(e=>e.getBoundingClientRect().width>0&&!(e.getAttribute('aria-label')||'').trim()).map(e=>e.dataset.testid||e.tagName)}""", root)
 
+async def focus_in(pg, tid):
+    # is keyboard focus inside the element with this test id?
+    return await pg.evaluate("(t)=>{const a=document.activeElement;return !!a&&[...document.querySelectorAll('[data-testid=\"'+t+'\"]')].some(e=>e.contains(a))}", tid)
+
+async def focused_id(pg):
+    return await pg.evaluate("()=>{const a=document.activeElement;return a?(a.dataset.testid||a.tagName):null}")
+
+async def tab_stays(pg, tid, n=12):
+    # press Tab and Shift+Tab; focus must never leave the sheet
+    for i in range(n):
+        await pg.keyboard.press('Shift+Tab' if i % 4 == 3 else 'Tab')
+        if not await focus_in(pg, tid): return False
+    return True
+
 async def run(size, reps):
     w, h = SIZES[size]
     async with async_playwright() as p:
@@ -108,8 +122,14 @@ async def run(size, reps):
                 ok(await pg.query_selector('[data-testid="frame-covered"]') is not None, f'{size} QR sheet does not cover the frame')
             await tap(pg, 'qr-close')
             ok(not await has(pg, 'qr-sheet', wait=300) and await path(pg) == '/profile', f'{size} QR close')
-            await tap(pg, 'show-qr'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
+            await tap(pg, 'show-qr')
+            ok(await focus_in(pg, 'qr-sheet'), f'{size} focus did not move into the QR sheet: {await focused_id(pg)}')
+            ok(await tab_stays(pg, 'qr-sheet'), f'{size} Tab left the QR sheet: {await focused_id(pg)}')
+            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
             ok(not await has(pg, 'qr-sheet', wait=300), f'{size} Escape did not close the QR sheet')
+            ok(await focused_id(pg) == 'show-qr', f'{size} focus after closing the QR sheet is on {await focused_id(pg)}')
+            await tap(pg, 'show-qr'); await tap(pg, 'qr-close'); await pg.wait_for_timeout(200)
+            ok(await focused_id(pg) == 'show-qr', f'{size} focus after Close is on {await focused_id(pg)}')
 
             # 3 Free: change photo and tag open the locked card; name save
             await tap(pg, 'change-photo')
@@ -119,6 +139,10 @@ async def run(size, reps):
             await fill(pg, 'profile-name', 'Big Lifter')
             ok(await text(pg, 'profile-full-name') == 'Big Lifter#7777', f'{size} name does not follow typing {await text(pg,"profile-full-name")!r}')
             ok(await text(pg, 'name-help') == 'Big Lifter#7777 is free.', f'{size} free help {await text(pg,"name-help")!r}')
+            await fill(pg, 'profile-name', 'Bad#Name')
+            ok(await text(pg, 'profile-full-name') == 'TheBigOso#7777', f'{size} top line previews an invalid name: {await text(pg,"profile-full-name")!r}')
+            await fill(pg, 'profile-name', '')
+            ok(await text(pg, 'profile-full-name') == 'TheBigOso#7777', f'{size} top line with an empty name: {await text(pg,"profile-full-name")!r}')
             await fill(pg, 'profile-name', 'Bad#Name')
             await tap(pg, 'save-name')
             ok((await text(pg, 'name-message') or '').startswith('Not saved. A profile name cannot contain #'), f'{size} # name {await text(pg,"name-message")!r}')
@@ -198,12 +222,21 @@ async def run(size, reps):
             n0 = len(await pg.query_selector_all(sel('trend-point')))
             await fill(pg, 'weight-box', ''); await tap(pg, 'log-weight')
             ok((await text(pg, 'weight-message') or '').startswith('Weight was not logged'), f'{size} empty weight')
+            for bad in ('0', 'abc', '-5', '200.55'):
+                await fill(pg, 'weight-box', bad); await tap(pg, 'log-weight')
+                ok((await text(pg, 'weight-message') or '').startswith('Weight was not logged'), f'{size} weight {bad!r} logged')
+            ok(len(await pg.query_selector_all(sel('trend-point'))) == n0, f'{size} a refused weight added a point')
+            # no upper limit: an unusual weight saves with a gentle warning (Ryan, 2026-12-07)
             await fill(pg, 'weight-box', '5000'); await tap(pg, 'log-weight')
-            ok((await text(pg, 'weight-message') or '').startswith('Weight was not logged'), f'{size} impossible weight')
+            ok(await text(pg, 'weight-message') == f'Logged 5000 lb for {T}.', f'{size} 5000 lb not logged {await text(pg,"weight-message")!r}')
+            ok(await text(pg, 'weight-unusual') == 'That looks unusual. Check the number.', f'{size} no unusual warning {await text(pg,"weight-unusual")!r}')
+            await fill(pg, 'weight-box', '20'); await tap(pg, 'log-weight')
+            ok(await text(pg, 'weight-message') == f'Logged 20 lb for {T}.' and await has(pg, 'weight-unusual'), f'{size} 20 lb')
             await fill(pg, 'weight-box', '204.5'); await tap(pg, 'log-weight')
             ok(await text(pg, 'weight-message') == f'Logged 204.5 lb for {T}.', f'{size} log weight {await text(pg,"weight-message")!r}')
+            ok(not await has(pg, 'weight-unusual', wait=200), f'{size} warning shown for a usual weight')
             ok(await text(pg, 'latest-weigh-in') == f'Latest weigh-in: 204.5 lb on {T}', f'{size} latest {await text(pg,"latest-weigh-in")!r}')
-            ok(len(await pg.query_selector_all(sel('trend-point'))) == n0 + 1, f'{size} chart point not added')
+            ok(len(await pg.query_selector_all(sel('trend-point'))) == min(n0 + 3, 12), f'{size} chart points not added')
             ok('muscle size' in (await text(pg, 'workout-settings-goal') or ''), f'{size} goal not shown')
             await tap(pg, 'workout-settings-link')
             ok(await on(pg, '/workout-settings'), f'{size} workout settings link went to {await path(pg)}')
@@ -216,15 +249,41 @@ async def run(size, reps):
             # 7 progress photos card on Profile
             await go(pg, '/profile')
             ok(await has(pg, 'photos-private') and 'stay private' in (await text(pg, 'photos-help') or ''), f'{size} photos help')
-            tiles = await pg.query_selector_all(sel('photo-tiles') + ' [data-testid^="photo-remove-"]')
+            RM = sel('photo-tiles') + ' [data-testid^="photo-remove-"]'
+            tiles = await pg.query_selector_all(RM)
+            # Add asks which pose first: Front, Side, Back (Ryan, 2026-12-07)
             await tap(pg, 'add-photo')
-            tiles2 = await pg.query_selector_all(sel('photo-tiles') + ' [data-testid^="photo-remove-"]')
-            ok(len(tiles2) == len(tiles) + 1, f'{size} add photo {len(tiles)} then {len(tiles2)}')
+            ok(await has(pg, 'add-photo-pose'), f'{size} add did not ask for a pose')
+            poses = await pg.evaluate("()=>[...document.querySelectorAll('[data-testid=screen-9] [data-testid^=add-photo-]')].map(e=>e.dataset.testid)")
+            ok([x for x in poses if x in ('add-photo-front','add-photo-side','add-photo-back','add-photo-flexed')] == ['add-photo-front','add-photo-side','add-photo-back'], f'{size} pose choices {poses}')
+            ok(len(await pg.query_selector_all(RM)) == len(tiles), f'{size} add saved before a pose was picked')
+            await tap(pg, 'add-photo-cancel')
+            ok(not await has(pg, 'add-photo-pose', wait=200) and len(await pg.query_selector_all(RM)) == len(tiles), f'{size} cancel pose added a photo')
+            await tap(pg, 'add-photo'); await tap(pg, 'add-photo-side')
+            tiles2 = await pg.query_selector_all(RM)
+            ok(len(tiles2) == len(tiles) + 1 and not await has(pg, 'add-photo-pose', wait=200), f'{size} add photo {len(tiles)} then {len(tiles2)}')
             first = await pg.query_selector(sel('photo-tiles') + ' [data-testid^="photo-p-"]')
-            ok(first and T in (await first.inner_text()) and 'Stand-in photo' in (await first.inner_text()), f'{size} new tile not first with today and stand-in label')
-            rid = (await tiles2[-1].get_attribute('data-testid')).replace('photo-remove-', '')
+            ft = (await first.inner_text()) if first else ''
+            ok(T in ft and 'Side' in ft and 'Stand-in photo' in ft, f'{size} new tile not first Side with today and stand-in label: {ft!r}')
+            ok((await text(pg, 'photos-message') or '').startswith('Stand-in Side photo added'), f'{size} add message {await text(pg,"photos-message")!r}')
+            # the same pose again replaces today's photo of that pose
+            await tap(pg, 'add-photo'); await tap(pg, 'add-photo-side')
+            ok(len(await pg.query_selector_all(RM)) == len(tiles) + 1, f'{size} same pose did not replace today\'s photo')
+            await tap(pg, 'add-photo'); await tap(pg, 'add-photo-back')
+            ok(len(await pg.query_selector_all(RM)) == len(tiles) + 2, f'{size} Back pose not added')
+            # the X asks first (Ryan, 2026-12-07)
+            rid = (await (await pg.query_selector_all(RM))[0].get_attribute('data-testid')).replace('photo-remove-', '')
             await tap(pg, f'photo-remove-{rid}')
-            ok(len(await pg.query_selector_all(sel('photo-tiles') + ' [data-testid^="photo-remove-"]')) == len(tiles), f'{size} remove photo')
+            ok(await has(pg, 'remove-photo-confirm') and "Remove this photo? This can't be undone." in (await text(pg, 'remove-photo-confirm') or ''), f'{size} X did not ask {await text(pg,"remove-photo-confirm")!r}')
+            ok(len(await pg.query_selector_all(RM)) == len(tiles) + 2, f'{size} X removed before asking')
+            await tap(pg, 'remove-photo-no')
+            ok(not await has(pg, 'remove-photo-confirm', wait=200) and len(await pg.query_selector_all(RM)) == len(tiles) + 2, f'{size} Cancel removed the photo')
+            await tap(pg, f'photo-remove-{rid}'); await tap(pg, 'remove-photo-yes')
+            ok(not await has(pg, f'photo-remove-{rid}', wait=200) and len(await pg.query_selector_all(RM)) == len(tiles) + 1, f'{size} Remove did not remove')
+            ok((await text(pg, 'photos-message') or '').startswith('Removed the'), f'{size} remove message')
+            rid = (await (await pg.query_selector_all(RM))[0].get_attribute('data-testid')).replace('photo-remove-', '')
+            await tap(pg, f'photo-remove-{rid}'); await tap(pg, 'remove-photo-yes')
+            ok(len(await pg.query_selector_all(RM)) == len(tiles), f'{size} second remove')
             await tap(pg, 'compare-last')
             ok(await has(pg, 'locked-compare') and await path(pg) == '/profile', f'{size} Free compare not locked')
             await tap(pg, 'locked-compare-go-pro')
@@ -268,9 +327,13 @@ async def run(size, reps):
             await tap(pg, 'recently-removed')
             ok(await has(pg, 'removed-list') and await has(pg, 'removed-rw-1'), f'{size} removed list')
             ok('27 days left' in (await text(pg, 'removed-rw-1') or '') and '1 day left' in (await text(pg, 'removed-rw-3') or ''), f'{size} days left')
-            await tap(pg, 'restore-rw-1')
+            # a quick double tap restores one workout only, not the row that slides under the finger
+            e = await el(pg, 'restore-rw-1'); await e.scroll_into_view_if_needed(); bb = await e.bounding_box()
+            await pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); await pg.wait_for_timeout(60)
+            await pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); await pg.wait_for_timeout(300)
+            ok(await has(pg, 'removed-rw-2') and await has(pg, 'removed-rw-3'), f'{size} a double tap on Restore restored two workouts')
             ok(not await has(pg, 'removed-rw-1', wait=200) and await text(pg, 'removed-message') == 'Push day is back in Saved workouts.', f'{size} restore')
-            await tap(pg, 'restore-rw-2'); await tap(pg, 'restore-rw-3')
+            await pg.wait_for_timeout(800); await tap(pg, 'restore-rw-2'); await pg.wait_for_timeout(800); await tap(pg, 'restore-rw-3')
             ok(await text(pg, 'removed-empty') == 'Nothing removed in the last 30 days.', f'{size} empty removed list')
             await go(pg, '/profile', '?removed=0'); await tap(pg, 'recently-removed')
             ok(await has(pg, 'removed-empty'), f'{size} removed=0 not empty')
@@ -367,6 +430,12 @@ async def run(size, reps):
             ok(await attr(pg, 'photo-permission', 'aria-checked') == 'false', f'{size} withdraw')
             await tap(pg, 'compare-last'); await on(pg, '/progress-photos')
             ok(await has(pg, 'compare-photos', R), f'{size} after withdraw it does not ask again')
+            await tap(pg, 'compare-photos', R)
+            ok(await focus_in(pg, 'permission-sheet'), f'{size} focus did not move into the permission sheet: {await focused_id(pg)}')
+            ok(await tab_stays(pg, 'permission-sheet'), f'{size} Tab left the permission sheet: {await focused_id(pg)}')
+            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+            ok(not await has(pg, 'permission-sheet', R, 300) and await has(pg, 'changed-not-now', R), f'{size} Escape is not Not now')
+            ok(await text(pg, 'photos-screen-message', R) == 'Your photo is saved. Nothing was sent.', f'{size} Escape message')
 
             # 14 All my photos
             await go(pg, '/progress-photos', '?plan=pro')

@@ -31,6 +31,9 @@ export function addTodayPhoto(pose: Pose) {
   });
 }
 
+/** The poses Add asks for on Profile (Ryan, 2026-12-07). Flexed is taken on Progress photos. */
+const addPoses: Pose[] = ['front', 'side', 'back'];
+
 export function PhotosCard() {
   const session = useSession();
   const profile = useProfile();
@@ -38,6 +41,10 @@ export function PhotosCard() {
   const pro = session.plan === 'pro';
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState('');
+  // Add asks which pose first; the X asks before removing (Ryan, 2026-12-07).
+  const [askPose, setAskPose] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const toRemove = profile.photos.find((photo) => photo.id === removing) ?? null;
   const columns = size === 'phone' ? 3 : 4;
   const newestFirst = [...profile.photos].sort((a, b) => b.day - a.day);
 
@@ -51,10 +58,34 @@ export function PhotosCard() {
         primary
         testID="add-photo"
         onPress={() => {
-          addTodayPhoto('front');
-          setMessage(`Stand-in Front photo added for ${dayText(today())}. The camera and photo library come in a later ticket.`);
+          setAskPose(true);
+          setRemoving(null);
+          setMessage('');
         }}
       />
+      {askPose ? (
+        <View style={styles.ask} testID="add-photo-pose" role="dialog" aria-label="Which pose?">
+          <Text style={type.bodyBold}>Which pose?</Text>
+          <Text style={type.small}>Today&apos;s photo in that pose is replaced if you already took one.</Text>
+          <View style={styles.askRow}>
+            {addPoses.map((pose) => (
+              <SmallButton
+                key={pose}
+                label={poseLabel(pose)}
+                accessibilityLabel={`Add a ${poseLabel(pose)} photo`}
+                testID={`add-photo-${pose}`}
+                style={styles.askButton}
+                onPress={() => {
+                  addTodayPhoto(pose);
+                  setAskPose(false);
+                  setMessage(`Stand-in ${poseLabel(pose)} photo added for ${dayText(today())}. The camera and photo library come in a later ticket.`);
+                }}
+              />
+            ))}
+          </View>
+          <SmallButton label="Cancel" accessibilityLabel="Cancel adding a photo" testID="add-photo-cancel" onPress={() => setAskPose(false)} />
+        </View>
+      ) : null}
       <Message text={message} testID="photos-message" />
       {newestFirst.length === 0 ? (
         <Text style={type.small} testID="photos-empty">
@@ -70,8 +101,9 @@ export function PhotosCard() {
                   accessibilityLabel={`Remove ${poseLabel(photo.pose)} photo from ${dayText(photo.day)}`}
                   testID={`photo-remove-${photo.id}`}
                   onPress={() => {
-                    deletePhotos([photo.id]);
-                    setMessage(`Removed the ${poseLabel(photo.pose)} photo from ${dayText(photo.day)}.`);
+                    setRemoving(photo.id);
+                    setAskPose(false);
+                    setMessage('');
                   }}
                   style={({ pressed }) => [styles.remove, pressed && { opacity: 0.7 }]}>
                   <Icon name="close" size={18} />
@@ -84,6 +116,29 @@ export function PhotosCard() {
           ))}
         </View>
       )}
+      {toRemove ? (
+        <View style={[styles.ask, styles.askDanger]} testID="remove-photo-confirm" role="alertdialog" aria-label="Remove this photo?">
+          <Text style={type.bodyBold}>Remove this photo? This can&apos;t be undone.</Text>
+          <Text style={type.small}>
+            {poseLabel(toRemove.pose)} photo from {dayText(toRemove.day)}
+          </Text>
+          <View style={styles.askRow}>
+            <SmallButton
+              label="Remove"
+              danger
+              accessibilityLabel={`Remove the ${poseLabel(toRemove.pose)} photo from ${dayText(toRemove.day)}`}
+              testID="remove-photo-yes"
+              style={styles.askButton}
+              onPress={() => {
+                deletePhotos([toRemove.id]);
+                setRemoving(null);
+                setMessage(`Removed the ${poseLabel(toRemove.pose)} photo from ${dayText(toRemove.day)}.`);
+              }}
+            />
+            <SmallButton label="Cancel" accessibilityLabel="Cancel and keep the photo" testID="remove-photo-no" style={styles.askButton} onPress={() => setRemoving(null)} />
+          </View>
+        </View>
+      ) : null}
       <SmallButton
         label="Compare with my last photo"
         testID="compare-last"
@@ -117,6 +172,10 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { padding: spacing.xs, gap: 4 },
   date: { textAlign: 'center' },
+  ask: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.background },
+  askDanger: { borderColor: '#5A2A26' },
+  askRow: { flexDirection: 'row', gap: spacing.sm },
+  askButton: { flex: 1, minWidth: 0 },
   remove: {
     position: 'absolute',
     top: 0,
