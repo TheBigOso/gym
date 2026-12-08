@@ -42,14 +42,12 @@ async fn main() -> anyhow::Result<()> {
     }
     let db = gymbro_db::connect_lazy(&cfg.database_url, cfg.db_max_connections)?;
     let app = router(
-        AppState {
+        // Phase 0: no outside service clients yet (stream s2 builds them from the environment).
+        AppState::new(
             verifier,
-            db: db.clone(),
-            storage: gymbro_api::StorageCleaner::new(
-                &cfg.supabase_url,
-                cfg.supabase_secret_key.clone(),
-            ),
-        },
+            db.clone(),
+            gymbro_api::StorageCleaner::new(&cfg.supabase_url, cfg.supabase_secret_key.clone()),
+        ),
         &cfg.cors_allowed_origins,
     );
 

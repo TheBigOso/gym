@@ -1,14 +1,20 @@
-// Replaces process.env.EXPO_PUBLIC_TEST_BUILD with its value at build time in EVERY bundle, the web server
-// bundle included (Expo inlines EXPO_PUBLIC_ variables only in client bundles). The minifier then drops the
-// test-only branches and their require() calls, so no test code ships in a release (GYM-93.3).
-module.exports = function inlineTestFlag({ types: t }) {
+// Replaces process.env.EXPO_PUBLIC_TEST_BUILD and process.env.EXPO_PUBLIC_USE_SERVER with their values at build
+// time in EVERY bundle, the web server bundle included (Expo inlines EXPO_PUBLIC_ variables only in client
+// bundles). The minifier then drops the branches that cannot run and their require() calls:
+// - no test code ships in a release (GYM-93.3);
+// - with the server switch off, no server code (supabase-js, the sync layer) is in any bundle (server wave 2,
+//   src/server/gate.ts).
+const INLINED = ['EXPO_PUBLIC_TEST_BUILD', 'EXPO_PUBLIC_USE_SERVER'];
+
+module.exports = function inlineBuildFlags({ types: t }) {
   return {
-    name: 'inline-test-build-flag',
+    name: 'inline-build-flags',
     visitor: {
       MemberExpression(path) {
-        if (!path.matchesPattern('process.env.EXPO_PUBLIC_TEST_BUILD')) return;
+        const name = INLINED.find((n) => path.matchesPattern(`process.env.${n}`));
+        if (!name) return;
         if (path.parentPath.isAssignmentExpression() && path.parent.left === path.node) return;
-        path.replaceWith(t.stringLiteral(process.env.EXPO_PUBLIC_TEST_BUILD ?? ''));
+        path.replaceWith(t.stringLiteral(process.env[name] ?? ''));
       },
     },
   };

@@ -57,6 +57,50 @@ impl WebhookAuth {
     }
 }
 
+/// The RevenueCat REST api, used by `POST /v1/billing/refresh` to read one subscriber
+/// (`GET /v1/subscribers/{app_user_id}`, where app_user_id is the Supabase user id).
+///
+/// Phase 0 stub: holds the settings only. Stream s3 adds the request and its tests. The secret key
+/// stays on the server (`REVENUECAT_SECRET_KEY`), never in the app, and is never printed.
+#[derive(Clone)]
+pub struct RevenueCatApi {
+    pub base_url: String,
+    secret_key: String,
+}
+
+/// RevenueCat's REST address.
+pub const DEFAULT_API_URL: &str = "https://api.revenuecat.com";
+
+impl std::fmt::Debug for RevenueCatApi {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RevenueCatApi")
+            .field("base_url", &self.base_url)
+            .finish_non_exhaustive()
+    }
+}
+
+impl RevenueCatApi {
+    pub fn new(base_url: impl Into<String>, secret_key: impl Into<String>) -> Self {
+        Self {
+            base_url: base_url.into().trim_end_matches('/').to_string(),
+            secret_key: secret_key.into(),
+        }
+    }
+
+    /// `REVENUECAT_SECRET_KEY` (required), `REVENUECAT_API_URL` (optional).
+    pub fn from_env() -> Result<Self, ClientError> {
+        Ok(Self::new(
+            env::or_default("REVENUECAT_API_URL", DEFAULT_API_URL),
+            env::required("REVENUECAT_SECRET_KEY")?,
+        ))
+    }
+
+    /// The secret key, for the request's Authorization header only.
+    pub fn secret_key(&self) -> &str {
+        &self.secret_key
+    }
+}
+
 /// RevenueCat event types. Unknown kinds are kept as text and recorded, never applied.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventType {

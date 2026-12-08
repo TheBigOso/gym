@@ -35,7 +35,7 @@ impl From<DbError> for ApiError {
             }
             DbError::NotAllowed => AppError::Forbidden("refused by the database".into()),
             DbError::OwnerProtected => {
-                AppError::Forbidden("the owner account cannot be deleted".into())
+                AppError::owner_protected().with_detail("delete_account refused the owner")
             }
             DbError::NoSubject => AppError::Unauthorized("claims without a user".into()),
             e if e.is_unavailable() => AppError::Unavailable(e.to_string()),

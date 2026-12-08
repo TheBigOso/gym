@@ -31,6 +31,16 @@ export const TABLES = {
   entitlements: 'entitlements',
   proPeriods: 'pro_periods',
   accountRoles: 'account_roles',
+  // Server wave 2 (Phase 0): column lists from the migrations' grants to authenticated.
+  savedWorkouts: 'saved_workouts',
+  savedWorkoutExercises: 'saved_workout_exercises',
+  favorites: 'favorites',
+  bodyWeightLogs: 'body_weight_logs',
+  leaderboardPrefs: 'leaderboard_prefs',
+  sharingSettings: 'sharing_settings',
+  notificationPrefs: 'notification_prefs',
+  // Read only: the Rust api writes both sides of the conversation (POST /v1/coach/messages).
+  coachMessages: 'coach_messages',
 } as const;
 
 /**
@@ -65,7 +75,8 @@ export const SHAPES: Record<string, TableShape> = {
   },
   [TABLES.workoutSettings]: {
     key: ['user_id'],
-    columns: ['user_id', 'goal', 'style', 'standard_sets', 'standard_reps', 'units'],
+    // use_last_time and use_standard arrive with supabase/migrations/10000 (GYM-89.5).
+    columns: ['user_id', 'goal', 'style', 'standard_sets', 'standard_reps', 'units', 'use_last_time', 'use_standard'],
     stamp: 'updated_at',
   },
   [TABLES.comments]: { key: ['id'], columns: ['id', 'exercise_id', 'parent_comment_id', 'body'], stamp: 'created_at' },
@@ -76,6 +87,43 @@ export const SHAPES: Record<string, TableShape> = {
     columns: ['id', 'user_id', 'pose', 'storage_path', 'taken_on', 'body_weight', 'weight_unit'],
     stamp: 'created_at',
   },
+  // Removing a saved workout sets removed_at (Recently removed can restore it).
+  [TABLES.savedWorkouts]: {
+    key: ['id'],
+    columns: ['id', 'user_id', 'name', 'groups', 'saved_on', 'unit', 'is_coach', 'source_session_id', 'removed_at', 'updated_at'],
+    stamp: 'updated_at',
+  },
+  // sets is jsonb: [{weight, reps, ...}] per planned set.
+  [TABLES.savedWorkoutExercises]: {
+    key: ['saved_workout_id', 'exercise_id'],
+    columns: ['saved_workout_id', 'exercise_id', 'user_id', 'position', 'sets', 'updated_at'],
+    stamp: 'updated_at',
+  },
+  // A star is removed with deleted_at, so the removal reaches the person's other devices.
+  [TABLES.favorites]: {
+    key: ['user_id', 'exercise_id'],
+    columns: ['user_id', 'exercise_id', 'deleted_at', 'updated_at'],
+    stamp: 'updated_at',
+  },
+  // user_id is filled by the server (auth.uid()); the app may not write it.
+  [TABLES.bodyWeightLogs]: { key: ['id'], columns: ['id', 'weight', 'unit', 'logged_at'], stamp: 'created_at' },
+  [TABLES.leaderboardPrefs]: {
+    key: ['user_id'],
+    columns: ['user_id', 'world', 'weight_class', 'ratio', 'age_group', 'ticked_classes', 'starred_classes', 'opening_sort', 'updated_at'],
+    stamp: 'updated_at',
+  },
+  [TABLES.sharingSettings]: {
+    key: ['user_id'],
+    columns: ['user_id', 'workouts', 'stats', 'body_weight', 'photos', 'leaderboards', 'let_people_find_me', 'updated_at'],
+    stamp: 'updated_at',
+  },
+  // updated_at is stamped by the server here (no grant), so it is compared, never sent.
+  [TABLES.notificationPrefs]: {
+    key: ['user_id'],
+    columns: ['user_id', 'push_enabled', 'friend_request', 'request_accepted', 'friend_record', 'comment_replies', 'pro_ending'],
+    stamp: 'updated_at',
+  },
+  [TABLES.coachMessages]: { key: ['id'], stamp: 'created_at' },
 };
 
 const DEFAULT_SHAPE: TableShape = { key: ['id'], stamp: 'updated_at' };
@@ -111,6 +159,15 @@ const RULES: Record<string, Rule> = {
   [TABLES.entitlements]: 'server-facts',
   [TABLES.proPeriods]: 'server-facts',
   [TABLES.accountRoles]: 'server-facts',
+  [TABLES.savedWorkouts]: 'newest-wins',
+  [TABLES.savedWorkoutExercises]: 'newest-wins',
+  [TABLES.favorites]: 'newest-wins',
+  // A weigh-in is only ever added (no updated_at to compare).
+  [TABLES.bodyWeightLogs]: 'added-only',
+  [TABLES.leaderboardPrefs]: 'newest-wins',
+  [TABLES.sharingSettings]: 'newest-wins',
+  [TABLES.notificationPrefs]: 'newest-wins',
+  [TABLES.coachMessages]: 'server-facts',
 };
 
 /**
