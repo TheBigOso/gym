@@ -1,5 +1,6 @@
 /**
  * The Stats charts (GYM-65, GYM-84, GYM-10.2): bars, with an optional line on top, drawn with plain views.
+ * The line (reps) has its own band above the bars, with its value over each dot, so it never sits on a bar's value label.
  * Each bar carries its own spoken label, and the whole chart a one line summary for screen readers.
  */
 
@@ -22,6 +23,10 @@ export type Bar = {
 
 const HEIGHT = 150;
 const DOT = 8;
+/** The band above the bars where the reps line is drawn: its value label, then the dot. */
+const LINE_BAND = 52;
+const LINE_TOP = 22;
+const LINE_BOTTOM = LINE_BAND - 8;
 
 export function BarChart({
   title,
@@ -44,7 +49,7 @@ export function BarChart({
   const hasLine = !!lineLegend && bars.some((bar) => bar.line !== undefined);
   const column = bars.length ? width / bars.length : 0;
   const points = hasLine
-    ? bars.map((bar, index) => ({ x: column * (index + 0.5), y: HEIGHT - ((bar.line ?? 0) / lineMax) * (HEIGHT - 28) - 14 }))
+    ? bars.map((bar, index) => ({ x: column * (index + 0.5), y: LINE_BOTTOM - ((bar.line ?? 0) / lineMax) * (LINE_BOTTOM - LINE_TOP), value: bar.line ?? 0 }))
     : [];
 
   return (
@@ -55,12 +60,12 @@ export function BarChart({
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={styles.legendBar} />
-          <Text style={type.small}>{barLegend}</Text>
+          <Text style={[type.small, styles.legendText]}>{barLegend}</Text>
         </View>
         {hasLine ? (
           <View style={styles.legendItem}>
             <View style={styles.legendLine} />
-            <Text style={type.small}>{lineLegend}</Text>
+            <Text style={[type.small, styles.legendText]}>{lineLegend}</Text>
           </View>
         ) : null}
       </View>
@@ -70,16 +75,9 @@ export function BarChart({
         </Text>
       ) : (
         <View accessible accessibilityLabel={summary} role="img" aria-label={summary}>
-          <View style={styles.plot} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-            {bars.map((bar) => (
-              <View key={bar.key} style={styles.column} testID={`${testID}-bar`} aria-label={bar.spoken}>
-                <Text numberOfLines={1} style={styles.value}>
-                  {bar.valueText}
-                </Text>
-                <View style={[styles.bar, { height: Math.max(2, (bar.value / max) * (HEIGHT - 28)) }]} />
-              </View>
-            ))}
-            {width > 0
+          {hasLine ? (
+            <View style={styles.lineBand} testID={`${testID}-line-band`} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+              {width > 0
               ? points.slice(1).map((point, index) => {
                   const from = points[index];
                   const dx = point.x - from.x;
@@ -98,11 +96,30 @@ export function BarChart({
                   );
                 })
               : null}
-            {width > 0
-              ? points.map((point, index) => (
-                  <View key={`dot-${index}`} pointerEvents="none" testID={`${testID}-dot`} style={[styles.dot, { left: point.x - DOT / 2, top: point.y - DOT / 2 }]} />
-                ))
-              : null}
+              {width > 0
+                ? points.map((point, index) => (
+                    <View key={`dot-${index}`} pointerEvents="none">
+                      <Text
+                        numberOfLines={1}
+                        testID={`${testID}-dot-label`}
+                        style={[styles.dotLabel, { left: point.x - column / 2, width: column, top: point.y - DOT / 2 - 16 }]}>
+                        {point.value.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+                      </Text>
+                      <View testID={`${testID}-dot`} style={[styles.dot, { left: point.x - DOT / 2, top: point.y - DOT / 2 }]} />
+                    </View>
+                  ))
+                : null}
+            </View>
+          ) : null}
+          <View style={styles.plot}>
+            {bars.map((bar) => (
+              <View key={bar.key} style={styles.column} testID={`${testID}-bar`} aria-label={bar.spoken}>
+                <Text numberOfLines={1} style={styles.value} testID={`${testID}-value`}>
+                  {bar.valueText}
+                </Text>
+                <View style={[styles.bar, { height: Math.max(2, (bar.value / max) * (HEIGHT - 28)) }]} />
+              </View>
+            ))}
           </View>
           <View style={styles.labels}>
             {bars.map((bar) => (
@@ -127,14 +144,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, minWidth: 0 },
+  legendText: { flexShrink: 1 },
   legendBar: { width: 12, height: 12, borderRadius: 2, backgroundColor: colors.accent },
   legendLine: { width: 16, height: 2, backgroundColor: colors.text },
+  lineBand: { height: LINE_BAND },
   plot: { height: HEIGHT, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: colors.line },
   column: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 2, paddingHorizontal: 3 },
   value: { fontFamily: fonts.bodySemiBold, fontSize: 11, color: colors.textMuted, maxWidth: '100%' },
   bar: { width: '70%', maxWidth: 48, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.accent },
   segment: { position: 'absolute', height: 2, backgroundColor: colors.text },
+  dotLabel: { position: 'absolute', textAlign: 'center', fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: colors.text },
   dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.text, borderWidth: 1, borderColor: colors.background },
   labels: { flexDirection: 'row', paddingTop: spacing.xs },
   label: { flex: 1, minWidth: 0, textAlign: 'center', fontFamily: fonts.body, fontSize: 11, color: colors.textMuted, paddingHorizontal: 2 },

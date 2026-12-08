@@ -4,6 +4,7 @@
  * Pro sees the drop-down, the time slider, the tiles, the chart, the table and the score.
  * Opened from Finish (address ?from=finish) it adds the finish-up card and the floating Done.
  * Free sees the locked card; after Finish, the short summary with the two locked cards.
+ * Anyone who has never finished a workout, Free too, sees "No workouts yet" with Start workout (Ryan, 2026-12-07).
  */
 
 import { useLocalSearchParams } from 'expo-router';
@@ -74,7 +75,20 @@ export function StatsScreen() {
   const isPro = session.plan === 'pro';
   const showDone = isPro && fromFinish;
 
+  const empty = (
+    <View style={styles.card} testID="stats-empty">
+      <Text accessibilityRole="header" style={type.heading}>
+        No workouts yet
+      </Text>
+      <Text style={type.body}>Finish your first workout to see your stats here.</Text>
+      <Button label="Start workout" variant="primary" testID="stats-start-workout" onPress={() => goTo(screens.home.path)} />
+    </View>
+  );
+
   const body = (() => {
+    // Never finished a workout: the same "No workouts yet" for Free and Pro; Free gets the locked card once there is one.
+    if (!shown) return empty;
+
     if (!isPro) {
       const lockedStats = (
         <LockedCard
@@ -84,7 +98,7 @@ export function StatsScreen() {
           onGoPro={goPro}
         />
       );
-      if (fromFinish && shown) {
+      if (fromFinish) {
         const total = totalStats([shown]);
         return (
           <>
@@ -108,18 +122,6 @@ export function StatsScreen() {
         );
       }
       return lockedStats;
-    }
-
-    if (!shown) {
-      return (
-        <View style={styles.card} testID="stats-empty">
-          <Text accessibilityRole="header" style={type.heading}>
-            No workouts yet
-          </Text>
-          <Text style={type.body}>Finish your first workout to see your stats here.</Text>
-          <Button label="Start workout" variant="primary" testID="stats-start-workout" onPress={() => goTo(screens.home.path)} />
-        </View>
-      );
     }
 
     const options = showForOptions(shown);
@@ -148,14 +150,15 @@ export function StatsScreen() {
           <BarChart
             title="Weight moved, by exercise"
             testID="stats-chart"
-            barLegend={`Weight moved (${units})`}
-            lineLegend="Reps"
+            barLegend={`Bars: weight moved (${units})`}
+            lineLegend="Line: reps"
             summary={`Weight moved by exercise, ${rangeWord}: ${total.bars.map((bar) => `${bar.name} ${weightText(bar.moved, units)}, ${numberText(bar.reps)} reps`).join('; ')}`}
             bars={total.bars.map((bar) => ({
               key: bar.id,
               label: bar.name,
               value: bar.moved,
-              valueText: Math.round(bar.moved).toLocaleString('en-US'),
+              // The same one decimal as the Weight moved tile (weightText without the unit, which the legend carries).
+              valueText: numberText(bar.moved),
               line: bar.reps,
               spoken: `${bar.name}: ${weightText(bar.moved, units)}, ${numberText(bar.reps)} reps`,
             }))}
@@ -166,6 +169,7 @@ export function StatsScreen() {
       );
     } else {
       const stats = exerciseStats(range, exercise.id);
+      const bodyweight = stats.bars.length > 0 && stats.top === 0;
       const change = stats.change === null ? 'One session' : stats.change === 0 ? 'No change' : `${stats.change > 0 ? '+' : '-'}${weightText(Math.abs(stats.change), units)}`;
       numbers = (
         <>
@@ -178,21 +182,38 @@ export function StatsScreen() {
               { key: 'one-rep-max', label: 'Est. one-rep max', value: stats.oneRepMax > 0 ? weightText(stats.oneRepMax, units) : 'None' },
             ]}
           />
-          <BarChart
-            title={`Top weight, ${exercise.name}`}
-            testID="stats-chart"
-            barLegend={`Top weight (${units})`}
-            lineLegend="Reps in the top set"
-            summary={`Top weight of ${exercise.name} by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${weightText(bar.top, units)}`).join('; ')}`}
-            bars={stats.bars.map((bar) => ({
-              key: bar.key,
-              label: bar.label,
-              value: bar.top,
-              valueText: numberText(bar.top),
-              line: bar.reps,
-              spoken: `${bar.label}: ${weightText(bar.top, units)} for ${numberText(bar.reps)} reps`,
-            }))}
-          />
+          {bodyweight ? (
+            // Bodyweight: no weight to chart, so the bars are the reps of the top set and there is no line.
+            <BarChart
+              title={`Reps in the top set, ${exercise.name} (bodyweight)`}
+              testID="stats-chart"
+              barLegend="Bars: reps (bodyweight)"
+              summary={`Reps in the top set of ${exercise.name}, bodyweight, by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${numberText(bar.reps)} reps`).join('; ')}`}
+              bars={stats.bars.map((bar) => ({
+                key: bar.key,
+                label: bar.label,
+                value: bar.reps,
+                valueText: numberText(bar.reps),
+                spoken: `${bar.label}: bodyweight for ${numberText(bar.reps)} reps`,
+              }))}
+            />
+          ) : (
+            <BarChart
+              title={`Top weight, ${exercise.name}`}
+              testID="stats-chart"
+              barLegend={`Bars: top weight (${units})`}
+              lineLegend="Line: reps in the top set"
+              summary={`Top weight of ${exercise.name} by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${weightText(bar.top, units)}`).join('; ')}`}
+              bars={stats.bars.map((bar) => ({
+                key: bar.key,
+                label: bar.label,
+                value: bar.top,
+                valueText: numberText(bar.top),
+                line: bar.reps,
+                spoken: `${bar.label}: ${weightText(bar.top, units)} for ${numberText(bar.reps)} reps`,
+              }))}
+            />
+          )}
           <SetsTable exercise={exercise} before={lastTime(workouts, shown, exercise.id)} units={units} />
           <ScoreCard moved={stats.moved} bestLift={stats.top} bodyWeight={bodyWeight} units={units} rangeWord={rangeWord} />
         </>

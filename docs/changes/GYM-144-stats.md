@@ -9,13 +9,26 @@ The Stats placeholder is replaced by the real screen, built from the wire diagra
 - **Save as a workout:** saves once, stays on Stats, shows "Saved as [name]", the button then reads Saved and is disabled.
 - **Where you left off:** shown only while the workout on screen has an unchecked set; Pick up where you left off reopens that workout on the first exercise with an unchecked set.
 - **Back to the workout:** the finished workout becomes the workout in progress again with every set, weight, rep and check kept (it leaves the finished list, so Finish again adds it back once).
-- **Never finished a workout (Pro):** "No workouts yet. Finish your first workout to see your stats here." with Start workout (goes Home, as on the mockup).
-- **Free:** from the menu, only the locked card "Stats are part of Pro" with Go Pro. After Finish: the short summary (weight moved, sets done, time; Save as a workout, Back to the workout, Done to the Leaderboard) and the two locked cards (stats, and "Unlock with Pro to see the Leaderboard").
+- **Never finished a workout (Free and Pro):** "No workouts yet. Finish your first workout to see your stats here." with Start workout (goes Home, as on the mockup).
+- **Free:** from the menu, once there is any finished workout, only the locked card "Stats are part of Pro" with Go Pro. After Finish: the short summary (weight moved, sets done, time; Save as a workout, Back to the workout, Done to the Leaderboard) and the two locked cards (stats, and "Unlock with Pro to see the Leaderboard").
 - **Desktop:** the Favorites panel on the right (Home's own Favorites component, so the GYM-143 line is the same everywhere).
 - Weights show in `today-workout.units`; stand-in history kilograms are converted to one decimal (GYM-202). Half sets count 0.5 set and add what is typed (GYM-138).
 - Kept: `testID="screen-6"`, the test-only `open-7` button (test builds only), the frame's back button to Home.
 
 Files: `gymbro/src/app/stats.tsx`, `gymbro/src/stats/` (stats-screen.tsx, data.ts, store.ts, actions.ts, cards.tsx, controls.tsx, range-slider.tsx, bar-chart.tsx), `gymbro/scripts/check-stats.py`.
+
+## Ryan's answers (2026-12-07)
+- A Free user who has never done a workout sees "No workouts yet" with Start workout, not the locked card. Once there is any workout, Free sees the locked card. Done in this change.
+- The time slider for an older workout counts back from that day, and its first stop reads "That day". As built.
+- Estimated one-rep max uses the Epley formula; body weight comes from Profile later (stand-in 90 kg until then). As built.
+- Stats opened during a workout shows today's finished workout, or the last finished one. As built.
+- Free Done (on the short summary after Finish) reads "Done". As built.
+- Where you left off shows for today's workout only. As built.
+
+## Validation lows fixed (2026-12-07)
+- The reps line now has its own band above the bars, with the reps value over each dot and the legend "Line: reps" (bars: "Bars: weight moved (lb)"), so a dot or line never sits on a bar's value label.
+- The bar value label uses the same one decimal formatting as the Weight moved tile (the unit is in the legend).
+- For a bodyweight exercise the chart shows reps in the top set as the bars, titled "Reps in the top set, Push-up (bodyweight)", with no line.
 
 ## Not in this stream
 Top bar, menu, search, bottom bar, rail, side menu and resume bar are the shell's. Finish itself is the Workout stream's. Saving into the real Saved workouts list is stream 3's (see stand-ins).
@@ -31,9 +44,10 @@ Top bar, menu, search, bottom bar, rail, side menu and resume bar are the shell'
 ## Checks
 - `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
 - `scripts/check-stats.py` at phone, tablet and desktop, `check-home.py phone 1`, `check-shell.py phone 1`: phone 176, tablet 161, desktop 165 checks, 0 failed; check-home phone 177 checks, 0 failed; check-shell phone 400 checks, 0 failed.
+- After Ryan's answer and the validation lows (2026-12-07): new checks for the Free empty screen, the reps line clear of the bar labels with its own labels and legend, bar labels formatted like the tile, and the bodyweight chart (reps as bars, label says so, text inside the card). `check-stats.py`: phone 192, tablet 177, desktop 181 checks, 0 failed; `check-shell.py phone 1`: 400 checks, 0 failed.
 
 ## Proof
-Screenshots in `media/GYM-144-stats/` at 390x844, 1024x768 and 1440x900 for pro-finish, pro-menu, pro-empty, free-finish and free-menu (plus `-full` tall captures of the long pages), and `stats-phone.mp4`, a phone recording of the Pro finish flow and the Free summary.
+Screenshots in `media/GYM-144-stats/` at 390x844, 1024x768 and 1440x900 for pro-finish, pro-menu, pro-empty, free-finish, free-menu and free-empty (new; pro-menu and pro-finish refreshed for the chart), `pro-bodyweight-phone.png` (bodyweight chart) (plus `-full` tall captures of the long pages), and `stats-phone.mp4`, a phone recording of the Pro finish flow and the Free summary.
 
 ## How to undo
 Revert the commit; `src/app/stats.tsx` goes back to the Placeholder.

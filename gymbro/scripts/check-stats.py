@@ -68,6 +68,19 @@ async def tiles(pg):
     return await pg.evaluate("""()=>Object.fromEntries([...document.querySelectorAll('[data-testid="screen-6"] [data-testid^="stats-tile-"]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>[e.dataset.testid.slice(11),e.innerText.split('\\n').pop().trim()]))""")
 
 
+async def texts(pg, tid):
+    return await pg.evaluate("""(t)=>[...document.querySelectorAll('[data-testid="screen-6"] [data-testid="'+t+'"]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.innerText.trim())""", tid)
+
+
+async def line_clear(pg):
+    # Every reps dot and line segment and its value label must keep clear of every bar value label.
+    return await pg.evaluate("""()=>{const q=t=>[...document.querySelectorAll('[data-testid="screen-6"] [data-testid="'+t+'"]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect());
+      const band=q('stats-chart-line-band')[0];const marks=[...q('stats-chart-dot'),...q('stats-chart-dot-label')];
+      const vals=q('stats-chart-value');const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+      const over=marks.filter(m=>vals.some(v=>hit(m,v))).length;const outside=band?marks.filter(m=>m.top<band.top-1||m.bottom>band.bottom+1).length:-1;
+      const lowest=band?Math.min(...vals.map(v=>v.top))>=band.bottom-1:false;return {over,outside,lowest}}""")
+
+
 async def path(pg): return await pg.evaluate('location.pathname')
 
 
@@ -118,6 +131,14 @@ async def run(size, reps):
             ok(await shown(pg, 'open-7'), f'{size} test-only open-7 missing')
             await click(pg, 'open-7'); ok(await on(pg, '/leaderboard'), f'{size} open-7 went to {await path(pg)}')
             await go(pg)
+            # 1b Free who has never done a workout: No workouts yet with Start workout, not the locked card (Ryan, 2026-12-07)
+            await go(pg, '?history=0')
+            ok(await shown(pg, 'stats-empty') and 'No workouts yet' in (await text(pg, 'stats-empty') or ''), f'{size} free never trained: no empty Stats')
+            ok(await absent(pg, 'stats-locked'), f'{size} free never trained shows the locked card')
+            ok(await shown(pg, 'stats-start-workout'), f'{size} free never trained: no Start workout')
+            await layout(pg, f'{size} free empty')
+            await click(pg, 'stats-start-workout'); ok(await on(pg, '/'), f'{size} free Start workout went to {await path(pg)}')
+            await go(pg)
             back = await pg.query_selector('[data-testid="back-button"]')
             if back and await back.is_visible():
                 await back.click(); ok(await on(pg, '/'), f'{size} back button went to {await path(pg)}')
@@ -136,6 +157,15 @@ async def run(size, reps):
             ok(t.get('workouts') == '1' and t.get('sets') == '7', f'{size} 1d tiles {t}')
             ok(await count(pg, 'stats-chart-bar') == 2, f'{size} chart bars {await count(pg, "stats-chart-bar")}')
             ok(await count(pg, 'stats-chart-dot') == 2, f'{size} reps line dots {await count(pg, "stats-chart-dot")}')
+            # 2 the reps line keeps clear of the bar labels and has its own labels
+            lc = await line_clear(pg)
+            ok(lc['over'] == 0 and lc['outside'] == 0 and lc['lowest'], f'{size} reps line on the bar labels {lc}')
+            ok((await texts(pg, 'stats-chart-dot-label')) == ['32', '45'], f'{size} reps labels {await texts(pg, "stats-chart-dot-label")}')
+            legend = await text(pg, 'stats-chart') or ''
+            ok('Line: reps' in legend and 'Bars: weight moved (lb)' in legend, f'{size} chart legend {legend[:80]!r}')
+            # 3 bar label and tile use the same number formatting
+            vals = await texts(pg, 'stats-chart-value')
+            ok(vals[:1] == [t.get('moved', '').removesuffix(' lb')] and vals[1:] == ['0'], f'{size} bar labels {vals} vs tile {t.get("moved")}')
             ok(await shown(pg, 'stats-row-barbell-bench-press') and await shown(pg, 'stats-row-push-up'), f'{size} table rows missing')
             ok(await shown(pg, 'stats-score-moved') and await shown(pg, 'stats-score-ratio'), f'{size} score card missing')
             ok(await shown(pg, 'stats-save-card'), f'{size} Save as a workout missing from the menu view')
@@ -189,6 +219,13 @@ async def run(size, reps):
             ok((await attr(pg, 'stats-stop-90d', 'aria-pressed')) == 'true' and (await attr(pg, 'stats-show-for', 'aria-label')) == 'Show stats for: Push-up', f'{size} choices not remembered')
             t = await tiles(pg)
             ok(t.get('top') == 'Bodyweight', f'{size} push-up top weight {t}')
+            # 4 bodyweight: the bars are reps and the chart says so
+            chart = await text(pg, 'stats-chart') or ''
+            ok('Reps in the top set, Push-up (bodyweight)' in chart and 'Bars: reps' in chart, f'{size} bodyweight chart label {chart[:90]!r}')
+            vals = await texts(pg, 'stats-chart-value')
+            ok(vals and all(v != '0' for v in vals) and await count(pg, 'stats-chart-dot') == 0, f'{size} bodyweight bars {vals}')
+            spill = await pg.evaluate("""()=>{const c=[...document.querySelectorAll('[data-testid="screen-6"] [data-testid="stats-chart"]')].filter(e=>e.getBoundingClientRect().width>0).pop().getBoundingClientRect();return [...document.querySelectorAll('[data-testid="screen-6"] [data-testid="stats-chart"] [dir]')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>c.right+1||r.left<c.left-1)}).map(e=>e.innerText.slice(0,30))}""")
+            ok(not spill, f'{size} bodyweight chart text past the card edge {spill[:3]}')
             # Save as a workout: once, then Saved
             name = await text(pg, 'stats-workout-name')
             await click(pg, 'stats-save')
