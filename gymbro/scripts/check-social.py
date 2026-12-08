@@ -128,6 +128,7 @@ async def run(size, reps):
                 e = await find(pg, 'jump-activity'); await e.scroll_into_view_if_needed(); await e.focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(600)
                 top = await pg.evaluate("document.querySelector('[data-testid=\"screen-8\"] [data-testid=\"activity\"]').getBoundingClientRect().top")
                 ok(top < 200, f'{size} Enter on the jump link did not scroll ({top})')
+            await go(pg, '/social')
             e = await find(pg, 'leaderboard-card'); await e.scroll_into_view_if_needed(); await e.focus(); await pg.keyboard.press('Enter')
             ok(await on(pg, '/leaderboard'), f'{size} Enter on the leaderboard card went to {await path(pg)}')
             # 2 kudos toggle, mouse and keyboard (Pro, so the person's own photo post shows)
