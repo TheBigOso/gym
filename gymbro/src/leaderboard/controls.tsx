@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  link: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { minHeight: touchTarget, minWidth: touchTarget, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: spacing.xs },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.accent },
 });
