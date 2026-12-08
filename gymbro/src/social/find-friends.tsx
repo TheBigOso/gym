@@ -23,6 +23,7 @@ import {
   declineRequest,
   nameOf,
   removeFriend,
+  requestSearch,
   say,
   searchPeople,
   sendRequest,
@@ -79,7 +80,11 @@ export function FindFriends({
         label="Search for friends"
         placeholder="Name, name#number or email"
         value={query}
-        onChangeText={setQuery}
+        onChangeText={(text) => {
+          setQuery(text);
+          // Switch on: asks the server a moment after typing stops. Switch off: nothing to ask.
+          requestSearch(text);
+        }}
         autoCapitalize="none"
         autoCorrect={false}
         testID="friend-search"
@@ -269,7 +274,7 @@ const fromLabel: Record<ConsentKind, string> = {
 /** Send friend request: changes to show it was sent; friends only after the other person accepts. */
 function RequestButton({ id, testID }: { id: string; testID: string }) {
   const social = useSocial();
-  const name = personById(id)?.profileName ?? '';
+  const name = nameOf(id);
   if (social.friends.includes(id)) return <Text style={styles.state}>Friends</Text>;
   if (social.incoming.includes(id)) {
     return (

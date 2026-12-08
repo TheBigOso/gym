@@ -6,6 +6,7 @@
  * - The contacts note in a web browser (GYM-162): contacts are read in the phone or tablet app.
  */
 
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
@@ -13,8 +14,8 @@ import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
 
 import { copyInviteLink } from './invite';
-import { inviteLink, personById, type Sharing } from './stand-in';
-import { newInviteCode, useSocial } from './store';
+import { inviteLink, type Sharing } from './stand-in';
+import { friendPage, loadFriendPage, nameOf, newInviteCode, useSocial } from './store';
 import { Sheet } from './sheet';
 import { SmallButton } from './ui';
 
@@ -52,9 +53,12 @@ const parts: { key: keyof Sharing; label: string }[] = [
 
 export function FriendProfileSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const social = useSocial();
-  const person = personById(id);
+  // Switch on: what the friend turned on comes from the server. Switch off: the stand-in person.
+  useEffect(() => loadFriendPage(id), [id]);
+  const found = friendPage(id, social);
+  const person = found?.page;
   const stillFriend = social.friends.includes(id);
-  const name = person?.profileName ?? 'Someone';
+  const name = found?.name ?? nameOf(id);
   return (
     <Sheet title={name} onClose={onClose} closeLabel="Back to Social" closeTestID="profile-close" testID="profile-sheet">
       <View style={styles.who}>

@@ -1,11 +1,12 @@
 /**
  * Screen 7, Leaderboard (GYM-67, GYM-68, GYM-150, GYM-191, GYM-148, GYM-149, GYM-78).
  * Pro: who and what to compare, the time range, the ranked list, who sees you here, the weight class and the
- * plain words sentence. Free: only the locked card. Ranks come from stand-in lifters (./data.ts).
+ * plain words sentence. Free: only the locked card. Ranks come from stand-in lifters (./data.ts) with the server
+ * switch off, and from the server's leaderboard() call with it on (./store.ts useRanking).
  */
 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
@@ -18,13 +19,13 @@ import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { useSession } from '@/state/session';
 
 import { Chip, LinkButton, Section, SwitchRow, shared } from './controls';
-import { ageGroups, classFor, classesText, rank, standInMe, summarySentence, weightClasses, type Scope } from './data';
+import { ageGroups, classFor, classesText, standInMe, summarySentence, weightClasses, type Scope } from './data';
 import { ExercisePicker } from './exercise-picker';
 import { LockedCard } from './locked-card';
 import { RankedList } from './ranked-list';
 import { openCoach } from '@/coach/actions';
 
-import { applyOpeningSort, compareOn, setLeaderboard, setMyPrivacy, tapHeading, toggledNumber, useLeaderboard, useMyPrivacy } from './store';
+import { applyOpeningSort, compareOn, setLeaderboard, setMyPrivacy, tapHeading, toggledNumber, useLeaderboard, useMyPrivacy, useRanking } from './store';
 import { TimeRange } from './time-range';
 
 /** Where Stats sends the person after a finished workout (GYM-78, GYM-145). */
@@ -97,11 +98,8 @@ function ProBoard({
   const state = useLeaderboard();
   const goTo = useGoTo();
   const privacy = useMyPrivacy();
-  const ranking = useMemo(
-    () => rank(state, privacy, session.profileName),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.scope, state.ageGroup, state.exercise, state.rangeIndex, state.classes, state.sort, state.direction, privacy.world, privacy.inClasses, privacy.showRatio, session.profileName]
-  );
+  // Stand-in ranks with the switch off; the server's leaderboard() answer with it on.
+  const ranking = useRanking(state, privacy, session.profileName, session.plan);
   const myClass = classFor(standInMe.bodyWeight);
 
   // Compare on buttons: All exercises, the starred exercises, then any picked from the sheet.
@@ -156,6 +154,11 @@ function ProBoard({
 
   const list = (
     <Section title="Ranks" testID="ranks-section">
+      {state.liveError ? (
+        <Text style={type.small} testID="ranks-error">
+          {state.liveError}
+        </Text>
+      ) : null}
       <RankedList ranking={ranking} showRatio={state.exercise !== 'all'} direction={state.direction} onHeading={tapHeading} />
     </Section>
   );
