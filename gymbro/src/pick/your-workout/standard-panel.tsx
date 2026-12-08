@@ -86,8 +86,15 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                 less="Fewer standard sets"
                 more="More standard sets"
                 testID="standard-sets"
-                onLess={() => setTodayWorkout({ standardSets: stepSets(workout.standardSets, -1) })}
-                onMore={() => setTodayWorkout({ standardSets: stepSets(workout.standardSets, 1) })}
+                onLess={() => {
+                  setMessage('');
+                  setTodayWorkout({ standardSets: stepSets(workout.standardSets, -1) });
+                }}
+                onMore={() => {
+                  setMessage('');
+                  setTodayWorkout({ standardSets: stepSets(workout.standardSets, 1) });
+                }}
+                onSame={() => setMessage('')}
                 onCommit={(next) => {
                   const checked = checkSets(next);
                   if ('message' in checked) {
@@ -105,8 +112,16 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                 less="Fewer standard reps"
                 more="More standard reps"
                 testID="standard-reps"
-                onLess={() => setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, -1) })}
-                onMore={() => setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, 1) })}
+                // Plus, minus, or the same number typed again clear an old message (validation, GYM-90).
+                onLess={() => {
+                  setMessage('');
+                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, -1) });
+                }}
+                onMore={() => {
+                  setMessage('');
+                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, 1) });
+                }}
+                onSame={() => setMessage('')}
                 onMinus={() => setMessage('The least is 1 standard rep.')}
                 onCommit={(next) => {
                   // Typed too, whole numbers 1 to 100 (Ryan, 2026-12-08); a decimal or a number out of range keeps the old one and says why.

@@ -60,5 +60,12 @@ New screen, so no before or diff images (the step was a placeholder).
 - Kept as built: 9,999 lb (4,500 kg) and 999 rep limits here; max 10 sets; the half set stays last on plus and minus; a never-done exercise with only "last time" on starts with the standard.
 - Checks: `check-your-workout.py` types 98, 101, 7.5, 0 and 2 into standard reps and steps to 100 and 1; it checks a set on the Workout screen, adds an exercise, and walks Cancel, Add to my workout (checked set kept, new pick in the strip count, nothing finished) and Start new (old workout saved with its checked set, new one unchecked with every pick).
 
+## Fixes from validation (2026-12-08)
+- A minus typed in a number box stays in the box until it is deleted, so "-3" typed key by key keeps the old number and "The least is 1 standard rep." (it was read as 3). On the web the number is selected a moment after focus only if typing has not begun, so a fast first key is never swallowed.
+- Plus, minus, or the number already shown typed again clear an old message (standard sets, standard reps, and the set rows).
+- Escape closes the "add to it or start new" question like Cancel; after Cancel or Escape keyboard focus goes back to Start workout.
+- After Undo on Stats keyboard focus goes to the reopened workout's first set (else its sets card).
+- Checks added: `check-your-workout.py` (minus key by key and fast, minus deleted then 5, plus, minus and retyping clear the message, Escape and focus on the question), `check-workout.py` (focus after Undo).
+
 ## How to undo
 Revert the commit; the step goes back to the placeholder.

@@ -244,6 +244,10 @@ async def run(size, reps):
             after = (await checked_count(pg), await text(pg, 'strip-count'), len(await rows_text(pg)))
             ok(after == before, f'{size} Undo did not reopen the workout as it was: {before} then {after}')
             ok(await shown(pg, 'finish-workout') and await shown(pg, 'sets-finish'), f'{size} workout not in progress after Undo')
+            # validation GYM-144: keyboard focus lands on the reopened workout's first set
+            await pg.wait_for_timeout(600)
+            fid = await pg.evaluate("document.activeElement&&document.activeElement.closest('[data-testid=\"screen-5\"]')?document.activeElement.dataset.testid:null")
+            ok(fid in ('set-1', 'sets-card'), f'{size} focus after Undo on {fid!r}')
 
             # 10 gear panel: the one Standard sets and reps panel, shared with Your workout (joining pass)
             P = '[data-testid="standard-panel"]'

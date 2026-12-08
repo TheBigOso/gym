@@ -9,7 +9,7 @@
 
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -100,7 +100,29 @@ export function StatsScreen() {
   );
   const undo = () => {
     setUndoShown(false);
-    if (undoFinish(session.pickedExercises)) goTo(screens.workout.path);
+    if (!undoFinish(session.pickedExercises)) return;
+    goTo(screens.workout.path);
+    // Keyboard focus follows to the reopened workout: its first set, else its sets card (validation, GYM-144).
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      let tries = 0;
+      const focusFirstSet = () => {
+        const visible = (tid: string) =>
+          [...document.querySelectorAll<HTMLElement>(`[data-testid="screen-5"] [data-testid="${tid}"]`)].find((e) => e.offsetParent !== null);
+        const first = visible('set-1');
+        const card = visible('sets-card');
+        if (first) {
+          first.focus();
+          return;
+        }
+        if (card && tries > 10) {
+          card.setAttribute('tabindex', '-1');
+          card.focus();
+          return;
+        }
+        if (++tries < 30) setTimeout(focusFirstSet, 80);
+      };
+      setTimeout(focusFirstSet, 80);
+    }
   };
   const goPro = useOpenGoPro();
   const isPro = session.plan === 'pro';

@@ -4,8 +4,8 @@
  * The gear opens the Standard sets and reps panel. The bar at the bottom has Add more and Start workout.
  */
 
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -104,6 +104,22 @@ export function YourWorkoutBar() {
   const picks = session.pickedExercises;
   const count = picks.length;
   const [asking, setAsking] = useState(false);
+  const startRef = useRef<{ focus?: () => void } | null>(null);
+  // Cancel or Escape closes the question and puts keyboard focus back on Start workout (validation, GYM-90).
+  const cancelAsk = () => {
+    setAsking(false);
+    if (Platform.OS === 'web') setTimeout(() => startRef.current?.focus?.(), 0);
+  };
+  useEffect(() => {
+    if (!asking || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setAsking(false);
+      setTimeout(() => startRef.current?.focus?.(), 0);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [asking]);
   // A workout already going: ask whether these join it or a new one starts (Ryan, 2026-12-08).
   const start = () => {
     if (session.workoutInProgress) setAsking(true);
@@ -135,7 +151,7 @@ export function YourWorkoutBar() {
                 startNewWorkout(session);
               }}
             />
-            <Button label="Cancel" variant="quiet" testID="start-ask-cancel" style={styles.askButton} onPress={() => setAsking(false)} />
+            <Button label="Cancel" variant="quiet" testID="start-ask-cancel" style={styles.askButton} onPress={cancelAsk} />
           </View>
         </View>
       ) : null}
@@ -145,6 +161,7 @@ export function YourWorkoutBar() {
       <View style={styles.barRow}>
         <Button label="Add more" variant="secondary" testID="add-more" style={styles.addMore} onPress={() => setSession({ pickStep: 'exercises' })} />
         <Pressable
+          ref={startRef as never}
           accessibilityRole="button"
           accessibilityLabel="Start workout"
           accessibilityState={{ disabled: count === 0 }}
