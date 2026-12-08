@@ -28,7 +28,7 @@
 
 ## Checks
 - `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
-- `scripts/check-saved-search.py`: phone 114 checks 0 failed, tablet 114/0, desktop 114/0 (1 rep each, test build).
+- `scripts/check-saved-search.py`: phone 114 checks 0 failed, tablet 114/0, desktop 114/0 (1 rep each, test build). After Ryan's answers (coming soon line): phone 118/0, tablet 118/0, desktop 118/0.
 - `scripts/check-home.py phone 1`: 177 checks, 0 failed. `scripts/check-shell.py phone 1`: 400 checks, 0 failed.
 - One step of the check (reopening the sheet and unpicking) failed when the machine was busy and passed on a clean run. It now unpicks whatever the reopened sheet shows as picked, and still checks that both picks show.
 
@@ -48,7 +48,13 @@ Recording: [media/GYM-70-saved-search/demo-phone.mp4](media/GYM-70-saved-search/
 - Profile `removedWorkouts` / `restoredWorkouts`: this store keeps its own `removed` list; pick one owner.
 - The menu's Saved workouts count (GYM-189) can read `useSaved().saved.length` (+1 when there is a coach row).
 
-## Open questions for Ryan
+## Ryan's answers (2026-12-07, through the integrator)
+- Confirm wording stays: "Replace today's picks?" (Replace, Cancel) and "Remove (name)?" (Remove, Cancel).
+- The sheet opened with no muscle group picked starts with every group checked: keep.
+- The AI coach row shows whenever a coach workout exists: keep.
+- Cardio and Stretching checked in the sheet now show "Cardio is coming soon." / "Stretching is coming soon." (both: "Cardio and Stretching are coming soon."), the same line as the exercise list, instead of listing nothing. Checked by section 17b of the check script.
+
+## Open questions for Ryan (answered above)
 - Confirm box words (GYM-125 left them open): "Replace today's picks?" with Replace and Cancel; "Remove (name)?" with Remove and Cancel.
 - The sheet opened with no muscle group picked starts with every group checked (the whole library). The tickets only cover today's groups starting checked.
 - The AI coach row is marked Pro on the wire diagram; it shows whenever a coach workout is set, since only the coach (Pro) can set it.

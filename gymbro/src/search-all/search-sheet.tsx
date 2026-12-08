@@ -15,7 +15,7 @@ import type { TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { muscleGroups } from '@/home/groups';
-import { equipmentNames, type Exercise } from '@/pick/library';
+import { comingSoonNames, equipmentNames, type Exercise } from '@/pick/library';
 import { togglePick, toggleStarred } from '@/pick/picks';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -112,6 +112,9 @@ export function SearchSheet() {
     [text, checked, session.starredExercises, session.history]
   );
   const nothing = list.starred.length + list.recent.length + list.rest.length === 0;
+  // Cardio and Stretching have no moves yet: checked, they say so, as on the exercise list (Ryan, 2026-12-07).
+  const soon = comingSoonNames.filter((group) => checked.includes(group));
+  const onlySoon = soon.length > 0 && soon.length === checked.length;
   const count = session.pickedExercises.length;
 
   const close = () => {
@@ -188,7 +191,14 @@ export function SearchSheet() {
             }}
           />
 
-          {nothing ? (
+          {soon.length > 0 ? (
+            <View style={styles.soon} testID="sa-coming-soon">
+              <Text style={type.small}>
+                {soon.join(' and ')} {soon.length === 1 ? 'is' : 'are'} coming soon.
+              </Text>
+            </View>
+          ) : null}
+          {nothing && onlySoon ? null : nothing ? (
             <Text accessibilityLiveRegion="polite" style={styles.none} testID="sa-empty">
               No exercise matches. Try another word or muscle group.
             </Text>
@@ -268,6 +278,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, minHeight: touchTarget, fontFamily: fonts.body, fontSize: 16, color: colors.text },
   clear: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   clearMark: { fontSize: 16, color: colors.textMuted },
+  soon: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
   none: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.textMuted, padding: spacing.md },
   list: { gap: spacing.lg },
   part: { gap: spacing.sm },
