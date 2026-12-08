@@ -16,6 +16,8 @@ create schema if not exists auth;
 create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
   email text unique,
+  -- Set when the person confirms their sign-in email (the worker removes accounts not confirmed within 7 days).
+  email_confirmed_at timestamptz,
   created_at timestamptz not null default now()
 );
 -- Supabase reads the signed-in user from the request's JWT claims; tests set them with set_config.
