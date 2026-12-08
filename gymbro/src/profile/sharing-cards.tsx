@@ -12,6 +12,7 @@ import { Avatar } from '@/components/avatar';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
+import { deleteContactMatches } from '@/social/store';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
@@ -157,7 +158,11 @@ export function ContactsCard() {
       <SmallButton
         label="Delete my contact matches"
         testID="delete-matches"
-        onPress={() => setMessage('Contact matches deleted. Friends you accepted stay friends.')}
+        onPress={() => {
+          // Social's matches go (People you may know from contacts); friends stay friends.
+          deleteContactMatches();
+          setMessage('Contact matches deleted. Friends you accepted stay friends.');
+        }}
       />
       <Message text={message} testID="contacts-message" />
     </Card>

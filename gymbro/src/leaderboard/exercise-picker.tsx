@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
@@ -64,6 +65,7 @@ export function ExercisePicker({
   };
 
   const phone = size === 'phone';
+  useRestoreFocus(visible);
   return (
     <Modal visible={visible} transparent animationType={phone ? 'slide' : 'fade'} onRequestClose={close}>
       <View style={[styles.area, !phone && styles.areaWide]}>

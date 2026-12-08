@@ -6,6 +6,7 @@
 
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
+import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { Button } from '@/components/button';
 import { colors, radius, spacing, type } from '@/constants/theme';
 
@@ -15,6 +16,7 @@ import { useCoach } from './store';
 export function VideoSheet() {
   const coach = useCoach();
   const visible = coach.videoStep !== 'none';
+  useRestoreFocus(visible);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={cancelVideo}>
       <View style={styles.scrim}>

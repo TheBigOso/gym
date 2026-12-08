@@ -4,8 +4,9 @@
  * Phone and tablet: one column. Computer: two columns.
  */
 
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
 import { useInert } from '@/hooks/use-inert';
@@ -31,6 +32,19 @@ export function ProfileScreen() {
   const two = size === 'desktop';
   // While the QR sheet is open the page behind it cannot be reached by Tab, taps or screen readers.
   const behind = useInert(qr);
+  // /profile?part=privacy (the Menu's Privacy line, Social's "Choose what to share") opens at the privacy part,
+  // which starts with "What friends can see". On the web the card is scrolled to the top of the page.
+  const { part } = useLocalSearchParams<{ part?: string }>();
+  const privacyRef = useRef<ComponentRef<typeof View>>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (part !== 'privacy' || Platform.OS !== 'web') return;
+      const timer = setTimeout(() => {
+        (privacyRef.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'start' });
+      }, 200);
+      return () => clearTimeout(timer);
+    }, [part])
+  );
 
   const left = (
     <>
@@ -42,9 +56,11 @@ export function ProfileScreen() {
   );
   const right = (
     <>
-      <FriendsCard />
-      <WorldCard />
-      <ContactsCard />
+      <View ref={privacyRef} style={styles.part} testID="profile-privacy-part">
+        <FriendsCard />
+        <WorldCard />
+        <ContactsCard />
+      </View>
       <SettingsCard />
       <NoticesCard />
       <SignInCard />
@@ -99,5 +115,6 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg, width: '100%', maxWidth: 1200 },
   column: { flex: 1, minWidth: 0, gap: spacing.lg },
   single: { width: '100%', maxWidth: 720 },
+  part: { gap: spacing.lg },
   testButtons: { gap: spacing.sm, maxWidth: 720 },
 });

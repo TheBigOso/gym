@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useScreenSize } from '@/hooks/use-screen-size';
 
 import { NoticeBar } from './notice';
@@ -36,6 +37,8 @@ export function Sheet({
   const size = useScreenSize();
   const insets = useSafeAreaInsets();
   const phone = size === 'phone';
+  // Escape closes the Modal; focus goes back to the button that opened the sheet, not the page body.
+  useRestoreFocus(true);
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <View

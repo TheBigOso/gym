@@ -8,6 +8,10 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { exerciseByName } from '@/pick/library';
+import { addSaved } from '@/pick/saved/saved-store';
+import { setProfile } from '@/profile/store';
+
 import {
   contactMatches,
   contactsNotOnApp,
@@ -246,6 +250,26 @@ export function kudosCount(post: Post, state: SocialState): number {
 export function saveCopy(postId: string) {
   if (current.saved.includes(postId)) return;
   set({ saved: [...current.saved, postId] });
+  // The copy is listed in Saved workouts on Pick exercises (joining pass), with the friend's sets and reps.
+  const post = current.posts.find((item) => item.id === postId);
+  if (post?.kind === 'shared') {
+    const exercises = post.exercises
+      .map((item) => ({ found: exerciseByName(item.name), item }))
+      .filter((entry): entry is { found: NonNullable<typeof entry.found>; item: typeof entry.item } => Boolean(entry.found));
+    addSaved({
+      name: post.title,
+      groups: Array.from(new Set(exercises.map((entry) => entry.found.group))),
+      units: 'lb',
+      exercises: exercises.map(({ found, item }) => ({
+        id: found.id,
+        sets: Array.from({ length: Math.max(1, Math.round(item.sets)) }, () => ({
+          weight: post.withWeights && item.weight ? Number.parseFloat(item.weight) || 0 : 0,
+          reps: item.reps,
+          done: false,
+        })),
+      })),
+    });
+  }
   say('Saved to your workouts. Find the copy in Saved workouts on Pick exercises.');
 }
 
@@ -281,7 +305,11 @@ const matchesFor: Record<ConsentKind, string[]> = {
 export function allowFinder(kind: ConsentKind) {
   const outcome = outcomes[kind];
   // The phone's own prompt was refused: the Profile Contacts switch stays off.
-  if (kind === 'contacts' && outcome !== 'refused') contactsAllowedHooks.forEach((hook) => hook());
+  if (kind === 'contacts' && outcome !== 'refused') {
+    // The Profile Contacts switch turns on only after Allow contacts here (GYM-164).
+    setProfile({ contacts: true });
+    contactsAllowedHooks.forEach((hook) => hook());
+  }
   set({ finders: { ...current.finders, [kind]: outcome } });
   if (outcome === 'matched') {
     const found = matchesFor[kind].filter(
@@ -296,10 +324,7 @@ export function allowFinder(kind: ConsentKind) {
 }
 
 /**
- * Hook for the Profile Contacts card (GYM-164): runs when Allow contacts succeeds.
- * INTEGRATOR: wire Profile in one place, for example in src/profile/store.ts:
- *   onContactsAllowed(() => setProfile({ contacts: true }));
- * (or replace the hook call in allowFinder with that direct call once both folders are merged).
+ * Extra listeners for a successful Allow contacts (GYM-164). Profile's Contacts switch is set directly in allowFinder.
  */
 const contactsAllowedHooks = new Set<() => void>();
 export function onContactsAllowed(hook: () => void) {

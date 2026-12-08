@@ -98,10 +98,9 @@ export function ConsentScreen() {
   const goTo = useGoTo();
 
   const allow = () => {
-    // Choose what to share opens Profile with every switch still off (GYM-20). Profile's own
-    // "What friends can see" part is stream 8's; going to it directly is an integrator change.
+    // Choose what to share opens Profile at "What friends can see", every switch still off (GYM-20).
     if (kind === 'share') {
-      goTo(screens.profile.path);
+      goTo(`${screens.profile.path}?part=privacy`);
       return;
     }
     allowFinder(kind);

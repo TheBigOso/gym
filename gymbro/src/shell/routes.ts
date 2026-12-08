@@ -205,7 +205,8 @@ export const menuLines: MenuLine[] = [
   { key: 'friends', label: 'Friends', icon: 'social', path: screens.social.path },
   { key: 'stats', label: 'Stats', icon: 'chart', path: screens.stats.path },
   { key: 'settings', label: 'Settings', icon: 'gear', path: screens.profile.path },
-  { key: 'privacy', label: 'Privacy', icon: 'shield', path: screens.profile.path },
+  // Opens the privacy part of Profile (wire diagram).
+  { key: 'privacy', label: 'Privacy', icon: 'shield', path: `${screens.profile.path}?part=privacy` },
   {
     key: 'developer',
     label: 'Developer panel',

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -26,6 +27,7 @@ import { setView, useView } from './store';
 export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose?: () => void } = {}) {
   const view = useView();
   const shown = visible ?? view.panelOpen;
+  useRestoreFocus(shown);
   const workout = useTodayWorkout();
   const session = useSession();
   const size = useScreenSize();
