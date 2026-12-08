@@ -1,0 +1,41 @@
+/**
+ * The exercise library as Pick exercises sees it (GYM-06, GYM-83): every exercise with its muscle group and equipment.
+ * Names come from the stand-in index, groups and equipment from a file made by scripts/make-exercise-groups.py.
+ * The server catalog (GYM-18, GYM-54) replaces both.
+ */
+
+import { muscleGroups } from '@/home/groups';
+
+type Entry = [id: string, name: string, aliases: string[]];
+export type Exercise = { id: string; name: string; group: string; equipment: number };
+
+export const equipmentNames = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Other'] as const;
+
+/** Cardio and Stretching have no exercise lists yet (GYM-123). */
+export const comingSoonNames: readonly string[] = ['Cardio', 'Stretching'];
+
+let all: Exercise[] | null = null;
+let byId: Map<string, Exercise> | null = null;
+
+function load(): Exercise[] {
+  if (!all) {
+    const names = require('@/data/exercise-index.json') as Entry[];
+    const sorted = require('@/data/exercise-groups.json') as Record<string, [number, number]>;
+    all = names
+      .filter(([id]) => sorted[id])
+      .map(([id, name]) => ({ id, name, group: muscleGroups[sorted[id][0]], equipment: sorted[id][1] }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    byId = new Map(all.map((exercise) => [exercise.id, exercise]));
+  }
+  return all;
+}
+
+export function exerciseById(id: string): Exercise | undefined {
+  load();
+  return byId!.get(id);
+}
+
+/** Every exercise in the given muscle groups, A to Z. */
+export function exercisesIn(groups: readonly string[]): Exercise[] {
+  return load().filter((exercise) => groups.includes(exercise.group));
+}

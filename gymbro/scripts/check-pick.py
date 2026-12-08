@@ -6,10 +6,11 @@ Then run, once per size, with how many times to repeat:
     python3 scripts/check-pick.py phone 3
 Prints the number of checks and every failure.
 """
+import os
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 
-BASE = 'http://localhost:8082'
+BASE = os.environ.get('GYM_BASE', 'http://localhost:8082')
 SIZES = {'phone': (390, 844), 'narrow': (360, 740), 'tablet': (1024, 768), 'desktop': (1440, 900)}
 GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core', 'Cardio', 'Stretching']
 fails = []; checks = 0
@@ -52,6 +53,23 @@ async def go(pg, p, q=''):
 async def selected(pg, tab): return await pg.get_attribute(f'[data-testid="step-{tab}"]', 'aria-selected')
 async def checked(pg, g): return await pg.get_attribute(f'[data-testid="group-{g}"]', 'aria-checked')
 async def boxes(pg): return len([1 for e in await pg.query_selector_all('[data-testid="screen-4"] [data-testid="home-search"], [data-testid="top-bar"] [data-testid="home-search"]') if await e.is_visible()])
+
+
+async def rows(pg):
+    return await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-4"] [data-testid^="ex-pick-"]')].map(e=>({id:e.dataset.testid.slice(8),label:e.getAttribute('aria-label'),checked:e.getAttribute('aria-checked'),text:e.innerText}))""")
+async def tap(pg, tid):
+    el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="{tid}"]')
+    if not el: return False
+    await el.scroll_into_view_if_needed(); await el.click(); await pg.wait_for_timeout(250); return True
+async def off(pg, tid):
+    el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="{tid}"]')
+    return await el.evaluate("e=>e.disabled===true||e.getAttribute('aria-disabled')==='true'") if el else None
+async def inner(pg, tid):
+    el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="{tid}"]')
+    return (await el.inner_text()).strip() if el else None
+async def attr(pg, tid, a):
+    el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="{tid}"]')
+    return await el.get_attribute(a) if el else None
 
 async def run(size, reps):
     w, h = SIZES[size]
@@ -102,7 +120,7 @@ async def run(size, reps):
             await click(pg, 'step-groups')
             ok(await checked(pg, 'Chest') == 'true', f'{size} selection lost after steps')
             # 6 the stand-in buttons still open the sheet and the workout screen
-            await click(pg, 'step-exercises'); await click(pg, 'open-4a')
+            await click(pg, 'step-exercises'); await click(pg, 'search-all')
             ok(await on(pg, '/search-exercises'), f'{size} Search all exercises went to {await path(pg)}')
             await go(pg, '/pick-exercises', '?step=workout'); await click(pg, 'open-5')
             ok(await on(pg, '/workout'), f'{size} Open workout went to {await path(pg)}')
@@ -133,6 +151,99 @@ async def run(size, reps):
             await pg.keyboard.press('Escape')
             ok(not await shown(pg, 'search-results', 300), f'{size} Escape on Pick')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll')
+            # 10 the exercise list (slice 2)
+            await go(pg, '/pick-exercises', '?selected=Chest,Back&step=exercises&noAds=1')
+            r = await rows(pg)
+            ok(len(r) == 40, f'{size} first page rows {len(r)}')
+            ok(await inner(pg, 'picked-count') == '0 exercises picked', f'{size} count {await inner(pg,"picked-count")!r}')
+            ok(await off(pg, 'lets-go'), f'{size} Lets go enabled with nothing picked')
+            try: await (await pg.query_selector('[data-testid="screen-4"] [data-testid="lets-go"]')).click(force=True, timeout=1500)
+            except Exception: pass
+            ok(await shown(pg, 'exercise-bar') and not await shown(pg, 'pick-workout-step', 300), f'{size} Lets go worked with nothing picked')
+            ok(all(('Chest' in x['label'] or 'Back' in x['label']) for x in r), f'{size} rows outside the groups')
+            ok(await inner(pg, 'today-groups') == 'Chest, Back', f'{size} today bar {await inner(pg,"today-groups")!r}')
+            # pick, unpick
+            first = r[0]['id']
+            await tap(pg, f'ex-pick-{first}')
+            ok((await rows(pg))[0]['checked'] == 'true' and 'Picked for today' in (await rows(pg))[0]['text'], f'{size} pick did not mark the row')
+            ok(await inner(pg, 'picked-count') == '1 exercise picked', f'{size} count after pick {await inner(pg,"picked-count")!r}')
+            ok(not await off(pg, 'lets-go'), f'{size} Lets go still off with one pick')
+            await tap(pg, f'ex-pick-{first}')
+            ok((await rows(pg))[0]['checked'] == 'false' and await inner(pg, 'picked-count') == '0 exercises picked', f'{size} unpick failed')
+            # keyboard: Space picks
+            el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="ex-pick-{first}"]')
+            await el.focus(); await pg.keyboard.press('Space'); await pg.wait_for_timeout(250)
+            ok((await rows(pg))[0]['checked'] == 'true', f'{size} Space did not pick')
+            await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
+            ok((await rows(pg))[0]['checked'] == 'false', f'{size} Enter did not unpick')
+            # star moves to the top and does not pick
+            fifth = r[4]['id']
+            await tap(pg, f'ex-star-{fifth}')
+            r2 = await rows(pg)
+            ok(r2[0]['id'] == fifth and r2[0]['checked'] == 'false', f'{size} star: first is {r2[0]["id"]} checked {r2[0]["checked"]}')
+            ok('Remove' in (await attr(pg, f'ex-star-{fifth}', 'aria-label') or ''), f'{size} star label')
+            await tap(pg, f'ex-star-{fifth}')
+            ok((await rows(pg))[4]['id'] == fifth or (await rows(pg))[0]['id'] != fifth, f'{size} unstar did not move it back')
+            # picked only
+            await tap(pg, 'picked-only')
+            ok(await inner(pg, 'nothing-matches') == 'Nothing picked yet.', f'{size} picked only empty: {await inner(pg,"nothing-matches")!r}')
+            await tap(pg, 'picked-only')
+            ids = [x['id'] for x in (await rows(pg))[:3]]
+            for i in ids: await tap(pg, f'ex-pick-{i}')
+            await tap(pg, 'filter-group'); await tap(pg, 'filter-group-Chest')
+            await tap(pg, 'picked-only')
+            got = [x['id'] for x in await rows(pg)]
+            ok(sorted(got) == sorted(ids), f'{size} picked only shows {len(got)} not 3 (group filter must not hide picks)')
+            await tap(pg, 'picked-only')
+            # group filter
+            await tap(pg, 'filter-group'); await tap(pg, 'filter-group-Back')
+            ok(all('Back' in x['label'] for x in await rows(pg)) and len(await rows(pg)) > 0, f'{size} group filter')
+            await tap(pg, 'filter-group'); await tap(pg, 'filter-group-all')
+            # equipment filter
+            await tap(pg, 'filter-equipment'); await tap(pg, 'filter-equipment-0')
+            rr = await rows(pg)
+            ok(len(rr) > 0 and all('Barbell' in x['label'] for x in rr), f'{size} equipment filter {len(rr)}')
+            # starred only with equipment that matches nothing
+            await tap(pg, 'starred-only')
+            ok(await attr(pg, 'starred-only', 'aria-checked') == 'true', f'{size} starred only off')
+            rs = await rows(pg)
+            await tap(pg, 'filter-equipment'); await tap(pg, 'filter-equipment-2')
+            ok(await inner(pg, 'nothing-matches') == 'No exercises match these filters.', f'{size} nothing matches: {await inner(pg,"nothing-matches")!r}')
+            await tap(pg, 'filter-equipment'); await tap(pg, 'filter-equipment-all')
+            await tap(pg, 'starred-only')
+            # picks survive filters, Lets go, Back, Clear
+            ok(await inner(pg, 'picked-count') == '3 exercises picked', f'{size} picks lost by filters: {await inner(pg,"picked-count")!r}')
+            await tap(pg, 'lets-go')
+            ok(await shown(pg, 'pick-workout-step') and await selected(pg, 'workout') == 'true', f'{size} Lets go did not open Your workout')
+            await click(pg, 'back-to-exercises')
+            ok(await inner(pg, 'picked-count') == '3 exercises picked', f'{size} picks lost going to Your workout and back')
+            await tap(pg, 'clear-picks')
+            ok(await inner(pg, 'picked-count') == '0 exercises picked' and await inner(pg, 'today-groups') == 'Chest, Back', f'{size} Clear picks')
+            # show more
+            await go(pg, '/pick-exercises', '?selected=Legs&step=exercises&noAds=1')
+            n1 = len(await rows(pg)); await tap(pg, 'show-more'); n2 = len(await rows(pg))
+            ok(n1 == 40 and n2 == 80, f'{size} show more {n1} then {n2}')
+            # coming soon
+            await go(pg, '/pick-exercises', '?selected=Cardio&step=exercises&noAds=1')
+            ok(await shown(pg, 'coming-soon') and len(await rows(pg)) == 0 and await off(pg, 'lets-go'), f'{size} Cardio only')
+            await go(pg, '/pick-exercises', '?selected=Core,Stretching&step=exercises&noAds=1')
+            ok(await shown(pg, 'coming-soon') and len(await rows(pg)) > 0, f'{size} Core and Stretching')
+            # how to do it opens the workout screen without picking
+            hid = (await rows(pg))[0]['id']
+            await tap(pg, f'ex-how-{hid}')
+            ok(await on(pg, '/workout'), f'{size} How to do it went to {await path(pg)}')
+            await pg.go_back(); await pg.wait_for_timeout(500)
+            # picks stay after leaving and coming back
+            await go(pg, '/pick-exercises', '?selected=Arms&step=exercises&noAds=1')
+            pid = (await rows(pg))[0]['id']; await tap(pg, f'ex-pick-{pid}')
+            await click(pg, 'main-home'); await on(pg, '/'); await click(pg, 'main-workout')
+            await on(pg, '/pick-exercises'); await click(pg, 'step-exercises')
+            ok(await inner(pg, 'picked-count') == '1 exercise picked', f'{size} pick lost after leaving: {await inner(pg,"picked-count")!r}')
+            # banner ad shows on Free and not on Pro
+            await go(pg, '/pick-exercises', '?selected=Arms&step=exercises')
+            ok(await shown(pg, 'banner-ad'), f'{size} no banner on Free')
+            await go(pg, '/pick-exercises', '?selected=Arms&step=exercises&plan=pro')
+            ok(not await pg.query_selector('[data-testid="screen-4"] [data-testid="banner-ad"]'), f'{size} banner on Pro')
         for rw in (360, 480, 600, 640, 700, 768, 900, 1024, 1280, 1440):
             await pg.set_viewport_size({'width': rw, 'height': 800}); await go(pg, '/pick-exercises')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} at {rw} sideways scroll')

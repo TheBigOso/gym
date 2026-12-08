@@ -10,6 +10,7 @@ For the production check (no test-only box) build WITHOUT the flag, serve on 808
     python3 scripts/check-sign-in.py phone 1 prod
 Needs Python with Playwright and Chrome. Prints the number of checks and every failure.
 """
+import os
 import asyncio,sys,json,re
 from playwright.async_api import async_playwright
 SIZES={'phone':(390,844),'narrow':(360,780),'tablet':(1024,768),'desktop':(1440,900),'w600':(600,900),'w640':(640,900),'w768':(768,1024),'w920':(920,800),'w1025':(1025,800)}
@@ -40,7 +41,7 @@ async def on(pg,path,wait=4000):
         await pg.wait_for_timeout(150); waited+=150
     return False
 async def run(size,reps,mode):
-    base='http://localhost:8082'
+    base=os.environ.get('GYM_BASE', 'http://localhost:8082')
     w,h=SIZES[size]
     async with async_playwright() as p:
         b=await p.chromium.launch(channel='chrome',args=['--no-sandbox'])

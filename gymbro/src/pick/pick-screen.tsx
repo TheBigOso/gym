@@ -18,6 +18,7 @@ import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 
+import { ExerciseBar, ExerciseStep } from './exercise-step';
 import { StepSwitch } from './step-switch';
 
 export function PickScreen() {
@@ -55,23 +56,7 @@ export function PickScreen() {
               ) : null}
             </>
           ) : session.pickStep === 'exercises' ? (
-            <View style={styles.panel} testID="pick-exercises-step">
-              <Text accessibilityRole="header" style={type.title}>
-                Exercises
-              </Text>
-              <Text style={type.small}>
-                {session.selectedGroups.length > 0
-                  ? `Groups picked: ${session.selectedGroups.join(', ')}.`
-                  : 'No muscle groups picked yet.'}
-              </Text>
-              <Text style={type.small}>The exercise list comes in the next slice.</Text>
-              <Button label="Back to Muscle groups" variant="secondary" testID="back-to-groups" onPress={() => setSession({ pickStep: 'groups' })} />
-              <PlaceholderButton
-                label={`Open ${screens.searchExercises.number} ${screens.searchExercises.name}`}
-                testID={`open-${screens.searchExercises.number}`}
-                onPress={() => open(screens.searchExercises.path)}
-              />
-            </View>
+            <ExerciseStep />
           ) : (
             <View style={styles.panel} testID="pick-workout-step">
               <Text accessibilityRole="header" style={type.title}>
@@ -91,6 +76,10 @@ export function PickScreen() {
       {session.pickStep === 'groups' && session.searchText.trim() === '' ? (
         <View style={[styles.barSlot, wide && styles.barSlotWide]} pointerEvents="box-none">
           <NextBar onPick={next} />
+        </View>
+      ) : session.pickStep === 'exercises' ? (
+        <View style={[styles.barSlot, wide && styles.barSlotWide]} pointerEvents="box-none">
+          <ExerciseBar />
         </View>
       ) : null}
     </View>

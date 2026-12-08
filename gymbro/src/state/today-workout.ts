@@ -1,0 +1,103 @@
+/**
+ * Today's workout, shared by Pick exercises (Your workout), the Workout screen and Stats (GYM-83, GYM-88, GYM-89, GYM-90, GYM-92).
+ * Which exercises are picked lives in the session (`pickedExercises`, in the order picked). This record holds
+ * everything about them: each set's weight and reps, which sets are checked off, the workout's name, the person's
+ * standard sets and reps, and the finished workouts of today. Reset on reload, like the rest of the stand-in.
+ * The server (GYM-18, GYM-54, GYM-83.1) replaces it.
+ */
+
+import { useSyncExternalStore } from 'react';
+
+export type PlannedSet = {
+  /** Weight in the person's unit (`units`). 0 is bodyweight. One decimal allowed, typed only. */
+  weight: number;
+  /** Reps, 1 to 999. One decimal allowed, typed only. */
+  reps: number;
+  /** Checked off on the Workout screen (GYM-88). Never set on Your workout. */
+  done: boolean;
+  /** The last row of a half set, like the 5th row of 4.5 sets (GYM-138). */
+  half?: boolean;
+};
+
+export type FinishedWorkout = {
+  name: string;
+  groups: string[];
+  /** When it was finished, as a Date.getTime() number. */
+  finishedAt: number;
+  exercises: { id: string; name: string; sets: PlannedSet[] }[];
+};
+
+export type TodayWorkout = {
+  /** Optional name from Your workout (GYM-192). Empty means it is listed by its muscle groups and date. */
+  name: string;
+  /** Sets for each picked exercise, by exercise id. Missing means "not set yet": use `startingSets`. */
+  sets: Record<string, PlannedSet[]>;
+  /** The exercise open on the Workout screen, by id. Empty means the first picked one. */
+  currentExercise: string;
+  /** When the workout in progress started (Date.getTime()), 0 when none. `session.workoutInProgress` stays the flag the frame reads. */
+  startedAt: number;
+  /** Standard sets and reps panel (GYM-89, GYM-183). */
+  standardSets: number;
+  standardReps: number;
+  useLastTime: boolean;
+  useStandard: boolean;
+  units: 'lb' | 'kg';
+  /** Workouts finished today, newest first. Stats (screen 6) reads the first one. */
+  finished: FinishedWorkout[];
+};
+
+let current: TodayWorkout = {
+  name: '',
+  sets: {},
+  currentExercise: '',
+  startedAt: 0,
+  standardSets: 4,
+  standardReps: 10,
+  useLastTime: true,
+  useStandard: true,
+  units: 'lb',
+  finished: [],
+};
+
+const listeners = new Set<() => void>();
+
+export function setTodayWorkout(change: Partial<TodayWorkout>) {
+  current = { ...current, ...change };
+  listeners.forEach((listener) => listener());
+}
+
+export function getTodayWorkout(): TodayWorkout {
+  return current;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useTodayWorkout(): TodayWorkout {
+  return useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => current
+  );
+}
+
+/**
+ * The sets an exercise starts with when it has none yet (GYM-183): last time's numbers when
+ * "Use what I did last time" is on and there is a last time, else the standard sets and reps at weight 0.
+ */
+export function startingSets(last: { sets: number; reps: number; weight: number } | undefined, workout: TodayWorkout = current): PlannedSet[] {
+  const from = workout.useLastTime && last ? last : { sets: workout.standardSets, reps: workout.standardReps, weight: 0 };
+  const whole = Math.floor(from.sets);
+  const rows: PlannedSet[] = Array.from({ length: whole }, () => ({ weight: from.weight, reps: from.reps, done: false }));
+  if (from.sets > whole) rows.push({ weight: from.weight, reps: from.reps, done: false, half: true });
+  return rows;
+}
+
+/** One exercise's sets: the ones set already, or its starting sets. */
+export function setsFor(id: string, last?: { sets: number; reps: number; weight: number }, workout: TodayWorkout = current): PlannedSet[] {
+  return workout.sets[id] ?? startingSets(last, workout);
+}
