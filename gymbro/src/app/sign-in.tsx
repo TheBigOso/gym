@@ -37,9 +37,12 @@ import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, spacing, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
-import { serverBuild } from '@/server/gate';
 import { href, screens } from '@/shell/routes';
 import { getSession, setSession, useSession, type Session } from '@/state/session';
+
+// The flag is read in place in each require condition below, not through serverBuild from @/server/gate: the
+// build folds only a literal condition it can see right there, before it collects require() calls, so an imported
+// (or even a local) serverBuild would leave the require (and supabase-js) in a switch-off bundle.
 
 const taglinePhone = "Every exercise, animated in 3D. Log your sets and see what's working.";
 const taglineShort = 'Every exercise, animated in 3D.';
@@ -57,9 +60,9 @@ const TestBox: typeof import('@/auth/test-box').TestBox | null =
 // Server builds only: the auth adapter and the two server-only steps. With the switch off the minifier drops these
 // lines with everything behind them, so the bundle has no server code (check-sync.py step 4).
 /* eslint-disable @typescript-eslint/no-require-imports */
-const live: typeof import('@/auth/server') | null = serverBuild ? require('@/auth/server') : null;
-const MfaStep: typeof import('@/auth/mfa').MfaStep | null = serverBuild ? require('@/auth/mfa').MfaStep : null;
-const NewPasswordStep: typeof import('@/auth/new-password').NewPasswordStep | null = serverBuild
+const live: typeof import('@/auth/server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('@/auth/server') : null;
+const MfaStep: typeof import('@/auth/mfa').MfaStep | null = process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('@/auth/mfa').MfaStep : null;
+const NewPasswordStep: typeof import('@/auth/new-password').NewPasswordStep | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? require('@/auth/new-password').NewPasswordStep
   : null;
 /* eslint-enable @typescript-eslint/no-require-imports */

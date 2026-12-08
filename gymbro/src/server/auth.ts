@@ -3,7 +3,7 @@
  *
  * Screens and stores may import this file (check-sync.py step 2), so it never statically imports the Supabase
  * client, the sync layer or anything that pulls them in. It loads src/auth/server.ts with
- *   serverBuild ? require('../auth/server') : null
+ *   process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('../auth/server') : null
  * so that with the switch off none of it is in the bundle (check-sync.py step 4), and every answer below is the
  * same as the Phase 0 stub: signed out, no user id, sign out does nothing here (the stand-in session handles it).
  *
@@ -13,13 +13,16 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { serverBuild } from './gate';
+// The flag is read in place in each require condition below, not through serverBuild from @/server/gate: the
+// build folds only a literal condition it can see right there, before it collects require() calls, so an imported
+// (or even a local) serverBuild would leave the require (and supabase-js) in a switch-off bundle.
+
 
 export type AuthState =
   | { status: 'signed-out' }
   | { status: 'signed-in'; userId: string; email: string | null; aal: 'aal1' | 'aal2' };
 
-const live: typeof import('../auth/server') | null = serverBuild
+const live: typeof import('../auth/server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('../auth/server')
   : null;

@@ -16,8 +16,11 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { serverBuild } from '@/server/gate';
 import { standInFavorites, standInHistory, type HistoryEntry } from '@/home/history';
+
+// The flag is read in place in each require condition below, not through serverBuild from @/server/gate: the
+// build folds only a literal condition it can see right there, before it collects require() calls, so an imported
+// (or even a local) serverBuild would leave the require (and supabase-js) in a switch-off bundle.
 
 export type Session = {
   signedIn: boolean;
@@ -76,7 +79,7 @@ export type Session = {
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 /** The auth adapter in a server build, else null (with the switch off it is not in the bundle at all). */
-const live: typeof import('@/auth/server') | null = serverBuild
+const live: typeof import('@/auth/server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('@/auth/server')
   : null;

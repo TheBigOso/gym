@@ -57,12 +57,14 @@ def unit_tests(out, times):
 
 
 def no_server_code_in_screens():
-    """The Sign in screen and session.ts load the adapter only behind serverBuild, so a switch-off bundle has none."""
+    """The Sign in screen, session.ts and server/auth.ts load the adapter only behind the literal switch test."""
     for rel in ('app/sign-in.tsx', 'state/session.ts', 'server/auth.ts'):
         text = open(os.path.join(SRC, rel), encoding='utf-8').read()
         for m in re.finditer(r"""require\(\s*['"]([^'"]*auth/(?:server|mfa|new-password))['"]\s*\)""", text):
             before = text[max(0, m.start() - 160):m.start()]
-            ok('serverBuild' in before, f'{rel} requires {m.group(1)} without serverBuild in front of it')
+            # The literal flag right before the require: the build folds it before it collects requires, so the
+            # switch-off bundle drops the adapter (an imported or local serverBuild would not be folded).
+            ok("process.env.EXPO_PUBLIC_USE_SERVER === '1'" in before[-120:], f'{rel} requires {m.group(1)} without the literal switch test in front of it')
         for m in re.finditer(r"""^import\s+(type\s+)?[^;]*?from\s+['"]([^'"]*auth/(?:server|mfa|new-password))['"]""", text, re.M):
             ok(bool(m.group(1)), f'{rel} statically imports {m.group(2)}')
 
