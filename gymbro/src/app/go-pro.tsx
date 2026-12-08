@@ -1,5 +1,6 @@
-import { Placeholder } from '@/shell/placeholder';
+import { GoProScreen } from '@/plan/go-pro-screen';
 
+/** Screen 2a, Go Pro (GYM-75). Built in src/plan/. */
 export default function Screen() {
-  return <Placeholder screen="goPro" />;
+  return <GoProScreen />;
 }
