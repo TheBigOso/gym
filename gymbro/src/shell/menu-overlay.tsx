@@ -39,6 +39,23 @@ export function MenuOverlay() {
       }),
     []
   );
+  // On the web the responder system does not see a mouse or pen drag reliably, so a pointer listener on the panel
+  // does the same job there. The release is watched on the whole window, so letting go outside the panel still counts.
+  const panel = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = panel.current as unknown as HTMLElement | null;
+    if (!node) return;
+    const onDown = (down: PointerEvent) => {
+      const onUp = (up: PointerEvent) => {
+        window.removeEventListener('pointerup', onUp, true);
+        if (up.clientX - down.clientX < -60 && Math.abs(up.clientY - down.clientY) < 80) closeMenu();
+      };
+      window.addEventListener('pointerup', onUp, true);
+    };
+    node.addEventListener('pointerdown', onDown, true);
+    return () => node.removeEventListener('pointerdown', onDown, true);
+  }, []);
 
   // On the web: the keyboard starts on Close, and Escape closes the Menu.
   useEffect(() => {
@@ -64,6 +81,7 @@ export function MenuOverlay() {
       />
       <View
         {...swipe.panHandlers}
+        ref={panel}
         accessibilityViewIsModal
         style={[
           styles.panel,

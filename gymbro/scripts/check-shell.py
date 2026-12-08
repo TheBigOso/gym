@@ -122,7 +122,7 @@ async def run(size,reps):
                 await goto(pg,'/'); await click(pg,'menu-button')
                 box=await pg.evaluate("""()=>{const r=document.querySelector('[data-testid="menu-identity"]').getBoundingClientRect();return [r.x+r.width/2, r.y+r.height+60]}""")
                 await pg.mouse.move(box[0], box[1]); await pg.mouse.down()
-                for i in range(1,9): await pg.mouse.move(box[0]-i*25, box[1]+2)
+                for i in range(1,9): await pg.mouse.move(box[0]-i*15, box[1]+2)
                 await pg.mouse.up(); await pg.wait_for_timeout(600)
                 ok(not await vis(pg,'screen-13'), f'{size} swipe left did not close the Menu')
             # 5 back buttons
