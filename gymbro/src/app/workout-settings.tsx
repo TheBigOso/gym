@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { WorkoutSettingsScreen } from '@/workout-settings/workout-settings-screen';
 
 export default function Screen() {
-  return <Placeholder screen="workoutSettings" />;
+  return <WorkoutSettingsScreen />;
 }

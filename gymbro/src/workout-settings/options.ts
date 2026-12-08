@@ -1,0 +1,73 @@
+/**
+ * The goals and styles of Workout settings (screen 11), written once (GYM-38, GYM-180, GYM-183, GYM-195).
+ * The numbers each style writes into the standard sets and reps live here only, so they change in one place.
+ */
+
+export type GoalKey = 'strength' | 'endurance' | 'hiit' | 'one-rep-max' | 'muscle-size';
+
+export type Goal = {
+  key: GoalKey;
+  /** The card's name. */
+  label: string;
+  /** How the goal reads inside a sentence, such as the Home tag "Your goal: muscle size". */
+  inline: string;
+  /** One short line under the name. Plain words, no claims. */
+  note: string;
+};
+
+/** The five goals, in the mockup's order. Default is Muscle size (GYM-195). */
+export const goals: Goal[] = [
+  { key: 'strength', label: 'Strength', inline: 'strength', note: 'Lift heavier' },
+  { key: 'endurance', label: 'Endurance', inline: 'endurance', note: 'Keep going longer' },
+  { key: 'hiit', label: 'HIIT', inline: 'HIIT', note: 'Short, hard bursts' },
+  { key: 'one-rep-max', label: 'One-rep max', inline: 'one-rep max', note: 'Your best single lift' },
+  { key: 'muscle-size', label: 'Muscle size', inline: 'muscle size', note: 'Build muscle' },
+];
+
+export const defaultGoal: GoalKey = 'muscle-size';
+
+export type StyleKey = 'straight' | 'pyramid' | 'reverse-pyramid' | 'five-by-five' | 'drop' | 'super';
+
+export type WorkoutStyle = {
+  key: StyleKey;
+  label: string;
+  /** Reps for each set, in order. Its length is the number of sets. */
+  repsPerSet: number[];
+  /** The style's numbers in plain words, shown under the chips. */
+  numbers: string;
+};
+
+/** The six styles, one pick, default Straight sets (GYM-180). The four day-type styles are gone. */
+export const styles: WorkoutStyle[] = [
+  { key: 'straight', label: 'Straight sets', repsPerSet: [10, 10, 10, 10], numbers: '4 sets of 10' },
+  { key: 'pyramid', label: 'Pyramid 10-8-6-4-2', repsPerSet: [10, 8, 6, 4, 2], numbers: '5 sets of 10, 8, 6, 4, 2' },
+  { key: 'reverse-pyramid', label: 'Reverse pyramid', repsPerSet: [2, 4, 6, 8, 10], numbers: '5 sets of 2, 4, 6, 8, 10' },
+  { key: 'five-by-five', label: '5x5', repsPerSet: [5, 5, 5, 5, 5], numbers: '5 sets of 5' },
+  { key: 'drop', label: 'Drop sets', repsPerSet: [10, 10, 10], numbers: '3 sets of 10 with the last set the drop set' },
+  { key: 'super', label: 'Supersets', repsPerSet: [10, 10, 10], numbers: '3 sets of 10 with exercises paired two by two' },
+];
+
+export const defaultStyle: StyleKey = 'straight';
+
+export function goalFor(key: GoalKey): Goal {
+  return goals.find((goal) => goal.key === key) ?? goals[goals.length - 1];
+}
+
+export function styleFor(key: StyleKey): WorkoutStyle {
+  return styles.find((style) => style.key === key) ?? styles[0];
+}
+
+/** The goal whose sentence word matches, for the stand-in session goal text. */
+export function goalFromInline(text: string): GoalKey | undefined {
+  return goals.find((goal) => goal.inline.toLowerCase() === text.trim().toLowerCase())?.key;
+}
+
+/**
+ * How many sets and reps a style puts into today's standard (GYM-183).
+ * Today's standard holds one reps number, so a pyramid gives its first set's reps
+ * until the standard can hold reps for each set (asked of the integrator).
+ */
+export function standardFor(key: StyleKey): { standardSets: number; standardReps: number } {
+  const reps = styleFor(key).repsPerSet;
+  return { standardSets: reps.length, standardReps: reps[0] };
+}
