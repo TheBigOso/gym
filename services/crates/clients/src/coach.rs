@@ -1,19 +1,28 @@
-//! The AI coach on the server (GYM-19.1, GYM-19, GYM-196, GYM-179).
+//! The AI coach on the server (GYM-19.1, GYM-19, GYM-78, GYM-196, GYM-179), behind
+//! `POST /v1/coach/messages`.
 //!
 //! - Pro only, 30 messages a day per user (Ryan, 2026-12-08). The cap lives in the database:
 //!   `public.coach_take_message(uid, day)` counts the message before each Claude call (safe when two
-//!   arrive at once) and raises `pro_only` or `daily_limit`. A failed Claude call gives its message back.
+//!   arrive at once; the cap is `public.coach_daily_cap`) and raises `pro_only` or `daily_limit`.
+//!   A failed Claude call gives its count back and removes the saved message.
+//! - A message sent twice is answered once (10200): the person's message is saved with the phone's
+//!   `client_id` before Claude is asked, and the reply keeps `reply_to`. A resend with the same
+//!   `client_id` gets the saved reply back with no Claude call and no count. A resend while the
+//!   first is still being answered is told to try again in a moment ([`CoachError::InFlight`]);
+//!   a message left without a reply for [`ABANDONED_AFTER_SECONDS`] (the server stopped mid-call)
+//!   is taken over by the resend without counting again.
 //! - The day is the person's own day, `private.today_for(uid)` (profiles.time_zone).
 //! - After each reply, `public.coach_record_usage(uid, day, in, out, cents)` adds the real token counts
 //!   and cost to the day, and the reply row in `coach_messages` keeps that message's own model, tokens
 //!   and cost (columns `model`, `tokens_in`, `tokens_out`, `cost_cents`).
 //! - It reads the user's goal, style, recent sets, starred exercises and body weight on the server, and
 //!   only suggests exercises in the library: any other id in the suggested plan is dropped.
-//!
-//! The exact tables, columns and functions are listed in docs/changes/GYM-151-rust-jobs.md.
+//! - Every database step runs in a short transaction as `service_role` (the service connects as
+//!   `gymbro_service`, a member of it; see supabase migration 10010). No transaction stays open
+//!   while Claude answers.
 
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use thiserror::Error;
 use time::Date;
 use uuid::Uuid;
@@ -23,6 +32,13 @@ use crate::ClientError;
 
 const HISTORY_MESSAGES: i64 = 20;
 const MAX_REPLY_TOKENS: u32 = 1200;
+/// Longest message a person may send (the app's limit too).
+pub const MAX_MESSAGE_CHARS: usize = 2000;
+/// Longest workout name passed into the prompt.
+const MAX_WORKOUT_NAME_CHARS: usize = 100;
+/// A saved message with no reply this old was left behind by a stopped server (a Claude call with
+/// its retries ends within about 100 seconds), so a resend may take it over.
+pub const ABANDONED_AFTER_SECONDS: i64 = 180;
 
 #[derive(Debug, Error)]
 pub enum CoachError {
@@ -32,6 +48,10 @@ pub enum CoachError {
     LimitReached,
     #[error("the message is empty or too long")]
     BadMessage,
+    /// The same message (client_id) is being answered right now.
+    #[error("this message is still being answered")]
+    InFlight,
+    /// Claude did not answer (or answered with nothing). The count was given back.
     #[error(transparent)]
     Client(#[from] ClientError),
     #[error("database error: {0}")]
@@ -39,6 +59,8 @@ pub enum CoachError {
 }
 
 /// One exercise in the coach's suggested plan (GYM-196: sets, reps and starting weight come along).
+/// After [`Coach::ask`] `weight` and `unit` are always set (`0` and the person's unit when the
+/// coach left them out), matching the app's `SuggestedPlanExercise`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PlanExercise {
     pub exercise_id: String,
@@ -50,22 +72,74 @@ pub struct PlanExercise {
     pub unit: Option<String>,
 }
 
+/// The proposed next workout on the coach card (GYM-178).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SuggestedPlan {
+    #[serde(default)]
+    pub name: String,
     pub exercises: Vec<PlanExercise>,
+}
+
+/// What the person's message is about, from the screen they opened the coach on.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+pub struct About {
+    #[serde(default)]
+    pub exercise_id: Option<String>,
+    #[serde(default)]
+    pub workout_name: Option<String>,
+}
+
+/// One message from the app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoachRequest {
+    /// Made on the phone; the same id on a resend.
+    pub client_id: Uuid,
+    pub message: String,
+    pub about: Option<About>,
+    /// Opened with Ask AI for a critique (GYM-78).
+    pub critique: bool,
+}
+
+impl CoachRequest {
+    /// A plain message with a fresh client id (tests and tools).
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            client_id: Uuid::new_v4(),
+            message: message.into(),
+            about: None,
+            critique: false,
+        }
+    }
+}
+
+/// True when the message is 1 to 2,000 characters once spaces at the ends are removed.
+pub fn message_length_ok(message: &str) -> bool {
+    let n = message.trim().chars().count();
+    (1..=MAX_MESSAGE_CHARS).contains(&n)
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CoachAnswer {
+    /// The reply row's id.
     pub message_id: Uuid,
     pub text: String,
     pub suggested_plan: Option<SuggestedPlan>,
     pub model: String,
     pub input_tokens: i64,
     pub output_tokens: i64,
+    /// Cost of this answer in millionths of a dollar (10,000 per cent).
     pub cost_microusd: i64,
     pub day: Date,
     pub messages_left: i32,
+    /// True when this is the saved reply to a message sent before (no Claude call this time).
+    pub repeated: bool,
+}
+
+impl CoachAnswer {
+    /// Cost in US cents, as the app shows it to developers.
+    pub fn cost_cents(&self) -> f64 {
+        self.cost_microusd as f64 / 10_000.0
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -77,7 +151,29 @@ const SYSTEM: &str = "You are the AI coach in the gymbro gym app. Answer in shor
 Use only the user's data below and only exercises from the library ids listed. \
 If the user mentions pain, an injury or a medical condition, tell them to stop that exercise and see a professional. \
 You are not giving medical advice. \
-When you suggest exercises, end the answer with one line <plan>{\"exercises\":[{\"exercise_id\":\"id\",\"sets\":4,\"reps\":10,\"weight\":135,\"unit\":\"lb\"}]}</plan>.";
+When you suggest a workout, end the answer with one line <plan>{\"name\":\"short workout name\",\"exercises\":[{\"exercise_id\":\"id\",\"sets\":4,\"reps\":10,\"weight\":135,\"unit\":\"lb\"}]}</plan>.";
+
+type ServiceTx = Transaction<'static, Postgres>;
+
+/// A short transaction with the service's rights (`service_role`, which row level security lets
+/// through). `set local` ends with the transaction, so a pooled connection never keeps it.
+async fn service_tx(pool: &PgPool) -> Result<ServiceTx, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("set local role service_role")
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}
+
+/// How the person's message was saved.
+enum Saved {
+    /// Saved now and counted: ask Claude. `left` is what remains today.
+    New { id: Uuid, left: i32 },
+    /// Saved before and already answered.
+    Answered(CoachAnswer),
+    /// Saved before, left without a reply by a stopped server: ask Claude without counting again.
+    TakenOver { id: Uuid },
+}
 
 impl Coach {
     pub fn new(claude: ClaudeClient) -> Self {
@@ -88,50 +184,43 @@ impl Coach {
         Ok(Self::new(ClaudeClient::from_env()?))
     }
 
-    /// Answers one message from a Pro user, within the daily cap.
+    /// Answers one message from a Pro user, within the daily cap, once per `client_id`.
     pub async fn ask(
         &self,
         pool: &PgPool,
         user_id: Uuid,
-        text: &str,
+        request: &CoachRequest,
     ) -> Result<CoachAnswer, CoachError> {
-        let text = text.trim();
-        if text.is_empty() || text.chars().count() > 4000 {
+        let text = request.message.trim();
+        if !message_length_ok(text) {
             return Err(CoachError::BadMessage);
         }
-        let day: Date = sqlx::query_scalar("select private.today_for($1)")
-            .bind(user_id)
-            .fetch_one(pool)
-            .await?;
-        let left = take_message(pool, user_id, day).await?;
+        let (day, saved) = save_message(pool, user_id, request.client_id, text).await?;
+        let (message_id, counted_left) = match saved {
+            Saved::Answered(answer) => return Ok(answer),
+            Saved::New { id, left } => (id, Some(left)),
+            Saved::TakenOver { id } => (id, None),
+        };
 
-        let result = self.call(pool, user_id, text).await;
-        let (reply, plan) = match result {
+        let (reply, plan) = match self.call(pool, user_id, message_id, text, request).await {
             Ok(ok) => ok,
             Err(e) => {
-                give_back(pool, user_id, day).await?;
+                give_back(pool, user_id, message_id, day).await?;
                 return Err(e);
             }
         };
 
         let cost = reply.cost_microusd;
-        let mut tx = pool.begin().await?;
-        sqlx::query(
-            "insert into public.coach_messages (id, user_id, role, body, created_at)
-             values ($1, $2, 'user', $3, now())",
-        )
-        .bind(Uuid::new_v4())
-        .bind(user_id)
-        .bind(text)
-        .execute(&mut *tx)
-        .await?;
-        let message_id = Uuid::new_v4();
+        let mut tx = service_tx(pool).await?;
+        let reply_id = Uuid::new_v4();
         sqlx::query(
             "insert into public.coach_messages
-               (id, user_id, role, body, suggested_plan, model, tokens_in, tokens_out, cost_cents, created_at)
-             values ($1, $2, 'coach', $3, $4, $5, $6, $7, $8::numeric / 10000, now() + interval '1 microsecond')",
+               (id, user_id, role, body, suggested_plan, model, tokens_in, tokens_out, cost_cents, reply_to, created_at)
+             values ($1, $2, 'coach', $3, $4, $5, $6, $7, $8::numeric / 10000,
+                     (select m.id from public.coach_messages m where m.id = $9),
+                     clock_timestamp())",
         )
-        .bind(message_id)
+        .bind(reply_id)
         .bind(user_id)
         .bind(&reply.text)
         .bind(plan.as_ref().map(|p| serde_json::to_value(p).expect("plan serializes")))
@@ -139,6 +228,7 @@ impl Coach {
         .bind(reply.input_tokens)
         .bind(reply.output_tokens)
         .bind(cost)
+        .bind(message_id)
         .execute(&mut *tx)
         .await?;
         sqlx::query("select public.coach_record_usage($1, $2, $3, $4, $5::numeric / 10000)")
@@ -149,10 +239,14 @@ impl Coach {
             .bind(cost)
             .execute(&mut *tx)
             .await?;
+        let messages_left = match counted_left {
+            Some(left) => left,
+            None => messages_left(&mut tx, user_id, day).await?,
+        };
         tx.commit().await?;
 
         Ok(CoachAnswer {
-            message_id,
+            message_id: reply_id,
             text: reply.text,
             suggested_plan: plan,
             model: reply.model,
@@ -160,7 +254,8 @@ impl Coach {
             output_tokens: reply.output_tokens,
             cost_microusd: cost,
             day,
-            messages_left: left,
+            messages_left,
+            repeated: false,
         })
     }
 
@@ -168,12 +263,26 @@ impl Coach {
         &self,
         pool: &PgPool,
         user_id: Uuid,
+        message_id: Uuid,
         text: &str,
+        request: &CoachRequest,
     ) -> Result<(crate::claude::Reply, Option<SuggestedPlan>), CoachError> {
-        let context = user_context(pool, user_id).await?;
-        let system = format!("{SYSTEM}\n\n{context}");
-        let mut messages = history(pool, user_id).await?;
-        messages.push(Message::user(text));
+        let (system, messages, unit) = {
+            let mut tx = service_tx(pool).await?;
+            let context = user_context(&mut tx, user_id).await?;
+            let this_message =
+                message_context(&mut tx, request.about.as_ref(), request.critique).await?;
+            let unit = user_unit(&mut tx, user_id).await?;
+            let mut messages = history(&mut tx, user_id, message_id).await?;
+            tx.commit().await?;
+            push_turn(&mut messages, Message::user(text));
+            let mut system = format!("{SYSTEM}\n\n{context}");
+            if !this_message.is_empty() {
+                system.push_str("\n\n");
+                system.push_str(&this_message);
+            }
+            (system, messages, unit)
+        };
         let mut reply = self
             .claude
             .send(&system, &messages, MAX_REPLY_TOKENS)
@@ -187,20 +296,156 @@ impl Coach {
         }
         reply.text = clean.chars().take(8000).collect();
         let plan = match plan {
-            Some(p) => keep_library_exercises(pool, p).await?,
+            Some(p) => {
+                let mut tx = service_tx(pool).await?;
+                let kept = keep_library_exercises(&mut tx, p, &unit).await?;
+                tx.commit().await?;
+                kept
+            }
             None => None,
         };
         Ok((reply, plan))
     }
 }
 
-/// Counts one of today's messages through `public.coach_template` rules; returns how many are left.
-async fn take_message(pool: &PgPool, user_id: Uuid, day: Date) -> Result<i32, CoachError> {
+/// Saves the person's message under its client id and counts it, all in one transaction (a refusal
+/// leaves nothing saved). A resend finds the saved message instead.
+async fn save_message(
+    pool: &PgPool,
+    user_id: Uuid,
+    client_id: Uuid,
+    text: &str,
+) -> Result<(Date, Saved), CoachError> {
+    let mut tx = service_tx(pool).await?;
+    let day: Date = sqlx::query_scalar("select private.today_for($1)")
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let new_id: Option<Uuid> = sqlx::query_scalar(
+        "insert into public.coach_messages (id, user_id, role, body, client_id, created_at)
+         values ($1, $2, 'user', $3, $4, clock_timestamp())
+         on conflict (user_id, client_id) where client_id is not null do nothing
+         returning id",
+    )
+    .bind(Uuid::new_v4())
+    .bind(user_id)
+    .bind(text)
+    .bind(client_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(id) = new_id {
+        let left = take_message(&mut tx, user_id, day).await?;
+        tx.commit().await?;
+        return Ok((day, Saved::New { id, left }));
+    }
+
+    // Sent before: answered already, still being answered, or left behind.
+    let (id, abandoned): (Uuid, bool) = sqlx::query_as(
+        "select id, created_at < clock_timestamp() - make_interval(secs => $3)
+           from public.coach_messages where user_id = $1 and client_id = $2",
+    )
+    .bind(user_id)
+    .bind(client_id)
+    .bind(ABANDONED_AFTER_SECONDS as f64)
+    .fetch_one(&mut *tx)
+    .await?;
+    if let Some(answer) = saved_reply(&mut tx, user_id, id, day).await? {
+        tx.commit().await?;
+        return Ok((day, Saved::Answered(answer)));
+    }
+    if !abandoned {
+        return Err(CoachError::InFlight);
+    }
+    // Take it over: only one resend wins (the row's time moves forward).
+    let claimed = sqlx::query(
+        "update public.coach_messages set created_at = clock_timestamp()
+          where id = $1 and created_at < clock_timestamp() - make_interval(secs => $2)",
+    )
+    .bind(id)
+    .bind(ABANDONED_AFTER_SECONDS as f64)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    if claimed == 1 {
+        Ok((day, Saved::TakenOver { id }))
+    } else {
+        Err(CoachError::InFlight)
+    }
+}
+
+type ReplyRow = (
+    Uuid,
+    String,
+    Option<serde_json::Value>,
+    Option<String>,
+    Option<i32>,
+    Option<i32>,
+    Option<i64>,
+);
+
+/// The reply already saved for the person's message, if there is one.
+async fn saved_reply(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    message_id: Uuid,
+    day: Date,
+) -> Result<Option<CoachAnswer>, sqlx::Error> {
+    let row: Option<ReplyRow> = sqlx::query_as(
+        "select id, body, suggested_plan, model, tokens_in, tokens_out, (cost_cents * 10000)::bigint
+           from public.coach_messages
+          where user_id = $1 and reply_to = $2 and role = 'coach'
+          order by created_at limit 1",
+    )
+    .bind(user_id)
+    .bind(message_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((id, text, plan, model, tokens_in, tokens_out, cost)) = row else {
+        return Ok(None);
+    };
+    let left = messages_left(conn, user_id, day).await?;
+    Ok(Some(CoachAnswer {
+        message_id: id,
+        text,
+        suggested_plan: plan.and_then(|p| serde_json::from_value(p).ok()),
+        model: model.unwrap_or_default(),
+        input_tokens: tokens_in.unwrap_or(0).into(),
+        output_tokens: tokens_out.unwrap_or(0).into(),
+        cost_microusd: cost.unwrap_or(0),
+        day,
+        messages_left: left,
+        repeated: true,
+    }))
+}
+
+/// Messages left today, without counting one.
+async fn messages_left(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    day: Date,
+) -> Result<i32, sqlx::Error> {
+    sqlx::query_scalar(
+        "select greatest(public.coach_daily_cap($1)
+                         - coalesce((select u.messages from public.coach_usage u where u.user_id = $1 and u.day = $2), 0), 0)",
+    )
+    .bind(user_id)
+    .bind(day)
+    .fetch_one(conn)
+    .await
+}
+
+/// Counts one of today's messages with `public.coach_take_message`; returns how many are left.
+async fn take_message(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    day: Date,
+) -> Result<i32, CoachError> {
     let result: Result<i32, sqlx::Error> =
         sqlx::query_scalar("select public.coach_take_message($1, $2)")
             .bind(user_id)
             .bind(day)
-            .fetch_one(pool)
+            .fetch_one(conn)
             .await;
     match result {
         Ok(left) => Ok(left),
@@ -212,41 +457,70 @@ async fn take_message(pool: &PgPool, user_id: Uuid, day: Date) -> Result<i32, Co
     }
 }
 
-/// Gives back a message that never got a reply.
-async fn give_back(pool: &PgPool, user_id: Uuid, day: Date) -> Result<(), sqlx::Error> {
+/// Gives back a message that never got a reply: removes it (so a resend asks again) and returns
+/// its count to the day.
+async fn give_back(
+    pool: &PgPool,
+    user_id: Uuid,
+    message_id: Uuid,
+    day: Date,
+) -> Result<(), sqlx::Error> {
+    let mut tx = service_tx(pool).await?;
+    sqlx::query("delete from public.coach_messages where id = $1 and user_id = $2")
+        .bind(message_id)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query(
         "update public.coach_usage set messages = greatest(messages - 1, 0) where user_id = $1 and day = $2",
     )
     .bind(user_id)
     .bind(day)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(())
+    tx.commit().await
+}
+
+/// Adds a turn, joining it to the last one when both are from the same side (the Messages API
+/// wants the turns to take sides in order).
+fn push_turn(messages: &mut Vec<Message>, turn: Message) {
+    match messages.last_mut() {
+        Some(last) if last.role == turn.role => {
+            last.content.push_str("\n\n");
+            last.content.push_str(&turn.content);
+        }
+        _ => messages.push(turn),
+    }
 }
 
 /// The last messages of the conversation, oldest first, so the coach remembers earlier chats.
-async fn history(pool: &PgPool, user_id: Uuid) -> Result<Vec<Message>, sqlx::Error> {
+/// Leaves out the message being answered now.
+async fn history(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    current: Uuid,
+) -> Result<Vec<Message>, sqlx::Error> {
     let rows: Vec<(String, String)> = sqlx::query_as(
         "select role, body from (
            select role, body, created_at from public.coach_messages
-            where user_id = $1 and role in ('user', 'coach')
+            where user_id = $1 and role in ('user', 'coach') and id <> $3
             order by created_at desc limit $2) recent
          order by created_at",
     )
     .bind(user_id)
     .bind(HISTORY_MESSAGES)
-    .fetch_all(pool)
+    .bind(current)
+    .fetch_all(conn)
     .await?;
-    let mut messages: Vec<Message> = rows
-        .into_iter()
-        .map(|(role, content)| {
-            if role == "coach" {
-                Message::assistant(content)
-            } else {
-                Message::user(content)
-            }
-        })
-        .collect();
+    let mut messages: Vec<Message> = Vec::new();
+    for (role, content) in rows {
+        let turn = if role == "coach" {
+            Message::assistant(content)
+        } else {
+            Message::user(content)
+        };
+        push_turn(&mut messages, turn);
+    }
     // The Messages API wants the first message from the user.
     while messages.first().is_some_and(|m| m.role != "user") {
         messages.remove(0);
@@ -254,37 +528,99 @@ async fn history(pool: &PgPool, user_id: Uuid) -> Result<Vec<Message>, sqlx::Err
     Ok(messages)
 }
 
-/// The user's own data, read on the server, as short plain lines for the system prompt.
-pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::Error> {
-    let mut lines = vec!["User data:".to_string()];
-    let settings: Option<(Option<String>, Option<String>)> =
-        sqlx::query_as("select goal, style from public.workout_settings where user_id = $1")
+/// The person's weight unit (workout settings), `lb` when unset.
+async fn user_unit(conn: &mut PgConnection, user_id: Uuid) -> Result<String, sqlx::Error> {
+    let unit: Option<String> =
+        sqlx::query_scalar("select units from public.workout_settings where user_id = $1")
             .bind(user_id)
-            .fetch_optional(pool)
+            .fetch_optional(conn)
             .await?;
-    if let Some((goal, style)) = settings {
+    Ok(unit.unwrap_or_else(|| "lb".into()))
+}
+
+/// What this one message is about (the exercise or workout the coach was opened from, or a
+/// critique), as plain lines for the system prompt. An exercise id not in the library is left out.
+async fn message_context(
+    conn: &mut PgConnection,
+    about: Option<&About>,
+    critique: bool,
+) -> Result<String, sqlx::Error> {
+    let mut lines = Vec::new();
+    if let Some(id) = about.and_then(|a| a.exercise_id.as_deref()) {
+        let name: Option<String> = sqlx::query_scalar(
+            "select name from public.exercises where id = $1 and removed_at is null",
+        )
+        .bind(id.trim())
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some(name) = name {
+            lines.push(format!(
+                "This message is about the exercise {} ({}).",
+                id.trim(),
+                one_line(&name, MAX_WORKOUT_NAME_CHARS)
+            ));
+        }
+    }
+    if let Some(workout) = about.and_then(|a| a.workout_name.as_deref()) {
+        let workout = one_line(workout, MAX_WORKOUT_NAME_CHARS);
+        if !workout.is_empty() {
+            lines.push(format!(
+                "This message is about the user's workout named \"{workout}\"."
+            ));
+        }
+    }
+    if critique {
+        lines.push(
+            "The user asked for a critique of the workout they just did: name one thing they did well \
+             and one thing to change next time, with numbers from their sets."
+                .to_string(),
+        );
+    }
+    Ok(lines.join("\n"))
+}
+
+/// Text on one line with no control characters, quotes turned to single quotes, at most `max`
+/// characters.
+fn one_line(text: &str, max: usize) -> String {
+    text.chars()
+        .map(|c| match c {
+            '"' => '\'',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max)
+        .collect()
+}
+
+/// The user's own data, read on the server, as short plain lines for the system prompt.
+pub async fn user_context(conn: &mut PgConnection, user_id: Uuid) -> Result<String, sqlx::Error> {
+    let mut lines = vec!["User data:".to_string()];
+    let settings: Option<(Option<String>, Option<String>, Option<String>)> =
+        sqlx::query_as("select goal, style, units from public.workout_settings where user_id = $1")
+            .bind(user_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if let Some((goal, style, units)) = settings {
         lines.push(format!(
-            "Goal: {}. Style: {}.",
-            goal.unwrap_or_else(|| "muscle size".into()),
-            style.unwrap_or_else(|| "straight sets".into())
+            "Goal: {}. Style: {}. Units: {}.",
+            goal.unwrap_or_else(|| "muscle_size".into())
+                .replace('_', " "),
+            style.unwrap_or_else(|| "straight".into()).replace('_', " "),
+            units.unwrap_or_else(|| "lb".into())
         ));
     }
-    // Body weight logs come from a later stream; read them only when the table exists.
-    let has_weights: bool =
-        sqlx::query_scalar("select to_regclass('public.body_weight_logs') is not null")
-            .fetch_one(pool)
-            .await?;
-    let weight: Option<(String, String)> = if has_weights {
-        sqlx::query_as(
-            "select weight::text, unit from public.body_weight_logs
-              where user_id = $1 order by logged_at desc limit 1",
-        )
-        .bind(user_id)
-        .fetch_optional(pool)
-        .await?
-    } else {
-        None
-    };
+    let weight: Option<(String, String)> = sqlx::query_as(
+        "select weight::text, unit from public.body_weight_logs
+          where user_id = $1 order by logged_at desc limit 1",
+    )
+    .bind(user_id)
+    .fetch_optional(&mut *conn)
+    .await?;
     if let Some((w, unit)) = weight {
         lines.push(format!("Body weight: {w} {unit}."));
     }
@@ -292,7 +628,7 @@ pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::
         "select exercise_id from public.favorites where user_id = $1 and deleted_at is null order by exercise_id limit 30",
     )
     .bind(user_id)
-    .fetch_all(pool)
+    .fetch_all(&mut *conn)
     .await?;
     if !favorites.is_empty() {
         lines.push(format!("Starred exercises: {}.", favorites.join(", ")));
@@ -308,17 +644,18 @@ pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::
           group by d.exercise_id order by max(d.logged_at) desc limit 25",
     )
     .bind(user_id)
-    .fetch_all(pool)
+    .fetch_all(&mut *conn)
     .await?;
     for (exercise, day, top, sets, unit) in recent {
         lines.push(format!(
             "{exercise}: last {day}, top set {top} {unit}, {sets} sets in 30 days."
         ));
     }
-    let library: Vec<String> =
-        sqlx::query_scalar("select id from public.exercises order by id limit 400")
-            .fetch_all(pool)
-            .await?;
+    let library: Vec<String> = sqlx::query_scalar(
+        "select id from public.exercises where removed_at is null order by id limit 400",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
     lines.push(format!("Library ids: {}.", library.join(", ")));
     Ok(lines.join("\n"))
 }
@@ -336,30 +673,50 @@ pub fn split_plan(text: &str) -> (String, Option<SuggestedPlan>) {
     (clean.trim().to_string(), plan)
 }
 
-/// Drops any exercise not in the library and any numbers outside the app's limits
-/// (sets 0.5 to 10, reps 1 to 999, weight up to 9,999).
+/// Drops any exercise not in the library (or removed from it) and any numbers outside the app's
+/// limits (sets 0.5 to 10, reps 1 to 999, weight up to 9,999, unit lb or kg), then fills the
+/// blanks: no weight is 0, no unit is the person's unit, no name is "Your next workout".
 async fn keep_library_exercises(
-    pool: &PgPool,
+    conn: &mut PgConnection,
     plan: SuggestedPlan,
+    unit: &str,
 ) -> Result<Option<SuggestedPlan>, sqlx::Error> {
     let ids: Vec<String> = plan
         .exercises
         .iter()
         .map(|e| e.exercise_id.clone())
         .collect();
-    let known: Vec<String> =
-        sqlx::query_scalar("select id from public.exercises where id = any($1)")
-            .bind(&ids)
-            .fetch_all(pool)
-            .await?;
+    let known: Vec<String> = sqlx::query_scalar(
+        "select id from public.exercises where id = any($1) and removed_at is null",
+    )
+    .bind(&ids)
+    .fetch_all(conn)
+    .await?;
+    Ok(tidy_plan(plan, &known, unit))
+}
+
+/// The checks of [`keep_library_exercises`] once the known library ids are read.
+fn tidy_plan(plan: SuggestedPlan, known: &[String], unit: &str) -> Option<SuggestedPlan> {
     let exercises: Vec<PlanExercise> = plan
         .exercises
         .into_iter()
         .filter(|e| known.contains(&e.exercise_id))
         .filter(|e| (0.5..=10.0).contains(&e.sets) && (1..=999).contains(&e.reps))
         .filter(|e| e.weight.is_none_or(|w| (0.0..=9999.0).contains(&w)))
+        .filter(|e| e.unit.as_deref().is_none_or(|u| u == "lb" || u == "kg"))
+        .map(|e| PlanExercise {
+            weight: Some(e.weight.unwrap_or(0.0)),
+            unit: Some(e.unit.unwrap_or_else(|| unit.to_string())),
+            ..e
+        })
         .collect();
-    Ok((!exercises.is_empty()).then_some(SuggestedPlan { exercises }))
+    let name = one_line(&plan.name, 60);
+    let name = if name.is_empty() {
+        "Your next workout".to_string()
+    } else {
+        name
+    };
+    (!exercises.is_empty()).then_some(SuggestedPlan { name, exercises })
 }
 
 #[cfg(test)]
@@ -378,5 +735,45 @@ mod tests {
         assert!(plan.is_none());
         let (_, plan) = split_plan("x <plan>not json</plan>");
         assert!(plan.is_none());
+    }
+
+    #[test]
+    fn plan_keeps_library_ids_and_fills_blanks() {
+        let (_, plan) = split_plan(
+            "<plan>{\"exercises\":[{\"exercise_id\":\"a\",\"sets\":3,\"reps\":10},{\"exercise_id\":\"made-up\",\"sets\":3,\"reps\":10},{\"exercise_id\":\"a\",\"sets\":3,\"reps\":10,\"unit\":\"stone\"},{\"exercise_id\":\"a\",\"sets\":30,\"reps\":10}]}</plan>",
+        );
+        let tidy = tidy_plan(plan.unwrap(), &["a".to_string()], "kg").unwrap();
+        assert_eq!(tidy.name, "Your next workout");
+        assert_eq!(tidy.exercises.len(), 1);
+        assert_eq!(tidy.exercises[0].weight, Some(0.0));
+        assert_eq!(tidy.exercises[0].unit.as_deref(), Some("kg"));
+        let none = SuggestedPlan {
+            name: "x".into(),
+            exercises: vec![],
+        };
+        assert!(tidy_plan(none, &[], "lb").is_none());
+    }
+
+    #[test]
+    fn message_length_is_1_to_2000_characters() {
+        assert!(!message_length_ok("   "));
+        assert!(message_length_ok("hi"));
+        assert!(message_length_ok(&"é".repeat(2000)));
+        assert!(!message_length_ok(&"a".repeat(2001)));
+    }
+
+    #[test]
+    fn one_line_strips_breaks_and_quotes() {
+        assert_eq!(one_line("Push \"day\"\n\tA", 100), "Push 'day' A");
+        assert_eq!(one_line("abcdef", 3), "abc");
+    }
+
+    #[test]
+    fn turns_from_one_side_are_joined() {
+        let mut m = vec![Message::user("a")];
+        push_turn(&mut m, Message::user("b"));
+        push_turn(&mut m, Message::assistant("c"));
+        assert_eq!(m.len(), 2);
+        assert_eq!(m[0].content, "a\n\nb");
     }
 }
