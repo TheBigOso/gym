@@ -104,7 +104,8 @@ def no_imports_outside():
             if (dirpath + os.sep).startswith(owned):
                 continue
             for name in files:
-                if not name.endswith(('.ts', '.tsx', '.js')) or name == 'server.ts':
+                # server.ts adapters and node unit tests (*.test.ts, never bundled) may import the server layer.
+                if not name.endswith(('.ts', '.tsx', '.js')) or name == 'server.ts' or name.endswith('.test.ts'):
                     continue
                 p = os.path.join(dirpath, name)
                 for spec, type_only in specifiers(open(p, encoding='utf-8').read()):

@@ -794,3 +794,24 @@ test('s7: last time, compare with last and records map from the server functions
     { kind: 'heaviest', scope: 'best_ever', value: 140, previousBest: 135, unit: 'lb' },
   ]);
 });
+
+test('integrate: a set_logs pull brings down only the signed-in person\'s rows, never a friend\'s', async () => {
+  const db = new FakeDb();
+  const FRIEND = '22222222-2222-4222-8222-222222222222';
+  db.table('set_logs').set('a', { id: 'a', user_id: USER, done: true, updated_at: '2026-12-08T10:00:00Z' });
+  db.table('set_logs').set('b', { id: 'b', user_id: FRIEND, done: true, updated_at: '2026-12-08T10:00:01Z' });
+  db.table('exercise_comments').set('c', { id: 'c', user_id: FRIEND, updated_at: '2026-12-08T10:00:02Z' });
+  const transport = new SupabaseTransport(db as never, () => USER);
+  const sets = await transport.pull('set_logs', '');
+  assert.ok(sets.ok);
+  assert.deepEqual(sets.rows.map((r) => r.id), ['a']);
+  // Comments are public on an exercise: everyone's come down.
+  const comments = await transport.pull('exercise_comments', '');
+  assert.ok(comments.ok);
+  assert.equal(comments.rows.length, 1);
+  // With the default, the user id comes from the client's own session.
+  const withSession = Object.assign(db, { auth: { getSession: async () => ({ data: { session: { user: { id: FRIEND } } } }) } });
+  const friendView = await new SupabaseTransport(withSession as never).pull('set_logs', '');
+  assert.ok(friendView.ok);
+  assert.deepEqual(friendView.rows.map((r) => r.id), ['b']);
+});
