@@ -30,5 +30,7 @@ Tested on a scratch copy of gymbro with the patch: the release export passes (51
 ## What is left
 - GYM-80.1 rest: refuse tickets whose check task is not closed and validated, write `docs/reviews/release-date.md`, and the production recheck. These need the ticket data source settled first.
 - Native bundles: `--native` is built but not run here (heavy; no native release yet). Run it before the first store build.
-- Rust `--locked` is off until `services/Cargo.lock` is committed; turn it on then.
 - CI has not run on GitHub yet (nothing pushed). The extensions the auth stand-in needs (pgcrypto, citext, pg_trgm) are in the `postgres:16` image; a stream that needs another extension must add it to the CI image.
+
+## Integration (2026-12-08)
+The proposed patch is applied (`gymbro/babel.config.js`, `gymbro/build-tools/inline-test-flag.js`, the StandInSwitches `require` in `developer-screen.tsx`). The release check passes: 51 files scanned, 0 hits. `continue-on-error` is removed from the release check job, and clippy and test now run with `--locked` (the lock file is committed).

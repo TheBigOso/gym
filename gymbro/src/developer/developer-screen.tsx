@@ -16,8 +16,14 @@ import { useSession } from '@/state/session';
 import { AddTicket, type AddTicketHandle } from './add-ticket';
 import { useCameFrom } from './came-from';
 import { DeveloperList, RecentTickets } from './lists';
-import { StandInSwitches } from './stand-in-switches';
 import { TalkToClaude } from './talk-to-claude';
+
+// Test builds only (GYM-93.3): a conditional require, so a release build drops the whole file.
+const StandInSwitches: typeof import('./stand-in-switches').StandInSwitches | null =
+  __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./stand-in-switches').StandInSwitches
+    : null;
 
 export function DeveloperScreen() {
   const { isDeveloper } = useSession();
@@ -65,7 +71,7 @@ export function DeveloperScreen() {
               <RecentTickets />
               <DeveloperList />
               {/* Test builds only: these switches change local stand-in values (validator finding, wave 1). */}
-              {__DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1' ? <StandInSwitches /> : null}
+              {StandInSwitches ? <StandInSwitches /> : null}
             </View>
           </View>
         </View>

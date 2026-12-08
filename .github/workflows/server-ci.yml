@@ -111,19 +111,16 @@ jobs:
       - name: cargo clippy
         if: steps.crates.outputs.present == 'true'
         working-directory: services
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: cargo test
         if: steps.crates.outputs.present == 'true'
         working-directory: services
-        run: cargo test --workspace
+        run: cargo test --locked --workspace
 
   release-check:
     name: Release check (no test code or secrets in bundles)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Known failure until the GYM-93.3 build-time fix lands in gymbro/ (the server bundle render.js still carries
-    # the test-only code behind a runtime check). Remove this line once the fix is merged so a leak blocks the PR.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
