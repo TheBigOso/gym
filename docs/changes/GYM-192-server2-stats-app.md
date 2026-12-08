@@ -35,8 +35,14 @@ exactly as on main (`live` is null and the minifier drops the server code).
 ## Tests
 - `src/sync/domain-saved.test.ts` (8 tests, real engine and transport, fake Supabase), `src/stats/adapter.test.ts`
   (7), `src/workout-settings/adapter.test.ts` (6): `python3 scripts/check-stats-server.py`.
-- Switch off: check-stats, check-saved-search, check-workout-settings at phone, tablet and desktop; check-sync.py 3;
-  tsc; eslint.
+- Results: check-stats-server.py 21 of 21 tests passed. Switch off: check-stats phone, tablet, desktop 193, 178 and
+  182 checks; check-saved-search 124 at each size; check-workout-settings 88, 93 and 94; all 0 failed.
+  check-sync.py 3 --bundle dist: 550 checks, 0 failed, bundle_checked true (no supabase or gotrue). tsc and eslint
+  are clean.
+- Switch read at the require site: the Phase 0 pattern `serverBuild ? require('./server') : null` kept the server
+  code in the switch-off bundle (Metro does not fold an imported constant). Each store now writes
+  `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`. The doc comment in
+  src/server/gate.ts still shows the old pattern and needs fixing (integrator).
 
 ## Needed elsewhere
 - `src/sync/rules.ts` (integrator): add `'deleted_at'` to the saved_workout_exercises columns, after `'sets'`. Until
