@@ -30,6 +30,12 @@ pub enum DbError {
     /// Row level security or a grant refused the action (Postgres code 42501).
     #[error("not allowed by the database")]
     NotAllowed,
+    /// The owner account cannot be deleted from the app (hint `owner_protected`).
+    #[error("the owner account cannot be deleted")]
+    OwnerProtected,
+    /// A database function answered in a shape this code does not understand.
+    #[error("unexpected database answer: {0}")]
+    BadAnswer(String),
     #[error(transparent)]
     Sqlx(#[from] sqlx::Error),
 }
@@ -102,16 +108,56 @@ pub async fn ping(pool: &PgPool) -> Result<(), DbError> {
     Ok(())
 }
 
-/// Deletes the signed-in user's account data by calling `public.delete_account()`, which
-/// stream 1 (accounts) creates. The function works on `auth.uid()`, so it must run in a
-/// transaction from [`begin_as_user`]. Until the function exists this returns
+/// One Storage file the account owned, as `public.delete_account()` reports it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct StorageFile {
+    pub bucket: String,
+    pub path: String,
+}
+
+/// What `public.delete_account()` removed, and the Storage files the service must still delete.
+#[derive(Clone, Debug)]
+pub struct DeleteReport {
+    pub storage_files: Vec<StorageFile>,
+    /// The function's whole answer (row counts per table), for the logs.
+    pub raw: serde_json::Value,
+}
+
+/// Deletes the signed-in user's account data by calling `public.delete_account()` (migrations
+/// 1090 and 9070). The function works on `auth.uid()`, so it must run in a transaction from
+/// [`begin_as_user`]. It refuses the owner account (hint `owner_protected`, answered as
+/// [`DbError::OwnerProtected`]). Until the function exists this returns
 /// [`DbError::MissingFunction`] and nothing is changed.
-pub async fn delete_account(tx: &mut UserTx) -> Result<(), DbError> {
-    sqlx::query("select public.delete_account()")
-        .execute(&mut **tx)
+///
+/// This removes the rows only: the caller must also delete the returned Storage files and then
+/// the login ([`delete_login`]) before committing.
+pub async fn delete_account(tx: &mut UserTx) -> Result<DeleteReport, DbError> {
+    let raw: Option<serde_json::Value> = sqlx::query_scalar("select public.delete_account()")
+        .fetch_one(&mut **tx)
         .await
         .map_err(map_error("public.delete_account()"))?;
-    Ok(())
+    let raw = raw.unwrap_or(serde_json::Value::Null);
+    let storage_files = match raw.get("storage_files") {
+        Some(v) if !v.is_null() => serde_json::from_value(v.clone())
+            .map_err(|e| DbError::BadAnswer(format!("delete_account storage_files: {e}")))?,
+        _ => Vec::new(),
+    };
+    Ok(DeleteReport { storage_files, raw })
+}
+
+/// Deletes the user's login (`auth.users`), which also ends every session on every device.
+/// Runs in the same transaction as [`delete_account`] so the rows and the login go together:
+/// it leaves the `authenticated` role for the service's own login (`reset role`), which may
+/// delete from `auth.users`, and deletes exactly `user_id` (taken from the verified token).
+pub async fn delete_login(tx: &mut UserTx, user_id: Uuid) -> Result<u64, DbError> {
+    sqlx::query("reset role").execute(&mut **tx).await?;
+    let n = sqlx::query("delete from auth.users where id = $1")
+        .bind(user_id)
+        .execute(&mut **tx)
+        .await
+        .map_err(map_error("auth.users"))?
+        .rows_affected();
+    Ok(n)
 }
 
 fn map_error(function: &'static str) -> impl Fn(sqlx::Error) -> DbError {
@@ -120,6 +166,13 @@ fn map_error(function: &'static str) -> impl Fn(sqlx::Error) -> DbError {
             DbError::MissingFunction(function)
         }
         sqlx::Error::Database(d) if d.code().as_deref() == Some("42501") => DbError::NotAllowed,
+        sqlx::Error::Database(d)
+            if d.try_downcast_ref::<sqlx::postgres::PgDatabaseError>()
+                .and_then(|p| p.hint())
+                == Some("owner_protected") =>
+        {
+            DbError::OwnerProtected
+        }
         _ => DbError::Sqlx(e),
     }
 }

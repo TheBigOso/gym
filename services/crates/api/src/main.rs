@@ -35,11 +35,20 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
+    if cfg.supabase_secret_key.is_none() {
+        tracing::warn!(
+            "SUPABASE_SECRET_KEY not set: Delete account is refused for anyone with Storage files"
+        );
+    }
     let db = gymbro_db::connect_lazy(&cfg.database_url, cfg.db_max_connections)?;
     let app = router(
         AppState {
             verifier,
             db: db.clone(),
+            storage: gymbro_api::StorageCleaner::new(
+                &cfg.supabase_url,
+                cfg.supabase_secret_key.clone(),
+            ),
         },
         &cfg.cors_allowed_origins,
     );

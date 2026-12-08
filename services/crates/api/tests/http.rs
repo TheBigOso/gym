@@ -6,12 +6,12 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use axum::Router;
-use gymbro_api::{router, AppState};
+use gymbro_api::{router, AppState, StorageCleaner};
 use gymbro_auth::testing::{jwks_json, now, supabase_claims, TestKey};
 use gymbro_auth::{Verifier, VerifierConfig};
 use serde_json::{json, Value};
 use tower::ServiceExt;
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{body_json, header as has_header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const USER: &str = "33333333-3333-4333-8333-333333333333";
@@ -24,7 +24,8 @@ struct Api {
     app: Router,
     key: TestKey,
     issuer: String,
-    _server: MockServer,
+    /// Serves the JWKS, and the Storage API for the account delete tests.
+    server: MockServer,
 }
 
 async fn api_with_db(db_url: &str) -> Api {
@@ -47,6 +48,7 @@ async fn api_with_db(db_url: &str) -> Api {
         AppState {
             verifier: Arc::new(verifier),
             db,
+            storage: StorageCleaner::new(&server.uri(), Some("sb_secret_test".into())),
         },
         &["https://app.example.com".to_string()],
     );
@@ -54,7 +56,7 @@ async fn api_with_db(db_url: &str) -> Api {
         app,
         key,
         issuer,
-        _server: server,
+        server,
     }
 }
 
@@ -182,6 +184,7 @@ async fn keys_unavailable_is_503_not_401() {
         AppState {
             verifier: Arc::new(verifier),
             db: gymbro_db::connect_lazy(NO_DB, 1).unwrap(),
+            storage: StorageCleaner::new(&server.uri(), None),
         },
         &[],
     );
@@ -314,28 +317,59 @@ async fn delete_account_is_501_until_the_database_function_exists() {
     assert_eq!(body["error"]["code"], "not_implemented");
 }
 
+/// Test stand-in shaped like the real `public.delete_account()` (9070): no arguments, acts on
+/// auth.uid(), refuses the owner with hint owner_protected, deletes the person's rows but NOT the
+/// login, and reports the Storage files the service must delete.
+const DELETE_FN: &str = "
+create table public.owner_flag (user_id uuid primary key);
+create function public.delete_account() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare files jsonb;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if exists (select 1 from public.owner_flag where user_id = auth.uid()) then
+    raise exception 'The owner account cannot be deleted from the app.' using hint = 'owner_protected';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('bucket', 'progress-photos', 'path', auth.uid()::text || '/' || n.body || '.jpg')), '[]'::jsonb)
+    into files from public.notes n where n.user_id = auth.uid();
+  delete from public.notes where user_id = auth.uid();
+  return jsonb_build_object('account', auth.uid(), 'deleted', jsonb_build_object('public.notes.user_id', 1), 'storage_files', files);
+end $$;
+revoke execute on function public.delete_account() from public;
+grant execute on function public.delete_account() to authenticated;";
+
+async fn emails(pool: &sqlx::PgPool) -> Vec<String> {
+    sqlx::query_scalar("select email from auth.users order by email")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+async fn note_bodies(pool: &sqlx::PgPool) -> Vec<String> {
+    sqlx::query_scalar("select body from public.notes order by body")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
 #[tokio::test]
-async fn delete_account_removes_only_the_callers_data() {
+async fn delete_account_removes_the_rows_the_files_and_the_login() {
     if skip_db() {
         return;
     }
     let url = fresh_db("works").await;
     let pool = gymbro_db::connect(&url, 1).await.unwrap();
-    // Test stand-in for stream 1's function: no arguments, acts on auth.uid().
-    sqlx::raw_sql(
-        "create function public.delete_account() returns void language plpgsql security definer set search_path = '' as $$
-         begin
-           if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
-           delete from auth.users where id = auth.uid();
-         end $$;
-         revoke execute on function public.delete_account() from public;
-         grant execute on function public.delete_account() to authenticated;",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
+    sqlx::raw_sql(DELETE_FN).execute(&pool).await.unwrap();
 
     let a = api_with_db(&url).await;
+    Mock::given(method("DELETE"))
+        .and(path("/storage/v1/object/progress-photos"))
+        .and(has_header("apikey", "sb_secret_test"))
+        .and(has_header("authorization", "Bearer sb_secret_test"))
+        .and(body_json(json!({"prefixes": [format!("{USER}/mine.jpg")]})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&a.server)
+        .await;
     let token = a.key.sign(&supabase_claims(&a.issuer, USER));
     let (status, _, body) = send(
         &a.app,
@@ -345,16 +379,9 @@ async fn delete_account_removes_only_the_callers_data() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["deleted"], true);
 
-    let users: Vec<String> = sqlx::query_scalar("select email from auth.users")
-        .fetch_all(&pool)
-        .await
-        .unwrap();
-    assert_eq!(users, vec!["other@example.com".to_string()]);
-    let notes: Vec<String> = sqlx::query_scalar("select body from public.notes")
-        .fetch_all(&pool)
-        .await
-        .unwrap();
-    assert_eq!(notes, vec!["theirs".to_string()]);
+    // The login is gone too (the real function leaves it to the service), the other person stays.
+    assert_eq!(emails(&pool).await, vec!["other@example.com".to_string()]);
+    assert_eq!(note_bodies(&pool).await, vec!["theirs".to_string()]);
 
     // A forged token naming the other user is refused before the database is touched.
     let forger = TestKey::es256("test-es256");
@@ -368,9 +395,63 @@ async fn delete_account_removes_only_the_callers_data() {
         .0,
         StatusCode::UNAUTHORIZED
     );
-    let users: i64 = sqlx::query_scalar("select count(*) from auth.users")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(users, 1);
+    assert_eq!(emails(&pool).await.len(), 1);
+}
+
+#[tokio::test]
+async fn delete_account_keeps_everything_when_storage_fails() {
+    if skip_db() {
+        return;
+    }
+    let url = fresh_db("storagefail").await;
+    let pool = gymbro_db::connect(&url, 1).await.unwrap();
+    sqlx::raw_sql(DELETE_FN).execute(&pool).await.unwrap();
+
+    let a = api_with_db(&url).await;
+    Mock::given(method("DELETE"))
+        .and(path("/storage/v1/object/progress-photos"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&a.server)
+        .await;
+    let token = a.key.sign(&supabase_claims(&a.issuer, USER));
+    let (status, _, body) = send(
+        &a.app,
+        delete_account(Some(&token), Some(json!({"confirm": true}))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+    // Nothing was committed: the person can try again and nothing is half deleted.
+    assert_eq!(emails(&pool).await.len(), 2);
+    assert_eq!(
+        note_bodies(&pool).await,
+        vec!["mine".to_string(), "theirs".to_string()]
+    );
+}
+
+#[tokio::test]
+async fn delete_account_refuses_the_owner_with_403() {
+    if skip_db() {
+        return;
+    }
+    let url = fresh_db("owner").await;
+    let pool = gymbro_db::connect(&url, 1).await.unwrap();
+    sqlx::raw_sql(DELETE_FN).execute(&pool).await.unwrap();
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "insert into public.owner_flag values ('{USER}')"
+    )))
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let a = api_with_db(&url).await;
+    let token = a.key.sign(&supabase_claims(&a.issuer, USER));
+    let (status, _, body) = send(
+        &a.app,
+        delete_account(Some(&token), Some(json!({"confirm": true}))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(body["error"]["code"], "forbidden");
+    assert_eq!(emails(&pool).await.len(), 2);
+    assert_eq!(note_bodies(&pool).await.len(), 2);
 }

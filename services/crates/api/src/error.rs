@@ -34,10 +34,19 @@ impl From<DbError> for ApiError {
                 AppError::NotImplemented(format!("database function {f} is missing"))
             }
             DbError::NotAllowed => AppError::Forbidden("refused by the database".into()),
+            DbError::OwnerProtected => {
+                AppError::Forbidden("the owner account cannot be deleted".into())
+            }
             DbError::NoSubject => AppError::Unauthorized("claims without a user".into()),
             e if e.is_unavailable() => AppError::Unavailable(e.to_string()),
             e => AppError::Internal(e.to_string()),
         })
+    }
+}
+
+impl From<crate::StorageError> for ApiError {
+    fn from(e: crate::StorageError) -> Self {
+        Self(AppError::Unavailable(e.to_string()))
     }
 }
 

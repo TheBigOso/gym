@@ -35,7 +35,7 @@ The service connects as its own role (`gymbro_service`). For work done for a use
 
 `public.delete_account()` is stream 1's (accounts) to write. This stream assumes: no arguments, works on `auth.uid()`, `security definer` with `set search_path = ''`, execute granted to `authenticated` only, and it deletes the `auth.users` row (which in Supabase also ends every session, so every device is signed out) and every row of the user (cascades or explicit deletes), takes down posts and frees name#tag at once (GYM-197). The tests use a small stand-in shaped this way.
 
-Still to do for GYM-208 (not in this stream): deleting the user's progress photos and avatar from Storage (the Storage API with the service key, before the database rows go, or a job that removes files whose owner no longer exists), the Delete account button on Profile that asks twice, and the "cancel your subscription in the store" message.
+Validation fix: the endpoint now does the whole delete in one transaction: `public.delete_account()` as the user (rows), then the login (`delete from auth.users` with the service's own login, which ends every session), then the reported Storage files through the Storage API with `SUPABASE_SECRET_KEY`, then commit. If Storage fails or the key is missing while files exist, nothing is committed and the answer is 503. The owner account gets 403 (hint `owner_protected`). Still to do for GYM-208: the Delete account button on Profile that asks twice, and the "cancel your subscription in the store" message.
 
 ## How to test
 Needs the local PostgreSQL 16 (user claude, password claude) and the `openssl` command (it makes throwaway test keys in memory; no real key is used or stored).

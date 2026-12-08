@@ -3,13 +3,14 @@
 //! Routes so far:
 //! - `GET /health`: always 200 while the process runs (Fly's health check). Touches nothing.
 //! - `GET /v1/me`: the signed-in user, from the verified access token.
-//! - `DELETE /v1/account`: deletes the signed-in user's account (GYM-208). Needs the body
-//!   `{"confirm": true}`. Answers 501 until the accounts stream's `public.delete_account()`
-//!   database function exists.
+//! - `DELETE /v1/account`: deletes the signed-in user's account (GYM-208): every row, the
+//!   Storage files and the login, all or nothing. Needs the body `{"confirm": true}`. The owner
+//!   account is refused (403). Answers 501 until `public.delete_account()` exists.
 
 mod error;
 mod extract;
 mod routes;
+mod storage;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,12 +26,15 @@ use tower_http::trace::TraceLayer;
 
 pub use error::ApiError;
 pub use extract::AuthUser;
+pub use storage::{StorageCleaner, StorageError};
 
 /// What every handler can reach.
 #[derive(Clone)]
 pub struct AppState {
     pub verifier: Arc<gymbro_auth::Verifier>,
     pub db: gymbro_db::Pool,
+    /// Deletes a deleted account's Storage files.
+    pub storage: StorageCleaner,
 }
 
 /// Every route with its middleware. `cors_origins` are the browser origins allowed to call

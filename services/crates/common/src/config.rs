@@ -1,5 +1,5 @@
 //! Settings, read once at start from environment variables. No secret has a default, and no
-//! secret is ever printed: `Debug` hides the database address.
+//! secret is ever printed: `Debug` hides the database address and the secret key.
 
 use std::fmt;
 use std::time::Duration;
@@ -23,6 +23,10 @@ pub struct Config {
     pub jwt_leeway: Duration,
     /// Postgres connection address (the `gymbro_service` role). Secret.
     pub database_url: String,
+    /// The project's secret (service) key, used only to delete a deleted account's files from
+    /// Storage. Optional: without it, Delete account refuses (503) for anyone who has files, so
+    /// files are never left behind. Secret, never in the app.
+    pub supabase_secret_key: Option<String>,
     /// Most database connections the pool may hold.
     pub db_max_connections: u32,
     /// Web addresses allowed to call the api from a browser (the web build of the app),
@@ -115,6 +119,7 @@ impl Config {
             jwks_cache_ttl,
             jwt_leeway,
             database_url: required("DATABASE_URL")?,
+            supabase_secret_key: value("SUPABASE_SECRET_KEY"),
             db_max_connections,
             cors_allowed_origins: value("CORS_ALLOWED_ORIGINS")
                 .map(|v| {
@@ -139,6 +144,10 @@ impl fmt::Debug for Config {
             .field("jwks_cache_ttl", &self.jwks_cache_ttl)
             .field("jwt_leeway", &self.jwt_leeway)
             .field("database_url", &"<hidden>")
+            .field(
+                "supabase_secret_key",
+                &self.supabase_secret_key.as_ref().map(|_| "<hidden>"),
+            )
             .field("db_max_connections", &self.db_max_connections)
             .field("cors_allowed_origins", &self.cors_allowed_origins)
             .finish()
@@ -235,8 +244,14 @@ mod tests {
         let c = Config::from_lookup(lookup(&[
             ("SUPABASE_URL", "https://a.supabase.co"),
             ("DATABASE_URL", "postgres://u:secretpw@h/db"),
+            ("SUPABASE_SECRET_KEY", "sb_secret_abcdef123456"),
         ]))
         .unwrap();
         assert!(!format!("{c:?}").contains("secretpw"));
+        assert!(!format!("{c:?}").contains("sb_secret_abcdef123456"));
+        assert_eq!(
+            c.supabase_secret_key.as_deref(),
+            Some("sb_secret_abcdef123456")
+        );
     }
 }

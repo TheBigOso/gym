@@ -716,9 +716,11 @@ dependencies = [
  "gymbro-common",
  "gymbro-db",
  "jsonwebtoken",
+ "reqwest",
  "serde",
  "serde_json",
  "sqlx",
+ "thiserror",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -772,6 +774,7 @@ dependencies = [
 name = "gymbro-db"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "sqlx",
  "thiserror",

@@ -5,7 +5,7 @@
 //! Address of the server: GYMBRO_TEST_ADMIN_URL (default postgres://claude:claude@localhost:5432/postgres).
 //! Set GYMBRO_SKIP_DB_TESTS=1 to skip these where no Postgres runs (for example inside Docker).
 
-use gymbro_db::{begin_as_user, connect, delete_account, DbError};
+use gymbro_db::{begin_as_user, connect, delete_account, delete_login, DbError, StorageFile};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -229,11 +229,11 @@ async fn delete_account_reports_a_missing_function_then_deletes_only_the_caller(
 
     // A test stand-in shaped like the expected function: no arguments, acts on auth.uid().
     sqlx::raw_sql(
-        "create function public.delete_account() returns void language plpgsql security definer set search_path = '' as $$
+        "create function public.delete_account() returns jsonb language plpgsql security definer set search_path = '' as $$
          begin
            if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
            delete from public.notes where user_id = auth.uid();
-           delete from auth.users where id = auth.uid();
+           return jsonb_build_object('storage_files', jsonb_build_array(jsonb_build_object('bucket', 'progress-photos', 'path', auth.uid()::text || '/a.jpg')));
          end $$;
          revoke execute on function public.delete_account() from public;
          grant execute on function public.delete_account() to authenticated;",
@@ -243,7 +243,19 @@ async fn delete_account_reports_a_missing_function_then_deletes_only_the_caller(
     .unwrap();
 
     let mut tx = begin_as_user(&pool, &claims(ALICE)).await.unwrap();
-    delete_account(&mut tx).await.unwrap();
+    let report = delete_account(&mut tx).await.unwrap();
+    assert_eq!(
+        report.storage_files,
+        vec![StorageFile {
+            bucket: "progress-photos".into(),
+            path: format!("{ALICE}/a.jpg"),
+        }]
+    );
+    // The function leaves the login; delete_login removes exactly the caller's.
+    assert_eq!(
+        delete_login(&mut tx, ALICE.parse().unwrap()).await.unwrap(),
+        1
+    );
     tx.commit().await.unwrap();
 
     let left: Vec<String> = sqlx::query_scalar("select email from auth.users order by email")
