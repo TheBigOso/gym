@@ -172,6 +172,7 @@ export function Related({
       <View style={ui.row}>
         <Button
           label="Swap it in for this exercise"
+          lines={2}
           variant="secondary"
           testID="related-swap"
           style={styles.grow}

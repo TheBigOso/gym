@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -27,7 +27,7 @@ import {
   stepWeight,
   upNextIndex,
 } from './sets';
-import { popRemoved, pushRemoved, saveRows } from './store';
+import { clearRemoved, popRemoved, pushRemoved, saveRows } from './store';
 import { LinkButton, Note, Section, StepButton, styles as ui } from './ui';
 
 function rowName(rows: PlannedSet[], index: number) {
@@ -46,6 +46,7 @@ export function SetsCard({
   onFinish,
   onGear,
   onAskCoach,
+  inProgress,
 }: {
   id: string;
   name: string;
@@ -60,6 +61,8 @@ export function SetsCard({
   onFinish: () => void;
   onGear: () => void;
   onAskCoach: () => void;
+  /** A workout is going. Finish shows only then (validation, GYM-88). */
+  inProgress: boolean;
 }) {
   const [open, setOpen] = useState(-1);
   const [message, setMessage] = useState('');
@@ -105,6 +108,7 @@ export function SetsCard({
     }
     // Ryan, 2026-12-07: a smaller typed count forgets the removed sets, and a bigger one adds fresh sets copied from the last one.
     const { rows: next } = resizeRows(rows, parsed.value, () => undefined);
+    clearRemoved(id);
     if (open >= next.length) setOpen(-1);
     save(next);
     setMessage('');
@@ -118,6 +122,14 @@ export function SetsCard({
     save(next);
     setOpen(-1);
     const after = upNextIndex(next);
+    // The Done button goes away, so keyboard focus moves on: the next set, else Next or Finish (validation, GYM-88).
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      setTimeout(() => {
+        const root = document.querySelector('[data-testid="screen-5"]');
+        const pick = (tid: string) => root?.querySelector<HTMLElement>(`[data-testid="${tid}"]`) ?? null;
+        (after !== -1 ? pick(`set-${after + 1}`) : (pick('sets-next') ?? pick('sets-finish') ?? pick(`set-${index + 1}`)))?.focus();
+      }, 50);
+    }
     setMessage(after === -1 ? `${rowName(rows, index)} done. Every set is done.` : `${rowName(rows, index)} done. Set ${after + 1} is up next.`);
   };
 
@@ -182,10 +194,10 @@ export function SetsCard({
       </View>
 
       {nextName ? (
-        <Button label={`Next: ${nextName}`} variant="primary" testID="sets-next" onPress={onNext} />
-      ) : (
-        <Button label="Finish: see your stats" variant="primary" testID="sets-finish" onPress={onFinish} />
-      )}
+        <Button label={`Next: ${nextName}`} variant="primary" testID="sets-next" onPress={onNext} lines={2} />
+      ) : inProgress ? (
+        <Button label="Finish: see your stats" variant="primary" testID="sets-finish" onPress={onFinish} lines={2} />
+      ) : null}
       <LinkButton label="Ask the coach about this exercise" testID="ask-coach" onPress={onAskCoach} />
     </Section>
   );

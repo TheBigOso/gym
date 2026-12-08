@@ -161,13 +161,15 @@ export function Note({ text, testID, onPress }: { text: string; testID?: string;
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${text} Close message`} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${text} Close message`} onPress={onPress} style={styles.noteHit}>
       {body}
     </Pressable>
   );
 }
 
 export const styles = StyleSheet.create({
+  // The tap-to-close message is a touch target too (validation, GYM-88).
+  noteHit: { minHeight: touchTarget, justifyContent: 'center' },
   chip: {
     minHeight: touchTarget,
     minWidth: touchTarget,

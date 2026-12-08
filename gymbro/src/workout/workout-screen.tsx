@@ -122,7 +122,7 @@ export function WorkoutScreen() {
   };
   // Stats reads the newest finished workout and can reopen it (reopenWorkout in src/stats/actions.ts).
   const finish = () => {
-    finishWorkout(session);
+    if (!finishWorkout(session)) return;
     open(`${screens.stats.path}?from=finish`);
   };
   const toPick = (pickStep: 'groups' | 'exercises', addGroup?: string) => {
@@ -308,6 +308,7 @@ export function WorkoutScreen() {
           }}
           onNext={() => nextId && show(nextId)}
           onFinish={finish}
+          inProgress={session.workoutInProgress}
           onGear={() => setGear(true)}
           // The coach's message box starts with "About (exercise name): " (GYM-133).
           onAskCoach={() => openCoach({ about: name })}

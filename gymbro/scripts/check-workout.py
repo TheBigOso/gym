@@ -120,6 +120,9 @@ async def run(size, reps):
             ok(await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} strip count {await text(pg,"strip-count")!r}')
             ok(await checked_count(pg) == 0, f'{size} a set starts checked')
             ok(await shown(pg, 'set-up-next-1'), f'{size} set 1 not up next')
+            # validation GYM-88: no Finish on the last exercise before the workout starts
+            await tap(pg, f'tile-{ids[2]}'); ok(not await shown(pg, 'sets-finish', 300), f'{size} Finish: see your stats shown with no workout going')
+            await tap(pg, f'tile-{ids[0]}')
             ok(await text(pg, 'sets-summary') == 'No sets done yet.', f'{size} summary {await text(pg,"sets-summary")!r}')
             await tap(pg, 'workout-start')
             ok(await text(pg, 'workout-message') == 'Workout started.', f'{size} start message')
@@ -202,6 +205,11 @@ async def run(size, reps):
             # remove the checked set 1 needs 2 rows: add one, then check that removing set 2 and bringing it back keeps it
             await tap(pg, 'sets-more'); ok(len(await rows_text(pg)) == 2 and 'back exactly' in (await text(pg, 'sets-message') or ''), f'{size} removed set did not come back: {await text(pg,"sets-message")!r}')
             await tap(pg, 'set-2'); await typein(pg, 'set-weight-2', '60'); await tap(pg, 'set-done-2')
+            # validation GYM-88: after Set done the keyboard focus moves on, not to the page body
+            act = await pg.evaluate("()=>{const a=document.activeElement;return a?(a.dataset.testid||a.tagName):null}")
+            ok(act in ('set-3', 'sets-next', 'sets-finish'), f'{size} focus after Set done went to {act}')
+            hit = await pg.evaluate("""()=>{const m=[...document.querySelectorAll('[data-testid="screen-5"] [data-testid="sets-message"]')].find(e=>e.getBoundingClientRect().height>0);if(!m)return null;const p=m.closest('[role="button"]')||m;return p.getBoundingClientRect().height}""")
+            ok(hit is None or hit >= 44, f'{size} tap-to-close message is {hit} px tall')
             await tap(pg, 'sets-fewer'); await tap(pg, 'sets-more')
             r = await rows_text(pg)
             ok(len(r) == 2 and r[1].startswith('60 lb') and await checked_count(pg) == 2, f'{size} checked set changed after remove and add: {r}')
@@ -212,6 +220,10 @@ async def run(size, reps):
             # Ryan 2026-12-07: a smaller typed count forgets the removed sets; a bigger one adds fresh copies of the last set
             await typein(pg, 'sets-count', '2'); r = await rows_text(pg)
             ok(len(r) == 2 and await checked_count(pg) == 1 and r[1] == r[0], f'{size} typed count brought a removed set back: {r} checked {await checked_count(pg)}')
+            # validation GYM-88: a typed count also forgets sets waiting from One fewer set
+            await tap(pg, 'sets-fewer'); await typein(pg, 'sets-count', '1'); await tap(pg, 'sets-more')
+            m = await text(pg, 'sets-message') or ''
+            ok('added' in m and 'back' not in m, f'{size} plus after a typed count brought a removed set back: {m!r}')
             await typein(pg, 'sets-count', '10'); await tap(pg, 'sets-more'); ok(await attr(pg, 'sets-count', 'value') == '10' and await text(pg, 'sets-message') == 'The most is 10 sets.', f'{size} over 10 sets')
             await typein(pg, 'sets-count', str(max(2, n)))
 
@@ -219,6 +231,8 @@ async def run(size, reps):
             await tap(pg, f'tile-{ids[1]}'); await tap(pg, f'tile-{ids[0]}')
             ok(await checked_count(pg) == 1, f'{size} checked sets lost after switching')
             nxt = await text(pg, 'sets-next')
+            cut = await pg.evaluate("""()=>{const b=[...document.querySelectorAll('[data-testid="screen-5"] [data-testid="sets-next"]')].find(e=>e.getBoundingClientRect().height>0);if(!b)return null;const t=b.querySelector('div[dir], div')||b;return t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+1}""")
+            ok(not cut, f'{size} Next button label is cut off')
             ok(nxt and nxt.startswith('Next: '), f'{size} no Next button {nxt!r}')
             await tap(pg, 'sets-next'); ok(await text(pg, 'strip-count') == 'Exercise 2 of 3', f'{size} Next: did not go on')
             await tap(pg, f'tile-{ids[2]}'); ok(await shown(pg, 'sets-finish'), f'{size} no Finish: see your stats on the last exercise')
@@ -325,7 +339,8 @@ async def run(size, reps):
             await tap(pg, 'ask-coach'); ok(await on(pg, '/ai-coach'), f'{size} Ask the coach went to {await path(pg)}')
             await pg.wait_for_timeout(300)
             box = await pg.evaluate("""()=>{const e=[...document.querySelectorAll('[data-testid="coach-input"]')].find(n=>n.getBoundingClientRect().height>0);return e?e.value:null}""")
-            ok(box is not None and box.startswith('About '), f'{size} Ask the coach did not start the message with About: {box!r}')
+            # Free sees the coach's locked card (no message box); check-joining.py checks the About text on Pro.
+            ok(box is None or box.startswith('About '), f'{size} Ask the coach did not start the message with About: {box!r}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')
             await tap(pg, 'change-groups'); ok(await on(pg, '/pick-exercises') and await shown(pg, 'step-switch', root=False), f'{size} Change groups went to {await path(pg)}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')

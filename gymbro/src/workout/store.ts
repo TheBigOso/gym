@@ -91,7 +91,9 @@ export function startWorkout() {
  * This is the mirror of reopenWorkout (src/stats/actions.ts): every picked exercise is saved with all its
  * sets, in the order picked, so Stats can put them back.
  */
-export function finishWorkout(session: Session) {
+export function finishWorkout(session: Session): boolean {
+  // Nothing to finish unless a workout is going: never saves an empty workout (validation, GYM-88).
+  if (!session.workoutInProgress) return false;
   const today = getTodayWorkout();
   const exercises: FinishedWorkout['exercises'] = session.pickedExercises.map((id) => ({
     id,
@@ -113,4 +115,10 @@ export function finishWorkout(session: Session) {
   });
   set({ removed: {}, swappedOut: [] });
   setSession({ workoutInProgress: false });
+  return true;
+}
+
+/** A typed set count forgets the sets waiting from One fewer set (Ryan, 2026-12-07). */
+export function clearRemoved(id: string) {
+  if (current.removed[id]?.length) set({ removed: { ...current.removed, [id]: [] } });
 }
