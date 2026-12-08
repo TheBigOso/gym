@@ -11,17 +11,17 @@ name = "gymbro-worker"
 path = "src/main.rs"
 
 [dependencies]
-gymbro-clients = { path = "../clients" }
-anyhow = "1"
-serde_json = "1"
-sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "uuid", "time", "json", "macros"] }
-thiserror = "2"
-time = { version = "0.3", features = ["formatting", "macros"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
-tokio-cron-scheduler = "0.15"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-uuid = { version = "1", features = ["v4"] }
+gymbro-clients.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-cron-scheduler.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
-wiremock = "0.6"
+wiremock.workspace = true

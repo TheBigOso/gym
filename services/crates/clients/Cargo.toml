@@ -7,17 +7,17 @@ publish.workspace = true
 description = "Outside service clients: Claude (AI coach and ticket drafts), GitHub issues, RevenueCat webhooks, Resend email, Expo push"
 
 [dependencies]
-reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "uuid", "time", "json", "macros"] }
-subtle = "2.6"
-thiserror = "2"
-time = { version = "0.3", features = ["serde", "formatting", "macros"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
-tracing = "0.1"
-uuid = { version = "1", features = ["serde", "v4"] }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
-wiremock = "0.6"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+wiremock.workspace = true
+tokio.workspace = true
