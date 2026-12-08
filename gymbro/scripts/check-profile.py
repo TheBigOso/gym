@@ -101,7 +101,7 @@ async def run(size, reps):
             # 1 the screen and its cards
             await go(pg, '/profile')
             ok(await pg.query_selector('[data-testid="screen-9"]') is not None, f'{size} no screen 9')
-            for card in ('name', 'details', 'body', 'photos', 'friends', 'world', 'contacts', 'settings', 'notices', 'sign-in', 'suggestions'):
+            for card in ('name', 'details', 'body', 'photos', 'friends', 'world', 'contacts', 'settings', 'notices', 'sign-in', 'suggestions', 'delete-account'):
                 ok(await has(pg, f'card-{card}'), f'{size} no card {card}')
             ok(await text(pg, 'profile-full-name') == 'TheBigOso#7777', f'{size} name shown {await text(pg,"profile-full-name")!r}')
             ok(await has(pg, 'profile-initial'), f'{size} Free does not show the initial')
@@ -454,6 +454,25 @@ async def run(size, reps):
             ok(await has(pg, 'all-photos-empty', R) and not await has(pg, 'delete-all', R, 200), f'{size} delete all')
             await tap(pg, 'all-photos-back', R)
             ok(await has(pg, 'pose', R) and await has(pg, 'changed-no-last', R), f'{size} back from list')
+
+            # 14a Delete account (GYM-208): asks twice; with the switch off nothing is deleted and nobody is signed out
+            await go(pg, '/profile')
+            ok(await tap(pg, 'delete-account'), f'{size} no Delete account button')
+            ok(await has(pg, 'delete-account-first') and not await has(pg, 'delete-account-second', wait=200), f'{size} Delete account first question')
+            ok(not await has(pg, 'delete-account-subscription', wait=200), f'{size} Free is told about a subscription')
+            await tap(pg, 'delete-account-cancel')
+            ok(not await has(pg, 'delete-account-first', wait=200) and await has(pg, 'delete-account'), f'{size} Keep my account on the first question')
+            await tap(pg, 'delete-account'); await tap(pg, 'delete-account-next')
+            ok(await has(pg, 'delete-account-second') and not await has(pg, 'delete-account-first', wait=200), f'{size} Delete account second question')
+            await tap(pg, 'delete-account-no')
+            ok(not await has(pg, 'delete-account-second', wait=200) and (await text(pg, 'delete-account-message') or '') == '', f'{size} Keep my account on the second question')
+            await tap(pg, 'delete-account'); await tap(pg, 'delete-account-next'); await tap(pg, 'delete-account-yes')
+            ok((await text(pg, 'delete-account-message') or '').startswith('Not deleted. This build is not connected'), f'{size} stand-in delete message {await text(pg, "delete-account-message")!r}')
+            ok(await path(pg) == '/profile' and await has(pg, 'card-name'), f'{size} stand-in delete signed out or left Profile')
+            await go(pg, '/profile', '?plan=pro')
+            await tap(pg, 'delete-account')
+            ok('Cancel it first' in (await text(pg, 'delete-account-subscription') or ''), f'{size} Pro is not told to cancel the subscription')
+            await tap(pg, 'delete-account-cancel')
 
             # 15 back buttons
             await go(pg, '/progress-photos'); await pg.click('[data-testid="back-button"] >> visible=true')

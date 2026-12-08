@@ -15,17 +15,20 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { serverBuild } from '@/server/gate';
 import { setSession } from '@/state/session';
 
 import { dayNumber, type Height, type Weight } from './units';
 
 /**
  * Server wave 2 (stream s9): with the server switch on, profile/server.ts reads and writes the real rows. With the
- * switch off `live` is null, the minifier drops the require, and everything below stays the stand-in.
+ * switch off `live` is null and everything below stays the stand-in.
+ * The test is written out here, not imported as `serverBuild` from @/server/gate: Metro collects require() calls
+ * per file before minifying, so only a condition that build-tools/inline-test-flag.js turns into a constant in THIS
+ * file ('' === '1') lets Metro drop the require and keep server code out of a switch-off bundle (check-sync.py step 4).
  */
-const live: typeof import('./server') | null = serverBuild
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('./server')
   : null;
 
