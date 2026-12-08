@@ -1,0 +1,396 @@
+/**
+ * Sets and reps for the exercise on screen (GYM-55, GYM-88, GYM-91, GYM-138, GYM-90).
+ * Every set starts unchecked; the first unchecked set is "Up next". Tap a set to open its editor,
+ * one at a time. A checked set cannot be unchecked, only corrected. One fewer set keeps the removed
+ * set so One more set brings it back exactly as it was.
+ */
+
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import type { PlannedSet } from '@/state/today-workout';
+
+import {
+  addOne,
+  countText,
+  formatNumber,
+  parseCount,
+  parseReps,
+  parseWeight,
+  removeOne,
+  resizeRows,
+  setCount,
+  stepReps,
+  stepWeight,
+  upNextIndex,
+} from './sets';
+import { popRemoved, pushRemoved, saveRows } from './store';
+import { LinkButton, Note, Section, StepButton, styles as ui } from './ui';
+
+function rowName(rows: PlannedSet[], index: number) {
+  return rows[index]?.half ? `Set ${index + 1}, half set` : `Set ${index + 1}`;
+}
+
+export function SetsCard({
+  id,
+  name,
+  rows,
+  units,
+  last,
+  nextName,
+  onBeforeLog,
+  onNext,
+  onFinish,
+  onGear,
+  onAskCoach,
+}: {
+  id: string;
+  name: string;
+  rows: PlannedSet[];
+  units: 'lb' | 'kg';
+  last?: { sets: number; reps: number; weight: number };
+  /** The next exercise's name, or undefined on the last exercise. */
+  nextName?: string;
+  /** Called before a set is checked: starts the workout when none is in progress. */
+  onBeforeLog: () => void;
+  onNext: () => void;
+  onFinish: () => void;
+  onGear: () => void;
+  onAskCoach: () => void;
+}) {
+  const [open, setOpen] = useState(-1);
+  const [message, setMessage] = useState('');
+  const [countDraft, setCountDraft] = useState<string | null>(null);
+  const upNext = upNextIndex(rows);
+  const done = rows.filter((row) => row.done);
+  const moved = done.reduce((sum, row) => sum + row.weight * row.reps, 0);
+
+  const save = (next: PlannedSet[]) => saveRows(id, next);
+
+  const fewer = () => {
+    const result = removeOne(rows);
+    if (!result) {
+      setMessage(setCount(rows) > 1 ? 'A typed half set stays. Type the count to change it.' : 'The fewest is 1 set.');
+      return;
+    }
+    pushRemoved(id, result.removed);
+    if (open >= result.rows.length || open === result.index) setOpen(-1);
+    save(result.rows);
+    setMessage(`Set ${result.index + 1} removed. Press plus to bring it back exactly as it was.`);
+  };
+
+  const more = () => {
+    if (setCount(rows) + 1 > 10) {
+      setMessage('The most is 10 sets.');
+      return;
+    }
+    const comeBack = popRemoved(id);
+    const result = addOne(rows, comeBack);
+    if (!result) return;
+    save(result.rows);
+    setMessage(comeBack ? `Set ${result.index + 1} is back exactly as it was.` : `Set ${result.index + 1} added.`);
+  };
+
+  const commitCount = () => {
+    if (countDraft === null) return;
+    const parsed = parseCount(countDraft);
+    setCountDraft(null);
+    if (!parsed) return;
+    if ('error' in parsed) {
+      setMessage(parsed.error);
+      return;
+    }
+    const { rows: next, removed } = resizeRows(rows, parsed.value, () => popRemoved(id));
+    removed.forEach((row) => pushRemoved(id, row));
+    if (open >= next.length) setOpen(-1);
+    save(next);
+    setMessage('');
+  };
+
+  const change = (index: number, patch: Partial<PlannedSet>) => save(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  const checkOff = (index: number) => {
+    onBeforeLog();
+    const next = rows.map((row, i) => (i === index ? { ...row, done: true } : row));
+    save(next);
+    setOpen(-1);
+    const after = upNextIndex(next);
+    setMessage(after === -1 ? `${rowName(rows, index)} done. Every set is done.` : `${rowName(rows, index)} done. Set ${after + 1} is up next.`);
+  };
+
+  return (
+    <Section
+      title="Sets and reps"
+      testID="sets-card"
+      right={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Standard sets and reps"
+          testID="sets-gear"
+          onPress={onGear}
+          style={({ pressed }) => [styles.gear, pressed && ui.pressed]}>
+          <Icon name="gear" size={22} color={colors.accent} />
+        </Pressable>
+      }>
+      <Text style={styles.forName} numberOfLines={2} testID="sets-for">
+        {name}
+      </Text>
+      <Text style={type.small} testID="sets-summary">
+        {done.length === 0 ? 'No sets done yet.' : `${done.length} of ${rows.length} sets done, ${formatNumber(moved)} ${units} moved.`}
+      </Text>
+
+      <View style={styles.countRow}>
+        <StepButton sign="-" label="One fewer set" testID="sets-fewer" onPress={fewer} />
+        <TextInput
+          accessibilityLabel="Count of sets"
+          testID="sets-count"
+          value={countDraft ?? countText(rows)}
+          onChangeText={setCountDraft}
+          onFocus={() => setCountDraft(countText(rows))}
+          onBlur={commitCount}
+          onSubmitEditing={commitCount}
+          inputMode="decimal"
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+          style={styles.countBox}
+        />
+        <StepButton sign="+" label="One more set" testID="sets-more" onPress={more} />
+        <Text style={[type.body, styles.countWord]}>sets</Text>
+      </View>
+      <Note text={message} testID="sets-message" onPress={() => setMessage('')} />
+
+      <View style={styles.rows}>
+        {rows.map((row, index) => (
+          <SetRow
+            key={index}
+            index={index}
+            row={row}
+            rows={rows}
+            units={units}
+            last={last}
+            upNext={index === upNext}
+            open={open === index}
+            onToggle={() => setOpen(open === index ? -1 : index)}
+            onChange={(patch) => change(index, patch)}
+            onDone={() => checkOff(index)}
+            onMessage={setMessage}
+          />
+        ))}
+      </View>
+
+      {nextName ? (
+        <Button label={`Next: ${nextName}`} variant="primary" testID="sets-next" onPress={onNext} />
+      ) : (
+        <Button label="Finish: see your stats" variant="primary" testID="sets-finish" onPress={onFinish} />
+      )}
+      <LinkButton label="Ask the coach about this exercise" testID="ask-coach" onPress={onAskCoach} />
+    </Section>
+  );
+}
+
+function SetRow({
+  index,
+  row,
+  rows,
+  units,
+  last,
+  upNext,
+  open,
+  onToggle,
+  onChange,
+  onDone,
+  onMessage,
+}: {
+  index: number;
+  row: PlannedSet;
+  rows: PlannedSet[];
+  units: 'lb' | 'kg';
+  last?: { sets: number; reps: number; weight: number };
+  upNext: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onChange: (patch: Partial<PlannedSet>) => void;
+  onDone: () => void;
+  onMessage: (text: string) => void;
+}) {
+  const label = rowName(rows, index);
+  const numbers = `${row.weight > 0 ? `${formatNumber(row.weight)} ${units}` : 'Bodyweight'} × ${formatNumber(row.reps)}`;
+  const lastLine = last ? `Last time: ${last.weight > 0 ? `${formatNumber(last.weight)} ${units}` : 'bodyweight'} × ${last.reps}` : 'Not done before';
+  return (
+    <View style={[styles.row, row.done && styles.rowDone, upNext && styles.rowNext, open && styles.rowOpen]} testID={`set-row-${index + 1}`}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={open ? `Close ${label}` : `${label}: ${numbers}${row.done ? ', done' : upNext ? ', up next' : ''}. Change weight and reps`}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        testID={`set-${index + 1}`}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.rowHead, pressed && ui.pressed]}>
+        <View style={[styles.check, row.done && styles.checkOn]}>
+          {row.done ? <Text style={styles.checkMark}>{'✓'}</Text> : <Text style={styles.checkNumber}>{index + 1}</Text>}
+        </View>
+        <View style={styles.rowText}>
+          <View style={styles.rowTitleLine}>
+            <Text style={type.bodyBold}>{label}</Text>
+            {upNext ? (
+              <View style={styles.badge} testID={`set-up-next-${index + 1}`}>
+                <Text style={styles.badgeText}>Up next</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={type.body} testID={`set-numbers-${index + 1}`}>
+            {numbers}
+          </Text>
+          <Text style={type.small}>{lastLine}</Text>
+        </View>
+      </Pressable>
+      {open ? (
+        <View style={styles.editor} testID={`set-editor-${index + 1}`}>
+          <NumberLine
+            what="weight"
+            label={`Weight, ${units}`}
+            value={row.weight}
+            index={index}
+            onStep={(direction) => onChange({ weight: stepWeight(row.weight, units, direction) })}
+            parse={(typed) => parseWeight(typed, units)}
+            onValue={(weight) => onChange({ weight })}
+            onMessage={onMessage}
+            lessLabel="Less weight"
+            moreLabel="More weight"
+          />
+          <NumberLine
+            what="reps"
+            label="Reps"
+            value={row.reps}
+            index={index}
+            onStep={(direction) => onChange({ reps: stepReps(row.reps, direction) })}
+            parse={parseReps}
+            onValue={(reps) => onChange({ reps })}
+            onMessage={onMessage}
+            lessLabel="Less reps"
+            moreLabel="More reps"
+          />
+          <View style={styles.editorButtons}>
+            {!row.done ? <Button label={`${label} done`} variant="primary" testID={`set-done-${index + 1}`} onPress={onDone} style={styles.grow} /> : null}
+            <Button label={`Close set ${index + 1}`} variant="secondary" testID={`set-close-${index + 1}`} onPress={onToggle} style={styles.grow} />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function NumberLine({
+  what,
+  label,
+  value,
+  index,
+  onStep,
+  parse,
+  onValue,
+  onMessage,
+  lessLabel,
+  moreLabel,
+}: {
+  what: 'weight' | 'reps';
+  label: string;
+  value: number;
+  index: number;
+  onStep: (direction: 1 | -1) => void;
+  parse: (typed: string) => { value: number } | { error: string } | null;
+  onValue: (value: number) => void;
+  onMessage: (text: string) => void;
+  lessLabel: string;
+  moreLabel: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const parsed = parse(draft);
+    setDraft(null);
+    if (!parsed) return;
+    if ('error' in parsed) {
+      onMessage(parsed.error);
+      return;
+    }
+    onValue(parsed.value);
+  };
+  return (
+    <View style={styles.numberLine}>
+      <Text style={[type.label, styles.numberLabel]}>{label}</Text>
+      <View style={styles.numberControls}>
+        <StepButton sign="-" label={lessLabel} testID={`set-${what}-less-${index + 1}`} onPress={() => onStep(-1)} />
+        <TextInput
+          accessibilityLabel={`${label}, set ${index + 1}`}
+          testID={`set-${what}-${index + 1}`}
+          value={draft ?? String(value)}
+          onChangeText={setDraft}
+          onFocus={() => setDraft(String(value))}
+          onBlur={commit}
+          onSubmitEditing={commit}
+          inputMode="decimal"
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+          style={styles.numberBox}
+        />
+        <StepButton sign="+" label={moreLabel} testID={`set-${what}-more-${index + 1}`} onPress={() => onStep(1)} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gear: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: colors.surfaceRaised },
+  forName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.accent },
+  countRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  countBox: {
+    width: 72,
+    minHeight: touchTarget + 4,
+    textAlign: 'center',
+    fontFamily: fonts.bodyBold,
+    fontSize: 20,
+    color: colors.text,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.background,
+  },
+  countWord: { marginLeft: spacing.xs },
+  rows: { gap: spacing.sm },
+  row: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  rowDone: { borderColor: '#3A3A3A' },
+  rowNext: { borderColor: colors.accent },
+  rowOpen: { backgroundColor: '#202020' },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: touchTarget + 12 },
+  check: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.textMuted, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkMark: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.onAccent },
+  checkNumber: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMuted },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  badge: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 1 },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
+  editor: { gap: spacing.md, padding: spacing.md, paddingTop: 0 },
+  numberLine: { gap: spacing.xs },
+  numberLabel: {},
+  numberControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  numberBox: {
+    flex: 1,
+    minWidth: 0,
+    maxWidth: 160,
+    minHeight: touchTarget + 4,
+    textAlign: 'center',
+    fontFamily: fonts.bodyBold,
+    fontSize: 20,
+    color: colors.text,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.background,
+  },
+  editorButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  grow: { flexGrow: 1, flexBasis: 140 },
+});
