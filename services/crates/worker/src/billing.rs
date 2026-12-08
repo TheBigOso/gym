@@ -8,7 +8,7 @@
 //! - The whole apply runs in one transaction: if it fails, nothing is stored and the webhook answers
 //!   an error, so RevenueCat sends the event again.
 
-use gym_clients::revenuecat::{Event, EventType};
+use gymbro_clients::revenuecat::{Event, EventType};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;

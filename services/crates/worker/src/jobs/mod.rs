@@ -14,7 +14,7 @@ pub enum JobError {
     #[error("database error: {0}")]
     Db(#[from] sqlx::Error),
     #[error(transparent)]
-    Client(#[from] gym_clients::ClientError),
+    Client(#[from] gymbro_clients::ClientError),
 }
 
 /// Latest body weight in lb per person, when the body weight table exists (a later stream adds

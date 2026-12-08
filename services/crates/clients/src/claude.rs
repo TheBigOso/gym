@@ -270,8 +270,11 @@ mod tests {
         let config = ModelConfig::default();
         assert_eq!(config.cost_microusd(3000, 300), 9000);
         assert_eq!(config.cost_microusd(0, 0), 0);
-        // One token in is 0.02 of a millionth of a dollar: rounded up to 1.
-        assert_eq!(config.cost_microusd(1, 0), 1);
+        // One token in at 2 dollars per million is 2 millionths of a dollar.
+        assert_eq!(config.cost_microusd(1, 0), 2);
+        // Parts of a millionth are rounded up: 1.5 becomes 2.
+        let odd = ModelConfig { price_in_cents_per_mtok: 150, ..ModelConfig::default() };
+        assert_eq!(odd.cost_microusd(1, 0), 2);
     }
 
     #[test]

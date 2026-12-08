@@ -11,8 +11,8 @@
 //! - Email always goes (when an email sender is set up). The phone notification follows
 //!   notification_prefs (push_enabled and pro_ending). Dead push tokens are removed.
 
-use gym_clients::expo_push::{ExpoPushClient, PushMessage};
-use gym_clients::resend::{escape_html, Email, ResendClient};
+use gymbro_clients::expo_push::{ExpoPushClient, PushMessage};
+use gymbro_clients::resend::{escape_html, Email, ResendClient};
 use serde_json::json;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};

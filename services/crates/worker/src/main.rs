@@ -1,15 +1,15 @@
-//! gym-worker: runs the scheduled jobs, or one job once.
+//! gymbro-worker: runs the scheduled jobs, or one job once.
 //!
 //! Usage:
-//!   gym-worker              run every job on its schedule until stopped
-//!   gym-worker once <job>   run one job now (stamp, ranks, expire, notices, hashes, cleanup)
-//!   gym-worker list         show the jobs and their schedules
+//!   gymbro-worker              run every job on its schedule until stopped
+//!   gymbro-worker once <job>   run one job now (stamp, ranks, expire, notices, hashes, cleanup)
+//!   gymbro-worker list         show the jobs and their schedules
 //!
 //! Settings come from environment variables only (see services/crates/worker/.env.example).
 
 use anyhow::Context;
-use gym_worker::jobs::notices::Senders;
-use gym_worker::schedule;
+use gymbro_worker::jobs::notices::Senders;
+use gymbro_worker::schedule;
 use sqlx::postgres::PgPoolOptions;
 
 #[tokio::main]
@@ -41,7 +41,7 @@ async fn main() -> anyhow::Result<()> {
     }
     let mut scheduler = schedule::build(pool, senders).await?;
     scheduler.start().await?;
-    tracing::info!("gym-worker started");
+    tracing::info!("gymbro-worker started");
     tokio::signal::ctrl_c().await?;
     tracing::info!("stopping");
     scheduler.shutdown().await?;

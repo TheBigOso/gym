@@ -4,7 +4,7 @@
 //! dashboard. The check compares that header with `REVENUECAT_WEBHOOK_AUTH` in constant time and
 //! refuses an empty secret. The app never trusts its own receipt; only these events change a plan.
 //!
-//! Applying an event to the database is in the worker crate (`gym_worker::billing`), so the api
+//! Applying an event to the database is in the worker crate (`gymbro_worker::billing`), so the api
 //! service and tests share one code path.
 
 use serde::Deserialize;

@@ -8,7 +8,7 @@ use tokio_cron_scheduler::{Job, JobScheduler, JobSchedulerError};
 
 use crate::jobs::{cleanup, expire, hashes, notices, ranks, stamp, JobError};
 
-/// Every job, its schedule and what it does. Shown by `gym-worker list`.
+/// Every job, its schedule and what it does. Shown by `gymbro-worker list`.
 pub const JOBS: &[(&str, &str, &str)] = &[
     ("stamp", "0 */5 * * * *", "every 5 minutes: hold suspicious new sets, stamp logged_on_pro"),
     ("ranks", "30 */15 * * * *", "every 15 minutes: stamp, then rebuild leaderboard_rows"),
@@ -31,15 +31,13 @@ pub async fn run_once(name: &str, pool: &PgPool, senders: &notices::Senders) -> 
     })
 }
 
-fn logged<F>(name: &'static str, work: F) -> impl Future<Output = ()> + Send
+async fn logged<F>(name: &'static str, work: F)
 where
     F: Future<Output = Result<String, JobError>> + Send,
 {
-    async move {
-        match work.await {
-            Ok(summary) => tracing::info!(job = name, %summary, "job done"),
-            Err(error) => tracing::error!(job = name, %error, "job failed"),
-        }
+    match work.await {
+        Ok(summary) => tracing::info!(job = name, %summary, "job done"),
+        Err(error) => tracing::error!(job = name, %error, "job failed"),
     }
 }
 
