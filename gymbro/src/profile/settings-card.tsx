@@ -1,0 +1,245 @@
+/**
+ * Profile, Settings, Notices, Sign-in and My suggestions (GYM-115, GYM-117, GYM-191, GYM-201, GYM-127,
+ * GYM-136, GYM-20, GYM-66, GYM-95, GYM-167, GYM-168, GYM-16).
+ * STAND-IN: billing, notices, sign-in and suggestions are not connected to a server yet.
+ * Recently removed workouts is a stand-in list in the profile store; Restore moves a workout to
+ * `restoredWorkouts` for Saved workouts (another stream) to pick up.
+ */
+
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { TextField } from '@/components/text-field';
+import { colors, radius, spacing, type } from '@/constants/theme';
+import { endDateText } from '@/home/pro-ends-card';
+import { useOpenMenuLine } from '@/shell/navigate';
+import { menuLines } from '@/shell/routes';
+import { useSession } from '@/state/session';
+
+import { setProfile, useProfile, type NoticeKind } from './store';
+import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
+
+const noticeSwitches: { key: NoticeKind; label: string }[] = [
+  { key: 'friendRequest', label: 'Friend requests' },
+  { key: 'requestAccepted', label: 'Request accepted' },
+  { key: 'friendRecord', label: "A friend's new record" },
+  { key: 'commentReplies', label: 'Replies to my comments' },
+];
+
+/** The Create account password rule (Q1): at least 12 characters with a letter, a number and a special character. */
+export function passwordOk(password: string): boolean {
+  return password.length >= 12 && /[A-Za-z]/.test(password) && /\d/.test(password) && /[^A-Za-z0-9]/.test(password);
+}
+
+export function SettingsCard() {
+  const session = useSession();
+  const profile = useProfile();
+  const pro = session.plan === 'pro';
+  const [billingNote, setBillingNote] = useState(false);
+  const [showRemoved, setShowRemoved] = useState(false);
+  const [message, setMessage] = useState('');
+  const left = session.proEndsInDays;
+  return (
+    <Card title="Settings" testID="card-settings">
+      {pro ? (
+        <View style={styles.group}>
+          <SmallButton label="Manage subscription" testID="manage-subscription" onPress={() => setBillingNote(true)} />
+          {left !== null ? (
+            <Text style={type.bodyBold} testID="pro-ending">
+              Pro ends on {endDateText(left)}. {left} {left === 1 ? 'day' : 'days'} left.
+            </Text>
+          ) : null}
+          <Message
+            text={billingNote ? 'This opens the App Store, Google Play or web billing page where you bought Pro, so you can cancel there. Billing is not connected yet.' : ''}
+            testID="billing-note"
+          />
+        </View>
+      ) : null}
+      <View style={styles.group}>
+        <Text style={type.label}>Leaderboard opens sorted by</Text>
+        <Choice
+          label="Leaderboard opens sorted by"
+          testID="leaderboard-sort"
+          value={profile.leaderboardSort}
+          onChange={(next) => setProfile({ leaderboardSort: next })}
+          options={[
+            { key: 'weight', label: 'Weight moved' },
+            { key: 'ratio', label: 'Lift / body weight' },
+          ]}
+        />
+      </View>
+      <SmallButton
+        label={showRemoved ? 'Hide recently removed workouts' : 'Recently removed workouts'}
+        testID="recently-removed"
+        onPress={() => setShowRemoved(!showRemoved)}
+      />
+      {showRemoved ? (
+        <View style={styles.list} testID="removed-list">
+          {profile.removedWorkouts.length === 0 ? (
+            <Text style={type.small} testID="removed-empty">
+              Nothing removed in the last 30 days.
+            </Text>
+          ) : (
+            profile.removedWorkouts.map((workout) => (
+              <View key={workout.id} style={styles.listRow} testID={`removed-${workout.id}`}>
+                <View style={shared.grow}>
+                  <Text style={type.bodyBold} numberOfLines={2}>
+                    {workout.name}
+                  </Text>
+                  <Text style={type.small}>
+                    {workout.daysLeft} {workout.daysLeft === 1 ? 'day' : 'days'} left
+                  </Text>
+                </View>
+                <SmallButton
+                  label="Restore"
+                  accessibilityLabel={`Restore ${workout.name}`}
+                  testID={`restore-${workout.id}`}
+                  onPress={() => {
+                    setProfile({
+                      removedWorkouts: profile.removedWorkouts.filter((w) => w.id !== workout.id),
+                      restoredWorkouts: [...profile.restoredWorkouts, workout],
+                    });
+                    setMessage(`${workout.name} is back in Saved workouts.`);
+                  }}
+                />
+              </View>
+            ))
+          )}
+          <Text style={type.small}>Removed workouts are kept for 30 days, then deleted.</Text>
+        </View>
+      ) : null}
+      <Message text={message} testID="removed-message" />
+    </Card>
+  );
+}
+
+export function NoticesCard() {
+  const profile = useProfile();
+  return (
+    <Card title="Notices" testID="card-notices">
+      <Text style={type.small}>Switch off any kind of notice. Reply notices come inside the app and on your phone.</Text>
+      {noticeSwitches.map((item) => (
+        <SwitchRow
+          key={item.key}
+          label={item.label}
+          on={profile.notices[item.key]}
+          onChange={(next) => setProfile({ notices: { ...profile.notices, [item.key]: next } })}
+          testID={`notice-${item.key}`}
+        />
+      ))}
+    </Card>
+  );
+}
+
+export function SignInCard() {
+  const profile = useProfile();
+  const openLine = useOpenMenuLine();
+  const [form, setForm] = useState(false);
+  const [email, setEmail] = useState(profile.email);
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState<{ text: string; warn: boolean }>({ text: '', warn: false });
+  const hasFacebook = profile.signInWays.includes('facebook');
+  const onlyFacebook = hasFacebook && profile.signInWays.length === 1;
+  const ways = profile.signInWays.map((way) => (way === 'email' ? 'email and password' : 'Facebook')).join(' and ');
+
+  const disconnect = () => {
+    if (!onlyFacebook) {
+      setProfile({ signInWays: profile.signInWays.filter((way) => way !== 'facebook') });
+      setMessage({ text: 'Facebook is disconnected. You can still sign in with your email. Your friends stay.', warn: false });
+      return;
+    }
+    setForm(true);
+    setMessage({ text: '', warn: false });
+  };
+
+  const submit = () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setMessage({ text: 'Enter an email address like name@example.com.', warn: true });
+    if (!passwordOk(password)) return setMessage({ text: 'Use at least 12 characters with a letter, a number and a special character.', warn: true });
+    setForm(false);
+    setPassword('');
+    setProfile({ pendingEmail: email.trim() });
+    setMessage({
+      text: `We sent a link to ${email.trim()}. Facebook is removed once you open it. (Stand-in: no email is sent yet, so Facebook stays connected.)`,
+      warn: false,
+    });
+  };
+
+  return (
+    <Card title="Sign-in" testID="card-sign-in">
+      <Text style={type.bodyBold} testID="signed-in-as">
+        Signed in as {profile.email}
+      </Text>
+      <Text style={type.small} testID="sign-in-ways">
+        You sign in with {ways}. Two-factor sign-in is not on this page yet.
+      </Text>
+      {hasFacebook ? <SmallButton label="Disconnect Facebook" testID="disconnect-facebook" onPress={disconnect} /> : null}
+      {form ? (
+        <View style={styles.form} testID="facebook-form">
+          <Text style={type.small}>Facebook is your only way to sign in. Add an email and password first so you are not locked out.</Text>
+          <TextField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" testID="fb-email" />
+          <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry testID="fb-password" />
+          <View style={shared.row}>
+            <SmallButton label="Add email and disconnect" primary testID="fb-submit" onPress={submit} />
+            <SmallButton
+              label="Cancel"
+              testID="fb-cancel"
+              onPress={() => {
+                setForm(false);
+                setPassword('');
+                setMessage({ text: '', warn: false });
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
+      <Message text={message.text} tone={message.warn ? 'warn' : 'info'} testID="sign-in-message" />
+      <SmallButton
+        label="Sign out"
+        testID="profile-sign-out"
+        onPress={() => {
+          const line = menuLines.find((l) => l.signsOut);
+          if (line) openLine(line);
+        }}
+      />
+    </Card>
+  );
+}
+
+export function SuggestionsCard() {
+  const profile = useProfile();
+  return (
+    <Card title="My suggestions" testID="card-suggestions">
+      {profile.suggestions.length === 0 ? (
+        <Text style={type.small}>You have not sent any suggestions.</Text>
+      ) : (
+        profile.suggestions.map((s) => (
+          <View key={s.id} style={styles.suggestion} testID={`suggestion-${s.id}`}>
+            <View style={styles.suggestionHead}>
+              <Text style={[type.bodyBold, shared.grow]}>{s.exercise}</Text>
+              <Text style={[type.label, styles.status]}>{s.status}</Text>
+            </View>
+            <Text style={type.body}>{s.text}</Text>
+            <Text style={type.small}>{s.reply ? `App team: ${s.reply}` : 'No reply yet.'}</Text>
+          </View>
+        ))
+      )}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: { gap: spacing.sm },
+  list: { gap: spacing.sm },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+  },
+  form: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
+  suggestion: { gap: 4, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+  suggestionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  status: { color: colors.accent },
+});

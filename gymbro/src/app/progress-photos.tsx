@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { ProgressPhotosScreen } from '@/profile/progress-photos-screen';
 
 export default function Screen() {
-  return <Placeholder screen="progressPhotos" />;
+  return <ProgressPhotosScreen />;
 }
