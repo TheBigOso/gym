@@ -1,10 +1,11 @@
 /**
  * The Find friends card (GYM-158, GYM-159, GYM-160, GYM-162, GYM-157, GYM-20, GYM-204).
- * Top to bottom: the friend search box and its results, Friend requests, My friends, the ways to find
- * friends, People you may know, and the plain line that nothing is shared until turned on.
+ * Top to bottom: the friend search box and its results, Friend requests, the ways to add friends (above
+ * My friends, Ryan 2026-12-07), My friends, People you may know, and the plain line that nothing is shared until turned on.
  */
 
 import { useState } from 'react';
+
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/text-field';
@@ -29,7 +30,13 @@ import {
   useSocial,
   type ConsentKind,
 } from './store';
-import { Card, SectionTitle, SmallButton } from './ui';
+import { ConfirmSheet } from './sheets';
+import { Card, SectionTitle, ShowMore, SmallButton, usePaged } from './ui';
+
+/** Accept a request; the first friend ever opens the Share with friends screen (GYM-20, GYM-163). */
+function accept(id: string) {
+  if (acceptRequest(id)) open(`${screens.consent.path}?kind=share`);
+}
 
 /** Long profile names with no spaces break inside the word instead of pushing the row wider. */
 const breakAnywhere = (Platform.OS === 'web' ? { overflowWrap: 'anywhere' } : {}) as object;
@@ -51,6 +58,11 @@ export function FindFriends({
   const inBrowser = Platform.OS === 'web';
   const browserOnComputer = inBrowser && size === 'desktop';
   const people = suggestions(social);
+  const [confirm, setConfirm] = useState<{ id: string; action: 'remove' | 'block' } | null>(null);
+  const searchPage = usePaged(results);
+  const requestPage = usePaged(social.incoming);
+  const friendPage = usePaged(social.friends);
+  const peoplePage = usePaged(people);
 
   const openConsent = (kind: ConsentKind) => open(`${screens.consent.path}?kind=${kind}`);
   const fromContacts = () => {
@@ -79,7 +91,7 @@ export function FindFriends({
               No one matches. Check the spelling, or send an invite link.
             </Text>
           ) : (
-            results.map((result) =>
+            searchPage.shown.map((result) =>
               result.isMe ? (
                 <Text key="me" style={type.small} testID="search-me">
                   {result.text}
@@ -92,6 +104,7 @@ export function FindFriends({
               )
             )
           )}
+          <ShowMore left={searchPage.left} what="people" onPress={searchPage.more} testID="more-search" />
         </View>
       ) : null}
 
@@ -102,7 +115,7 @@ export function FindFriends({
             No friend requests right now.
           </Text>
         ) : (
-          social.incoming.map((id) => (
+          requestPage.shown.map((id) => (
             <View key={id} style={styles.row} testID={`request-row-${id}`}>
               <Text style={[type.bodyBold, styles.rowName, breakAnywhere]}>{nameOf(id)}</Text>
               <View style={styles.buttons}>
@@ -111,7 +124,7 @@ export function FindFriends({
                   variant="primary"
                   accessibilityLabel={`Accept the friend request from ${nameOf(id)}`}
                   testID={`req-accept-${id}`}
-                  onPress={() => acceptRequest(id)}
+                  onPress={() => accept(id)}
                 />
                 <SmallButton
                   label="Decline"
@@ -123,42 +136,7 @@ export function FindFriends({
             </View>
           ))
         )}
-      </View>
-
-      <View style={styles.block} testID="my-friends">
-        <SectionTitle count={social.friends.length}>My friends</SectionTitle>
-        {social.friends.length === 0 ? (
-          <Text style={type.small} testID="friends-empty">
-            No friends yet. Search above, or use one of the ways below.
-          </Text>
-        ) : (
-          social.friends.map((id) => (
-            <View key={id} style={styles.row} testID={`friend-row-${id}`}>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={`Open ${nameOf(id)}'s profile`}
-                testID={`friend-${id}`}
-                onPress={() => onOpenFriend(id)}
-                style={({ pressed }) => [styles.rowName, styles.nameLink, pressed && styles.pressed]}>
-                <Text style={[styles.link, breakAnywhere]}>{nameOf(id)}</Text>
-              </Pressable>
-              <View style={styles.buttons}>
-                <SmallButton
-                  label="Remove"
-                  accessibilityLabel={`Remove ${nameOf(id)} from your friends`}
-                  testID={`friend-remove-${id}`}
-                  onPress={() => removeFriend(id)}
-                />
-                <SmallButton
-                  label="Block"
-                  accessibilityLabel={`Block ${nameOf(id)}`}
-                  testID={`friend-block-${id}`}
-                  onPress={() => blockPerson(id)}
-                />
-              </View>
-            </View>
-          ))
-        )}
+        <ShowMore left={requestPage.left} what="friend requests" onPress={requestPage.more} testID="more-requests" />
       </View>
 
       <View style={styles.block} testID="add-ways">
@@ -187,12 +165,49 @@ export function FindFriends({
         />
       </View>
 
+      <View style={styles.block} testID="my-friends">
+        <SectionTitle count={social.friends.length}>My friends</SectionTitle>
+        {social.friends.length === 0 ? (
+          <Text style={type.small} testID="friends-empty">
+            No friends yet. Search above, or use one of the ways below.
+          </Text>
+        ) : (
+          friendPage.shown.map((id) => (
+            <View key={id} style={styles.row} testID={`friend-row-${id}`}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${nameOf(id)}'s profile`}
+                testID={`friend-${id}`}
+                onPress={() => onOpenFriend(id)}
+                style={({ pressed }) => [styles.rowName, styles.nameLink, pressed && styles.pressed]}>
+                <Text style={[styles.link, breakAnywhere]}>{nameOf(id)}</Text>
+              </Pressable>
+              <View style={styles.buttons}>
+                <SmallButton
+                  label="Remove"
+                  accessibilityLabel={`Remove ${nameOf(id)} from your friends`}
+                  testID={`friend-remove-${id}`}
+                  onPress={() => setConfirm({ id, action: 'remove' })}
+                />
+                <SmallButton
+                  label="Block"
+                  accessibilityLabel={`Block ${nameOf(id)}`}
+                  testID={`friend-block-${id}`}
+                  onPress={() => setConfirm({ id, action: 'block' })}
+                />
+              </View>
+            </View>
+          ))
+        )}
+        <ShowMore left={friendPage.left} what="friends" onPress={friendPage.more} testID="more-friends" />
+      </View>
+
       <FinderMessages />
 
       {people.length > 0 ? (
         <View style={styles.block} testID="people-you-may-know">
           <SectionTitle>People you may know</SectionTitle>
-          {people.map((item) =>
+          {peoplePage.shown.map((item) =>
             item.personId ? (
               <View key={item.key} style={styles.row} testID={`suggestion-${item.key}`}>
                 <View style={styles.rowName}>
@@ -216,12 +231,31 @@ export function FindFriends({
               </View>
             )
           )}
+          <ShowMore left={peoplePage.left} what="people you may know" onPress={peoplePage.more} testID="more-suggestions" />
         </View>
       ) : null}
 
       <Text style={type.small} testID="privacy-line">
         Nothing is shared with friends until you turn it on in Profile, under Privacy.
       </Text>
+
+      {confirm ? (
+        <ConfirmSheet
+          title={confirm.action === 'remove' ? `Remove ${nameOf(confirm.id)}?` : `Block ${nameOf(confirm.id)}?`}
+          text={
+            confirm.action === 'remove'
+              ? 'They stop seeing anything you share. You can send a new request later.'
+              : 'They stop seeing anything you share and can no longer find you or send you requests.'
+          }
+          action={confirm.action === 'remove' ? 'Remove' : 'Block'}
+          onConfirm={() => {
+            if (confirm.action === 'remove') removeFriend(confirm.id);
+            else blockPerson(confirm.id);
+            setConfirm(null);
+          }}
+          onClose={() => setConfirm(null)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -239,7 +273,7 @@ function RequestButton({ id, testID }: { id: string; testID: string }) {
   if (social.friends.includes(id)) return <Text style={styles.state}>Friends</Text>;
   if (social.incoming.includes(id)) {
     return (
-      <SmallButton label="Accept" variant="primary" accessibilityLabel={`Accept the friend request from ${name}`} testID={testID} onPress={() => acceptRequest(id)} />
+      <SmallButton label="Accept" variant="primary" accessibilityLabel={`Accept the friend request from ${name}`} testID={testID} onPress={() => accept(id)} />
     );
   }
   const sent = social.sent.includes(id);

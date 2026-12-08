@@ -6,6 +6,8 @@
  *
  * A test can set the starting values in the address:
  * - ?social=new: a brand new person with no friends, no requests and no posts.
+ * - ?social=first: no friends yet and one request, to see the Share with friends screen.
+ * - ?social=many: 15 friends and 9 requests, to see Show more.
  * - ?contacts=none: Allow contacts finds nobody. ?contacts=refused: the phone's own prompt is refused.
  * - ?facebook=none, ?google=none: connecting finds nobody.
  */
@@ -124,6 +126,21 @@ export const people: Person[] = [
     shown: {},
   },
 ];
+
+/** Extra stand-in people for long lists (?social=many): lifter01 to lifter18. */
+export const manyPeople: Person[] = Array.from({ length: 18 }, (_, i) => {
+  const n = String(i + 1).padStart(2, '0');
+  return {
+    id: `lifter${n}`,
+    profileName: `Lifter${n}#10${n}`,
+    realName: `Stand-in Lifter ${n}`,
+    email: `lifter${n}@example.com`,
+    findable: true,
+    sharing: none,
+    shown: {},
+  };
+});
+people.push(...manyPeople);
 
 export function personById(id: string): Person | undefined {
   return people.find((person) => person.id === id);

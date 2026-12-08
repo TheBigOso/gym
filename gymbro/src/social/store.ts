@@ -13,6 +13,7 @@ import {
   contactsNotOnApp,
   facebookMatches,
   googleMatches,
+  manyPeople,
   people,
   personById,
   standInFriends,
@@ -58,6 +59,8 @@ export type SocialState = {
   invited: string[];
   inviteCode: string;
   notice: Notice | null;
+  /** The Share with friends screen shows once, the first time a friend is added (GYM-20, GYM-163). */
+  shareAsked: boolean;
 };
 
 /** What a test asked each finder to return, from the address. */
@@ -76,13 +79,20 @@ function startingState(): SocialState {
     invited: [],
     inviteCode: standInInviteCode,
     notice: null,
+    shareAsked: true,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
-    if (query.get('social') === 'new') {
+    const mode = query.get('social');
+    if (mode === 'new' || mode === 'first') {
       state.friends = [];
-      state.incoming = [];
+      state.incoming = mode === 'first' ? ['sky'] : [];
       state.posts = [];
+      state.shareAsked = false;
+    }
+    if (mode === 'many') {
+      state.friends = [...state.friends, ...manyPeople.slice(0, 12).map((person) => person.id)];
+      state.incoming = [...state.incoming, ...manyPeople.slice(12).map((person) => person.id)];
     }
     for (const kind of ['contacts', 'facebook', 'google'] as const) {
       const value = query.get(kind);
@@ -152,18 +162,18 @@ const without = (list: string[], id: string) => list.filter((item) => item !== i
 export function sendRequest(id: string) {
   if (current.sent.includes(id) || current.friends.includes(id)) return;
   // A request from someone who already asked this person simply makes them friends.
-  if (current.incoming.includes(id)) {
-    acceptRequest(id);
-    return;
-  }
+  if (current.incoming.includes(id)) return;
   set({ sent: [...current.sent, id] });
   say(`Request sent to ${nameOf(id)}. You are friends once they accept.`);
 }
 
-export function acceptRequest(id: string) {
-  if (!current.incoming.includes(id)) return;
-  set({ incoming: without(current.incoming, id), friends: [...current.friends, id] });
+/** Accept a request. True when this was the first friend and Share with friends should show now. */
+export function acceptRequest(id: string): boolean {
+  if (!current.incoming.includes(id)) return false;
+  const first = current.friends.length === 0 && !current.shareAsked;
+  set({ incoming: without(current.incoming, id), friends: [...current.friends, id], shareAsked: current.shareAsked || first });
   say(`You and ${nameOf(id)} are now friends.`);
+  return first;
 }
 
 /** Decline leaves the list at once, tells nobody, and can be undone for about 10 seconds (GYM-159, GYM-204). */
@@ -181,11 +191,13 @@ export function declineRequest(id: string) {
 }
 
 export function removeFriend(id: string) {
+  if (!current.friends.includes(id)) return;
   set({ friends: without(current.friends, id) });
   say(`Removed ${nameOf(id)}. They no longer see anything you share.`);
 }
 
 export function blockPerson(id: string) {
+  if (current.blocked.includes(id)) return;
   set({
     friends: without(current.friends, id),
     incoming: without(current.incoming, id),
@@ -204,15 +216,18 @@ export type SearchResult = { person: Person; isMe: false } | { isMe: true; text:
 export function searchPeople(text: string, myProfileName: string, state: SocialState): SearchResult[] {
   const q = text.trim().toLowerCase();
   if (q.length < 2) return [];
-  if (q === myProfileName.toLowerCase()) return [{ isMe: true, text: 'That is you.' }];
-  return people
+  const mine = myProfileName.toLowerCase();
+  if (q === mine) return [{ isMe: true, text: 'That is you.' }];
+  // Your own name without the number also says so; others with the same name still show under it.
+  const me: SearchResult[] = q === mine.split('#')[0] ? [{ isMe: true, text: 'That is you.' }] : [];
+  return me.concat(people
     .filter((person) => person.findable && !state.blocked.includes(person.id))
     .filter((person) => {
       const profile = person.profileName.toLowerCase();
       const namePart = profile.split('#')[0];
       return profile === q || namePart.includes(q) || person.realName.toLowerCase().includes(q) || person.email.toLowerCase() === q;
     })
-    .map((person) => ({ person, isMe: false as const }));
+    .map((person) => ({ person, isMe: false as const })));
 }
 
 // ---- Activity ----
@@ -240,9 +255,14 @@ export function removePost(postId: string) {
   say('Post removed');
 }
 
-/** The posts this person may see: their own and their friends' (GYM-20). */
-export function visiblePosts(state: SocialState): Post[] {
-  return state.posts.filter((post) => post.author === 'me' || state.friends.includes(post.author));
+/**
+ * The posts this person may see: their own and their friends' (GYM-20). Posting a photo comparison
+ * is Pro only (GYM-171), so a Free person has no posted comparison of their own to see or remove.
+ */
+export function visiblePosts(state: SocialState, plan: 'free' | 'pro'): Post[] {
+  return state.posts.filter((post) =>
+    post.author === 'me' ? plan === 'pro' || post.kind !== 'photos' : state.friends.includes(post.author)
+  );
 }
 
 // ---- Finding friends (GYM-20, GYM-157, GYM-162, GYM-163) ----

@@ -1,6 +1,6 @@
 /** Small building blocks used only by Social: a card, a section heading and a compact button. */
 
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
@@ -107,3 +107,28 @@ const styles = StyleSheet.create({
   labelOnAccent: { color: colors.onAccent },
   labelDisabled: { color: colors.textMuted },
 });
+
+/** How many rows a long list shows before Show more, and how many each tap adds. */
+export const pageSize = 5;
+
+/** The rows to show of a long list, and a function that shows the next page. */
+export function usePaged<T>(items: T[]): { shown: T[]; left: number; more: () => void } {
+  const [count, setCount] = useState(pageSize);
+  const shown = items.slice(0, count);
+  return { shown, left: items.length - shown.length, more: () => setCount(count + pageSize) };
+}
+
+/** Show more under a long list. Hidden when everything is shown. */
+export function ShowMore({ left, what, onPress, testID }: { left: number; what: string; onPress: () => void; testID: string }) {
+  if (left <= 0) return null;
+  const next = Math.min(left, pageSize);
+  return (
+    <SmallButton
+      label={`Show more (${left})`}
+      accessibilityLabel={`Show ${next} more ${what}, ${left} not shown`}
+      testID={testID}
+      onPress={onPress}
+      variant="quiet"
+    />
+  );
+}

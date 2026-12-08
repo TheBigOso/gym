@@ -44,7 +44,7 @@ export function SocialScreen() {
 
   const leaderboard = (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole="button"
       accessibilityLabel="Open the leaderboard"
       testID="leaderboard-card"
       onPress={() => goTo(screens.leaderboard.path)}
@@ -79,7 +79,7 @@ export function SocialScreen() {
           <View style={styles.jumps} accessibilityRole="toolbar" aria-label="Jump to">
             {/* The only jump link in the first build; Challenges is hidden with challenges (GYM-153). */}
             <Pressable
-              accessibilityRole="link"
+              accessibilityRole="button"
               accessibilityLabel={"Jump to Friends' activity"}
               aria-current="location"
               testID="jump-activity"

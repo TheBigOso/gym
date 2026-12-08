@@ -81,12 +81,41 @@ export function FriendProfileSheet({ id, onClose }: { id: string; onClose: () =>
   );
 }
 
+/** Remove and Block ask first (Ryan, 2026-12-07): the action, or Cancel. */
+export function ConfirmSheet({
+  title,
+  text,
+  action,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  text: string;
+  action: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title={title} onClose={onClose} closeLabel="Cancel" closeTestID="confirm-cancel" testID="confirm-sheet">
+      <Text style={type.body} testID="confirm-text">
+        {text}
+      </Text>
+      <View style={styles.pair}>
+        <SmallButton label={action} variant="primary" testID="confirm-yes" onPress={onConfirm} style={styles.half} />
+        <SmallButton label="Cancel" testID="confirm-cancel" onPress={onClose} style={styles.half} />
+      </View>
+    </Sheet>
+  );
+}
+
 export function ContactsNoteSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Find friends from your contacts" onClose={onClose} closeLabel="Close the note" closeTestID="note-close" testID="note-sheet">
-      {/* Exact wording is still open (Q65). */}
-      <Text style={type.body}>Phone contacts are read in the gymbro phone or tablet app.</Text>
-      <Text style={type.small}>A web browser never asks for your contacts. You can still send friends your invite link.</Text>
+      {/* Wording from Ryan, 2026-12-07. */}
+      <Text style={type.body} testID="note-text">
+        Contacts can only be found in the phone app.
+      </Text>
+      <Text style={type.small}>You can still send friends your invite link.</Text>
       <SmallButton label="Copy an invite link" variant="primary" testID="note-copy" onPress={copyInviteLink} />
       <SmallButton label="Close" testID="note-close" onPress={onClose} accessibilityLabel="Close the note" />
     </Sheet>
@@ -107,6 +136,8 @@ const styles = StyleSheet.create({
   qrMark: { fontFamily: fonts.displayBold, fontSize: 56, color: colors.onAccent },
   qrNote: { color: '#333333' },
   center: { textAlign: 'center' },
+  pair: { flexDirection: 'row', gap: spacing.md },
+  half: { flex: 1, flexBasis: 0 },
   who: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   whoName: { flex: 1, minWidth: 0 },
   part: { gap: 2, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },

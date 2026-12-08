@@ -5,7 +5,7 @@
  * equal buttons, and both open Social. There is no Close button.
  *
  * Which screen shows comes from the address: /consent is contacts, /consent?kind=facebook and
- * /consent?kind=google are the other two. Only the contacts wording is approved (GYM-163). The Facebook
+ * /consent?kind=google are the other two, and /consent?kind=share is Share with friends (first friend added). Only the contacts wording is approved (GYM-163). The Facebook
  * lines are GYM-20's, without headings, because Ryan has not given the heading words. The Google lines
  * follow the Facebook ones and are a stand-in: no ticket gives them yet.
  */
@@ -29,7 +29,9 @@ type Wording = {
   footer?: string;
 };
 
-const wording: Record<ConsentKind, Wording> = {
+type ScreenKind = ConsentKind | 'share';
+
+const wording: Record<ScreenKind, Wording> = {
   contacts: {
     title: 'Find friends from your contacts',
     lines: [
@@ -48,6 +50,8 @@ const wording: Record<ConsentKind, Wording> = {
       { text: 'You can turn this off anytime in Profile, under Privacy.' },
     ],
     allow: 'Connect Facebook',
+    // Fourth line under the buttons (Ryan, 2026-12-07).
+    footer: 'You can turn this off any time in Profile.',
   },
   google: {
     title: 'Find friends from Google',
@@ -58,11 +62,30 @@ const wording: Record<ConsentKind, Wording> = {
     ],
     allow: 'Connect Google',
   },
+  // Shown once, the first time a friend is added. Headings from Ryan, 2026-12-07; lines from GYM-20.
+  share: {
+    title: 'Share with friends',
+    lines: [
+      {
+        heading: 'What friends see',
+        text: 'Everything is private until you turn it on. Pick exactly what friends can see: workouts, stats, body weight, progress photos, leaderboards.',
+      },
+      { heading: 'You can change this', text: 'Change it anytime in Profile, under Privacy.' },
+    ],
+    allow: 'Choose what to share',
+  },
 };
 
-function kindFrom(value: string | string[] | undefined): ConsentKind {
+const notNowLabel: Record<ScreenKind, string> = {
+  contacts: 'Not now',
+  facebook: 'Not now',
+  google: 'Not now',
+  share: 'Keep everything private',
+};
+
+function kindFrom(value: string | string[] | undefined): ScreenKind {
   const text = Array.isArray(value) ? value[0] : value;
-  return text === 'facebook' || text === 'google' ? text : 'contacts';
+  return text === 'facebook' || text === 'google' || text === 'share' ? text : 'contacts';
 }
 
 export function ConsentScreen() {
@@ -75,11 +98,18 @@ export function ConsentScreen() {
   const goTo = useGoTo();
 
   const allow = () => {
+    // Choose what to share opens Profile with every switch still off (GYM-20). Profile's own
+    // "What friends can see" part is stream 8's; going to it directly is an integrator change.
+    if (kind === 'share') {
+      goTo(screens.profile.path);
+      return;
+    }
     allowFinder(kind);
     goTo(screens.social.path);
   };
   const notNow = () => {
-    declineFinder(kind);
+    // Keep everything private: every switch stays off and the person is back on Social.
+    if (kind !== 'share') declineFinder(kind);
     goTo(screens.social.path);
   };
 
@@ -104,7 +134,7 @@ export function ConsentScreen() {
           ))}
           <View style={styles.buttons}>
             <SmallButton label={words.allow} variant="primary" testID="consent-allow" onPress={allow} style={styles.button} lines={2} />
-            <SmallButton label="Not now" testID="consent-not-now" onPress={notNow} style={styles.button} lines={2} />
+            <SmallButton label={notNowLabel[kind]} testID="consent-not-now" onPress={notNow} style={styles.button} lines={2} />
           </View>
           {words.footer ? (
             <Text style={type.small} testID="consent-footer">
