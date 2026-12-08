@@ -1,0 +1,46 @@
+# Fly.io settings for the gymbro api (DRAFT: not deployed; Ryan approves the first deploy).
+# San Jose, next to the US West Supabase project (server plan, part 3 and decision 1).
+#
+# Secrets are never written here. Set them once with:
+#   fly secrets set SUPABASE_URL=https://<ref>.supabase.co DATABASE_URL=postgres://gymbro_service:...@...
+# Everything else has a safe default; see .env.example.
+
+app = "gymbro-api"
+primary_region = "sjc"
+kill_signal = "SIGTERM"
+kill_timeout = "15s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  RUST_LOG = "info,tower_http=info"
+  SUPABASE_JWT_AUDIENCE = "authenticated"
+  JWKS_CACHE_SECONDS = "600"
+  JWT_LEEWAY_SECONDS = "30"
+  DB_MAX_CONNECTIONS = "5"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # One machine always on, so the first request of the day is not slow.
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
