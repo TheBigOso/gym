@@ -63,9 +63,14 @@ export function adShownToday(state: PlanState = current): boolean {
 /** The renewal date: the stored one, or one billing period from today for the stand-in. */
 export function renewalDate(state: PlanState = current, from = new Date()): Date {
   if (state.renewsAt > 0) return new Date(state.renewsAt);
-  return state.proKind === 'yearly'
-    ? new Date(from.getFullYear() + 1, from.getMonth(), from.getDate())
-    : new Date(from.getFullYear(), from.getMonth() + 1, from.getDate());
+  const years = state.proKind === 'yearly' ? 1 : 0;
+  const months = state.proKind === 'yearly' ? 0 : 1;
+  const year = from.getFullYear() + years;
+  const month = from.getMonth() + months;
+  // A day the target month does not have becomes its last day: 31 January renews on 28 or 29 February,
+  // and 29 February renews a year later on 28 February.
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(from.getDate(), lastDay));
 }
 
 function subscribe(listener: () => void) {

@@ -18,8 +18,6 @@ export const adCopy = {
   whyTitle: 'Why am I seeing this?',
   // PLACEHOLDER: the wire diagram gives what it says, not the exact words.
   why: 'On the Free plan, one short video plays after you sign in, once a day. It never plays during a workout. Go Pro removes it.',
-  skip: 'Skip (test only)',
-  skipNote: 'Test only: this Skip button is removed before the app goes live.',
 } as const;
 
 /** "Home opens in 0:12" (GYM-98). */
@@ -56,7 +54,6 @@ export const proCard = {
   buy: 'Go Pro with this plan',
   // Billing is not connected (GYM-42, GYM-75.2): the button is a stand-in and never asks for card details.
   standIn: 'Stand-in: payments are not connected yet. No card details are asked for and nothing is charged.',
-  standInTest: 'In this test build the button switches this account to Pro straight away.',
   notConnected: 'Purchases are not connected yet. Nothing was charged and your account is still on Free.',
   failed: 'The purchase was cancelled or did not go through. Nothing was charged and your account is still on Free.',
   restore: 'Restore purchases',

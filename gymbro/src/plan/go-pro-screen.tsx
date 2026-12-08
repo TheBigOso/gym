@@ -8,11 +8,11 @@
 
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { Button, TextLink } from '@/components/button';
+import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -152,23 +152,26 @@ function FreeView({
       <Button label={proCard.buy} variant="primary" testID="go-pro-buy" onPress={buy} />
       <Text style={type.small} testID="go-pro-stand-in">
         {proCard.standIn}
-        {TestTools ? ` ${proCard.standInTest}` : ''}
+        {TestTools ? ` ${TestTools.standInTestNote}` : ''}
       </Text>
       {message ? (
         <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message} testID={message.testID}>
           {message.text}
         </Text>
       ) : null}
-      <View
+      {/* The busy state sits on the button itself: disabled and aria-busy while the store is asked (GYM-114). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={restoring ? proCard.restoring : proCard.restore}
         accessibilityState={{ disabled: restoring, busy: restoring }}
         aria-busy={restoring}
-        style={restoring && styles.busy}>
-        <TextLink
-          label={restoring ? proCard.restoring : proCard.restore}
-          testID="restore-purchases"
-          onPress={restore}
-        />
-      </View>
+        disabled={restoring}
+        testID="restore-purchases"
+        onPress={restore}
+        hitSlop={6}
+        style={({ pressed }) => [styles.link, (pressed || restoring) && styles.busy]}>
+        <Text style={styles.linkText}>{restoring ? proCard.restoring : proCard.restore}</Text>
+      </Pressable>
       <Text style={type.small} testID="cancel-anytime">
         {proCard.cancelAnytime}
       </Text>
@@ -308,6 +311,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   busy: { opacity: 0.6 },
+  link: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.accent },
   sampleBlock: { gap: spacing.sm },
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ends: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.accent },

@@ -13,6 +13,9 @@ import { setSession } from '@/state/session';
 
 import { setPlanState, type ProKind } from './plan-store';
 
+/** Added to the stand-in label under the buy button, in test builds only. */
+export const standInTestNote = 'In this test build the button switches this account to Pro straight away.';
+
 /** What a successful purchase does (GYM-75): Pro at once, on the chosen plan. */
 export function standInPurchase(kind: ProKind) {
   setPlanState({ proKind: kind, renewsAt: 0 });

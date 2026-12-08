@@ -9,14 +9,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { radius, spacing, type } from '@/constants/theme';
 
-import { adCopy } from './copy';
+// Test-only words live here, not in copy.ts, so a release build does not carry them.
+const skipLabel = 'Skip (test only)';
+const skipNote = 'Test only: this Skip button is removed before the app goes live.';
 
 export function AdTestSkip({ onSkip }: { onSkip: () => void }) {
   return (
     <View style={styles.box} testID="ad-test-box">
-      <Button label={adCopy.skip} variant="test" testID="ad-continue" onPress={onSkip} />
+      <Button label={skipLabel} variant="test" testID="ad-continue" onPress={onSkip} />
       <Text style={type.small} testID="ad-skip-note">
-        {adCopy.skipNote}
+        {skipNote}
       </Text>
     </View>
   );

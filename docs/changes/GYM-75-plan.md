@@ -13,6 +13,19 @@ Screens 2 (Free plan ad) and 2a (Go Pro) are built in place of their placeholder
 - **2a Go Pro, Pro:** "You are on Pro", the plan, "Renews on <date>" or, for a cancelled plan, "Pro ends on <date>. N days left." ("Pro ends today" on the last day), "Switch to Yearly" or "Switch to Monthly" (shows a note: billing not connected), and the Pro list. No buy button, plan choice, Stay on Free or Restore.
 - The back button ("Home") and the frame come from the shell, unchanged.
 
+## Fixes from validation (GYM-75: fixes from validation)
+- The Monthly or Yearly choice is a radio group with a roving tab stop: only the chosen tile is in the Tab order, and the arrow keys (all four, both directions) move focus and the choice together. check-plan follows real focus (keys pressed, `document.activeElement` read) instead of focusing each tile.
+- Test-only words ("Skip (test only)", its note, and the test build line under the buy button) moved out of `copy.ts` into the two test-only files, so a release build does not carry them.
+- Restore purchases is its own button that is disabled and `aria-busy` while it works.
+- The stand-in monthly renewal date no longer overflows: 31 January renews on 28 or 29 February, 31 March on 30 April, and a yearly plan bought on 29 February renews on 28 February.
+- `?proEnds=0` ("Pro ends today") cannot be set without changing `src/state/session.ts` (it accepts 1 to 14), so it is listed for the integrator. The page already reads "Pro ends today" at 0.
+
+## Ryan's answers (2026-12-07)
+- Skip the ad when a workout is in progress at sign in: kept.
+- Restore purchases shows on the web too: kept.
+- The Pro view shows the plan without the Free and Pro comparison: kept.
+- The placeholder wording below stays as it is; Ryan will rewrite it himself later.
+
 ## Stand-ins (no server, no payments, no ad service)
 - `src/plan/plan-store.ts` keeps the day today's ad was shown, the Pro plan kind and the renewal date (GYM-74.1, GYM-75.1 replace it). Test addresses: `?adShown=1`, `?adFails=1`, `?proPlan=yearly`, plus the session ones (`?plan=pro`, `?noAds=1`, `?workout=1`, `?proEnds=9`).
 - **Purchase:** "Go Pro with this plan" never asks for card details and never charges. In test builds it only sets `session.plan` to `'pro'` (and the plan kind) and opens Home. In a release build it shows "Purchases are not connected yet. Nothing was charged and your account is still on Free." The test-only file `src/plan/go-pro-test-tools.tsx` also has "Try a failed purchase (test only)" to show the cancelled or failed message.
@@ -33,7 +46,7 @@ All in `src/plan/copy.ts`, marked PLACEHOLDER: the ad box's second line, the "Wh
 ## Checks
 `scripts/check-plan.py` (new) covers every control of both screens: the countdown and progress bar in step, Home at 0, once a day across a sign out and sign in, Skip, Go Pro from the ad then Stay on Free, the back button and browser back, every skip rule, the Free page text and prices, Monthly first, the radio group by mouse and keyboard, failed purchase, restore (busy, single run), the locked sample, reopening resets to Monthly, the stand-in purchase for Monthly and Yearly (Home, no banner, menu line reads Pro, Pro view), the Pro view for monthly, yearly and a cancelled plan, layout (no sideways scroll at 320 to 1440, no cut text, touch targets 44 px, names on every control, no forbidden characters) and console errors.
 
-Results (test build, 1 rep each, all 0 failed): check-plan phone 183 checks, tablet 169, desktop 169; check-home phone 177; check-shell phone 400. `npx tsc --noEmit` and `npx eslint . --max-warnings 0` clean.
+Results (test build, 1 rep each, all 0 failed): after the validation fixes check-plan phone 208 checks, tablet 194, desktop 194, check-sign-in phone 105; first run check-plan phone 183, tablet 169, desktop 169; check-home phone 177; check-shell phone 400. `npx tsc --noEmit` and `npx eslint . --max-warnings 0` clean.
 
 ## Proof
 Screenshots in `docs/changes/media/GYM-75-plan/`:

@@ -50,6 +50,8 @@ async def attr(pg, sel, a):
     el = await pg.query_selector(sel)
     return await el.get_attribute(a) if el else None
 
+async def active(pg): return await pg.evaluate("document.activeElement && document.activeElement.getAttribute('data-testid')")
+
 async def path(pg): return await pg.evaluate('location.pathname')
 async def on(pg, p, wait=3000):
     waited = 0
@@ -174,11 +176,25 @@ async def run(size, reps):
             ok(await attr(pg, S(G, 'plan-yearly'), 'aria-checked') == 'true' and await attr(pg, S(G, 'plan-monthly'), 'aria-checked') == 'false', f'{size} Yearly not chosen alone')
             await click(pg, S(G, 'plan-monthly'))
             ok(await attr(pg, S(G, 'plan-monthly'), 'aria-checked') == 'true' and await attr(pg, S(G, 'plan-yearly'), 'aria-checked') == 'false', f'{size} Monthly not chosen alone')
-            # keyboard: Space chooses, arrows move
-            await pg.focus(S(G, 'plan-yearly')); await pg.keyboard.press(' '); await pg.wait_for_timeout(150)
-            ok(await attr(pg, S(G, 'plan-yearly'), 'aria-checked') == 'true', f'{size} Space did not choose Yearly')
-            await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(150)
-            ok(await attr(pg, S(G, 'plan-monthly'), 'aria-checked') == 'true', f'{size} arrow did not move to Monthly')
+            # keyboard, following real focus: only the chosen tile is a Tab stop, arrows move focus and choice together
+            ok(await attr(pg, S(G, 'plan-monthly'), 'tabindex') == '0' and await attr(pg, S(G, 'plan-yearly'), 'tabindex') == '-1', f'{size} roving tab stop wrong on open')
+            await pg.focus(S(G, 'stay-on-free'))
+            await pg.keyboard.press('Tab'); ok(await active(pg) == 'plan-monthly', f'{size} Tab into the group landed on {await active(pg)}')
+            await pg.keyboard.press('Tab'); ok(await active(pg) == 'go-pro-buy', f'{size} Tab out of the group landed on {await active(pg)} (Yearly must not be a stop)')
+            await pg.keyboard.press('Shift+Tab'); ok(await active(pg) == 'plan-monthly', f'{size} Shift+Tab back landed on {await active(pg)}')
+            for key, want in (('ArrowRight', 'yearly'), ('ArrowRight', 'monthly'), ('ArrowLeft', 'yearly'), ('ArrowLeft', 'monthly'), ('ArrowDown', 'yearly'), ('ArrowUp', 'monthly')):
+                await pg.keyboard.press(key); await pg.wait_for_timeout(150)
+                other = 'monthly' if want == 'yearly' else 'yearly'
+                ok(await active(pg) == f'plan-{want}', f'{size} {key} moved focus to {await active(pg)}, not {want}')
+                ok(await attr(pg, S(G, f'plan-{want}'), 'aria-checked') == 'true' and await attr(pg, S(G, f'plan-{other}'), 'aria-checked') == 'false', f'{size} {key} did not choose {want} alone')
+                ok(await attr(pg, S(G, f'plan-{want}'), 'tabindex') == '0' and await attr(pg, S(G, f'plan-{other}'), 'tabindex') == '-1', f'{size} {key}: tab stop did not follow the choice')
+            await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(150)
+            await pg.keyboard.press('Tab'); await pg.keyboard.press('Shift+Tab')
+            ok(await active(pg) == 'plan-yearly', f'{size} with Yearly chosen, Tab back in landed on {await active(pg)}')
+            await pg.keyboard.press(' '); await pg.wait_for_timeout(150)
+            ok(await attr(pg, S(G, 'plan-yearly'), 'aria-checked') == 'true', f'{size} Space unchose Yearly')
+            await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(150)
+            ok(await attr(pg, S(G, 'plan-monthly'), 'aria-checked') == 'true', f'{size} back to Monthly by arrow')
             ok(await attr(pg, S(G, 'plan-choice'), 'role') == 'radiogroup', f'{size} plan choice is not a radio group')
             await layout(pg, G, size, 'Go Pro')
             await pg.screenshot(path=f'/tmp/plan-{size}-gopro.png', full_page=True)
@@ -193,10 +209,12 @@ async def run(size, reps):
             el = await pg.query_selector(S(G, 'restore-purchases')); await el.scroll_into_view_if_needed()
             await el.click(); await pg.wait_for_timeout(100)
             ok((await text(pg, S(G, 'restore-purchases'))) == 'Looking for a purchase', f'{size} restore not busy: {await text(pg, S(G, "restore-purchases"))!r}')
-            await el.click(); await pg.wait_for_timeout(1300)
+            ok(await el.get_attribute('aria-busy') == 'true' and await el.get_attribute('aria-disabled') == 'true', f'{size} restore button not busy and disabled while working')
+            await el.click(force=True); await pg.wait_for_timeout(1300)
             msgs = await pg.query_selector_all(S(G, 'go-pro-message'))
             ok(len(msgs) == 1 and 'No purchase was found' in (await msgs[0].inner_text()), f'{size} restore message wrong ({len(msgs)})')
             ok((await text(pg, S(G, 'restore-purchases'))) == 'Restore purchases', f'{size} restore stayed busy')
+            ok(await el.get_attribute('aria-busy') != 'true' and await el.get_attribute('aria-disabled') != 'true', f'{size} restore button still busy or disabled after')
             # sample locked card Go Pro goes back to the top and never buys
             await pg.evaluate("(r)=>{const s=[...document.querySelectorAll('[data-testid=\"'+r+'\"]')].pop();s.scrollTop=9999}", G)
             await click(pg, S(G, 'locked-sample-go-pro')); await pg.wait_for_timeout(700)
