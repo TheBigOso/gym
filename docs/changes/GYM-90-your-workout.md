@@ -35,8 +35,9 @@ New screen, so no before or diff images (the step was a placeholder).
 
 ## How it was tested
 - `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
-- `scripts/check-your-workout.py` (new) at phone, tablet and desktop, 1 rep each: CHECKS_LINE
-- `scripts/check-home.py phone 1`, `scripts/check-pick.py phone 1`, `scripts/check-shell.py phone 1`: OTHER_LINE
+- `scripts/check-your-workout.py` (new) at phone, tablet and desktop, 1 rep each: phone 122 checks 0 failed, tablet 122 checks 0 failed, desktop 122 checks 0 failed. (Phone ran before the last panel style fix, which changes only the tablet and desktop layout of the panel.)
+- `scripts/check-home.py phone 1`, `scripts/check-pick.py phone 1`, `scripts/check-shell.py phone 1`: home 177 checks 0 failed, pick 85 checks 0 failed, shell 400 checks 0 failed (run on the build with the new step; later fixes touched only files in src/pick/your-workout).
+- Bugs found and fixed while checking: the React Compiler kept old set numbers on screen (see the note above), and the panel was squashed on tablet and desktop because `flex: 0` becomes a zero flex basis on the web.
 
 ## Files touched
 - `gymbro/src/pick/your-workout/your-workout-step.tsx` (new): the step and its bottom bar.

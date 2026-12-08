@@ -55,7 +55,7 @@ export function StandardPanel() {
           aria-modal
           role="dialog"
           aria-label="Standard sets and reps"
-          style={[styles.sheet, size === 'phone' ? { paddingTop: insets.top, paddingBottom: insets.bottom } : [styles.sheetWide, { height: Math.min(height - 48, 700) }]]}
+          style={[styles.sheet, size === 'phone' ? [styles.sheetPhone, { paddingTop: insets.top, paddingBottom: insets.bottom }] : [styles.sheetWide, { height: Math.min(height - 48, 700) }]]}
           testID="standard-panel">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[type.title, styles.title]}>
@@ -146,9 +146,10 @@ export function StandardPanel() {
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.background },
   scrimWide: { backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  sheet: { flex: 1, backgroundColor: colors.background, width: '100%' },
+  sheet: { backgroundColor: colors.background, width: '100%' },
+  sheetPhone: { flex: 1 },
   sheetWide: {
-    flex: 0,
+    // No flex here: on the web flex: 0 or 1 sets a zero flex basis, which wins over the height and squashes the panel.
     maxWidth: 560,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
