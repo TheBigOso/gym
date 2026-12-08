@@ -10,13 +10,13 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { getProfile, setProfile, useProfile, type Profile } from '@/profile/store';
-import { serverBuild } from '@/server/gate';
 
 import { openingRange, rank, ranges, type Choices, type MyPrivacy, type Ranking, type SortColumn } from './data';
 import type { Prefs, RankingAsk } from './server';
 
 /** The server adapter in a server build, else null (the stand-in stays). */
-const live: typeof import('./server') | null = serverBuild
+// The test is written inline (not through @/server/gate) so the minifier drops this branch in a switch-off build.
+const live: typeof import('./server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('./server')
   : null;

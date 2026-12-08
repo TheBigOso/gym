@@ -23,7 +23,7 @@
 - No migrations were needed (block 10500 to 10590 unused).
 
 ## Switch off
-Nothing changes: stores load `./server` only behind `serverBuild ? require('./server') : null`, and every new path
+Nothing changes: stores load `./server` only behind `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null` (written inline so the minifier drops it), and every new path
 checks the switch and a signed-in id at run time. check-social and check-leaderboard results match main.
 
 ## Stand-ins kept

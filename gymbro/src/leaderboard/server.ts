@@ -1,6 +1,6 @@
 /**
  * The Leaderboard on the server (server wave 2, stream s10). Only leaderboard/store.ts loads this file, and only
- * in a server build: `serverBuild ? require('./server') : null`. With the switch off none of it is in the bundle.
+ * in a server build: `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`. With the switch off none of it is in the bundle.
  *
  * - Ranks come from public.leaderboard(scope, exercise, range_name, classes, age_group_key, sort, direction)
  *   (migration 4070), which applies every privacy switch when it is read. A Free caller gets no rows at all

@@ -16,7 +16,6 @@ import { Platform } from 'react-native';
 import { exerciseByName } from '@/pick/library';
 import { addSaved } from '@/pick/saved/saved-store';
 import { setProfile } from '@/profile/store';
-import { serverBuild } from '@/server/gate';
 
 import {
   contactMatches,
@@ -37,7 +36,8 @@ import {
 import type { Card, FriendPage, SocialDb } from './server';
 
 /** The server adapter in a server build, else null (the stand-in stays). */
-const live: typeof import('./server') | null = serverBuild
+// The test is written inline (not through @/server/gate) so the minifier drops this branch in a switch-off build.
+const live: typeof import('./server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('./server')
   : null;

@@ -1,6 +1,6 @@
 /**
  * Social on the server (server wave 2, stream s10). Only social/store.ts loads this file, and only in a server
- * build: `serverBuild ? require('./server') : null`. With the switch off none of it is in the bundle.
+ * build: `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`. With the switch off none of it is in the bundle.
  *
  * Every call goes through a small Supabase-like object (SocialDb) so node unit tests can pass a fake
  * (social/server.test.ts). In the app it is the one Supabase client from src/server/client.ts.
