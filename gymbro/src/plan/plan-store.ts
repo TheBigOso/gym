@@ -15,16 +15,19 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { serverBuild } from '@/server/gate';
 import { setSession } from '@/state/session';
 
 import { purchases } from './purchases';
 import type { AdStatus, BuyResult, PlanFacts, RestoreResult } from './server';
 
-const live: typeof import('./server') | null = serverBuild
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('./server')
-  : null;
+// The test must be on process.env itself, not on the imported `serverBuild`: Metro collects require() calls before
+// the minifier runs, and only a literal condition (inlined by build-tools/inline-test-flag.js) is folded away in
+// time to keep ./server and supabase-js out of a switch-off bundle (check-sync.py step 4).
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./server')
+    : null;
 
 export type ProKind = 'monthly' | 'yearly';
 
