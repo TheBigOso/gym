@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { StatsScreen } from '@/stats/stats-screen';
 
 export default function Screen() {
-  return <Placeholder screen="stats" opens={['leaderboard']} />;
+  return <StatsScreen />;
 }

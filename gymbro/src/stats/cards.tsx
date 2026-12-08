@@ -1,0 +1,339 @@
+/**
+ * The cards of Stats (screen 6): summary tiles, the exercises table, the overall weight score,
+ * the finish-up card, Where you left off, the Free summary and the locked cards
+ * (GYM-65, GYM-76, GYM-94, GYM-139 to GYM-146, GYM-202).
+ */
+
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+
+import { Toggle } from './controls';
+import {
+  compareText,
+  doneCount,
+  lastTime,
+  numberText,
+  setText,
+  topSet,
+  weightText,
+  type LeftOff,
+  type StatsExercise,
+  type StatsWorkout,
+  type Units,
+} from './data';
+
+export function Card({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  return (
+    <View style={styles.card} testID={testID}>
+      {children}
+    </View>
+  );
+}
+
+/** Four numbers that only show; tapping does nothing. */
+export function Tiles({ tiles, columns }: { tiles: { key: string; label: string; value: string }[]; columns: number }) {
+  return (
+    <View style={styles.tiles} testID="stats-tiles">
+      {tiles.map((tile) => (
+        <View
+          key={tile.key}
+          style={[styles.tile, { flexBasis: columns === 4 ? '22%' : columns === 3 ? '30%' : '46%', minWidth: columns === 3 ? 90 : 120 }]}
+          testID={`stats-tile-${tile.key}`}
+          accessible
+          accessibilityLabel={`${tile.label}: ${tile.value}`}>
+          <Text style={type.label}>{tile.label}</Text>
+          <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit={false}>
+            {tile.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Exercises of the workout shown: sets, top set and how each compares with last time. Rows only show. */
+export function ExercisesTable({ workouts, shown, units }: { workouts: StatsWorkout[]; shown: StatsWorkout; units: Units }) {
+  return (
+    <Card testID="stats-table">
+      <Text accessibilityRole="header" style={type.heading}>
+        {shown.daysAgo === 0 ? 'Exercises today' : 'Exercises in this workout'}
+      </Text>
+      {shown.exercises.map((exercise) => {
+        const before = lastTime(workouts, shown, exercise.id);
+        const compare = compareText(exercise, before, units);
+        const top = setText(topSet(exercise.sets.filter((set) => set.done)), units);
+        return (
+          <View key={exercise.id} style={styles.row} testID={`stats-row-${exercise.id}`} accessible accessibilityLabel={`${exercise.name}. ${numberText(doneCount(exercise))} sets. Top set ${top}. ${compare}.`}>
+            <Text style={type.bodyBold}>{exercise.name}</Text>
+            <View style={styles.cells}>
+              <Cell label="Sets" value={numberText(doneCount(exercise))} />
+              <Cell label="Top set" value={top} />
+              <Cell label="Vs last time" value={compare} accent={compare.startsWith('+')} />
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** One exercise: its sets in the workout shown against last time. */
+export function SetsTable({ exercise, before, units }: { exercise: StatsExercise; before: StatsExercise | undefined; units: Units }) {
+  const count = Math.max(exercise.sets.length, before?.sets.length ?? 0);
+  return (
+    <Card testID="stats-sets-table">
+      <Text accessibilityRole="header" style={type.heading}>
+        Sets against last time
+      </Text>
+      <View style={[styles.setRow, styles.setHead]}>
+        <Text style={[type.label, styles.setNumber]}>Set</Text>
+        <Text style={[type.label, styles.setCell]}>This workout</Text>
+        <Text style={[type.label, styles.setCell]}>Last time</Text>
+      </View>
+      {Array.from({ length: count }, (_, index) => {
+        const now = exercise.sets[index];
+        const then = before?.sets[index];
+        const nowText = now ? `${setText(now, units)}${now.half ? ' (half set)' : ''}${now.done ? '' : ' (not done)'}` : 'None';
+        const thenText = then ? setText(then, units) : 'None';
+        return (
+          <View key={index} style={styles.setRow} testID={`stats-set-${index + 1}`} accessible accessibilityLabel={`Set ${index + 1}: ${nowText}. Last time: ${thenText}.`}>
+            <Text style={[type.bodyBold, styles.setNumber]}>{index + 1}</Text>
+            <Text style={[type.body, styles.setCell, now && !now.done && { color: colors.textMuted }]}>{nowText}</Text>
+            <Text style={[type.body, styles.setCell, { color: colors.textMuted }]}>{thenText}</Text>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+function Cell({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <View style={styles.cell}>
+      <Text style={type.label}>{label}</Text>
+      <Text style={[styles.cellValue, accent && { color: colors.accent }]}>{value}</Text>
+    </View>
+  );
+}
+
+/** Weight moved and best lift divided by body weight, the two numbers the Leaderboard ranks on (GYM-33, GYM-68). */
+export function ScoreCard({ moved, bestLift, bodyWeight, units, rangeWord }: { moved: number; bestLift: number; bodyWeight: number; units: Units; rangeWord: string }) {
+  const ratio = bodyWeight > 0 ? bestLift / bodyWeight : 0;
+  return (
+    <Card testID="stats-score">
+      <Text accessibilityRole="header" style={type.heading}>
+        Overall weight score
+      </Text>
+      <Text style={type.small}>{rangeWord}. The same two numbers rank you on the Leaderboard.</Text>
+      <View style={styles.cells}>
+        <View style={styles.scoreCell} testID="stats-score-moved" accessible accessibilityLabel={`Weight moved: ${weightText(moved, units)}`}>
+          <Text style={type.label}>Weight moved</Text>
+          <Text style={styles.tileValue}>{weightText(moved, units)}</Text>
+        </View>
+        <View style={styles.scoreCell} testID="stats-score-ratio" accessible accessibilityLabel={`Best lift divided by body weight: ${ratio.toFixed(2)}`}>
+          <Text style={type.label}>Best lift ÷ body weight</Text>
+          <Text style={styles.tileValue}>{ratio.toFixed(2)}</Text>
+          <Text style={type.small}>
+            {weightText(bestLift, units)} ÷ {weightText(bodyWeight, units)}
+          </Text>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+export function SaveButton({ savedAs, onSave }: { savedAs: string | undefined; onSave: () => void }) {
+  return (
+    <View style={styles.saveWrap}>
+      {savedAs ? (
+        <>
+          <Pressable disabled accessibilityRole="button" accessibilityLabel="Saved" accessibilityState={{ disabled: true }} testID="stats-save" style={styles.savedButton}>
+            <Text style={styles.savedLabel}>Saved</Text>
+          </Pressable>
+          <Text accessibilityLiveRegion="polite" style={styles.savedMessage} testID="stats-saved-message">
+            Saved as {savedAs}
+          </Text>
+        </>
+      ) : (
+        <Button label="Save as a workout" variant="secondary" testID="stats-save" onPress={onSave} />
+      )}
+    </View>
+  );
+}
+
+/** Shown only when Stats opens from Finish (GYM-76): note, Share, Back to the workout, Save as a workout. */
+export function FinishUpCard({
+  note,
+  share,
+  onNote,
+  onShare,
+  onBack,
+  savedAs,
+  onSave,
+}: {
+  note: string;
+  share: boolean;
+  onNote: (text: string) => void;
+  onShare: (next: boolean) => void;
+  onBack: () => void;
+  savedAs: string | undefined;
+  onSave: () => void;
+}) {
+  return (
+    <Card testID="stats-finish-up">
+      <Text accessibilityRole="header" style={type.heading}>
+        Finish up this workout
+      </Text>
+      <Text style={type.label}>Note about this workout</Text>
+      <TextInput
+        value={note}
+        onChangeText={onNote}
+        placeholder="How did it feel?"
+        placeholderTextColor={colors.textMuted}
+        multiline
+        maxLength={2000}
+        accessibilityLabel="Note about this workout. Only you can see it."
+        testID="stats-note"
+        style={styles.note}
+      />
+      <Text style={type.small}>Only you can see this note, even when the workout is shared.</Text>
+      <Toggle
+        label="Share to friends' activity"
+        hint="Friends see the exercises and set counts, no weights."
+        value={share}
+        onChange={onShare}
+        testID="stats-share"
+      />
+      <Button label="Back to the workout" variant="secondary" testID="stats-back-to-workout" onPress={onBack} />
+      <SaveButton savedAs={savedAs} onSave={onSave} />
+    </Card>
+  );
+}
+
+export function LeftOffCard({ left, units, onPickUp }: { left: LeftOff; units: Units; onPickUp: () => void }) {
+  const last = left.last;
+  return (
+    <Card testID="stats-left-off">
+      <Text accessibilityRole="header" style={type.heading}>
+        Where you left off
+      </Text>
+      <Text style={type.body} testID="stats-left-off-last">
+        {last
+          ? `Last set: ${last.exercise.name}, set ${last.set}, ${last.weight > 0 ? weightText(last.weight, units) : 'bodyweight'} × ${numberText(last.reps)}`
+          : 'No sets checked off yet.'}
+      </Text>
+      <Text style={type.small} testID="stats-left-off-next">
+        Up next: {left.next.exercise.name}, set {left.next.set}
+      </Text>
+      <Button label="Pick up where you left off" variant="primary" testID="stats-pick-up" onPress={onPickUp} />
+    </Card>
+  );
+}
+
+/** A Free user's short summary after Finish (GYM-145, GYM-146): no drop-down, slider, charts, table or score. */
+export function FreeSummary({
+  moved,
+  sets,
+  time,
+  savedAs,
+  onSave,
+  onBack,
+  onDone,
+}: {
+  moved: string;
+  sets: string;
+  time: string;
+  savedAs: string | undefined;
+  onSave: () => void;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <Card testID="stats-free-summary">
+      <Text accessibilityRole="header" style={type.title}>
+        Workout done
+      </Text>
+      <Tiles
+        columns={3}
+        tiles={[
+          { key: 'moved', label: 'Weight moved', value: moved },
+          { key: 'sets', label: 'Sets done', value: sets },
+          { key: 'time', label: 'Time', value: time },
+        ]}
+      />
+      <SaveButton savedAs={savedAs} onSave={onSave} />
+      <Button label="Back to the workout" variant="secondary" testID="stats-back-to-workout" onPress={onBack} />
+      <Button label="Done" variant="primary" testID="stats-free-done" onPress={onDone} />
+    </Card>
+  );
+}
+
+/** Says what Pro adds, with no numbers (GYM-94). */
+export function LockedCard({ title, text, testID, onGoPro }: { title: string; text: string; testID: string; onGoPro: () => void }) {
+  return (
+    <Card testID={testID}>
+      <Text accessibilityRole="header" style={type.heading}>
+        {title}
+      </Text>
+      <Text style={type.small}>{text}</Text>
+      <Button label="Go Pro" variant="primary" testID={`${testID}-go-pro`} onPress={onGoPro} />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tile: {
+    flexGrow: 1,
+    gap: 2,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surfaceRaised,
+  },
+  tileValue: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.text },
+  row: { gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.line },
+  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  cell: { flexGrow: 1, flexBasis: 90, minWidth: 0, gap: 2 },
+  cellValue: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.text },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36, borderTopWidth: 1, borderTopColor: colors.line },
+  setHead: { borderTopWidth: 0, minHeight: 24 },
+  setNumber: { width: 32 },
+  setCell: { flex: 1, minWidth: 0 },
+  scoreCell: { flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 2 },
+  saveWrap: { gap: spacing.xs },
+  savedButton: {
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  savedLabel: { fontFamily: fonts.displayBold, fontSize: 21, letterSpacing: 0.4, color: colors.textMuted },
+  savedMessage: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.accent },
+  note: {
+    minHeight: 88,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.background,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+});

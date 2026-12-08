@@ -1,5 +1,5 @@
-import { SheetPlaceholder } from '@/shell/placeholder';
+import { WeightClassScreen } from '@/leaderboard/weight-class-screen';
 
 export default function Screen() {
-  return <SheetPlaceholder screen="weightClass" />;
+  return <WeightClassScreen />;
 }

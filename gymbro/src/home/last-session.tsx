@@ -9,7 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextLink } from '@/components/button';
 import { colors, radius, spacing, type } from '@/constants/theme';
-import { useGoTo } from '@/shell/navigate';
+import { useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
@@ -39,6 +39,7 @@ function kgText(kg: number): string {
 export function LastSession() {
   const session = useSession();
   const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   const numbers = lastSessionNumbers(session.history);
   if (!numbers) return null;
 
@@ -49,7 +50,7 @@ export function LastSession() {
           Last session
         </Text>
         <Text style={type.small}>Go Pro to see the numbers from your last workout and how they changed.</Text>
-        <Button label="Go Pro" variant="primary" testID="last-session-go-pro" onPress={() => goTo(screens.goPro.path)} />
+        <Button label="Go Pro" variant="primary" testID="last-session-go-pro" onPress={openGoPro} />
       </View>
     );
   }

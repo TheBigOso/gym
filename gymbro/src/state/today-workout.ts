@@ -4,6 +4,11 @@
  * everything about them: each set's weight and reps, which sets are checked off, the workout's name, the person's
  * standard sets and reps, and the finished workouts of today. Reset on reload, like the rest of the stand-in.
  * The server (GYM-18, GYM-54, GYM-83.1) replaces it.
+ *
+ * Renders must read the record through useTodayWorkout() and pass it on (for example to setsFor or startingSets
+ * as `workout`). The React Compiler caches values worked out in a render, and a plain module read like
+ * getTodayWorkout() is not an input it can see, so a render that reads it directly can keep showing old numbers.
+ * getTodayWorkout() is for presses and effects only.
  */
 
 import { useSyncExternalStore } from 'react';
@@ -24,7 +29,13 @@ export type FinishedWorkout = {
   groups: string[];
   /** When it was finished, as a Date.getTime() number. */
   finishedAt: number;
-  exercises: { id: string; name: string; sets: PlannedSet[] }[];
+  /** When it was started (today-workout.startedAt at Finish), as a Date.getTime() number. Stats measures time training with it. */
+  startedAt?: number;
+  /**
+   * Today's picks in the order picked, then any exercise swapped out during the workout (`swappedOut`), with only
+   * its checked sets. A swapped-out exercise is counted here but is not put back into the picks when reopened.
+   */
+  exercises: { id: string; name: string; sets: PlannedSet[]; swappedOut?: boolean }[];
 };
 
 export type TodayWorkout = {

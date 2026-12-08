@@ -93,7 +93,7 @@ async def run(size,reps):
             # line order
             await goto(pg,'/')
             if size!='desktop': await click(pg,'menu-button')
-            order=await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid^="line-"]')].filter(e=>e.getBoundingClientRect().width>0).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(e=>e.innerText.trim())""")
+            order=await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid^="line-"]')].filter(e=>e.getBoundingClientRect().width>0).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(e=>e.innerText.trim().split('\\n')[0])""")
             want=['Go Pro','Exercises','Profile','Workout settings','Saved workouts','AI coach','Friends','Stats','Settings','Privacy','Developer panel','Sign out']
             if size=='desktop': want.remove('AI coach')
             ok(order==want, f'{size} menu order {order}')
@@ -112,7 +112,19 @@ async def run(size,reps):
             await goto(pg,'/','?plan=pro&developer=0')
             if size!='desktop': await click(pg,'menu-button')
             txt=await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid^="line-"]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.innerText.trim())""")
-            ok('Pro' in txt and 'Go Pro' not in txt, f'{size} Pro plan line {txt[:2]}'); ok('Developer panel' not in txt, f'{size} developer line shown to a non developer')
+            ok('Pro, monthly' in txt and 'Go Pro' not in txt, f'{size} Pro plan line {txt[:2]}'); ok('Developer panel' not in txt, f'{size} developer line shown to a non developer')
+            # yearly plan line, and swipe to close the Menu (Ryan, 2026-12-07)
+            await goto(pg,'/','?plan=pro&proPlan=yearly')
+            if size!='desktop': await click(pg,'menu-button')
+            txt=await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid^="line-"]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.innerText.trim())""")
+            ok('Pro, yearly' in txt, f'{size} yearly plan line {txt[:2]}')
+            if size!='desktop':
+                await goto(pg,'/'); await click(pg,'menu-button')
+                box=await pg.evaluate("""()=>{const r=document.querySelector('[data-testid="menu-identity"]').getBoundingClientRect();return [r.x+r.width/2, r.y+r.height+60]}""")
+                await pg.mouse.move(box[0], box[1]); await pg.mouse.down()
+                for i in range(1,9): await pg.mouse.move(box[0]-i*15, box[1]+2)
+                await pg.mouse.up(); await pg.wait_for_timeout(600)
+                ok(not await vis(pg,'screen-13'), f'{size} swipe left did not close the Menu')
             # 5 back buttons
             BACK={'2a':'3','5':'4','6':'3','9':'3','9a':'9','11':'9','12':'3'}
             for n,t in BACK.items():

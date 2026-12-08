@@ -1,0 +1,331 @@
+/**
+ * Screen 6, Stats (GYM-10, GYM-65, GYM-76, GYM-94, GYM-139 to GYM-146, GYM-202).
+ * Shows the first workout finished today, or the last finished one from the history when there is none today.
+ * Pro sees the drop-down, the time slider, the tiles, the chart, the table and the score.
+ * Opened from Finish (address ?from=finish) it adds the finish-up card and the floating Done.
+ * Free sees the locked card; after Finish, the short summary with the two locked cards.
+ * Anyone who has never finished a workout, Free too, sees "No workouts yet" with Start workout (Ryan, 2026-12-07).
+ */
+
+import { useLocalSearchParams } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { Favorites } from '@/home/exercise-lists';
+import { useScreenSize } from '@/hooks/use-screen-size';
+import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
+import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { PlaceholderButton } from '@/shell/placeholder';
+import { screens } from '@/shell/routes';
+import { useSession } from '@/state/session';
+import { useTodayWorkout } from '@/state/today-workout';
+
+import { finishUp, reopenWorkout, saveAsWorkout } from './actions';
+import { BarChart } from './bar-chart';
+import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
+import { RangeSlider } from './range-slider';
+import { ShowFor } from './controls';
+import {
+  allWorkouts,
+  convert,
+  exerciseStats,
+  inRange,
+  lastTime,
+  leftOff,
+  longDate,
+  minutesText,
+  numberText,
+  rangeStops,
+  showForOptions,
+  standInBodyWeightKg,
+  totalStats,
+  weightText,
+} from './data';
+import { setStats, useStats } from './store';
+
+const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
+
+export function StatsScreen() {
+  const size = useScreenSize();
+  const wide = size !== 'phone';
+  const session = useSession();
+  const today = useTodayWorkout();
+  const state = useStats();
+  const goTo = useGoTo();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const units = today.units;
+
+  const workouts = allWorkouts(today.finished, session.history, units);
+  // The first of today's finished workouts, else the newest finished one in the history (GYM-144).
+  const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
+  const fromFinish = from === 'finish' && !!shown?.today && !state.closed.includes(shown.key);
+  const savedAs = shown ? state.savedAs[shown.key] : undefined;
+  const save = () => shown && saveAsWorkout(shown, units);
+  const back = () => {
+    if (!shown?.today) return;
+    reopenWorkout(shown.today, session.pickedExercises);
+    goTo(screens.workout.path);
+  };
+  const done = () => {
+    if (!shown) return;
+    finishUp(shown.key);
+    // The Leaderboard as the next step after a finished workout: Back to Stats, Finish, Ask AI for a critique (GYM-78).
+    openLeaderboardAfterWorkout();
+  };
+  const goPro = useOpenGoPro();
+  const isPro = session.plan === 'pro';
+  const showDone = isPro && fromFinish;
+
+  const empty = (
+    <View style={styles.card} testID="stats-empty">
+      <Text accessibilityRole="header" style={type.heading}>
+        No workouts yet
+      </Text>
+      <Text style={type.body}>Finish your first workout to see your stats here.</Text>
+      <Button label="Start workout" variant="primary" testID="stats-start-workout" onPress={() => goTo(screens.home.path)} />
+    </View>
+  );
+
+  const body = (() => {
+    // Never finished a workout: the same "No workouts yet" for Free and Pro; Free gets the locked card once there is one.
+    if (!shown) return empty;
+
+    if (!isPro) {
+      const lockedStats = (
+        <LockedCard
+          testID="stats-locked"
+          title="Stats are part of Pro"
+          text="Go Pro to see weight moved, charts for every exercise, your overall weight score and how each workout compares with last time."
+          onGoPro={goPro}
+        />
+      );
+      if (fromFinish) {
+        const total = totalStats([shown]);
+        return (
+          <>
+            <FreeSummary
+              moved={weightText(total.moved, units)}
+              sets={numberText(total.sets)}
+              time={minutesText(total.minutes)}
+              savedAs={savedAs}
+              onSave={save}
+              onBack={back}
+              onDone={done}
+            />
+            {lockedStats}
+            <LockedCard
+              testID="leaderboard-locked"
+              title="Unlock with Pro to see the Leaderboard"
+              text="Go Pro to see how you rank against friends and the world on weight moved."
+              onGoPro={goPro}
+            />
+          </>
+        );
+      }
+      return lockedStats;
+    }
+
+    const options = showForOptions(shown);
+    const view = options.some((option) => option.key === state.view) ? state.view : 'total';
+    const stop = rangeStops[state.range];
+    const rangeWord = state.range === 0 ? (shown.daysAgo === 0 ? 'Today' : 'That day') : stop.spoken;
+    const range = inRange(workouts, shown.daysAgo, stop.days);
+    const bodyWeight = convert(standInBodyWeightKg, 'kg', units);
+    const left = shown.today ? leftOff(shown) : null;
+    const exercise = view === 'total' ? undefined : shown.exercises.find((item) => item.id === view);
+
+    let numbers: React.ReactNode;
+    if (!exercise) {
+      const total = totalStats(range);
+      numbers = (
+        <>
+          <Tiles
+            columns={wide ? 4 : 2}
+            tiles={[
+              { key: 'moved', label: 'Weight moved', value: weightText(total.moved, units) },
+              { key: 'workouts', label: 'Workouts', value: numberText(total.workouts) },
+              { key: 'sets', label: 'Sets done', value: numberText(total.sets) },
+              { key: 'time', label: 'Time training', value: minutesText(total.minutes) },
+            ]}
+          />
+          <BarChart
+            title="Weight moved, by exercise"
+            testID="stats-chart"
+            barLegend={`Bars: weight moved (${units})`}
+            lineLegend="Line: reps"
+            summary={`Weight moved by exercise, ${rangeWord}: ${total.bars.map((bar) => `${bar.name} ${weightText(bar.moved, units)}, ${numberText(bar.reps)} reps`).join('; ')}`}
+            bars={total.bars.map((bar) => ({
+              key: bar.id,
+              label: bar.name,
+              value: bar.moved,
+              // The same one decimal as the Weight moved tile (weightText without the unit, which the legend carries).
+              valueText: numberText(bar.moved),
+              line: bar.reps,
+              spoken: `${bar.name}: ${weightText(bar.moved, units)}, ${numberText(bar.reps)} reps`,
+            }))}
+          />
+          <ExercisesTable workouts={workouts} shown={shown} units={units} />
+          <ScoreCard moved={total.moved} bestLift={total.bestLift} bodyWeight={bodyWeight} units={units} rangeWord={rangeWord} />
+        </>
+      );
+    } else {
+      const stats = exerciseStats(range, exercise.id);
+      const bodyweight = stats.bars.length > 0 && stats.top === 0;
+      const change = stats.change === null ? 'One session' : stats.change === 0 ? 'No change' : `${stats.change > 0 ? '+' : '-'}${weightText(Math.abs(stats.change), units)}`;
+      numbers = (
+        <>
+          <Tiles
+            columns={wide ? 4 : 2}
+            tiles={[
+              { key: 'top', label: 'Top weight', value: stats.top > 0 ? weightText(stats.top, units) : 'Bodyweight' },
+              { key: 'change', label: 'Change in range', value: change },
+              { key: 'sessions', label: 'Sessions', value: numberText(stats.sessions) },
+              { key: 'one-rep-max', label: 'Est. one-rep max', value: stats.oneRepMax > 0 ? weightText(stats.oneRepMax, units) : 'None' },
+            ]}
+          />
+          {bodyweight ? (
+            // Bodyweight: no weight to chart, so the bars are the reps of the top set and there is no line.
+            <BarChart
+              title={`Reps in the top set, ${exercise.name} (bodyweight)`}
+              testID="stats-chart"
+              barLegend="Bars: reps (bodyweight)"
+              summary={`Reps in the top set of ${exercise.name}, bodyweight, by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${numberText(bar.reps)} reps`).join('; ')}`}
+              bars={stats.bars.map((bar) => ({
+                key: bar.key,
+                label: bar.label,
+                value: bar.reps,
+                valueText: numberText(bar.reps),
+                spoken: `${bar.label}: bodyweight for ${numberText(bar.reps)} reps`,
+              }))}
+            />
+          ) : (
+            <BarChart
+              title={`Top weight, ${exercise.name}`}
+              testID="stats-chart"
+              barLegend={`Bars: top weight (${units})`}
+              lineLegend="Line: reps in the top set"
+              summary={`Top weight of ${exercise.name} by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${weightText(bar.top, units)}`).join('; ')}`}
+              bars={stats.bars.map((bar) => ({
+                key: bar.key,
+                label: bar.label,
+                value: bar.top,
+                valueText: numberText(bar.top),
+                line: bar.reps,
+                spoken: `${bar.label}: ${weightText(bar.top, units)} for ${numberText(bar.reps)} reps`,
+              }))}
+            />
+          )}
+          <SetsTable exercise={exercise} before={lastTime(workouts, shown, exercise.id)} units={units} />
+          <ScoreCard moved={stats.moved} bestLift={stats.top} bodyWeight={bodyWeight} units={units} rangeWord={rangeWord} />
+        </>
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.headline}>
+          {shown.daysAgo > 0 ? (
+            <Text style={styles.date} testID="stats-date">
+              Your last workout, {longDate(shown.daysAgo)}
+            </Text>
+          ) : null}
+          <Text style={type.small} testID="stats-workout-name">
+            {shown.name}
+          </Text>
+        </View>
+        <View style={styles.card} testID="stats-what-to-show">
+          <View style={wide ? styles.showForWide : undefined}>
+            <ShowFor options={options} value={view} onChange={(key) => setStats({ view: key })} />
+          </View>
+          <RangeSlider value={state.range} onChange={(next) => setStats({ range: next })} rangeWord={rangeWord} />
+        </View>
+        {numbers}
+        {fromFinish ? (
+          <FinishUpCard
+            note={state.draftFor === shown.key ? state.draftNote : ''}
+            share={state.draftFor === shown.key ? state.draftShare : false}
+            onNote={(text) => setStats({ draftFor: shown.key, draftNote: text, draftShare: state.draftFor === shown.key ? state.draftShare : false })}
+            onShare={(next) => setStats({ draftFor: shown.key, draftShare: next, draftNote: state.draftFor === shown.key ? state.draftNote : '' })}
+            onBack={back}
+            savedAs={savedAs}
+            onSave={save}
+          />
+        ) : (
+          <View style={styles.card} testID="stats-save-card">
+            <SaveButton savedAs={savedAs} onSave={save} />
+          </View>
+        )}
+        {left ? (
+          <LeftOffCard
+            left={left}
+            units={units}
+            onPickUp={() => {
+              if (!shown.today) return;
+              reopenWorkout(shown.today, session.pickedExercises, left.next.exercise.id);
+              goTo(screens.workout.path);
+            }}
+          />
+        ) : null}
+      </>
+    );
+  })();
+
+  return (
+    <View style={styles.root} testID={`screen-${screens.stats.number}`}>
+      <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide, showDone && styles.bodyWithDone]}>
+        <View style={[styles.columns, size === 'desktop' && styles.columnsDesktop]}>
+          <View style={[styles.main, size === 'desktop' && isPro && styles.mainDesktop]}>
+            <Text accessibilityRole="header" style={type.title}>
+              Stats
+            </Text>
+            {body}
+            {testBuild ? (
+              <PlaceholderButton
+                label={`Open ${screens.leaderboard.number} ${screens.leaderboard.name}`}
+                testID={`open-${screens.leaderboard.number}`}
+                onPress={() => open(screens.leaderboard.path)}
+              />
+            ) : null}
+          </View>
+          {size === 'desktop' && isPro ? (
+            <View style={styles.side} testID="stats-favorites">
+              <Favorites />
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+      {showDone ? (
+        <View style={wide ? styles.doneSlotWide : styles.doneSlot} pointerEvents="box-none">
+          <Button label="Done: see how you compare" variant="primary" testID="stats-done" onPress={done} style={styles.doneButton} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  body: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  bodyWide: { padding: spacing.xl },
+  bodyWithDone: { paddingBottom: 120 },
+  columns: { gap: spacing.xl },
+  columnsDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
+  main: { flex: 1, minWidth: 0, gap: spacing.lg, maxWidth: 880, width: '100%' },
+  mainDesktop: { maxWidth: 820 },
+  side: { width: 320, gap: spacing.md },
+  headline: { gap: 2, marginTop: -spacing.sm },
+  date: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accent },
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  showForWide: { maxWidth: 360 },
+  doneSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
+  doneSlotWide: { position: 'absolute', right: spacing.xl, bottom: spacing.xl },
+  doneButton: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+});

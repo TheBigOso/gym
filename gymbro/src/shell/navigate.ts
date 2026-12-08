@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { setSession } from '@/state/session';
 
-import { href, screenForPath, type MenuLine } from './routes';
+import { goProPath, href, screenForPath, type MenuLine } from './routes';
 
 /** Opens a screen on top of the one showing, for example a sheet or the Menu. */
 export function open(path: string) {
@@ -44,4 +44,10 @@ export function useGoTo() {
 export function useOpenMenuLine() {
   const pathname = usePathname();
   return useCallback((line: MenuLine) => openMenuLine(line, pathname), [pathname]);
+}
+
+/** For locked cards: opens Go Pro with ?from= the screen showing, so a buyer lands back on it (GYM-75). */
+export function useOpenGoPro() {
+  const pathname = usePathname();
+  return useCallback(() => goTo(goProPath(pathname), pathname), [pathname]);
 }

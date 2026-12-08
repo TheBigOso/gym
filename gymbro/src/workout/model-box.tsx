@@ -1,0 +1,107 @@
+/**
+ * The 3D model panel and Working muscles (GYM-52, GYM-07). The exercise animation player is not
+ * in the app yet, so a clearly labelled stand-in box shows where it goes. Play, the camera angle,
+ * the speed and the time stamps already change its state, so the controls can be used and checked;
+ * the state carries over when the exercise changes, as GYM-52 asks.
+ */
+
+import { StyleSheet, Text, View } from 'react-native';
+
+import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+
+import { timeText, workingMuscles } from './stand-in';
+import { Chip, LinkButton, Section } from './ui';
+
+export type ModelState = { playing: boolean; angle: 'Front' | 'Side' | 'Back'; speed: '0.5x' | '1x'; at: number };
+export const startingModel: ModelState = { playing: false, angle: 'Front', speed: '1x', at: 0 };
+/** The stand-in clip length in seconds. */
+const clipLength = 6;
+
+export function ModelBox({
+  name,
+  group,
+  model,
+  onModel,
+  onChangeGroups,
+}: {
+  name: string;
+  group?: string;
+  model: ModelState;
+  onModel: (change: Partial<ModelState>) => void;
+  onChangeGroups?: () => void;
+}) {
+  const muscles = workingMuscles(group);
+  return (
+    <View style={styles.wrap}>
+      <View
+        style={styles.box}
+        testID="model-stand-in"
+        accessibilityLabel={`Stand-in for the ${name} animation. The exercise animation player is not built yet.`}>
+        <View style={styles.tag}>
+          <Text style={styles.tagText}>Stand-in</Text>
+        </View>
+        <Text style={styles.boxTitle}>Exercise animation goes here</Text>
+        <Text style={[type.small, styles.center]}>
+          The 3D player is not in the app yet. {name}, {model.angle.toLowerCase()} view, {model.speed}, {model.playing ? 'playing' : 'paused'} at {timeText(model.at)}.
+        </Text>
+        <View style={styles.progress} accessibilityLabel={`Time ${timeText(model.at)} of ${timeText(clipLength)}`}>
+          <View style={[styles.progressFill, { width: `${(model.at / clipLength) * 100}%` }]} />
+        </View>
+      </View>
+      <View style={styles.controls}>
+        <Chip
+          label={model.playing ? 'Pause' : 'Play'}
+          accessibilityLabel={model.playing ? 'Pause the animation' : 'Play the animation'}
+          testID="model-play"
+          selected={model.playing}
+          onPress={() => onModel({ playing: !model.playing })}
+        />
+        {(['Front', 'Side', 'Back'] as const).map((angle) => (
+          <Chip key={angle} label={angle} accessibilityLabel={`${angle} view`} testID={`model-angle-${angle}`} selected={model.angle === angle} onPress={() => onModel({ angle })} />
+        ))}
+        {(['0.5x', '1x'] as const).map((speed) => (
+          <Chip key={speed} label={speed === '0.5x' ? '0.5×' : '1×'} accessibilityLabel={`Speed ${speed === '0.5x' ? 'half' : 'normal'}`} testID={`model-speed-${speed}`} selected={model.speed === speed} onPress={() => onModel({ speed })} />
+        ))}
+      </View>
+      <Section title="Working muscles" testID="working-muscles">
+        <Text style={type.body} testID="muscles-main">
+          <Text style={styles.main}>Main: </Text>
+          {muscles.main.join(', ')}
+        </Text>
+        {muscles.helping.length > 0 ? (
+          <Text style={type.body} testID="muscles-helping">
+            <Text style={styles.helping}>Helping: </Text>
+            {muscles.helping.join(', ')}
+          </Text>
+        ) : null}
+        <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>
+        {onChangeGroups ? <LinkButton label="Change today's muscle groups" testID="change-groups" onPress={onChangeGroups} /> : null}
+      </Section>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.md },
+  box: {
+    minHeight: 240,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.accent,
+    backgroundColor: '#161616',
+  },
+  tag: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 8, paddingVertical: 2 },
+  tagText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
+  boxTitle: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.text, textAlign: 'center' },
+  center: { textAlign: 'center' },
+  progress: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: colors.line, marginTop: spacing.sm, overflow: 'hidden' },
+  progressFill: { height: 6, backgroundColor: colors.accent },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  main: { fontFamily: fonts.bodyBold, color: '#FF5A4E' },
+  helping: { fontFamily: fonts.bodyBold, color: '#FFB547' },
+});

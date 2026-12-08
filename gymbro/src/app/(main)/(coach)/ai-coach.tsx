@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { CoachScreen } from '@/coach/coach-screen';
 
 export default function Screen() {
-  return <Placeholder screen="coach" />;
+  return <CoachScreen />;
 }

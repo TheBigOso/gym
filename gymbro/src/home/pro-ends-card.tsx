@@ -20,6 +20,12 @@ export function endDateText(daysLeft: number, from = new Date()): string {
   return `${end.getDate()} ${months[end.getMonth()]}`;
 }
 
+/** The Pro ends line, shared by Home and Profile. On the last day (0 days left) it reads "Pro ends today." */
+export function proEndsLine(daysLeft: number): string {
+  if (daysLeft <= 0) return 'Pro ends today.';
+  return `Pro ends on ${endDateText(daysLeft)}. ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left.`;
+}
+
 export function ProEndsCard() {
   const session = useSession();
   const [note, setNote] = useState(false);
@@ -28,7 +34,7 @@ export function ProEndsCard() {
   return (
     <View style={styles.card} testID="pro-ends-card">
       <Text accessibilityRole="header" style={type.heading} testID="pro-ends-text">
-        Pro ends on {endDateText(left)}. {left} {left === 1 ? 'day' : 'days'} left.
+        {proEndsLine(left)}
       </Text>
       <Button label="Keep Pro" variant="secondary" testID="keep-pro" onPress={() => setNote(true)} />
       {note ? (

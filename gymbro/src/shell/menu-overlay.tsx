@@ -1,18 +1,19 @@
 /**
  * The Menu (screen 13): slides in over the page from the three-bar button,
- * and closes with its Close button (GYM-02).
+ * and closes with its Close button, a tap outside or a swipe to the left (GYM-02).
  */
 
 import { router } from 'expo-router';
 import type React from 'react';
-import { useEffect, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon } from '@/components/icon';
 import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
+import { MenuSavedNote } from '@/workout-settings/saved-note';
 
 import { MenuLines } from './nav-buttons';
 import { useGoTo } from './navigate';
@@ -28,6 +29,34 @@ export function MenuOverlay() {
   const { profileName, goal } = useSession();
   const goTo = useGoTo();
   const closeButton = useRef<React.ComponentRef<typeof View>>(null);
+  // A swipe toward the left edge, where the Menu came from, closes it (Ryan, 2026-12-07).
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, g) => g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_event, g) => {
+          if (g.dx < -60 || g.vx < -0.5) closeMenu();
+        },
+      }),
+    []
+  );
+  // On the web the responder system does not see a mouse or pen drag reliably, so a pointer listener on the panel
+  // does the same job there. The release is watched on the whole window, so letting go outside the panel still counts.
+  const panel = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = panel.current as unknown as HTMLElement | null;
+    if (!node) return;
+    const onDown = (down: PointerEvent) => {
+      const onUp = (up: PointerEvent) => {
+        window.removeEventListener('pointerup', onUp, true);
+        if (up.clientX - down.clientX < -60 && Math.abs(up.clientY - down.clientY) < 80) closeMenu();
+      };
+      window.addEventListener('pointerup', onUp, true);
+    };
+    node.addEventListener('pointerdown', onDown, true);
+    return () => node.removeEventListener('pointerdown', onDown, true);
+  }, []);
 
   // On the web: the keyboard starts on Close, and Escape closes the Menu.
   useEffect(() => {
@@ -42,7 +71,7 @@ export function MenuOverlay() {
 
   return (
     <View style={StyleSheet.absoluteFill} testID="screen-13">
-      {/* Open point in GYM-02: a tap outside the Menu closes it. Ryan has not decided this. */}
+      {/* A tap outside the Menu, or a swipe to the left, closes it (Ryan, 2026-12-07). */}
       <Pressable
         accessible={false}
         focusable={false}
@@ -52,6 +81,8 @@ export function MenuOverlay() {
         style={styles.scrim}
       />
       <View
+        {...swipe.panHandlers}
+        ref={panel}
         accessibilityViewIsModal
         style={[
           styles.panel,
@@ -85,6 +116,7 @@ export function MenuOverlay() {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.lines}>
+          <MenuSavedNote where={screens.menu.path} />
           <MenuLines where="menu" />
         </ScrollView>
       </View>

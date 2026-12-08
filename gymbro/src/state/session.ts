@@ -14,6 +14,8 @@ import { standInFavorites, standInHistory, type HistoryEntry } from '@/home/hist
 export type Session = {
   signedIn: boolean;
   plan: 'free' | 'pro';
+  /** Which Pro plan: the Menu's plan line names it. Go Pro (GYM-75) sets it when buying. A test sets ?proPlan=yearly. */
+  proPeriod: 'monthly' | 'yearly';
   isDeveloper: boolean;
   workoutInProgress: boolean;
   profileName: string;
@@ -49,13 +51,29 @@ export type Session = {
   pickStep: 'groups' | 'exercises' | 'workout';
   /** Days left of a cancelled Pro, only in its last 14 days (GYM-199). A test sets it with ?proEnds=9. */
   proEndsInDays: number | null;
+  /**
+   * The last screen shown that is not the Menu or the Developer panel, by path (empty before the first one).
+   * The shell keeps it; the Developer panel reads it for "Attach the screen I was on" (GYM-77).
+   */
+  lastScreen: string;
+  /**
+   * The screens the person went through to reach the one showing, oldest first, by path (Menu, sheets,
+   * Sign in and the ad left out). The shell keeps it; the back button goes to the one before the last,
+   * and to the screen's fixed back place only when there is none (a fresh load).
+   */
+  trail: string[];
 };
+
+/** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
+const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 function startingSession(): Session {
   const session: Session = {
     signedIn: true,
     plan: 'free',
-    isDeveloper: true,
+    proPeriod: 'monthly',
+    // Developer status comes from the server (GYM-77.1). Until then only test builds have it.
+    isDeveloper: testBuild,
     workoutInProgress: false,
     profileName: 'TheBigOso#7777',
     goal: 'muscle size',
@@ -74,10 +92,13 @@ function startingSession(): Session {
     unfinishedEarlier: false,
     pickStep: 'groups',
     proEndsInDays: null,
+    lastScreen: '',
+    trail: [],
   };
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  if (testBuild && Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('plan') === 'pro') session.plan = 'pro';
+    if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
     if (query.get('developer') === '0') session.isDeveloper = false;
     if (query.get('workout') === '1') session.workoutInProgress = true;
     if (query.get('signedOut') === '1') session.signedIn = false;
@@ -96,8 +117,11 @@ function startingSession(): Session {
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
     if (query.get('noAds') === '1') session.noAdsToday = true;
-    const proEnds = Number(query.get('proEnds'));
-    if (Number.isInteger(proEnds) && proEnds >= 1 && proEnds <= 14) {
+    // Test builds also take 0, the last day ("Pro ends today").
+    const proEndsText = query.get('proEnds');
+    const proEnds = Number(proEndsText);
+    const lowest = process.env.EXPO_PUBLIC_TEST_BUILD === '1' || __DEV__ ? 0 : 1;
+    if (proEndsText !== null && proEndsText !== '' && Number.isInteger(proEnds) && proEnds >= lowest && proEnds <= 14) {
       session.plan = 'pro';
       session.proEndsInDays = proEnds;
     }
@@ -115,6 +139,11 @@ const listeners = new Set<() => void>();
 export function setSession(change: Partial<Session>) {
   current = { ...current, ...change };
   listeners.forEach((listener) => listener());
+}
+
+/** The session now, for code outside a render (an effect or a press). */
+export function getSession(): Session {
+  return current;
 }
 
 function subscribe(listener: () => void) {

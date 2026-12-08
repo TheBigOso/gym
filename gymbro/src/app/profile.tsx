@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { ProfileScreen } from '@/profile/profile-screen';
 
 export default function Screen() {
-  return <Placeholder screen="profile" opens={['progressPhotos', 'workoutSettings']} />;
+  return <ProfileScreen />;
 }

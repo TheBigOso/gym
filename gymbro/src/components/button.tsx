@@ -11,12 +11,15 @@ export function Button({
   variant = 'secondary',
   testID,
   style,
+  lines,
 }: {
   label: string;
   onPress: () => void;
   variant?: Variant;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** How many lines the label may take before it is cut. One by default (two for test buttons). */
+  lines?: number;
 }) {
   return (
     <Pressable
@@ -26,7 +29,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [styles.base, styles[variant], pressed && styles.pressed, style]}>
       <Text
-        numberOfLines={variant === 'test' ? 2 : 1}
+        numberOfLines={lines ?? (variant === 'test' ? 2 : 1)}
         style={[styles.label, variant === 'primary' && { color: colors.onAccent }, variant === 'test' && styles.testLabel]}>
         {label}
       </Text>

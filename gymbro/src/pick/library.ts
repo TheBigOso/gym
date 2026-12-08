@@ -39,3 +39,9 @@ export function exerciseById(id: string): Exercise | undefined {
 export function exercisesIn(groups: readonly string[]): Exercise[] {
   return load().filter((exercise) => groups.includes(exercise.group));
 }
+
+/** The exercise with this exact name, case ignored (a friend's shared workout names its exercises). */
+export function exerciseByName(name: string): Exercise | undefined {
+  const wanted = name.trim().toLowerCase();
+  return load().find((exercise) => exercise.name.toLowerCase() === wanted);
+}
