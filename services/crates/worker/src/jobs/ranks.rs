@@ -1,8 +1,10 @@
 //! Leaderboard rows (GYM-68.1, GYM-151, GYM-149, GYM-65).
 //!
 //! One row per person, exercise ('all' for everything added together) and range (the eleven stops
-//! 1d to 5y), weights in lb. Only sets that may count for others go in (GYM-151): checked, not
-//! deleted (`training_done_sets`), and logged on Pro or owned by someone on Pro now. Held lifts are
+//! 1d to 5y), weights in lb. Only sets that may count for others go in (GYM-151): checked and not
+//! deleted, with the same rules as the training stream's `training_done_sets` view (that view shows
+//! only the caller's own sets, so the job applies its rules directly), and logged on Pro or owned by
+//! someone on Pro now. Held lifts are
 //! left out of every number and counted in held_count (only the owner ever gets that back).
 //! Body weight, weight class and birth year are copied for the class and age filters; the privacy
 //! switches are applied when leaderboard() is read, not here.
@@ -45,8 +47,12 @@ with ranges (range_key, days) as (values
 ), sets as (
   select d.user_id, d.exercise_id, d.logged_at, d.held_for_review as held, d.reps,
          public.training_convert(d.weight, d.unit, 'lb') as w_lb
-    from public.training_done_sets d
-   where d.logged_at >= now() - interval '1825 days'
+    from public.set_logs d
+    join public.workout_sessions w on w.id = d.session_id
+    join public.session_exercises e on e.session_id = d.session_id and e.exercise_id = d.exercise_id
+   where d.done and d.deleted_at is null and w.deleted_at is null and e.deleted_at is null
+     and w.status in ('in_progress', 'finished', 'stopped')
+     and d.logged_at >= now() - interval '1825 days'
      and d.logged_at <= now() + interval '1 day'
      and (coalesce(d.logged_on_pro, false) or d.user_id in (select user_id from pro_now))
 ), grouped as (

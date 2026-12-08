@@ -170,6 +170,14 @@ create table public.workout_sessions (
   logged_on_pro boolean,
   deleted_at timestamptz
 );
+create table public.session_exercises (
+  session_id uuid not null references public.workout_sessions (id) on delete cascade,
+  exercise_id text not null,
+  user_id uuid not null,
+  position integer not null default 0,
+  deleted_at timestamptz,
+  primary key (session_id, exercise_id)
+);
 create table public.set_logs (
   id uuid primary key,
   user_id uuid not null,
@@ -193,15 +201,6 @@ create or replace function public.training_convert(p_weight numeric, p_from text
 language sql immutable set search_path = '' as $$
   select case when p_from = p_to then p_weight when p_from = 'lb' then p_weight * 0.45359237 else p_weight / 0.45359237 end
 $$;
-create view public.training_done_sets as
-select l.id, l.user_id, l.session_id, l.exercise_id, l.set_number, l.weight, l.unit, l.reps,
-       l.logged_at, l.held_for_review, l.logged_on_pro,
-       public.training_convert(l.weight, l.unit, 'kg') as weight_kg, s.status, s.started_at
-from public.set_logs l
-join public.workout_sessions s on s.id = l.session_id
-where l.done and l.deleted_at is null and s.deleted_at is null
-  and s.status in ('in_progress', 'finished', 'stopped');
-
 -- 2020_favorites.sql
 create table public.favorites (
   user_id uuid not null references auth.users (id) on delete cascade,

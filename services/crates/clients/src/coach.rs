@@ -284,10 +284,14 @@ pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::
         lines.push(format!("Starred exercises: {}.", favorites.join(", ")));
     }
     let recent: Vec<(String, String, String, i64, String)> = sqlx::query_as(
-        "select exercise_id, to_char(max(logged_at), 'YYYY-MM-DD'), round(max(weight_kg), 1)::text, count(*), 'kg'::text
-            from public.training_done_sets
-          where user_id = $1 and logged_at > now() - interval '30 days'
-          group by exercise_id order by max(logged_at) desc limit 25",
+        "select d.exercise_id, to_char(max(d.logged_at), 'YYYY-MM-DD'),
+                round(max(public.training_convert(d.weight, d.unit, 'kg')), 1)::text, count(*), 'kg'::text
+           from public.set_logs d
+           join public.workout_sessions w on w.id = d.session_id
+           join public.session_exercises e on e.session_id = d.session_id and e.exercise_id = d.exercise_id
+          where d.user_id = $1 and d.done and d.deleted_at is null and w.deleted_at is null and e.deleted_at is null
+            and w.status in ('in_progress', 'finished', 'stopped') and d.logged_at > now() - interval '30 days'
+          group by d.exercise_id order by max(d.logged_at) desc limit 25",
     )
     .bind(user_id)
     .fetch_all(pool)

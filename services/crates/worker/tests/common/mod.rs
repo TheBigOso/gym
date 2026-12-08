@@ -110,6 +110,15 @@ pub async fn set(
     reps: f64,
     at: OffsetDateTime,
 ) -> Uuid {
+    sqlx::query(
+        "insert into public.session_exercises (session_id, exercise_id, user_id) values ($1, $2, $3) on conflict do nothing",
+    )
+    .bind(session)
+    .bind(exercise)
+    .bind(user)
+    .execute(pool)
+    .await
+    .unwrap();
     let id = Uuid::new_v4();
     sqlx::query(
         "insert into public.set_logs (id, user_id, session_id, exercise_id, weight, unit, reps, done, logged_at)
