@@ -110,7 +110,8 @@ async def run(size, reps):
             ok('160 lb' in (await text(pg, 'coach-next') or ''), f'{size} next workout numbers')
             ok(await tap(pg, 'coach-accept'), f'{size} no Use this next time')
             ok(await shown(pg, 'coach-saved-notice') and 'Saved workouts in Pick exercises' in (await text(pg, 'coach-saved-notice') or ''), f'{size} saved notice {await text(pg,"coach-saved-notice")!r}')
-            ok(not await shown(pg, 'coach-accept', 300) and not await shown(pg, 'coach-change', 300), f'{size} buttons still there after save')
+            ok(not await shown(pg, 'coach-accept', 300), f'{size} Use this next time still there after save')
+            ok(await shown(pg, 'coach-change'), f'{size} Change it gone after save (Ryan: it stays)')
             ok(await shown(pg, 'coach-finish'), f'{size} Finish gone after save')
             ok(await tap(pg, 'coach-undo-accept'), f'{size} no Undo')
             ok(not await shown(pg, 'coach-saved-notice', 300) and await shown(pg, 'coach-accept') and await shown(pg, 'coach-change'), f'{size} Undo did not bring the buttons back')
@@ -127,8 +128,9 @@ async def run(size, reps):
             ok(len(await pg.query_selector_all(f'{ROOT} [data-testid="coach-next"]')) == 1, f'{size} more than one next workout card')
             # accepted, then changed: the saved copy follows
             await tap(pg, 'coach-accept')
-            ok(not await shown(pg, 'coach-change', 300), f'{size} Change it shown after save')
-            await typeinto(pg, 'Change my next workout: shorter'); await tap(pg, 'coach-send')
+            ok(await shown(pg, 'coach-saved-notice') and await shown(pg, 'coach-change') and not await shown(pg, 'coach-accept', 300), f'{size} after save: notice and Change it expected')
+            ok(await tap(pg, 'coach-change') and await value(pg) == 'Change my next workout: ', f'{size} Change it after save box {await value(pg)!r}')
+            await typeinto(pg, 'shorter'); await tap(pg, 'coach-send')
             ok(await rows(pg) == ['dumbbell-bench-press', 'pull-up', 'push-up'], f'{size} second change rows {await rows(pg)}')
             last = (await msgs(pg))[-1]['text']
             ok(await shown(pg, 'coach-saved-notice') and 'Saved workouts' in last, f'{size} accepted copy not updated: {last!r}')
@@ -163,6 +165,26 @@ async def run(size, reps):
             sid = (await msgs(pg))[-1]['id']
             await tap(pg, f'coach-add-{sid}')
             ok(await text(pg, f'coach-added-{sid}') and 'Already in today' in await text(pg, f'coach-added-{sid}'), f'{size} duplicate add {await text(pg, f"coach-added-{sid}")!r}')
+            # new numbers for an exercise already picked: Update today's sets, not Add (Ryan, GYM-196)
+            await typeinto(pg, 'heavier please'); await tap(pg, 'coach-send')
+            hid = (await msgs(pg))[-1]['id']
+            ok(await shown(pg, f'coach-update-{hid}') and not await shown(pg, f'coach-add-{hid}', 300), f'{size} no Update today\'s sets for new numbers')
+            ok("Update today's sets" in (await text(pg, f'coach-update-{hid}') or ''), f'{size} update label {await text(pg, f"coach-update-{hid}")!r}')
+            await tap(pg, f'coach-update-{hid}')
+            ok('Updated today\'s sets for Dumbbell Front Squat' in (await text(pg, f'coach-updated-{hid}') or ''), f'{size} update notice {await text(pg, f"coach-updated-{hid}")!r}')
+            await tap(pg, 'main-home', scoped=False); await on(pg, '/')
+            ok(': 3 exercises' in (await text(pg, 'today-sub', scoped=False) or ''), f'{size} update added an exercise: {await text(pg,"today-sub",scoped=False)!r}')
+            await tap(pg, 'main-coach', scoped=False); await on(pg, '/ai-coach')
+            await typeinto(pg, 'heavier again'); await tap(pg, 'coach-send')
+            hid2 = (await msgs(pg))[-1]['id']
+            ok(await shown(pg, f'coach-add-{hid2}') and not await shown(pg, f'coach-update-{hid2}', 300), f'{size} sets not updated: same numbers still offer an update')
+            ok(await tap(pg, f'coach-undo-update-{hid}') and await shown(pg, f'coach-update-{hid}'), f'{size} Undo on update')
+            ok(await shown(pg, f'coach-update-{hid2}'), f'{size} Undo did not put the old sets back')
+            await go(pg, '?plan=pro&noAds=1')
+            await typeinto(pg, 'heavier'); await tap(pg, 'coach-send')
+            hid3 = (await msgs(pg))[-1]['id']
+            ok(await shown(pg, f'coach-add-{hid3}') and not await shown(pg, f'coach-update-{hid3}', 300), f'{size} update offered for an exercise not picked')
+            await tap(pg, 'coach-add-2')
             await tap(pg, 'coach-quick-1')
             sid2 = (await msgs(pg))[-1]['id']
             ok(await shown(pg, 'coach-card-dumbbell-romanian-deadlift'), f'{size} Swap answer has no card')
@@ -253,6 +275,48 @@ async def run(size, reps):
             ok(await shown(pg, 'coach-limit'), f'{size} no limit message')
             await typeinto(pg, 'Hello'); await tap(pg, 'coach-send')
             ok(len(await msgs(pg)) == 2 and 'messages' in (await text(pg, 'coach-notice') or ''), f'{size} limit send')
+            # 12 fixes from validation
+            # a video counts toward the daily limit, with the same message as text
+            await go(pg, '?plan=pro&limit=1')
+            await tap(pg, 'coach-video'); await tap(pg, 'coach-video-continue', scoped=False); await tap(pg, 'coach-consent-allow', scoped=False)
+            ok(len(await msgs(pg)) == 2 and not await shown(pg, 'coach-form-check', 300), f'{size} video sent past the daily limit')
+            ok('all of today' in (await text(pg, 'coach-notice') or ''), f'{size} video limit notice {await text(pg,"coach-notice")!r}')
+            # a quick question keeps the draft: offline, at the limit, and when sent
+            for q in ('?plan=pro&offline=1', '?plan=pro&limit=1', '?plan=pro'):
+                await go(pg, q)
+                k = len(await msgs(pg))
+                await typeinto(pg, 'My own draft'); await tap(pg, 'coach-quick-0')
+                ok(await value(pg) == 'My own draft', f'{size} {q} quick question replaced the draft: {await value(pg)!r}')
+                ok(len(await msgs(pg)) == (k + 2 if q == '?plan=pro' else k), f'{size} {q} quick question message count')
+            # offline and at the limit: one line, not two
+            await go(pg, '?plan=pro&offline=1&limit=1')
+            ok(await shown(pg, 'coach-offline') and not await shown(pg, 'coach-limit', 300), f'{size} offline and limit show two lines')
+            # a long word with no spaces stays inside the bubble and the screen
+            await go(pg, '?plan=pro')
+            await (await el(pg, 'coach-input')).fill('x' * 400); await tap(pg, 'coach-send')
+            mid = (await msgs(pg))[-2]['id']
+            fit = await pg.evaluate(f"""()=>{{const m=document.querySelector('{ROOT} [data-testid="coach-msg-{mid}"]');const c=document.querySelector('{ROOT} [data-testid="coach-chat"]');const r=m.getBoundingClientRect(),cr=c.getBoundingClientRect();return [r.left>=cr.left-1&&r.right<=cr.right+1,m.scrollWidth<=m.clientWidth+1,r.right<=innerWidth+1]}}""")
+            ok(all(fit), f'{size} long word overflows {fit}')
+            ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} long word sideways scroll')
+            # the box holds 2000 characters at most and says so
+            ok(await (await el(pg, 'coach-input')).get_attribute('maxlength') == '2000', f'{size} no maxlength on the box')
+            await (await el(pg, 'coach-input')).fill('a' * 1999); await typeinto(pg, 'bcd')
+            ok(len(await value(pg) or '') == 2000, f'{size} box holds {len(await value(pg) or "")} characters')
+            ok('most one message' in (await text(pg, 'coach-count') or ''), f'{size} limit counter {await text(pg,"coach-count")!r}')
+            await (await el(pg, 'coach-input')).fill('')
+            ok(not await shown(pg, 'coach-count', 300), f'{size} counter shown for an empty box')
+            # Change it, then the prefix is typed over: a normal message, not a change
+            await go(pg, '?plan=pro')
+            before_rows = await rows(pg)
+            await tap(pg, 'coach-change')
+            e = await el(pg, 'coach-input'); await e.click(); await pg.keyboard.press('Control+A'); await pg.keyboard.type('What should I eat?'); await tap(pg, 'coach-send')
+            last = (await msgs(pg))[-1]['text']
+            ok(await rows(pg) == before_rows and 'Done.' not in last, f'{size} edited Change it still changed the workout: {await rows(pg)} {last[:50]!r}')
+            # the About text in another case is still empty
+            await go(pg, '?plan=pro&about=Gorilla%20Row')
+            k = len(await msgs(pg))
+            e = await el(pg, 'coach-input'); await e.click(); await pg.keyboard.press('Control+A'); await pg.keyboard.type('about GORILLA row: '); await tap(pg, 'coach-send')
+            ok(len(await msgs(pg)) == k and 'Type a message' in (await text(pg, 'coach-notice') or ''), f'{size} About text in another case was sent')
             # 11 touch targets and names
             await go(pg, '?plan=pro&critique=1')
             small = await pg.evaluate(f"""()=>[...document.querySelectorAll('{ROOT} [role="button"], {ROOT} input')].filter(e=>e.getBoundingClientRect().width>0).filter(e=>{{const r=e.getBoundingClientRect();return r.height<44||r.width<44}}).map(e=>e.dataset.testid)""")

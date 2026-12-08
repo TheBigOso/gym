@@ -4,16 +4,17 @@
  * with its form check. Answers are text only in the first build (GYM-179).
  */
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useScreenSize } from '@/hooks/use-screen-size';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
-import { addToToday, deleteVideo, numbersText, undoAdd } from './actions';
+import { addToToday, deleteVideo, numbersText, onlyNewNumbers, undoAdd, undoUpdate, updateToday } from './actions';
 import { formCheck, notMedicalAdvice, type CoachExercise } from './stand-in';
 import { useCoach, type CoachMessage } from './store';
 
@@ -44,8 +45,12 @@ function SuggestionCard({ exercise }: { exercise: CoachExercise }) {
 
 function Suggestions({ item }: { item: CoachMessage }) {
   const session = useSession();
+  const today = useTodayWorkout();
   const suggestions = item.suggestions ?? [];
   const count = item.added?.length ?? 0;
+  const updated = Object.keys(item.updatedFrom ?? {});
+  const updateOnly = !item.added && !item.updatedFrom && onlyNewNumbers(item, session.pickedExercises, today);
+  const names = suggestions.filter((exercise) => updated.includes(exercise.id)).map((exercise) => exercise.name).join(', ');
   return (
     <View style={styles.suggestions}>
       <View style={styles.cards}>
@@ -53,7 +58,19 @@ function Suggestions({ item }: { item: CoachMessage }) {
           <SuggestionCard key={exercise.id} exercise={exercise} />
         ))}
       </View>
-      {item.added ? (
+      {item.updatedFrom ? (
+        <View style={styles.added} testID={`coach-updated-${item.id}`} accessibilityLiveRegion="polite">
+          <Text style={[type.bodyBold, styles.addedText]}>{`Updated today's sets for ${names}.`}</Text>
+          <Button label="Undo" variant="secondary" testID={`coach-undo-update-${item.id}`} onPress={() => undoUpdate(item.id)} />
+        </View>
+      ) : updateOnly ? (
+        <Button
+          label="Update today's sets"
+          variant="primary"
+          testID={`coach-update-${item.id}`}
+          onPress={() => updateToday(item.id, session.pickedExercises)}
+        />
+      ) : item.added ? (
         <View style={styles.added} testID={`coach-added-${item.id}`} accessibilityLiveRegion="polite">
           <Text style={[type.bodyBold, styles.addedText]}>
             {count === 0
@@ -120,6 +137,7 @@ function FormCheck() {
 
 export function Chat() {
   const coach = useCoach();
+  const isPhone = useScreenSize() === 'phone';
   return (
     <View style={styles.chat} testID="coach-chat" accessibilityRole="list" accessibilityLabel="Conversation with the AI coach">
       {coach.messages.map((item) => {
@@ -129,9 +147,9 @@ export function Chat() {
             key={item.id}
             accessibilityRole="listitem"
             testID={`coach-msg-${item.id}`}
-            style={[styles.message, mine ? styles.mine : styles.theirs]}>
+            style={[styles.message, mine ? styles.mine : styles.theirs, mine && !isPhone && styles.mineWide]}>
             <Text style={styles.who}>{mine ? 'You' : 'AI coach'}</Text>
-            {item.video ? <VideoMessage item={item} /> : <Text style={type.body}>{item.text}</Text>}
+            {item.video ? <VideoMessage item={item} /> : <Text style={[type.body, styles.words]}>{item.text}</Text>}
             {item.formCheck ? <FormCheck /> : null}
             {item.suggestions?.length ? <Suggestions item={item} /> : null}
             {item.advice ? <Text style={styles.advice}>{notMedicalAdvice}</Text> : null}
@@ -144,8 +162,12 @@ export function Chat() {
 
 const styles = StyleSheet.create({
   chat: { gap: spacing.md },
-  message: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, maxWidth: '100%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line, maxWidth: 520 },
+  // Every bubble stays inside the chat on every size; long words with no spaces break onto the next line.
+  message: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, maxWidth: '100%', minWidth: 0 },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line },
+  // Wider screens: a narrower bubble, still never wider than the chat (the outer '100%' applies too on web).
+  mineWide: Platform.select({ web: { maxWidth: 'min(520px, 100%)' as unknown as number }, default: {} }),
+  words: Platform.select({ web: { wordBreak: 'break-word', overflowWrap: 'anywhere' } as object, default: {} }),
   theirs: { alignSelf: 'stretch', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   who: { ...type.label, color: colors.accent },
   advice: { ...type.small, fontSize: 13 },

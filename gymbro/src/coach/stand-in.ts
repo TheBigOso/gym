@@ -119,6 +119,15 @@ export function replyTo(message: string): CannedReply {
       advice: true,
     };
   }
+  if (text.includes('heavier')) {
+    return {
+      text: 'Your front squat moved well last time. Go a little heavier today:',
+      suggestions: [
+        { id: 'dumbbell-front-squat', name: 'Dumbbell Front Squat', sets: 4, reps: 8, weightLb: 55, reason: 'Up 10 lb from 45 lb, same sets and reps.' },
+      ],
+      advice: true,
+    };
+  }
   if (text.includes('legs')) {
     return { text: 'For legs today, keep the back light. Try these three:', suggestions: legsSuggestions, advice: true };
   }

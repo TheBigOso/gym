@@ -7,22 +7,32 @@ import { exerciseById } from '@/pick/library';
 import { setPicked } from '@/pick/picks';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
-import { getTodayWorkout, setTodayWorkout, type PlannedSet } from '@/state/today-workout';
+import { getTodayWorkout, setsFor, setTodayWorkout, type PlannedSet, type TodayWorkout } from '@/state/today-workout';
 
 import { formCheck, heardWords, proposalVersions, replyTo, type CoachExercise } from './stand-in';
-import { getCoach, newMessage, proposal, setCoach } from './store';
+import { getCoach, newMessage, proposal, setCoach, type CoachMessage } from './store';
 
 export const changePrefix = 'Change my next workout: ';
 
 /** A message holding nothing, or only the filled "About ...: " or "Change my next workout: " text, is empty. */
 export function isEmptyMessage(text: string, filledPrefix: string): boolean {
-  const trimmed = text.trim();
+  const trimmed = text.trim().toLowerCase();
   if (trimmed === '') return true;
-  return [filledPrefix, changePrefix].some((prefix) => prefix.trim() !== '' && trimmed === prefix.trim());
+  return [filledPrefix, changePrefix].some((prefix) => prefix.trim() !== '' && trimmed === prefix.trim().toLowerCase());
 }
 
-/** Sends a message: it shows in the chat, the answer follows, and the box clears. Returns false when not sent. */
-export function send(text: string): boolean {
+/** The most one message can hold. */
+export const maxMessageLength = 2000;
+
+export const offlineNotice = 'No connection. Your message is kept. Send it when you are back online.';
+export const limitNotice = 'You have used all of today\'s messages. The AI coach can answer again tomorrow.';
+
+/**
+ * Sends a message: it shows in the chat, the answer follows, and the box clears. Returns false when not sent.
+ * `quick`: the text came from a quick question, so whatever is in the box stays there untouched.
+ */
+export function send(text: string, options: { quick?: boolean } = {}): boolean {
+  const quick = options.quick ?? false;
   const state = getCoach();
   if (isEmptyMessage(text, state.filledPrefix)) {
     setCoach({ notice: 'Type a message first.' });
@@ -30,15 +40,15 @@ export function send(text: string): boolean {
   }
   if (state.offline) {
     // No connection: nothing is sent and the draft stays in the box (GYM-19).
-    setCoach({ draft: text, notice: 'No connection. Your message is kept. Send it when you are back online.' });
+    setCoach(quick ? { notice: offlineNotice } : { draft: text, notice: offlineNotice });
     return false;
   }
   if (state.limitReached) {
-    setCoach({ draft: text, notice: 'You have used all of today\'s messages. The AI coach can answer again tomorrow.' });
+    setCoach(quick ? { notice: limitNotice } : { draft: text, notice: limitNotice });
     return false;
   }
   const mine = newMessage('me', { text: text.trim(), advice: false });
-  const isChange = state.changing || text.trim().toLowerCase().startsWith(changePrefix.trim().toLowerCase());
+  const isChange = (state.changing && !quick) || text.trim().toLowerCase().startsWith(changePrefix.trim().toLowerCase());
   if (isChange) {
     // Change it: the card at the top updates in place, and so does an accepted copy (GYM-178).
     const version = (state.proposalVersion + 1) % proposalVersions.length;
@@ -53,15 +63,13 @@ export function send(text: string): boolean {
       messages: [...state.messages, mine, answer],
       proposalVersion: version,
       saved: state.saved ? { exercises: changed, acceptedAt: Date.now() } : null,
-      draft: '',
-      filledPrefix: '',
-      changing: false,
+      ...(quick ? {} : { draft: '', filledPrefix: '', changing: false }),
       notice: '',
     });
     return true;
   }
   const answer = newMessage('coach', replyTo(text.trim()));
-  setCoach({ messages: [...state.messages, mine, answer], draft: '', filledPrefix: '', notice: '' });
+  setCoach({ messages: [...state.messages, mine, answer], ...(quick ? {} : { draft: '', filledPrefix: '' }), notice: '' });
   return true;
 }
 
@@ -73,6 +81,13 @@ export function acceptProposal() {
 /** Undo on the Saved for next time notice: the workout is no longer offered anywhere. */
 export function undoAccept() {
   setCoach({ saved: null });
+}
+
+/** Typing in the box. Once the "Change my next workout:" text is gone, the message is no longer a change. */
+export function editDraft(text: string) {
+  const state = getCoach();
+  const stillChanging = state.changing && text.trim().toLowerCase().startsWith(changePrefix.trim().toLowerCase());
+  setCoach({ draft: text, notice: '', changing: stillChanging });
 }
 
 /** Change it: fills the box and saves nothing (GYM-178). */
@@ -110,6 +125,57 @@ export function addToToday(messageId: number, picked: string[]) {
   setTodayWorkout({ sets });
   setPicked([...picked, ...fresh.map((exercise) => exercise.id)]);
   setCoach({ messages: state.messages.map((entry) => (entry.id === messageId ? { ...entry, added: fresh.map((exercise) => exercise.id) } : entry)) });
+}
+
+/** True when today's sets for this exercise already match the coach's numbers. */
+function sameNumbers(exercise: CoachExercise, workout: TodayWorkout): boolean {
+  const weight = weightIn(exercise.weightLb, workout.units);
+  const rows = setsFor(exercise.id, undefined, workout);
+  return rows.length === exercise.sets && rows.every((row) => row.weight === weight && row.reps === exercise.reps);
+}
+
+/**
+ * An answer that only suggests new numbers for exercises already in today's workout shows
+ * Update today's sets in place of Add to today's workout (Ryan, December 2026).
+ */
+export function onlyNewNumbers(item: CoachMessage, picked: string[], workout: TodayWorkout): boolean {
+  const suggestions = item.suggestions ?? [];
+  if (suggestions.length === 0) return false;
+  return suggestions.every((exercise) => picked.includes(exercise.id)) && suggestions.some((exercise) => !sameNumbers(exercise, workout));
+}
+
+/**
+ * Update today's sets: the coach's sets, reps and weight replace that exercise's sets in today's workout.
+ * Checked sets stay as they are; the unchecked ones are replaced so the total matches the coach's sets.
+ */
+export function updateToday(messageId: number, picked: string[]) {
+  const state = getCoach();
+  const item = state.messages.find((entry) => entry.id === messageId);
+  const workout = getTodayWorkout();
+  if (!item?.suggestions || item.updatedFrom || !onlyNewNumbers(item, picked, workout)) return;
+  const sets = { ...workout.sets };
+  const updatedFrom: Record<string, PlannedSet[]> = {};
+  for (const exercise of item.suggestions) {
+    if (sameNumbers(exercise, workout)) continue;
+    const before = setsFor(exercise.id, undefined, workout);
+    updatedFrom[exercise.id] = before;
+    const done = before.filter((row) => row.done);
+    const weight = weightIn(exercise.weightLb, workout.units);
+    const fresh = Array.from({ length: Math.max(0, exercise.sets - done.length) }, (): PlannedSet => ({ weight, reps: exercise.reps, done: false }));
+    sets[exercise.id] = [...done, ...fresh];
+  }
+  setTodayWorkout({ sets });
+  setCoach({ messages: state.messages.map((entry) => (entry.id === messageId ? { ...entry, updatedFrom } : entry)) });
+}
+
+/** Undo on Update today's sets: each exercise gets back the sets it had before. */
+export function undoUpdate(messageId: number) {
+  const state = getCoach();
+  const item = state.messages.find((entry) => entry.id === messageId);
+  if (!item?.updatedFrom) return;
+  const workout = getTodayWorkout();
+  setTodayWorkout({ sets: { ...workout.sets, ...item.updatedFrom } });
+  setCoach({ messages: state.messages.map((entry) => (entry.id === messageId ? { ...entry, updatedFrom: undefined } : entry)) });
 }
 
 /** Undo: takes out only the exercises that answer added, with their sets. Earlier picks stay as they were. */
@@ -172,6 +238,11 @@ function sendVideo() {
   const state = getCoach();
   if (state.offline) {
     setCoach({ videoStep: 'none', notice: 'No connection. Add the video when you are back online.' });
+    return;
+  }
+  if (state.limitReached) {
+    // A video is a message too, so the daily limit applies (GYM-19).
+    setCoach({ videoStep: 'none', notice: limitNotice });
     return;
   }
   const clip = newMessage('me', { text: formCheck.title, advice: false });

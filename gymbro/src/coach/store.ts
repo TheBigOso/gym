@@ -15,6 +15,8 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import type { PlannedSet } from '@/state/today-workout';
+
 import { proposalVersions, savedConversation, type CannedReply, type CoachExercise } from './stand-in';
 
 export type CoachMessage = {
@@ -26,6 +28,8 @@ export type CoachMessage = {
   advice: boolean;
   /** Ids this answer's Add to today's workout added, so Undo can take exactly those out. */
   added?: string[];
+  /** Update today's sets: each exercise's sets before this answer changed them, so Undo can put them back. */
+  updatedFrom?: Record<string, PlannedSet[]>;
   /** A sent video and its form check (GYM-47). */
   video?: { title: string; seconds: number; deleted: boolean };
   formCheck?: boolean;

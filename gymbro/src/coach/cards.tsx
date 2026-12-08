@@ -78,10 +78,16 @@ export function NextWorkoutCard() {
         ))}
       </View>
       {coach.saved ? (
-        <View style={styles.saved} testID="coach-saved-notice" accessibilityLiveRegion="polite">
-          <Text style={[type.bodyBold, styles.savedText]}>Saved for next time in Saved workouts in Pick exercises.</Text>
-          <Button label="Undo" variant="secondary" testID="coach-undo-accept" onPress={undoAccept} style={styles.undo} />
-        </View>
+        <>
+          <View style={styles.saved} testID="coach-saved-notice" accessibilityLiveRegion="polite">
+            <Text style={[type.bodyBold, styles.savedText]}>Saved for next time in Saved workouts in Pick exercises.</Text>
+            <Button label="Undo" variant="secondary" testID="coach-undo-accept" onPress={undoAccept} style={styles.undo} />
+          </View>
+          {/* Ryan: Change it stays after Use this next time; a change updates the saved copy too (GYM-178). */}
+          <View style={styles.buttons}>
+            <Button label="Change it" variant="secondary" testID="coach-change" onPress={startChange} style={styles.grow} />
+          </View>
+        </>
       ) : (
         <View style={styles.buttons}>
           <Button label="Use this next time" variant="primary" testID="coach-accept" onPress={acceptProposal} style={styles.grow} />

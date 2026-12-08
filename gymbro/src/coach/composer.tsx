@@ -8,9 +8,9 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 
-import { send, startVideo, toggleTalk } from './actions';
+import { editDraft, maxMessageLength, send, startVideo, toggleTalk } from './actions';
 import { quickQuestions } from './stand-in';
-import { setCoach, useCoach } from './store';
+import { useCoach } from './store';
 
 function SmallButton({
   label,
@@ -57,7 +57,7 @@ export function QuickQuestions() {
           accessibilityRole="button"
           accessibilityLabel={`Ask: ${question}`}
           testID={`coach-quick-${index}`}
-          onPress={() => send(question)}
+          onPress={() => send(question, { quick: true })}
           style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
           <Text numberOfLines={1} style={styles.chipLabel}>
             {question}
@@ -96,8 +96,7 @@ export function Composer() {
         <Text style={styles.banner} testID="coach-offline" accessibilityRole="alert">
           No connection. The AI coach needs a connection. Your draft is kept.
         </Text>
-      ) : null}
-      {coach.limitReached ? (
+      ) : coach.limitReached ? (
         <Text style={styles.banner} testID="coach-limit" accessibilityRole="alert">
           You have reached today&apos;s message limit. The AI coach can answer again tomorrow.
         </Text>
@@ -119,12 +118,20 @@ export function Composer() {
         placeholder="Message the AI coach"
         placeholderTextColor={colors.textMuted}
         value={coach.draft}
-        onChangeText={(text) => setCoach({ draft: text, notice: '' })}
+        onChangeText={editDraft}
+        maxLength={maxMessageLength}
         onSubmitEditing={submit}
         submitBehavior="submit"
         returnKeyType="send"
         style={styles.input}
       />
+      {coach.draft.length >= maxMessageLength - 200 ? (
+        <Text style={styles.counter} testID="coach-count" accessibilityLiveRegion="polite">
+          {coach.draft.length >= maxMessageLength
+            ? `${maxMessageLength} of ${maxMessageLength} characters. That is the most one message can hold.`
+            : `${coach.draft.length} of ${maxMessageLength} characters`}
+        </Text>
+      ) : null}
       <View style={styles.actions}>
         <SmallButton
           label={coach.listening ? 'Stop' : 'Talk'}
@@ -171,6 +178,7 @@ const styles = StyleSheet.create({
   },
   listening: { ...type.bodyBold, color: colors.accent },
   notice: { ...type.small, color: colors.text },
+  counter: { ...type.small, fontSize: 13 },
   input: {
     height: 52,
     borderRadius: radius.md,
