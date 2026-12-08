@@ -13,7 +13,8 @@ pub const FIXTURE: &str = include_str!("../fixture/schema.sql");
 static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn base_url() -> String {
-    std::env::var("GYM_TEST_PG").unwrap_or_else(|_| "postgres://claude:claude@localhost:5432".into())
+    std::env::var("GYM_TEST_PG")
+        .unwrap_or_else(|_| "postgres://claude:claude@localhost:5432".into())
 }
 
 /// A fresh fixture schema in `database`. Hold the guard for the whole test.
@@ -24,15 +25,19 @@ pub async fn fresh(database: &str) -> (PgPool, tokio::sync::MutexGuard<'static, 
         .connect(&format!("{}/postgres", base_url()))
         .await
         .expect("local Postgres on localhost:5432 (user claude)");
-    let exists: bool = sqlx::query_scalar("select exists (select 1 from pg_database where datname = $1)")
-        .bind(database)
-        .fetch_one(&admin)
-        .await
-        .unwrap();
+    let exists: bool =
+        sqlx::query_scalar("select exists (select 1 from pg_database where datname = $1)")
+            .bind(database)
+            .fetch_one(&admin)
+            .await
+            .unwrap();
     if !exists {
         // The name is a fixed test constant, never user input.
         let sql = format!("create database {database}");
-        sqlx::raw_sql(sqlx::AssertSqlSafe(sql)).execute(&admin).await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+            .execute(&admin)
+            .await
+            .unwrap();
     }
     admin.close().await;
     let pool = PgPoolOptions::new()
@@ -40,7 +45,10 @@ pub async fn fresh(database: &str) -> (PgPool, tokio::sync::MutexGuard<'static, 
         .connect(&format!("{}/{database}", base_url()))
         .await
         .unwrap();
-    sqlx::raw_sql(FIXTURE).execute(&pool).await.expect("fixture schema");
+    sqlx::raw_sql(FIXTURE)
+        .execute(&pool)
+        .await
+        .expect("fixture schema");
     (pool, guard)
 }
 
@@ -61,8 +69,16 @@ pub async fn user(pool: &PgPool, email: Option<&str>) -> Uuid {
         .execute(pool)
         .await
         .unwrap();
-    sqlx::query("insert into public.profiles (id) values ($1)").bind(id).execute(pool).await.unwrap();
-    sqlx::query("insert into public.entitlements (user_id) values ($1)").bind(id).execute(pool).await.unwrap();
+    sqlx::query("insert into public.profiles (id) values ($1)")
+        .bind(id)
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query("insert into public.entitlements (user_id) values ($1)")
+        .bind(id)
+        .execute(pool)
+        .await
+        .unwrap();
     id
 }
 

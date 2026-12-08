@@ -43,13 +43,22 @@ pub async fn run(pool: &PgPool) -> Result<StampReport, JobError> {
     // One set at a time, in the order they were lifted, so a held set never raises the previous best
     // for the sets after it.
     for id in new_sets {
-        let held: bool = sqlx::query_scalar(NEW_SET).bind(id).fetch_one(&mut *tx).await?;
+        let held: bool = sqlx::query_scalar(NEW_SET)
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
         report.new_sets += 1;
         report.held += u64::from(held);
     }
 
-    report.restamped_sets = sqlx::query(RESTAMP).execute(&mut *tx).await?.rows_affected();
-    report.sessions = sqlx::query(SESSIONS).execute(&mut *tx).await?.rows_affected();
+    report.restamped_sets = sqlx::query(RESTAMP)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    report.sessions = sqlx::query(SESSIONS)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
     tx.commit().await?;
     Ok(report)
 }

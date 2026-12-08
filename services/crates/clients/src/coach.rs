@@ -142,13 +142,13 @@ impl Coach {
         .execute(&mut *tx)
         .await?;
         sqlx::query("select public.coach_record_usage($1, $2, $3, $4, $5::numeric / 10000)")
-        .bind(user_id)
-        .bind(day)
-        .bind(reply.input_tokens)
-        .bind(reply.output_tokens)
-        .bind(cost)
-        .execute(&mut *tx)
-        .await?;
+            .bind(user_id)
+            .bind(day)
+            .bind(reply.input_tokens)
+            .bind(reply.output_tokens)
+            .bind(cost)
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
 
         Ok(CoachAnswer {
@@ -174,7 +174,10 @@ impl Coach {
         let system = format!("{SYSTEM}\n\n{context}");
         let mut messages = history(pool, user_id).await?;
         messages.push(Message::user(text));
-        let mut reply = self.claude.send(&system, &messages, MAX_REPLY_TOKENS).await?;
+        let mut reply = self
+            .claude
+            .send(&system, &messages, MAX_REPLY_TOKENS)
+            .await?;
         let (clean, plan) = split_plan(&reply.text);
         if clean.is_empty() {
             return Err(CoachError::Client(ClientError::Decode {
@@ -193,15 +196,18 @@ impl Coach {
 
 /// Counts one of today's messages through `public.coach_template` rules; returns how many are left.
 async fn take_message(pool: &PgPool, user_id: Uuid, day: Date) -> Result<i32, CoachError> {
-    let result: Result<i32, sqlx::Error> = sqlx::query_scalar("select public.coach_take_message($1, $2)")
-        .bind(user_id)
-        .bind(day)
-        .fetch_one(pool)
-        .await;
+    let result: Result<i32, sqlx::Error> =
+        sqlx::query_scalar("select public.coach_take_message($1, $2)")
+            .bind(user_id)
+            .bind(day)
+            .fetch_one(pool)
+            .await;
     match result {
         Ok(left) => Ok(left),
         Err(sqlx::Error::Database(e)) if e.message() == "pro_only" => Err(CoachError::NotPro),
-        Err(sqlx::Error::Database(e)) if e.message() == "daily_limit" => Err(CoachError::LimitReached),
+        Err(sqlx::Error::Database(e)) if e.message() == "daily_limit" => {
+            Err(CoachError::LimitReached)
+        }
         Err(e) => Err(e.into()),
     }
 }
@@ -231,10 +237,16 @@ async fn history(pool: &PgPool, user_id: Uuid) -> Result<Vec<Message>, sqlx::Err
     .bind(HISTORY_MESSAGES)
     .fetch_all(pool)
     .await?;
-    let mut messages: Vec<Message> =
-        rows.into_iter()
-            .map(|(role, content)| if role == "coach" { Message::assistant(content) } else { Message::user(content) })
-            .collect();
+    let mut messages: Vec<Message> = rows
+        .into_iter()
+        .map(|(role, content)| {
+            if role == "coach" {
+                Message::assistant(content)
+            } else {
+                Message::user(content)
+            }
+        })
+        .collect();
     // The Messages API wants the first message from the user.
     while messages.first().is_some_and(|m| m.role != "user") {
         messages.remove(0);
@@ -259,7 +271,9 @@ pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::
     }
     // Body weight logs come from a later stream; read them only when the table exists.
     let has_weights: bool =
-        sqlx::query_scalar("select to_regclass('public.body_weight_logs') is not null").fetch_one(pool).await?;
+        sqlx::query_scalar("select to_regclass('public.body_weight_logs') is not null")
+            .fetch_one(pool)
+            .await?;
     let weight: Option<(String, String)> = if has_weights {
         sqlx::query_as(
             "select weight::text, unit from public.body_weight_logs
@@ -297,7 +311,9 @@ pub async fn user_context(pool: &PgPool, user_id: Uuid) -> Result<String, sqlx::
     .fetch_all(pool)
     .await?;
     for (exercise, day, top, sets, unit) in recent {
-        lines.push(format!("{exercise}: last {day}, top set {top} {unit}, {sets} sets in 30 days."));
+        lines.push(format!(
+            "{exercise}: last {day}, top set {top} {unit}, {sets} sets in 30 days."
+        ));
     }
     let library: Vec<String> =
         sqlx::query_scalar("select id from public.exercises order by id limit 400")
@@ -326,11 +342,16 @@ async fn keep_library_exercises(
     pool: &PgPool,
     plan: SuggestedPlan,
 ) -> Result<Option<SuggestedPlan>, sqlx::Error> {
-    let ids: Vec<String> = plan.exercises.iter().map(|e| e.exercise_id.clone()).collect();
-    let known: Vec<String> = sqlx::query_scalar("select id from public.exercises where id = any($1)")
-        .bind(&ids)
-        .fetch_all(pool)
-        .await?;
+    let ids: Vec<String> = plan
+        .exercises
+        .iter()
+        .map(|e| e.exercise_id.clone())
+        .collect();
+    let known: Vec<String> =
+        sqlx::query_scalar("select id from public.exercises where id = any($1)")
+            .bind(&ids)
+            .fetch_all(pool)
+            .await?;
     let exercises: Vec<PlanExercise> = plan
         .exercises
         .into_iter()

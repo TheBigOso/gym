@@ -27,10 +27,13 @@ pub(crate) async fn load_body_weights(tx: &mut sqlx::PgConnection) -> Result<(),
     )
     .execute(&mut *tx)
     .await?;
-    sqlx::query("truncate worker_body_weight").execute(&mut *tx).await?;
-    let exists: bool = sqlx::query_scalar("select to_regclass('public.body_weight_logs') is not null")
-        .fetch_one(&mut *tx)
+    sqlx::query("truncate worker_body_weight")
+        .execute(&mut *tx)
         .await?;
+    let exists: bool =
+        sqlx::query_scalar("select to_regclass('public.body_weight_logs') is not null")
+            .fetch_one(&mut *tx)
+            .await?;
     if exists {
         sqlx::query(
             "insert into worker_body_weight (user_id, lb, change_7d_lb)

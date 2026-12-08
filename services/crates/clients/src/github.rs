@@ -81,7 +81,11 @@ struct FileContent {
 }
 
 impl GitHubClient {
-    pub fn new(base_url: impl Into<String>, token: impl Into<String>, repo: impl Into<String>) -> Self {
+    pub fn new(
+        base_url: impl Into<String>,
+        token: impl Into<String>,
+        repo: impl Into<String>,
+    ) -> Self {
         Self {
             http: http_client(),
             base_url: base_url.into().trim_end_matches('/').to_string(),
@@ -107,7 +111,10 @@ impl GitHubClient {
 
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         self.http
-            .request(method, format!("{}/repos/{}/{}", self.base_url, self.repo, path))
+            .request(
+                method,
+                format!("{}/repos/{}/{}", self.base_url, self.repo, path),
+            )
             .bearer_auth(&self.token)
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
@@ -125,7 +132,11 @@ impl GitHubClient {
             .send()
             .await
             .map_err(ClientError::http(SERVICE))?;
-        check_status(SERVICE, response).await?.json().await.map_err(ClientError::decode(SERVICE))
+        check_status(SERVICE, response)
+            .await?
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))
     }
 
     /// The latest issues with a label, open and closed, for "Recent tickets" (GYM-43).
@@ -142,7 +153,11 @@ impl GitHubClient {
             .send()
             .await
             .map_err(ClientError::http(SERVICE))?;
-        check_status(SERVICE, response).await?.json().await.map_err(ClientError::decode(SERVICE))
+        check_status(SERVICE, response)
+            .await?
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))
     }
 
     async fn read_file(&self, path: &str) -> Result<(String, String), ClientError> {
@@ -152,8 +167,11 @@ impl GitHubClient {
             .send()
             .await
             .map_err(ClientError::http(SERVICE))?;
-        let file: FileContent =
-            check_status(SERVICE, response).await?.json().await.map_err(ClientError::decode(SERVICE))?;
+        let file: FileContent = check_status(SERVICE, response)
+            .await?
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))?;
         let bytes = b64::decode(&file.content).ok_or(ClientError::Decode {
             service: SERVICE,
             reason: "file content is not base64".into(),
@@ -166,7 +184,13 @@ impl GitHubClient {
     }
 
     /// Writes the file only if it still has `sha`. Ok(false) means someone else wrote it first.
-    async fn write_file(&self, path: &str, text: &str, sha: &str, message: &str) -> Result<bool, ClientError> {
+    async fn write_file(
+        &self,
+        path: &str,
+        text: &str,
+        sha: &str,
+        message: &str,
+    ) -> Result<bool, ClientError> {
         let response = self
             .request(reqwest::Method::PUT, &format!("contents/{path}"))
             .json(&json!({
@@ -198,12 +222,22 @@ impl GitHubClient {
             }
             updated.push_str(&ticket_entry(&key, ticket));
             let message = format!("{key}: {} (from the developer panel)", ticket.title);
-            if !self.write_file(&self.tickets_path, &updated, &sha, &message).await? {
+            if !self
+                .write_file(&self.tickets_path, &updated, &sha, &message)
+                .await?
+            {
                 continue;
             }
-            let labels = vec![label_for_kind(&ticket.kind).to_string(), "developer-panel".to_string()];
+            let labels = vec![
+                label_for_kind(&ticket.kind).to_string(),
+                "developer-panel".to_string(),
+            ];
             let issue = self
-                .create_issue(&format!("{key}: {}", ticket.title), &issue_body(&key, ticket, &self.tickets_path), &labels)
+                .create_issue(
+                    &format!("{key}: {}", ticket.title),
+                    &issue_body(&key, ticket, &self.tickets_path),
+                    &labels,
+                )
                 .await?;
             return Ok(CreatedTicket { number, key, issue });
         }
@@ -243,7 +277,11 @@ fn label_for_kind(kind: &str) -> &'static str {
 }
 
 fn ticket_entry(key: &str, t: &NewTicket) -> String {
-    let screen = t.screen.as_deref().map(|s| format!("**Screen:** {s}\n")).unwrap_or_default();
+    let screen = t
+        .screen
+        .as_deref()
+        .map(|s| format!("**Screen:** {s}\n"))
+        .unwrap_or_default();
     format!(
         "\n### {key}: {title}\n**Kind:** {kind}\n**Sent by:** {by} (developer panel)\n{screen}**What Ryan said**\n{said}\n\n**How to build it**\n{build}\n\n**How it is tested**\n{test}\n",
         title = t.title,
@@ -272,7 +310,10 @@ mod tests {
 
     #[test]
     fn next_number_reads_the_highest() {
-        assert_eq!(next_ticket_number("GYM-00 GYM-38 GYM-43.3 GYM-207: x GYM-99"), 208);
+        assert_eq!(
+            next_ticket_number("GYM-00 GYM-38 GYM-43.3 GYM-207: x GYM-99"),
+            208
+        );
         assert_eq!(next_ticket_number("nothing here"), 1);
         assert_eq!(next_ticket_number("GYM-"), 1);
     }

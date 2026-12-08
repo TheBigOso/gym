@@ -10,16 +10,44 @@ use crate::jobs::{cleanup, expire, hashes, notices, ranks, stamp, JobError};
 
 /// Every job, its schedule and what it does. Shown by `gymbro-worker list`.
 pub const JOBS: &[(&str, &str, &str)] = &[
-    ("stamp", "0 */5 * * * *", "every 5 minutes: hold suspicious new sets, stamp logged_on_pro"),
-    ("ranks", "30 */15 * * * *", "every 15 minutes: stamp, then rebuild leaderboard_rows"),
-    ("expire", "15 * * * * *", "every minute: turn Pro off at ends_at"),
-    ("notices", "0 7 * * * *", "hourly: 30, 14 and 3 day Pro end email and push"),
-    ("hashes", "0 37 * * * *", "hourly: keep findable_hashes in step"),
-    ("cleanup", "0 23 10 * * *", "daily 10:23 UTC: purge removed saved workouts at 90 days, unconfirmed accounts at 7 days"),
+    (
+        "stamp",
+        "0 */5 * * * *",
+        "every 5 minutes: hold suspicious new sets, stamp logged_on_pro",
+    ),
+    (
+        "ranks",
+        "30 */15 * * * *",
+        "every 15 minutes: stamp, then rebuild leaderboard_rows",
+    ),
+    (
+        "expire",
+        "15 * * * * *",
+        "every minute: turn Pro off at ends_at",
+    ),
+    (
+        "notices",
+        "0 7 * * * *",
+        "hourly: 30, 14 and 3 day Pro end email and push",
+    ),
+    (
+        "hashes",
+        "0 37 * * * *",
+        "hourly: keep findable_hashes in step",
+    ),
+    (
+        "cleanup",
+        "0 23 10 * * *",
+        "daily 10:23 UTC: purge removed saved workouts at 90 days, unconfirmed accounts at 7 days",
+    ),
 ];
 
 /// Runs one job by name once and returns a one-line summary.
-pub async fn run_once(name: &str, pool: &PgPool, senders: &notices::Senders) -> Result<String, JobError> {
+pub async fn run_once(
+    name: &str,
+    pool: &PgPool,
+    senders: &notices::Senders,
+) -> Result<String, JobError> {
     Ok(match name {
         "stamp" => format!("{:?}", stamp::run(pool).await?),
         "ranks" => format!("{:?}", ranks::run(pool).await?),
@@ -42,7 +70,10 @@ where
 }
 
 /// Builds the scheduler with every job. Call `start()` on the result.
-pub async fn build(pool: PgPool, senders: notices::Senders) -> Result<JobScheduler, JobSchedulerError> {
+pub async fn build(
+    pool: PgPool,
+    senders: notices::Senders,
+) -> Result<JobScheduler, JobSchedulerError> {
     let scheduler = JobScheduler::new().await?;
     let senders = Arc::new(senders);
     for &(name, cron, _) in JOBS {
@@ -51,7 +82,9 @@ pub async fn build(pool: PgPool, senders: notices::Senders) -> Result<JobSchedul
         let job = Job::new_async(cron, move |_id, _lock| {
             let pool = pool.clone();
             let senders = senders.clone();
-            Box::pin(logged(name, async move { run_once(name, &pool, &senders).await }))
+            Box::pin(logged(name, async move {
+                run_once(name, &pool, &senders).await
+            }))
         })?;
         scheduler.add(job).await?;
     }

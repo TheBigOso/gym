@@ -20,7 +20,10 @@ pub struct ResendClient {
 
 impl std::fmt::Debug for ResendClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ResendClient").field("base_url", &self.base_url).field("from", &self.from).finish_non_exhaustive()
+        f.debug_struct("ResendClient")
+            .field("base_url", &self.base_url)
+            .field("from", &self.from)
+            .finish_non_exhaustive()
     }
 }
 
@@ -47,7 +50,11 @@ struct Sent {
 }
 
 impl ResendClient {
-    pub fn new(base_url: impl Into<String>, api_key: impl Into<String>, from: impl Into<String>) -> Self {
+    pub fn new(
+        base_url: impl Into<String>,
+        api_key: impl Into<String>,
+        from: impl Into<String>,
+    ) -> Self {
         Self {
             http: http_client(),
             base_url: base_url.into().trim_end_matches('/').to_string(),
@@ -66,7 +73,11 @@ impl ResendClient {
     }
 
     /// Sends one email and returns Resend's id. `idempotency_key` makes a retry send nothing new.
-    pub async fn send(&self, email: &Email, idempotency_key: Option<&str>) -> Result<String, ClientError> {
+    pub async fn send(
+        &self,
+        email: &Email,
+        idempotency_key: Option<&str>,
+    ) -> Result<String, ClientError> {
         let mut request = self
             .http
             .post(format!("{}/emails", self.base_url))
@@ -82,13 +93,19 @@ impl ResendClient {
             request = request.header("Idempotency-Key", key);
         }
         let response = request.send().await.map_err(ClientError::http(SERVICE))?;
-        let sent: Sent =
-            check_status(SERVICE, response).await?.json().await.map_err(ClientError::decode(SERVICE))?;
+        let sent: Sent = check_status(SERVICE, response)
+            .await?
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))?;
         Ok(sent.id)
     }
 }
 
 /// Escapes text for an HTML email body.
 pub fn escape_html(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }

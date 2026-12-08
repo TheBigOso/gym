@@ -30,10 +30,17 @@ pub async fn run(pool: &PgPool) -> Result<RanksReport, JobError> {
 pub async fn refresh(pool: &PgPool) -> Result<RanksReport, JobError> {
     let mut tx = pool.begin().await?;
     // One refresh at a time even if two workers run.
-    sqlx::query("select pg_advisory_xact_lock(hashtext('gym_worker_ranks'))").execute(&mut *tx).await?;
+    sqlx::query("select pg_advisory_xact_lock(hashtext('gym_worker_ranks'))")
+        .execute(&mut *tx)
+        .await?;
     load_body_weights(&mut tx).await?;
-    sqlx::query("delete from public.leaderboard_rows").execute(&mut *tx).await?;
-    let rows = sqlx::query(REFRESH).execute(&mut *tx).await?.rows_affected();
+    sqlx::query("delete from public.leaderboard_rows")
+        .execute(&mut *tx)
+        .await?;
+    let rows = sqlx::query(REFRESH)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
     tx.commit().await?;
     Ok(RanksReport { rows })
 }

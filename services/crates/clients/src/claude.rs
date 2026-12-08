@@ -74,10 +74,16 @@ pub struct Message {
 
 impl Message {
     pub fn user(text: impl Into<String>) -> Self {
-        Self { role: "user".into(), content: text.into() }
+        Self {
+            role: "user".into(),
+            content: text.into(),
+        }
     }
     pub fn assistant(text: impl Into<String>) -> Self {
-        Self { role: "assistant".into(), content: text.into() }
+        Self {
+            role: "assistant".into(),
+            content: text.into(),
+        }
     }
 }
 
@@ -147,7 +153,11 @@ impl std::fmt::Debug for ClaudeClient {
 }
 
 impl ClaudeClient {
-    pub fn new(base_url: impl Into<String>, api_key: impl Into<String>, config: ModelConfig) -> Self {
+    pub fn new(
+        base_url: impl Into<String>,
+        api_key: impl Into<String>,
+        config: ModelConfig,
+    ) -> Self {
         Self {
             http: http_client(),
             base_url: base_url.into().trim_end_matches('/').to_string(),
@@ -179,7 +189,12 @@ impl ClaudeClient {
         messages: &[Message],
         max_tokens: u32,
     ) -> Result<Reply, ClientError> {
-        let body = Request { model: &self.config.model, max_tokens, system, messages };
+        let body = Request {
+            model: &self.config.model,
+            max_tokens,
+            system,
+            messages,
+        };
         let mut attempt = 0;
         let response = loop {
             let result = self
@@ -200,7 +215,10 @@ impl ClaudeClient {
             }
             break check_status(SERVICE, result).await?;
         };
-        let parsed: Response = response.json().await.map_err(ClientError::decode(SERVICE))?;
+        let parsed: Response = response
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))?;
         let text = parsed
             .content
             .iter()
@@ -225,7 +243,10 @@ impl ClaudeClient {
 
     /// Developer panel "Talk to Claude" (GYM-43, GYM-43.3): turns a plain-words chat into a ticket
     /// draft. Nothing is created here; the draft waits for Approve (GYM-77.3).
-    pub async fn draft_ticket(&self, chat: &[Message]) -> Result<(TicketDraft, Reply), ClientError> {
+    pub async fn draft_ticket(
+        &self,
+        chat: &[Message],
+    ) -> Result<(TicketDraft, Reply), ClientError> {
         let reply = self.send(TICKET_DRAFT_SYSTEM, chat, 1500).await?;
         let draft = TicketDraft::from_reply(&reply.text).ok_or_else(|| ClientError::Decode {
             service: SERVICE,
@@ -273,7 +294,10 @@ mod tests {
         // One token in at 2 dollars per million is 2 millionths of a dollar.
         assert_eq!(config.cost_microusd(1, 0), 2);
         // Parts of a millionth are rounded up: 1.5 becomes 2.
-        let odd = ModelConfig { price_in_cents_per_mtok: 150, ..ModelConfig::default() };
+        let odd = ModelConfig {
+            price_in_cents_per_mtok: 150,
+            ..ModelConfig::default()
+        };
         assert_eq!(odd.cost_microusd(1, 0), 2);
     }
 

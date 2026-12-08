@@ -35,7 +35,9 @@ impl Senders {
         Self {
             email: ResendClient::from_env().ok(),
             push: Some(ExpoPushClient::from_env()),
-            keep_pro_web_url: std::env::var("KEEP_PRO_WEB_URL").ok().filter(|s| !s.trim().is_empty()),
+            keep_pro_web_url: std::env::var("KEEP_PRO_WEB_URL")
+                .ok()
+                .filter(|s| !s.trim().is_empty()),
         }
     }
 }
@@ -49,11 +51,17 @@ pub struct NoticeReport {
 
 /// The point due now, if any: the smallest point whose time has come, and only if it was still ahead
 /// when the person cancelled.
-pub fn due_point(now: OffsetDateTime, ends_at: OffsetDateTime, cancelled_at: OffsetDateTime) -> Option<i64> {
+pub fn due_point(
+    now: OffsetDateTime,
+    ends_at: OffsetDateTime,
+    cancelled_at: OffsetDateTime,
+) -> Option<i64> {
     if now >= ends_at {
         return None;
     }
-    let point = POINTS.into_iter().find(|&p| now >= ends_at - Duration::days(p))?;
+    let point = POINTS
+        .into_iter()
+        .find(|&p| now >= ends_at - Duration::days(p))?;
     (cancelled_at < ends_at - Duration::days(point)).then_some(point)
 }
 
@@ -80,7 +88,11 @@ pub async fn run(pool: &PgPool, senders: &Senders) -> Result<NoticeReport, JobEr
     run_at(pool, senders, OffsetDateTime::now_utc()).await
 }
 
-pub async fn run_at(pool: &PgPool, senders: &Senders, now: OffsetDateTime) -> Result<NoticeReport, JobError> {
+pub async fn run_at(
+    pool: &PgPool,
+    senders: &Senders,
+    now: OffsetDateTime,
+) -> Result<NoticeReport, JobError> {
     let candidates: Vec<Candidate> = sqlx::query_as(
         "select e.user_id, e.ends_at, e.store, u.email,
                 to_char(e.ends_at at time zone coalesce(p.time_zone, 'UTC'), 'FMDD FMMonth YYYY') as ends_on,
@@ -100,12 +112,25 @@ pub async fn run_at(pool: &PgPool, senders: &Senders, now: OffsetDateTime) -> Re
 
     let mut report = NoticeReport::default();
     for c in candidates {
-        let Some(point) = due_point(now, c.ends_at, c.cancelled_at) else { continue };
+        let Some(point) = due_point(now, c.ends_at, c.cancelled_at) else {
+            continue;
+        };
         let link = keep_pro_link(c.store.as_deref(), senders.keep_pro_web_url.as_deref());
         if let (Some(client), Some(address)) = (&senders.email, c.email.as_deref()) {
             if claim(pool, &c, point, "email").await? {
-                let key = format!("pro-end-{}-{}-{}", c.user_id, c.ends_at.unix_timestamp(), point);
-                match client.send(&email_for(address, &c.ends_on, point, link.as_deref()), Some(&key)).await {
+                let key = format!(
+                    "pro-end-{}-{}-{}",
+                    c.user_id,
+                    c.ends_at.unix_timestamp(),
+                    point
+                );
+                match client
+                    .send(
+                        &email_for(address, &c.ends_on, point, link.as_deref()),
+                        Some(&key),
+                    )
+                    .await
+                {
                     Ok(_) => report.emails += 1,
                     Err(e) => {
                         tracing::warn!(user = %c.user_id, error = %e, "pro end email failed");
@@ -116,21 +141,27 @@ pub async fn run_at(pool: &PgPool, senders: &Senders, now: OffsetDateTime) -> Re
             }
         }
         if let (Some(client), true) = (&senders.push, c.push_ok) {
-            let tokens: Vec<String> =
-                sqlx::query_scalar("select token from public.push_tokens where user_id = $1 order by token")
-                    .bind(c.user_id)
-                    .fetch_all(pool)
-                    .await?;
+            let tokens: Vec<String> = sqlx::query_scalar(
+                "select token from public.push_tokens where user_id = $1 order by token",
+            )
+            .bind(c.user_id)
+            .fetch_all(pool)
+            .await?;
             if tokens.is_empty() || !claim(pool, &c, point, "push").await? {
                 continue;
             }
-            let messages: Vec<PushMessage> =
-                tokens.iter().map(|t| push_for(t, &c.ends_on, point, link.as_deref())).collect();
+            let messages: Vec<PushMessage> = tokens
+                .iter()
+                .map(|t| push_for(t, &c.ends_on, point, link.as_deref()))
+                .collect();
             match client.send(&messages).await {
                 Ok(tickets) => {
                     for (token, ticket) in tokens.iter().zip(&tickets) {
                         if ticket.device_not_registered() {
-                            sqlx::query("delete from public.push_tokens where token = $1").bind(token).execute(pool).await?;
+                            sqlx::query("delete from public.push_tokens where token = $1")
+                                .bind(token)
+                                .execute(pool)
+                                .await?;
                         }
                     }
                     if tickets.iter().any(|t| t.is_ok()) {
@@ -151,7 +182,12 @@ pub async fn run_at(pool: &PgPool, senders: &Senders, now: OffsetDateTime) -> Re
     Ok(report)
 }
 
-async fn claim(pool: &PgPool, c: &Candidate, point: i64, channel: &str) -> Result<bool, sqlx::Error> {
+async fn claim(
+    pool: &PgPool,
+    c: &Candidate,
+    point: i64,
+    channel: &str,
+) -> Result<bool, sqlx::Error> {
     let claimed: Option<i16> = sqlx::query_scalar(
         "insert into public.pro_end_notices (user_id, period_ends_at, days_before, channel)
          values ($1, $2, $3, $4) on conflict do nothing returning days_before",
@@ -165,7 +201,12 @@ async fn claim(pool: &PgPool, c: &Candidate, point: i64, channel: &str) -> Resul
     Ok(claimed.is_some())
 }
 
-async fn unclaim(pool: &PgPool, c: &Candidate, point: i64, channel: &str) -> Result<(), sqlx::Error> {
+async fn unclaim(
+    pool: &PgPool,
+    c: &Candidate,
+    point: i64,
+    channel: &str,
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "delete from public.pro_end_notices where user_id = $1 and period_ends_at = $2 and days_before = $3 and channel = $4",
     )
@@ -183,7 +224,10 @@ fn days_words(point: i64) -> String {
 }
 
 pub fn email_for(to: &str, ends_on: &str, point: i64, link: Option<&str>) -> Email {
-    let line = format!("Your gymbro Pro ends on {ends_on}, in {}.", days_words(point));
+    let line = format!(
+        "Your gymbro Pro ends on {ends_on}, in {}.",
+        days_words(point)
+    );
     let keep = "Keep Pro by turning renewal back on where you bought it.";
     let (html_link, text_link) = match link {
         Some(url) => (
@@ -195,7 +239,11 @@ pub fn email_for(to: &str, ends_on: &str, point: i64, link: Option<&str>) -> Ema
     Email {
         to: vec![to.to_string()],
         subject: format!("Your Pro ends on {ends_on}"),
-        html: format!("<p>{}</p><p>{}</p>{html_link}", escape_html(&line), escape_html(keep)),
+        html: format!(
+            "<p>{}</p><p>{}</p>{html_link}",
+            escape_html(&line),
+            escape_html(keep)
+        ),
         text: format!("{line}\n{keep}\n{text_link}\n"),
     }
 }
@@ -204,7 +252,10 @@ pub fn push_for(token: &str, ends_on: &str, point: i64, link: Option<&str>) -> P
     PushMessage {
         to: token.to_string(),
         title: "Your Pro is ending".into(),
-        body: format!("Pro ends on {ends_on}, in {}. Tap to keep Pro.", days_words(point)),
+        body: format!(
+            "Pro ends on {ends_on}, in {}. Tap to keep Pro.",
+            days_words(point)
+        ),
         data: json!({ "kind": "pro_ending", "days_before": point, "keep_pro_url": link }),
     }
 }

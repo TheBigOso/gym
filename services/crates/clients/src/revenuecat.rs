@@ -48,7 +48,10 @@ impl WebhookAuth {
         let Some(header) = header else { return false };
         let header = header.trim();
         let given = header.strip_prefix("Bearer ").unwrap_or(header);
-        let expected = self.expected.strip_prefix("Bearer ").unwrap_or(&self.expected);
+        let expected = self
+            .expected
+            .strip_prefix("Bearer ")
+            .unwrap_or(&self.expected);
         // ct_eq on slices of different lengths is false without leaking where they differ.
         given.as_bytes().ct_eq(expected.as_bytes()).into()
     }
@@ -231,17 +234,22 @@ fn first_uuid<'a>(ids: impl IntoIterator<Item = &'a String>) -> Option<Uuid> {
 impl Event {
     /// Parses a webhook body.
     pub fn parse(body: &[u8]) -> Result<Self, ClientError> {
-        let raw: serde_json::Value = serde_json::from_slice(body).map_err(|e| ClientError::Decode {
-            service: "RevenueCat",
-            reason: e.to_string(),
-        })?;
-        let envelope: Envelope = serde_json::from_value(raw.clone()).map_err(|e| ClientError::Decode {
-            service: "RevenueCat",
-            reason: e.to_string(),
-        })?;
+        let raw: serde_json::Value =
+            serde_json::from_slice(body).map_err(|e| ClientError::Decode {
+                service: "RevenueCat",
+                reason: e.to_string(),
+            })?;
+        let envelope: Envelope =
+            serde_json::from_value(raw.clone()).map_err(|e| ClientError::Decode {
+                service: "RevenueCat",
+                reason: e.to_string(),
+            })?;
         let e = envelope.event;
         let user_id = first_uuid(
-            e.app_user_id.iter().chain(e.original_app_user_id.iter()).chain(e.aliases.iter()),
+            e.app_user_id
+                .iter()
+                .chain(e.original_app_user_id.iter())
+                .chain(e.aliases.iter()),
         );
         Ok(Self {
             id: e.id,
@@ -249,7 +257,10 @@ impl Event {
             api_version: envelope.api_version,
             user_id,
             transferred_to: first_uuid(e.transferred_to.iter()),
-            billing_period: e.product_id.as_deref().and_then(BillingPeriod::from_product),
+            billing_period: e
+                .product_id
+                .as_deref()
+                .and_then(BillingPeriod::from_product),
             product_id: e.product_id,
             period_type: e.period_type,
             purchased_at: from_ms(e.purchased_at_ms),
@@ -292,9 +303,18 @@ mod tests {
 
     #[test]
     fn product_names_give_the_period() {
-        assert_eq!(BillingPeriod::from_product("gymbro_pro_monthly"), Some(BillingPeriod::Monthly));
-        assert_eq!(BillingPeriod::from_product("gymbro.pro.annual"), Some(BillingPeriod::Yearly));
-        assert_eq!(BillingPeriod::from_product("pro:p1y"), Some(BillingPeriod::Yearly));
+        assert_eq!(
+            BillingPeriod::from_product("gymbro_pro_monthly"),
+            Some(BillingPeriod::Monthly)
+        );
+        assert_eq!(
+            BillingPeriod::from_product("gymbro.pro.annual"),
+            Some(BillingPeriod::Yearly)
+        );
+        assert_eq!(
+            BillingPeriod::from_product("pro:p1y"),
+            Some(BillingPeriod::Yearly)
+        );
         assert_eq!(BillingPeriod::from_product("lifetime"), None);
     }
 }

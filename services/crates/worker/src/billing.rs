@@ -37,7 +37,10 @@ pub struct BillingSettings {
 
 impl Default for BillingSettings {
     fn default() -> Self {
-        Self { entitlement: "pro".into(), allow_sandbox: true }
+        Self {
+            entitlement: "pro".into(),
+            allow_sandbox: true,
+        }
     }
 }
 
@@ -48,7 +51,9 @@ impl BillingSettings {
                 .ok()
                 .filter(|s| !s.trim().is_empty())
                 .unwrap_or_else(|| "pro".into()),
-            allow_sandbox: std::env::var("REVENUECAT_ALLOW_SANDBOX").map(|v| v == "true" || v == "1").unwrap_or(false),
+            allow_sandbox: std::env::var("REVENUECAT_ALLOW_SANDBOX")
+                .map(|v| v == "true" || v == "1")
+                .unwrap_or(false),
         }
     }
 }
@@ -70,8 +75,17 @@ struct Plan {
 }
 
 enum Change {
-    Pro { will_renew: bool, renews_at: Option<OffsetDateTime>, ends_at: Option<OffsetDateTime>, at: OffsetDateTime },
-    Free { payment_problem: bool, ends_at: Option<OffsetDateTime>, at: OffsetDateTime },
+    Pro {
+        will_renew: bool,
+        renews_at: Option<OffsetDateTime>,
+        ends_at: Option<OffsetDateTime>,
+        at: OffsetDateTime,
+    },
+    Free {
+        payment_problem: bool,
+        ends_at: Option<OffsetDateTime>,
+        at: OffsetDateTime,
+    },
     Nothing,
 }
 
@@ -83,7 +97,10 @@ pub async fn apply_revenuecat_event(
     let mut tx = pool.begin().await?;
     let profile: Option<Uuid> = match event.user_id {
         Some(id) => {
-            sqlx::query_scalar("select id from public.profiles where id = $1").bind(id).fetch_optional(&mut *tx).await?
+            sqlx::query_scalar("select id from public.profiles where id = $1")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await?
         }
         None => None,
     };
@@ -105,7 +122,11 @@ pub async fn apply_revenuecat_event(
                 .await?;
         if matches!(processed, Some(Some(_))) || profile.is_none() {
             tx.commit().await?;
-            return Ok(if profile.is_none() { Outcome::NoProfile } else { Outcome::Duplicate });
+            return Ok(if profile.is_none() {
+                Outcome::NoProfile
+            } else {
+                Outcome::Duplicate
+            });
         }
         // Stored before the profile existed: apply it now and fill in the user.
         sqlx::query("update public.billing_events set user_id = $2 where id = $1")
@@ -125,14 +146,29 @@ pub async fn apply_revenuecat_event(
             .fetch_optional(&mut *tx)
             .await?;
     let current = current
-        .map(|(plan, store, renews_at)| Plan { plan, store, renews_at })
-        .unwrap_or(Plan { plan: "free".into(), store: None, renews_at: None });
+        .map(|(plan, store, renews_at)| Plan {
+            plan,
+            store,
+            renews_at,
+        })
+        .unwrap_or(Plan {
+            plan: "free".into(),
+            store: None,
+            renews_at: None,
+        });
 
     let change = decide(event, settings, &current, OffsetDateTime::now_utc());
-    let store = store_name(event.store.as_deref()).map(str::to_string).or(current.store.clone());
+    let store = store_name(event.store.as_deref())
+        .map(str::to_string)
+        .or(current.store.clone());
     let outcome = match change {
         Change::Nothing => Outcome::Recorded,
-        Change::Pro { will_renew, renews_at, ends_at, at } => {
+        Change::Pro {
+            will_renew,
+            renews_at,
+            ends_at,
+            at,
+        } => {
             sqlx::query(
                 "select public.service_set_entitlement($1, 'pro', $2, $3, $4, $5, $6, false, $7)",
             )
@@ -147,7 +183,11 @@ pub async fn apply_revenuecat_event(
             .await?;
             Outcome::Applied
         }
-        Change::Free { payment_problem, ends_at, at } => {
+        Change::Free {
+            payment_problem,
+            ends_at,
+            at,
+        } => {
             sqlx::query("select public.service_set_entitlement($1, 'free', null, $2, false, null, $3, $4, $5)")
                 .bind(user_id)
                 .bind(store)
@@ -167,7 +207,12 @@ pub async fn apply_revenuecat_event(
     Ok(outcome)
 }
 
-fn decide(event: &Event, settings: &BillingSettings, current: &Plan, now: OffsetDateTime) -> Change {
+fn decide(
+    event: &Event,
+    settings: &BillingSettings,
+    current: &Plan,
+    now: OffsetDateTime,
+) -> Change {
     if !event.is_pro(&settings.entitlement) || (event.sandbox && !settings.allow_sandbox) {
         return Change::Nothing;
     }
@@ -180,14 +225,21 @@ fn decide(event: &Event, settings: &BillingSettings, current: &Plan, now: Offset
         | EventType::TemporaryEntitlementGrant
         | EventType::RefundReversed
         | EventType::NonRenewingPurchase => {
-            let Some(expires) = event.expires_at else { return Change::Nothing };
+            let Some(expires) = event.expires_at else {
+                return Change::Nothing;
+            };
             // An event that arrives after its own period ended (out of order) gives no Pro.
             if expires <= now {
                 return Change::Nothing;
             }
-            let renews = !matches!(event.kind, EventType::NonRenewingPurchase | EventType::TemporaryEntitlementGrant);
+            let renews = !matches!(
+                event.kind,
+                EventType::NonRenewingPurchase | EventType::TemporaryEntitlementGrant
+            );
             let at = match event.kind {
-                EventType::InitialPurchase | EventType::NonRenewingPurchase => event.purchased_at.unwrap_or(event_at).min(now),
+                EventType::InitialPurchase | EventType::NonRenewingPurchase => {
+                    event.purchased_at.unwrap_or(event_at).min(now)
+                }
                 _ => event_at,
             };
             Change::Pro {
@@ -200,14 +252,27 @@ fn decide(event: &Event, settings: &BillingSettings, current: &Plan, now: Offset
         EventType::Cancellation => {
             // A refund through customer support ends Pro now. Any other cancel runs to the period end.
             if event.cancel_reason.as_deref() == Some("CUSTOMER_SUPPORT") {
-                return Change::Free { payment_problem: false, ends_at: Some(event_at), at: event_at };
+                return Change::Free {
+                    payment_problem: false,
+                    ends_at: Some(event_at),
+                    at: event_at,
+                };
             }
             if current.plan != "pro" {
                 return Change::Nothing; // already off, for example after a failed payment
             }
             match event.expires_at {
-                Some(expires) if expires > now => Change::Pro { will_renew: false, renews_at: None, ends_at: Some(expires), at: event_at },
-                Some(expires) => Change::Free { payment_problem: false, ends_at: Some(expires), at: expires },
+                Some(expires) if expires > now => Change::Pro {
+                    will_renew: false,
+                    renews_at: None,
+                    ends_at: Some(expires),
+                    at: event_at,
+                },
+                Some(expires) => Change::Free {
+                    payment_problem: false,
+                    ends_at: Some(expires),
+                    at: expires,
+                },
                 None => Change::Nothing,
             }
         }
@@ -216,7 +281,11 @@ fn decide(event: &Event, settings: &BillingSettings, current: &Plan, now: Offset
             if current.plan != "pro" {
                 return Change::Nothing;
             }
-            Change::Free { payment_problem: true, ends_at: Some(event_at), at: event_at }
+            Change::Free {
+                payment_problem: true,
+                ends_at: Some(event_at),
+                at: event_at,
+            }
         }
         EventType::Expiration => {
             if current.plan != "pro" {

@@ -11,7 +11,11 @@ use sqlx::PgPool;
 use super::JobError;
 
 pub async fn purge_removed_saved_workouts(pool: &PgPool) -> Result<i32, JobError> {
-    Ok(sqlx::query_scalar("select public.purge_removed_saved_workouts()").fetch_one(pool).await?)
+    Ok(
+        sqlx::query_scalar("select public.purge_removed_saved_workouts()")
+            .fetch_one(pool)
+            .await?,
+    )
 }
 
 pub async fn remove_unconfirmed_accounts(pool: &PgPool) -> Result<u64, JobError> {
