@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { SocialScreen } from '@/social/social-screen';
 
 export default function Screen() {
-  return <Placeholder screen="social" opens={['consent']} />;
+  return <SocialScreen />;
 }
