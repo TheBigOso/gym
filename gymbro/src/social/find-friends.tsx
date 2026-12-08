@@ -65,7 +65,7 @@ export function FindFriends({
 
       <TextField
         label="Search for friends"
-        placeholder="Profile name, name#number, name or email"
+        placeholder="Name, name#number or email"
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
