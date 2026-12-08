@@ -1,6 +1,6 @@
 /**
  * Server adapter for the plan and ads (server wave 2, stream s12; GYM-42, GYM-74.1, GYM-75, GYM-111, GYM-114,
- * GYM-117, GYM-199). Loaded only by plan-store.ts, behind `serverBuild ? require('./server') : null`, so with the
+ * GYM-117, GYM-199). Loaded only by plan-store.ts, behind `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`, so with the
  * switch off none of this is in the bundle.
  *
  * - The plan: the account's own entitlements row (plan, billing period, store, renews, ends). The app never

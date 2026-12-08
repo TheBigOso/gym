@@ -18,7 +18,7 @@ No change: `live` is null, the server code is not in the bundle (check-sync step
 ## Checks
 - `python3 scripts/check-plan-server.py 3` (new): 22 node unit tests per run, 70 checks, 0 failed.
 - tsc, eslint clean; `check-sync.py 3 --bundle dist`: 542 checks, 0 failed.
-- check-plan.py with the switch off (test build): phone 208, tablet 194, desktop 194 checks, 0 failed. check-shell.py phone: see the report.
+- check-plan.py with the switch off (test build): phone 208, tablet 194, desktop 194 checks, 0 failed. check-shell.py phone: 402 checks, 0 failed. release-check.sh: passed (0 hits).
 
 ## Needs Ryan
 react-native-purchases and react-native-google-mobile-ads; public RevenueCat keys and AdMob app and unit ids; a web billing page for Keep Pro and Switch plan on web.
