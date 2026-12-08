@@ -11,16 +11,16 @@ export type Goal = {
   label: string;
   /** How the goal reads inside a sentence, such as the Home tag "Your goal: muscle size". */
   inline: string;
-  /** Standard rest between sets, from Ryan (2026-12-07). Missing where he gave none for this goal. */
-  rest?: string;
+  /** Standard rest between sets, from Ryan (2026-12-07). Every goal has one. */
+  rest: string;
 };
 
 /** The five goals, in the mockup's order. Default is Muscle size (GYM-195). */
 export const goals: Goal[] = [
   { key: 'strength', label: 'Strength', inline: 'strength', rest: '2 to 5 minutes' },
   { key: 'endurance', label: 'Endurance', inline: 'endurance', rest: '30 to 60 seconds' },
-  { key: 'hiit', label: 'HIIT', inline: 'HIIT' },
-  { key: 'one-rep-max', label: 'One-rep max', inline: 'one-rep max' },
+  { key: 'hiit', label: 'HIIT', inline: 'HIIT', rest: '15 to 30 seconds' },
+  { key: 'one-rep-max', label: 'One-rep max', inline: 'one-rep max', rest: '3 to 5 minutes' },
   { key: 'muscle-size', label: 'Muscle size', inline: 'muscle size', rest: '60 to 90 seconds' },
 ];
 

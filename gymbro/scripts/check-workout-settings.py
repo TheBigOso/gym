@@ -14,7 +14,7 @@ BASE = os.environ.get('GYM_BASE', 'http://localhost:8110')
 SIZES = {'phone': (390, 844), 'narrow': (320, 640), 'tablet': (1024, 768), 'desktop': (1440, 900)}
 GOALS = ['strength', 'endurance', 'hiit', 'one-rep-max', 'muscle-size']
 GOAL_WORDS = {'strength': 'strength', 'endurance': 'endurance', 'hiit': 'HIIT', 'one-rep-max': 'one-rep max', 'muscle-size': 'muscle size'}
-REST = {'strength': '2 to 5 minutes', 'endurance': '30 to 60 seconds', 'hiit': None, 'one-rep-max': None, 'muscle-size': '60 to 90 seconds'}
+REST = {'strength': '2 to 5 minutes', 'endurance': '30 to 60 seconds', 'hiit': '15 to 30 seconds', 'one-rep-max': '3 to 5 minutes', 'muscle-size': '60 to 90 seconds'}
 STYLES = ['straight', 'pyramid', 'reverse-pyramid', 'five-by-five', 'drop', 'super']
 STANDARD = {'straight': (4, 10), 'pyramid': (5, 10), 'reverse-pyramid': (5, 2), 'five-by-five': (5, 5), 'drop': (3, 10), 'super': (3, 10)}
 LINES = ['Straight sets, 4 sets of 10.', 'Pyramid 10-8-6-4-2, 5 sets of 10, 8, 6, 4, 2.', 'Reverse pyramid, 5 sets of 2, 4, 6, 8, 10.',
@@ -107,7 +107,7 @@ async def run(size, reps):
                 ok(t == 'With muscle size and straight sets, every picked exercise starts at 4 sets of 10, with 60 to 90 seconds rest between sets.', f'{size} changes text {t!r}')
                 await tap(pg, 'goal-strength'); await tap(pg, 'style-five-by-five')
                 ok(await text(pg, 'changes-text', ROOT) == 'With strength and 5x5, every picked exercise starts at 5 sets of 5, with 2 to 5 minutes rest between sets.', f'{size} changes text after picks {await text(pg, "changes-text", ROOT)!r}')
-            # rest times from Ryan (2026-12-07): shown for the goals he named, left out for the others
+            # rest times from Ryan (2026-12-07): one for every goal
             if wide:
                 await tap(pg, 'style-straight')
                 for g, rest in REST.items():

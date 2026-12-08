@@ -131,7 +131,7 @@ export function WorkoutSettingsScreen() {
       </Text>
       <Text style={type.body} testID="changes-text">
         With {goal.inline} and {style.label.toLowerCase()}, every picked exercise starts at {style.numbers}
-        {goal.rest ? `, with ${goal.rest} rest between sets` : ''}.
+        , with {goal.rest} rest between sets.
       </Text>
       <Text style={type.small}>The app does not plan your days. You pick the muscle groups each time.</Text>
     </View>

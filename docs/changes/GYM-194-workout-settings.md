@@ -16,7 +16,7 @@ Wave 1, stream 10. Tickets: GYM-194, GYM-195, GYM-180, GYM-181, GYM-182, GYM-183
 - A failed write (test build: `/workout-settings?settingsFail=1`; the screen's code loads when it first opens, so the switch must be in its own address) keeps the person on the screen with "Not saved: no connection. Your picks are kept. Tap Save to try again." The picks are kept after leaving, and the message shows again when the screen is opened.
 
 ## Ryan's answers (2026-12-07, through the integrator)
-- Standard rest between sets for each goal: Muscle size 60 to 90 seconds, Strength 2 to 5 minutes, Endurance 30 to 60 seconds, Fat loss 30 to 60 seconds, General fitness 60 to 90 seconds. The card now shows the rest for Strength, Endurance and Muscle size. Fat loss and General fitness are not goals on this screen, and he gave no rest for HIIT or One-rep max, so those two show no rest line until he says (one line each in `options.ts`).
+- Standard rest between sets for each goal: Muscle size 60 to 90 seconds, Strength 2 to 5 minutes, Endurance 30 to 60 seconds, Fat loss 30 to 60 seconds, General fitness 60 to 90 seconds. Later the same day he added HIIT 15 to 30 seconds and One-rep max 3 to 5 minutes. The card now shows the rest for all five goals. Fat loss and General fitness are not goals on this screen, so they are not used.
 - After Save both lines show: "Workout settings saved. Your workouts are set up this way from now on." (kept).
 - Saving the same style again keeps a standard changed by hand (kept).
 - The short notes under each goal card ("Lift heavier" and so on) are removed. The cards show only the goal name.
@@ -42,7 +42,7 @@ Wave 1, stream 10. Tickets: GYM-194, GYM-195, GYM-180, GYM-181, GYM-182, GYM-183
 ## Checks
 - `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
 - check-workout-settings, 1 rep each, after Ryan's answers: phone 88 checks, tablet 93, desktop 94, 0 failed (phone also checks 320 wide; tablet and desktop check the rest line for every goal).
-- check-home phone 1: 177 checks, 0 failed. check-shell phone 1: 400 checks, 0 failed (run on 0c590a0).
+- check-home phone 1: 177 checks, 0 failed. check-shell phone 1: 400 checks, 0 failed (rerun after the HIIT and one-rep max rests).
 
 ## Proof
 `docs/changes/media/GYM-194-workout-settings/`: phone-390x844.png, tablet-1024x768.png, desktop-1440x900.png (first open), *-picked.png (Strength and Pyramid picked), phone-not-saved.png (failed write), flow-phone.mp4 (Home Change, pick, Save back to Home with the new tag; Profile, pick, Back saves, Home shows it).
