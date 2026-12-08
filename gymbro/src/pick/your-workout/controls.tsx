@@ -21,6 +21,7 @@ export function NumberBox({
   testID,
   wide,
   typeable = true,
+  onMinus,
 }: {
   value: number;
   label: string;
@@ -28,6 +29,8 @@ export function NumberBox({
   testID: string;
   wide?: boolean;
   typeable?: boolean;
+  /** A minus sign was typed (it is dropped from the box); the caller says why, for example "Weight can't be below 0." */
+  onMinus?: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
@@ -58,7 +61,14 @@ export function NumberBox({
       keyboardType="decimal-pad"
       selectTextOnFocus
       onFocus={() => setDraft(raw(value))}
-      onChangeText={(text) => setDraft(cleanTyping(text))}
+      onChangeText={(text) => {
+        // A minus is never taken: with onMinus the box keeps what it had and the caller says why.
+        if (text.includes('-') && onMinus) {
+          onMinus();
+          return;
+        }
+        setDraft(cleanTyping(text));
+      }}
       onBlur={commit}
       onSubmitEditing={commit}
       {...(Platform.OS === 'web'
@@ -104,6 +114,7 @@ export function Stepper({
   testID,
   wide,
   typeable,
+  onMinus,
 }: {
   title: string;
   value: number;
@@ -115,13 +126,14 @@ export function Stepper({
   testID: string;
   wide?: boolean;
   typeable?: boolean;
+  onMinus?: () => void;
 }) {
   return (
     <View style={styles.stepper}>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.stepRow}>
         <StepButton sign="-" label={less} onPress={onLess} testID={`${testID}-less`} />
-        <NumberBox value={value} label={title} onCommit={onCommit} testID={`${testID}-value`} wide={wide} typeable={typeable} />
+        <NumberBox value={value} label={title} onCommit={onCommit} testID={`${testID}-value`} wide={wide} typeable={typeable} onMinus={onMinus} />
         <StepButton sign="+" label={more} onPress={onMore} testID={`${testID}-more`} />
       </View>
     </View>

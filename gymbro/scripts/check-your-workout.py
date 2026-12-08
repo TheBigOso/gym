@@ -160,6 +160,10 @@ async def run(size, reps):
             ok((await rows(pg, BENCH))[1] == '9,999 lb x 9', f'{size} lone point changed weight')
             await typein(pg, f'yw-weight-{BENCH}-1-value', '2.5'); await tap(pg, f'yw-weight-{BENCH}-1-less')
             ok((await rows(pg, BENCH))[1] == '0 lb x 9', f'{size} weight stops at 0 {await rows(pg, BENCH)}')
+            # validation GYM-90: a typed minus says why instead of being dropped silently
+            await typein(pg, f'yw-weight-{BENCH}-1-value', '-5')
+            ok(await txt(pg, f'yw-message-{BENCH}') == "Weight can't be below 0.", f'{size} negative weight message {await txt(pg, f"yw-message-{BENCH}")!r}')
+            ok((await rows(pg, BENCH))[1] == '0 lb x 9', f'{size} negative weight changed the weight {await rows(pg, BENCH)}')
             await tap(pg, f'yw-weight-{BENCH}-1-less')
             ok((await rows(pg, BENCH))[1] == '0 lb x 9', f'{size} weight under 0')
             await typein(pg, f'yw-reps-{BENCH}-1-value', '1000')
@@ -290,6 +294,10 @@ async def run(size, reps):
             ok(not await off(pg, 'start-workout-pick'), f'{size} Start workout off with picks')
             await tap(pg, 'start-workout-pick')
             ok(await on(pg, '/workout'), f'{size} Start workout went to {await path(pg)}')
+            # validation GYM-90: Start writes every set unchecked (the Workout screen shows no check mark)
+            done_marks = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="set-row-"]')].filter(e=>e.innerText.includes('\u2713')).length""")
+            rows_shown = await pg.evaluate("""()=>document.querySelectorAll('[data-testid="screen-5"] [data-testid^="set-row-"]').length""")
+            ok(rows_shown > 0 and done_marks == 0, f'{size} Start did not write every set unchecked: {done_marks} of {rows_shown} checked')
             await tap(pg, 'main-home', 'body'); await on(pg, '/'); await tap(pg, 'main-workout', 'body')
             ok(await on(pg, '/workout'), f'{size} Workout button after Start did not open the workout in progress: {await path(pg)}')
 

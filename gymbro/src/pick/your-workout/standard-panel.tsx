@@ -61,7 +61,7 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
           aria-modal
           role="dialog"
           aria-label="Standard sets and reps"
-          style={[styles.sheet, size === 'phone' ? [styles.sheetPhone, { paddingTop: insets.top, paddingBottom: insets.bottom }] : [styles.sheetWide, { height: Math.min(height - 48, 700) }]]}
+          style={[styles.sheet, size === 'phone' ? [styles.sheetPhone, { paddingTop: insets.top, paddingBottom: insets.bottom }] : [styles.sheetWide, { maxHeight: Math.min(height - 48, 700) }]]}
           testID="standard-panel">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[type.title, styles.title]}>
@@ -69,7 +69,7 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
             </Text>
             <Button label="Done" variant="primary" testID="standard-done" style={styles.done} onPress={close} />
           </View>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView style={size === 'phone' ? styles.scroll : styles.scrollWide} contentContainerStyle={styles.body}>
             <Switch label="Use what I did last time" on={workout.useLastTime} onChange={(next) => flip('useLastTime', next)} testID="use-last-time" />
             <Text style={type.small}>An exercise done before starts with last time&apos;s sets, reps and weight.</Text>
             <Switch label="Use my standard" on={workout.useStandard} onChange={(next) => flip('useStandard', next)} testID="use-standard" />
@@ -127,9 +127,10 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                 {done}
               </Text>
             ) : null}
-            <View style={styles.styleLine} testID="style-line">
-              <Text style={type.small}>Change your style in </Text>
-              <Pressable
+            {/* One line of text with the link inside it, so it wraps like a sentence on a phone. */}
+            <Text style={[type.small, styles.styleLine]} testID="style-line">
+              Change your style in{' '}
+              <Text
                 accessibilityRole="link"
                 accessibilityLabel="Workout settings"
                 testID="open-workout-settings"
@@ -137,11 +138,11 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                   close();
                   open(screens.workoutSettings.path);
                 }}
-                style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-                <Text style={styles.linkText}>Workout settings</Text>
-              </Pressable>
-              <Text style={type.small}> to change the standard reps.</Text>
-            </View>
+                style={styles.linkText}>
+                Workout settings
+              </Text>{' '}
+              to change the standard reps.
+            </Text>
           </ScrollView>
         </View>
       </View>
@@ -166,6 +167,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0 },
   done: { minWidth: 96, paddingHorizontal: spacing.lg },
   scroll: { flex: 1 },
+  // In the pop-up the panel takes its content's height up to the max, so the list must not start at 0 high.
+  scrollWide: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   body: { gap: spacing.sm, padding: spacing.lg, paddingTop: spacing.sm },
   message: {
     fontFamily: fonts.bodySemiBold,
@@ -189,8 +192,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
   },
   wideText: { fontFamily: fonts.displayBold, fontSize: 19, color: colors.text, textAlign: 'center' },
-  styleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: spacing.md },
-  link: { minHeight: touchTarget, justifyContent: 'center' },
-  linkText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accent, textDecorationLine: 'underline' },
+  styleLine: { marginTop: spacing.md, lineHeight: 30 },
+  // A link inside a sentence: the padding makes it taller to tap without breaking the line.
+  linkText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accent, textDecorationLine: 'underline', paddingVertical: 14 },
   pressed: { opacity: 0.7 },
 });

@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
@@ -29,6 +29,8 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
   const count = countOf(rows);
   const last = lastRows(lastTimeFor(session.history, id, workout.units));
   const units = workout.units;
+  // On narrow phones (320 to 359 wide) long names get a third line before they are cut.
+  const narrow = useWindowDimensions().width < 360;
 
   const say = (text: string) => {
     setMessage(text);
@@ -53,7 +55,7 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
         onPress={onToggle}
         style={({ pressed }) => [styles.head, pressed && styles.pressed]}>
         <View style={styles.headText}>
-          <Text numberOfLines={2} style={styles.name}>
+          <Text numberOfLines={narrow ? 3 : 2} style={styles.name}>
             {name}
           </Text>
           {open ? (
@@ -131,6 +133,7 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
                           more="More weight"
                           wide
                           testID={`yw-weight-${id}-${index}`}
+                          onMinus={() => say('Weight can\'t be below 0.')}
                           onLess={() => {
                             say('');
                             changeSet(id, index, { weight: stepWeight(row.weight, -1, units) }, session.history);
