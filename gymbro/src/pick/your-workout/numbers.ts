@@ -15,7 +15,8 @@ export const limits = {
   minReps: 1,
   maxReps: 999,
   minStandardReps: 1,
-  maxStandardReps: 30,
+  /** Standard reps, typed or by plus and minus: whole numbers 1 to 100 (Ryan, 2026-12-08). */
+  maxStandardReps: 100,
   /**
    * The top weights decided for the Workout screen (GYM-137). Ryan has not said whether they apply on
    * Your workout too; the safe choice is the same limits here.
@@ -85,7 +86,15 @@ export function checkSets(value: number): Checked {
   return { value };
 }
 
-/** Standard reps take whole numbers from 1 to 30 by plus and minus (GYM-89). */
+/** A typed standard reps number: whole, from 1 to 100 (Ryan, 2026-12-08). */
+export function checkStandardReps(value: number): Checked {
+  if (Math.round(value) !== value) return { message: 'Standard reps are a whole number.' };
+  if (value > limits.maxStandardReps) return { message: `The most is ${limits.maxStandardReps} standard reps.` };
+  if (value < limits.minStandardReps) return { message: 'The least is 1 standard rep.' };
+  return { value };
+}
+
+/** Standard reps take whole numbers from 1 to 100, by plus and minus or typed (GYM-89, Ryan 2026-12-08). */
 export function stepStandardReps(reps: number, by: 1 | -1): number {
   const next = reps + by;
   if (next < limits.minStandardReps || next > limits.maxStandardReps) return reps;

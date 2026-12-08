@@ -253,6 +253,8 @@ async def run(size, reps):
 
             # 4 Pro from Finish, two sets unchecked
             await go(pg, '?plan=pro&finished=some&from=finish')
+            # Ryan 2026-12-08: Undo comes only from a real Finish (check-joining.py walks it); an address alone never offers it
+            ok(await absent(pg, 'stats-undo-bar'), f'{size} Undo offered without a Finish')
             ok(await absent(pg, 'stats-date'), f'{size} date line shown for today')
             ok((await text(pg, 'stats-workout-name')) == f'Chest and Arms, {day(0, "short")}', f'{size} today name {await text(pg, "stats-workout-name")!r}')
             ok((await text(pg, 'stats-range-word')) == 'Today', f'{size} range word for today {await text(pg, "stats-range-word")!r}')

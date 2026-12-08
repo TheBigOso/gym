@@ -91,7 +91,7 @@ export function startWorkout() {
  * This is the mirror of reopenWorkout (src/stats/actions.ts): every picked exercise is saved with all its
  * sets, in the order picked, so Stats can put them back.
  */
-export function finishWorkout(session: Session): boolean {
+export function finishWorkout(session: Session, options: { undo?: boolean } = {}): boolean {
   // Nothing to finish unless a workout is going: never saves an empty workout (validation, GYM-88).
   if (!session.workoutInProgress) return false;
   const today = getTodayWorkout();
@@ -107,8 +107,11 @@ export function finishWorkout(session: Session): boolean {
     if (done.length > 0) exercises.push({ id, name: exerciseName(id), sets: done, swappedOut: true });
   }
   const groups = Array.from(new Set(exercises.map((item) => exerciseById(item.id)?.group).filter((g): g is string => Boolean(g))));
+  const workout: FinishedWorkout = { name: today.name, groups, finishedAt: Date.now(), ...(today.startedAt > 0 ? { startedAt: today.startedAt } : {}), exercises };
+  // What Undo on Stats needs to put the workout back exactly as it was (Ryan, 2026-12-08).
+  lastFinish = options.undo ? { workout, currentExercise: today.currentExercise, removed: current.removed, at: Date.now() } : null;
   setTodayWorkout({
-    finished: [{ name: today.name, groups, finishedAt: Date.now(), ...(today.startedAt > 0 ? { startedAt: today.startedAt } : {}), exercises }, ...today.finished],
+    finished: [workout, ...today.finished],
     sets: {},
     currentExercise: '',
     startedAt: 0,
@@ -116,6 +119,31 @@ export function finishWorkout(session: Session): boolean {
   set({ removed: {}, swappedOut: [] });
   setSession({ workoutInProgress: false });
   return true;
+}
+
+/**
+ * Finish undo (Ryan, 2026-12-08): after a Finish from the Workout screen, Stats offers "Workout finished. Undo"
+ * for about 8 seconds and until the person leaves Stats. This keeps what Finish saved and what it cleared
+ * (the open exercise and the sets waiting from One fewer set), so Undo can put the workout back as it was.
+ */
+export type FinishUndo = { workout: FinishedWorkout; currentExercise: string; removed: Record<string, PlannedSet[]>; at: number };
+
+let lastFinish: FinishUndo | null = null;
+
+/** How long Undo stays on Stats after Finish, in milliseconds. */
+export const undoMs = 8000;
+
+export function getFinishUndo(): FinishUndo | null {
+  return lastFinish;
+}
+
+export function clearFinishUndo() {
+  lastFinish = null;
+}
+
+/** Undo puts back the sets waiting from One fewer set, which Finish cleared. */
+export function restoreRemoved(removed: Record<string, PlannedSet[]>) {
+  set({ removed });
 }
 
 /** A typed set count forgets the sets waiting from One fewer set (Ryan, 2026-12-07). */

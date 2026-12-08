@@ -4,6 +4,7 @@
  * The gear opens the Standard sets and reps panel. The bar at the bottom has Add more and Start workout.
  */
 
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -17,7 +18,7 @@ import { setSession, useSession } from '@/state/session';
 import { setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 
 import { exerciseById } from '../library';
-import { startWorkout } from './actions';
+import { addToWorkout, startNewWorkout, startWorkout } from './actions';
 import { ExerciseCard } from './exercise-card';
 import { StandardPanel } from './standard-panel';
 import { setView, useView } from './store';
@@ -102,8 +103,42 @@ export function YourWorkoutBar() {
   const session = useSession();
   const picks = session.pickedExercises;
   const count = picks.length;
+  const [asking, setAsking] = useState(false);
+  // A workout already going: ask whether these join it or a new one starts (Ryan, 2026-12-08).
+  const start = () => {
+    if (session.workoutInProgress) setAsking(true);
+    else startWorkout(picks, session.history);
+  };
   return (
     <View style={styles.bar} testID="workout-bar">
+      {asking && count > 0 ? (
+        <View style={styles.ask} testID="start-ask" role="alertdialog" aria-label="You have a workout going">
+          <Text style={type.bodyBold}>You have a workout going. Add these to it, or start a new one?</Text>
+          <View style={styles.askRow}>
+            <Button
+              label="Add to my workout"
+              variant="primary"
+              testID="start-ask-add"
+              style={styles.askButton}
+              onPress={() => {
+                setAsking(false);
+                addToWorkout(picks, session.history);
+              }}
+            />
+            <Button
+              label="Start new"
+              variant="secondary"
+              testID="start-ask-new"
+              style={styles.askButton}
+              onPress={() => {
+                setAsking(false);
+                startNewWorkout(session);
+              }}
+            />
+            <Button label="Cancel" variant="quiet" testID="start-ask-cancel" style={styles.askButton} onPress={() => setAsking(false)} />
+          </View>
+        </View>
+      ) : null}
       <Text accessibilityLiveRegion="polite" style={styles.count} testID="workout-count">
         {count === 1 ? '1 exercise' : `${count} exercises`} in today&apos;s workout
       </Text>
@@ -115,7 +150,7 @@ export function YourWorkoutBar() {
           accessibilityState={{ disabled: count === 0 }}
           disabled={count === 0}
           testID="start-workout-pick"
-          onPress={() => startWorkout(picks, session.history)}
+          onPress={start}
           style={({ pressed }) => [styles.go, count === 0 && styles.goOff, pressed && count > 0 && styles.pressed]}>
           <Text style={[styles.goText, count === 0 && { color: colors.textMuted }]}>Start workout</Text>
         </Pressable>
@@ -149,6 +184,10 @@ const styles = StyleSheet.create({
   },
   count: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: '#FFA35C' },
   barRow: { flexDirection: 'row', gap: spacing.sm },
+  ask: { gap: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
+  askRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // 200 wide: on a phone each button takes its own line, so Add to my workout is never cut.
+  askButton: { flexGrow: 1, flexBasis: 200, paddingHorizontal: spacing.md },
   addMore: { flexBasis: 120, flexShrink: 0, paddingHorizontal: spacing.md },
   go: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: spacing.md },
   goOff: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line },

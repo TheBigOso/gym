@@ -122,7 +122,8 @@ export function WorkoutScreen() {
   };
   // Stats reads the newest finished workout and can reopen it (reopenWorkout in src/stats/actions.ts).
   const finish = () => {
-    if (!finishWorkout(session)) return;
+    // Every Finish here (floating Finish, the strip, Finish: see your stats) can be undone on Stats (Ryan, 2026-12-08).
+    if (!finishWorkout(session, { undo: true })) return;
     open(`${screens.stats.path}?from=finish`);
   };
   const toPick = (pickStep: 'groups' | 'exercises', addGroup?: string) => {

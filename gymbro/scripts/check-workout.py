@@ -236,6 +236,14 @@ async def run(size, reps):
             ok(nxt and nxt.startswith('Next: '), f'{size} no Next button {nxt!r}')
             await tap(pg, 'sets-next'); ok(await text(pg, 'strip-count') == 'Exercise 2 of 3', f'{size} Next: did not go on')
             await tap(pg, f'tile-{ids[2]}'); ok(await shown(pg, 'sets-finish'), f'{size} no Finish: see your stats on the last exercise')
+            # Ryan 2026-12-08: Finish: see your stats can be undone on Stats; Undo reopens the workout as it was
+            before = (await checked_count(pg), await text(pg, 'strip-count'), len(await rows_text(pg)))
+            await tap(pg, 'sets-finish'); ok(await on(pg, '/stats'), f'{size} Finish: see your stats went to {await path(pg)}')
+            ok(await shown(pg, 'stats-undo-bar', root=False) and 'Workout finished.' in (await text_any(pg, 'stats-undo-bar') or ''), f'{size} no Workout finished. Undo after Finish: see your stats')
+            await tap(pg, 'stats-undo', root=False); ok(await on(pg, '/workout'), f'{size} Undo went to {await path(pg)}')
+            after = (await checked_count(pg), await text(pg, 'strip-count'), len(await rows_text(pg)))
+            ok(after == before, f'{size} Undo did not reopen the workout as it was: {before} then {after}')
+            ok(await shown(pg, 'finish-workout') and await shown(pg, 'sets-finish'), f'{size} workout not in progress after Undo')
 
             # 10 gear panel: the one Standard sets and reps panel, shared with Your workout (joining pass)
             P = '[data-testid="standard-panel"]'
@@ -263,7 +271,13 @@ async def run(size, reps):
             ok(await pattr('use-standard', 'aria-checked') == 'true' and 'stay on' in (await ptext('standard-message') or ''), f'{size} both switches went off')
             await ptap('use-last-time')
             await ptap('standard-sets-more'); ok(await pval('standard-sets-value') == '5', f'{size} More standard sets {await pval("standard-sets-value")}')
-            await ptap('standard-reps-less'); ok('9' in (await ptext('standard-reps-value') or ''), f'{size} Fewer standard reps {await ptext("standard-reps-value")}')
+            await ptap('standard-reps-less'); ok(await pval('standard-reps-value') == '9', f'{size} Fewer standard reps {await pval("standard-reps-value")}')
+            # Ryan 2026-12-08: standard reps are typed too, whole numbers 1 to 100
+            await ptype('standard-reps-value', '12'); ok(await pval('standard-reps-value') == '12' and not await pq('standard-message'), f'{size} typed standard reps {await pval("standard-reps-value")}')
+            await ptype('standard-reps-value', '12.5'); ok(await pval('standard-reps-value') == '12' and 'whole number' in (await ptext('standard-message') or ''), f'{size} decimal standard reps taken: {await pval("standard-reps-value")} {await ptext("standard-message")!r}')
+            await ptype('standard-reps-value', '101'); ok(await pval('standard-reps-value') == '12' and 'most is 100' in (await ptext('standard-message') or ''), f'{size} 101 standard reps taken: {await pval("standard-reps-value")}')
+            await ptap('standard-reps-more'); ok(await pval('standard-reps-value') == '13', f'{size} plus after typing {await pval("standard-reps-value")}')
+            await ptype('standard-reps-value', '9')
             await ptype('standard-sets-value', '3.5'); await ptap('standard-sets-more'); ok(await pval('standard-sets-value') == '4.5', f'{size} standard half kept {await pval("standard-sets-value")}')
             await ptype('standard-sets-value', '3')
             await ptap('set-to-standard'); ok('set to your standard' in (await ptext('set-to-standard-done') or ''), f'{size} apply message {await ptext("set-to-standard-done")!r}')
@@ -353,7 +367,13 @@ async def run(size, reps):
             await tap(pg, 'back-button', root=False); ok(await on(pg, '/pick-exercises'), f'{size} Back to Exercises went to {await path(pg)}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')
             # 15 Finish: Stats opens, the workout ends, the next one starts unchecked
+            # Ryan 2026-12-08: the floating Finish can be undone too, the swapped-out exercise stays out
+            before = (await checked_count(pg), await text(pg, 'strip-count'))
             await tap(pg, 'finish-workout'); ok(await on(pg, '/stats'), f'{size} Finish went to {await path(pg)}')
+            ok(await shown(pg, 'stats-undo', root=False), f'{size} no Undo after the floating Finish')
+            await tap(pg, 'stats-undo', root=False); ok(await on(pg, '/workout'), f'{size} Undo after Finish went to {await path(pg)}')
+            ok((await checked_count(pg), await text(pg, 'strip-count')) == before, f'{size} Undo after the floating Finish changed the workout')
+            await tap(pg, 'finish-workout'); ok(await on(pg, '/stats'), f'{size} Finish after Undo went to {await path(pg)}')
             await tap(pg, 'main-workout', root=False)
             ok(await on(pg, '/pick-exercises'), f'{size} after Finish the Workout button went to {await path(pg)}')
             ok(await start_from_home(pg), f'{size} Home Start workout did not open the workout')

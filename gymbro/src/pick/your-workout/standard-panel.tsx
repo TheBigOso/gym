@@ -21,7 +21,7 @@ import { setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 
 import { setTodayToStandard } from './actions';
 import { Stepper, Switch } from './controls';
-import { checkSets, stepSets, stepStandardReps } from './numbers';
+import { checkSets, checkStandardReps, stepSets, stepStandardReps } from './numbers';
 import { setView, useView } from './store';
 
 export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose?: () => void } = {}) {
@@ -105,10 +105,20 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                 less="Fewer standard reps"
                 more="More standard reps"
                 testID="standard-reps"
-                typeable={false}
                 onLess={() => setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, -1) })}
                 onMore={() => setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, 1) })}
-                onCommit={() => null}
+                onMinus={() => setMessage('The least is 1 standard rep.')}
+                onCommit={(next) => {
+                  // Typed too, whole numbers 1 to 100 (Ryan, 2026-12-08); a decimal or a number out of range keeps the old one and says why.
+                  const checked = checkStandardReps(next);
+                  if ('message' in checked) {
+                    setMessage(checked.message);
+                    return checked.message;
+                  }
+                  setMessage('');
+                  setTodayWorkout({ standardReps: checked.value });
+                  return null;
+                }}
               />
             </View>
             <Pressable

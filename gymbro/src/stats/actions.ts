@@ -7,7 +7,7 @@ import { setPicked } from '@/pick/picks';
 import { addSaved } from '@/pick/saved/saved-store';
 import { setSession } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, type FinishedWorkout } from '@/state/today-workout';
-import { markSwappedOut } from '@/workout/store';
+import { clearFinishUndo, getFinishUndo, markSwappedOut, restoreRemoved } from '@/workout/store';
 
 import type { StatsWorkout } from './data';
 import { getStats, setStats } from './store';
@@ -34,6 +34,20 @@ export function reopenWorkout(workout: FinishedWorkout, picked: string[], exerci
   const ids = workout.exercises.filter((exercise) => !exercise.swappedOut).map((exercise) => exercise.id);
   setPicked([...ids, ...picked.filter((id) => !ids.includes(id))]);
   setSession({ workoutInProgress: true });
+}
+
+/**
+ * Undo after Finish (Ryan, 2026-12-08): reopens the workout just finished, exactly as it was, with the same
+ * reopenWorkout that Back to the workout uses, plus the open exercise and the removed sets Finish cleared.
+ * Returns false when there is nothing to undo (the caller then stays on Stats).
+ */
+export function undoFinish(picked: string[]): boolean {
+  const undo = getFinishUndo();
+  clearFinishUndo();
+  if (!undo || getTodayWorkout().finished[0] !== undo.workout) return false;
+  reopenWorkout(undo.workout, picked, undo.currentExercise);
+  restoreRemoved(undo.removed);
+  return true;
 }
 
 /**
