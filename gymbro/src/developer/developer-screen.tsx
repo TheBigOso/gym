@@ -5,17 +5,20 @@
  * Phone: one column. Tablet and computer: two columns.
  */
 
-import { useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { spacing, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
+import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { AddTicket, type AddTicketHandle } from './add-ticket';
 import { useCameFrom } from './came-from';
-import { DeveloperList, RecentTickets } from './lists';
+import { CoachCosts, DeveloperList, RecentTickets } from './lists';
+import { loadLivePanel, twoFactorPath, useDeveloperPanel } from './store';
 import { TalkToClaude } from './talk-to-claude';
 
 // Test builds only (GYM-93.3): a conditional require, so a release build drops the whole file.
@@ -34,6 +37,12 @@ export function DeveloperScreen() {
   const formRef = useRef<AddTicketHandle>(null);
   const columnY = useRef(0);
   const formY = useRef(0);
+  const { live, notice } = useDeveloperPanel();
+
+  // Server builds: loads the tickets, people and costs from the server (does nothing with the switch off).
+  useEffect(() => {
+    if (isDeveloper) void loadLivePanel();
+  }, [isDeveloper]);
 
   // Edit first: the page scrolls to the form and the cursor lands in Title (GYM-184).
   const goToForm = () => {
@@ -50,9 +59,20 @@ export function DeveloperScreen() {
       {isDeveloper ? (
         <View style={styles.page}>
           <Text style={type.small} testID="dev-intro">
-            Only accounts with developer status see this panel. Tickets here are a stand-in and stay on this
-            device until the server is built.
+            {live
+              ? 'Only accounts with developer status see this panel. Tickets you create here go to GitHub.'
+              : 'Only accounts with developer status see this panel. Tickets here are a stand-in and stay on this device until the server is built.'}
           </Text>
+          {notice ? (
+            <View style={styles.notice} testID="dev-notice">
+              <Text style={type.bodyBold} accessibilityRole="alert">
+                {notice.text}
+              </Text>
+              {notice.twoFactor ? (
+                <Button label="Set up two-step sign in" variant="primary" testID="dev-two-factor" onPress={() => open(twoFactorPath)} />
+              ) : null}
+            </View>
+          ) : null}
           <View style={[styles.columns, wide && styles.columnsWide]}>
             <View
               style={[styles.column, wide && styles.columnWide]}
@@ -70,6 +90,7 @@ export function DeveloperScreen() {
             <View style={[styles.column, wide && styles.columnWide]}>
               <RecentTickets />
               <DeveloperList />
+              <CoachCosts />
               {/* Test builds only: these switches change local stand-in values (validator finding, wave 1). */}
               {StandInSwitches ? <StandInSwitches /> : null}
             </View>
@@ -89,4 +110,5 @@ const styles = StyleSheet.create({
   columnsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
   column: { gap: spacing.lg },
   columnWide: { flex: 1, minWidth: 0 },
+  notice: { gap: spacing.sm },
 });

@@ -22,7 +22,10 @@ export type Ticket = {
 export type Developer = {
   name: string;
   owner?: boolean;
-  ticketsSent: number;
+  /** The stand-in count. Server builds leave it out (the server does not count tickets per person yet). */
+  ticketsSent?: number;
+  /** Server builds: the account's user id, for grant_developer and remove_developer. */
+  id?: string;
 };
 
 /** The newest stand-in tickets, newest first. */

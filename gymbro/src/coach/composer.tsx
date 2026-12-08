@@ -101,6 +101,16 @@ export function Composer() {
           You have reached today&apos;s message limit. The AI coach can answer again tomorrow.
         </Text>
       ) : null}
+      {coach.sending ? (
+        <Text style={styles.listening} testID="coach-sending" accessibilityLiveRegion="polite">
+          The AI coach is answering.
+        </Text>
+      ) : null}
+      {coach.messagesLeft !== null && !coach.limitReached ? (
+        <Text style={styles.counter} testID="coach-left">
+          {coach.messagesLeft === 1 ? '1 message left today' : `${coach.messagesLeft} messages left today`}
+        </Text>
+      ) : null}
       {coach.listening ? (
         <Text style={styles.listening} testID="coach-listening" accessibilityLiveRegion="polite">
           Listening. Tap Talk again to stop.

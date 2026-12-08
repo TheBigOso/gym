@@ -10,11 +10,16 @@
  * On the web a test can set the starting state in the address:
  * ?about=Gorilla%20Row (opened from Ask the coach), ?critique=1 (opened from Ask AI for a critique),
  * ?offline=1 (no connection), ?limit=1 (daily message limit reached), ?mic=denied (microphone refused).
+ *
+ * Server builds (server wave 2): with the switch on, the conversation, the messages left today and the proposed
+ * next workout come from the server through ./server.ts (loadLiveCoach in ./actions.ts), the stand-in saved
+ * conversation is not shown, and the ?offline and ?limit test overrides are ignored (the server owns those facts).
  */
 
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { serverBuild } from '@/server/gate';
 import type { PlannedSet } from '@/state/today-workout';
 
 import { proposalVersions, savedConversation, type CannedReply, type CoachExercise } from './stand-in';
@@ -33,6 +38,8 @@ export type CoachMessage = {
   /** A sent video and its form check (GYM-47). */
   video?: { title: string; seconds: number; deleted: boolean };
   formCheck?: boolean;
+  /** Server builds, coach replies: the model and the cost of this answer (the cost line shows to developers only). */
+  cost?: { model: string; cents: number };
 };
 
 export type CoachState = {
@@ -61,7 +68,27 @@ export type CoachState = {
   limitReached: boolean;
   /** A short message at the composer, such as "Message not sent: no connection." */
   notice: string;
+  /** Server builds: messages left today, from the server (null: not known, or the stand-in). */
+  messagesLeft: number | null;
+  /** Server builds: a message is on its way to the coach. */
+  sending: boolean;
+  /** Server builds: the next workout the coach proposed last (null: none yet). */
+  liveProposal: CoachExercise[] | null;
+  /** Server builds: the saved conversation has been loaded once. */
+  liveLoaded: boolean;
 };
+
+// Server builds only: the minifier drops this require with the switch off (src/server/gate.ts).
+const live: typeof import('./server') | null = serverBuild
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('./server')
+  : null;
+
+/** The coach's server adapter when the switch is on and set up, otherwise null (the stand-in answers). */
+export function liveCoach() {
+  const server = live?.coachServer() ?? null;
+  return server && server.isOn() ? server : null;
+}
 
 let nextId = 1;
 function message(from: 'me' | 'coach', reply: CannedReply): CoachMessage {
@@ -69,8 +96,9 @@ function message(from: 'me' | 'coach', reply: CannedReply): CoachMessage {
 }
 
 function startingState(): CoachState {
+  const onServer = liveCoach() !== null;
   const state: CoachState = {
-    messages: savedConversation.map((item) => message(item.from, item.reply)),
+    messages: onServer ? [] : savedConversation.map((item) => message(item.from, item.reply)),
     draft: '',
     filledPrefix: '',
     focusRequest: 0,
@@ -86,6 +114,10 @@ function startingState(): CoachState {
     offline: false,
     limitReached: false,
     notice: '',
+    messagesLeft: null,
+    sending: false,
+    liveProposal: null,
+    liveLoaded: false,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -96,8 +128,8 @@ function startingState(): CoachState {
       state.focusRequest = 1;
     }
     if (query.get('critique') === '1') state.critique = true;
-    if (query.get('offline') === '1') state.offline = true;
-    if (query.get('limit') === '1') state.limitReached = true;
+    if (query.get('offline') === '1' && !onServer) state.offline = true;
+    if (query.get('limit') === '1' && !onServer) state.limitReached = true;
     if (query.get('mic') === 'denied') state.micDenied = true;
   }
   return state;
@@ -134,8 +166,9 @@ export function useCoach(): CoachState {
   );
 }
 
-/** The proposed next workout on the card. */
+/** The proposed next workout on the card. Server builds: the coach's last proposal, or none yet. */
 export function proposal(state: CoachState = current): CoachExercise[] {
+  if (liveCoach()) return state.liveProposal ?? [];
   return proposalVersions[state.proposalVersion % proposalVersions.length];
 }
 

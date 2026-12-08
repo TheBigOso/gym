@@ -5,7 +5,7 @@
  * can see panel sits beside it. Replies come from the stand-in in ./stand-in.ts: there is no AI service yet.
  */
 
-import { useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, spacing, type } from '@/constants/theme';
@@ -13,6 +13,7 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
+import { loadLiveCoach } from './actions';
 import { CritiqueCard, LockedCard, NextWorkoutCard } from './cards';
 import { Chat } from './chat';
 import { Composer, QuickQuestions } from './composer';
@@ -27,8 +28,14 @@ export function CoachScreen() {
   const coach = useCoach();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const count = useRef(coach.messages.length);
+  const pro = session.plan === 'pro';
 
-  if (session.plan !== 'pro') {
+  // Server builds: the saved conversation and the messages left today (does nothing with the switch off).
+  useEffect(() => {
+    if (pro) void loadLiveCoach();
+  }, [pro]);
+
+  if (!pro) {
     return (
       <ScrollView
         style={styles.root}

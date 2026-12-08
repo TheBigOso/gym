@@ -5,10 +5,19 @@
  * Everything here is local stand-in data: it creates no GitHub issue and calls no server.
  * The server functions (GYM-43.1, GYM-43.3) replace it, and they, not this file, decide who may do what.
  * On the web a test can open the panel as a developer who is not the owner with ?owner=0.
+ *
+ * Server builds (server wave 2): with the switch on, the tickets, drafts, new tickets, coach costs and who has
+ * developer status come from the server through ./server.ts (loadLivePanel below). The owner view is then the
+ * server's answer (the signed-in account is the owner in developer_list), never ?owner=0.
+ * A needs_two_factor answer shows a line with a button to the two-step sign in step (stream s6, twoFactorPath).
  */
 
 import { Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
+
+import { serverBuild } from '@/server/gate';
+import { currentUserId } from '@/server/auth';
+import type { DevCosts } from '@/server/contracts';
 
 import { draftFor, type Draft } from './draft';
 import {
@@ -25,10 +34,17 @@ export type ChatEntry = {
   id: number;
   message: string;
   draft: Draft;
-  /** waiting: Approve and Edit first show. created: Approve was pressed. moved: Edit first was pressed. */
-  state: 'waiting' | 'created' | 'moved';
+  /**
+   * waiting: Approve and Edit first show. created: Approve was pressed. moved: Edit first was pressed.
+   * Server builds: drafting while Claude writes the draft, failed when it could not.
+   */
+  state: 'waiting' | 'created' | 'moved' | 'drafting' | 'failed';
   /** The GYM number made by Approve. */
   created?: string;
+  /** Server builds: why the draft or the create did not work, in plain words. */
+  error?: string;
+  /** Server builds: Approve is on its way. */
+  sending?: boolean;
 };
 
 export type TicketForm = {
@@ -51,12 +67,61 @@ export type DeveloperPanel = {
   friendsOpen: boolean;
   /** Stand-in for "the signed-in account is the owner". Only the owner gives and removes status (GYM-185). */
   ownerView: boolean;
+  /** Server builds: the switch is on and the panel's data comes from the server. */
+  live: boolean;
+  /** Server builds: a refusal for the whole panel, such as two-step sign in needed. */
+  notice: { text: string; twoFactor: boolean } | null;
+  /** Server builds: AI coach cost for the last 30 days (null: not loaded). */
+  costs: DevCosts | null;
+  /** Server builds: user ids of the friends listed by name in `friends`. */
+  friendIds: Record<string, string>;
+  /** Server builds: Create ticket is on its way. */
+  creating: boolean;
 };
+
+// Server builds only: the minifier drops this require with the switch off (src/server/gate.ts).
+const liveModule: typeof import('./server') | null = serverBuild
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('./server')
+  : null;
+
+/** The panel's server adapter when the switch is on and set up, otherwise null (the stand-in answers). */
+export function livePanel() {
+  const server = liveModule?.developerServer() ?? null;
+  return server && server.isOn() ? server : null;
+}
+
+/**
+ * Where needs_two_factor sends the person: the two-step sign in step on Sign in (stream s6 owns that step;
+ * the integrator points this at s6's route if it differs).
+ */
+export const twoFactorPath = '/sign-in?step=mfa';
 
 const emptyForm: TicketForm = { title: '', description: '', kind: 'Bug', attachScreen: true };
 
 function startingPanel(): DeveloperPanel {
   let ownerView = true;
+  const live = livePanel() !== null;
+  if (live) {
+    // Server builds: nothing from the stand-in shows; loadLivePanel fills the lists, and only the owner is owner.
+    return {
+      chat: [],
+      chatText: '',
+      form: emptyForm,
+      formMessage: null,
+      tickets: [],
+      nextNumber: 0,
+      developers: [],
+      friends: [],
+      friendsOpen: false,
+      ownerView: false,
+      live,
+      notice: null,
+      costs: null,
+      friendIds: {},
+      creating: false,
+    };
+  }
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     if (new URLSearchParams(window.location.search).get('owner') === '0') ownerView = false;
   }
@@ -71,6 +136,11 @@ function startingPanel(): DeveloperPanel {
     friends: standInFriends,
     friendsOpen: false,
     ownerView,
+    live,
+    notice: null,
+    costs: null,
+    friendIds: {},
+    creating: false,
   };
 }
 
@@ -102,7 +172,7 @@ function addTicket(ticket: Omit<Ticket, 'number' | 'status'>): string {
   const number = `GYM-${current.nextNumber}`;
   const developers = current.ownerView
     ? current.developers.map((person) =>
-        person.owner ? { ...person, ticketsSent: person.ticketsSent + 1 } : person
+        person.owner ? { ...person, ticketsSent: (person.ticketsSent ?? 0) + 1 } : person
       )
     : current.developers;
   set({
@@ -117,11 +187,35 @@ export function setChatText(chatText: string) {
   set({ chatText });
 }
 
+function updateEntry(id: number, change: Partial<ChatEntry>) {
+  set({ chat: current.chat.map((item) => (item.id === id ? { ...item, ...change } : item)) });
+}
+
+/** A refusal for the whole panel (two-step sign in, no developer status) shows at the top. */
+function panelNotice(result: { code: string; line: string; needsTwoFactor: boolean }) {
+  if (result.needsTwoFactor || result.code === 'not_developer') set({ notice: { text: result.line, twoFactor: result.needsTwoFactor } });
+}
+
 /** Sends the message in the box. An empty box or only spaces sends nothing. */
 export function sendMessage(): boolean {
   const message = current.chatText.trim();
   if (message === '') return false;
   const id = (current.chat[current.chat.length - 1]?.id ?? 0) + 1;
+  const server = livePanel();
+  if (server) {
+    // Server builds: Claude drafts the ticket through the api; nothing is created until Approve.
+    const waiting: Draft = { title: '', layer: '', description: '', kind: 'Change' };
+    set({ chat: [...current.chat, { id, message, draft: waiting, state: 'drafting' }], chatText: '' });
+    void server.draft(message, null).then((result) => {
+      if (result.ok) {
+        updateEntry(id, { draft: result.draft, state: 'waiting', error: undefined });
+      } else {
+        updateEntry(id, { state: 'failed', error: result.line });
+        panelNotice(result);
+      }
+    });
+    return true;
+  }
   set({
     chat: [...current.chat, { id, message, draft: draftFor(message), state: 'waiting' }],
     chatText: '',
@@ -133,6 +227,24 @@ export function sendMessage(): boolean {
 export function approveDraft(id: number) {
   const entry = current.chat.find((item) => item.id === id);
   if (!entry || entry.state !== 'waiting') return;
+  const server = livePanel();
+  if (server) {
+    if (entry.sending) return;
+    updateEntry(id, { sending: true, error: undefined });
+    void server
+      .create({ title: entry.draft.title, description: entry.draft.description, kind: entry.draft.kind, attachedScreen: null })
+      .then((result) => {
+        if (result.ok) {
+          updateEntry(id, { sending: false, state: 'created', created: result.number });
+          void refreshTickets();
+        } else {
+          // Stays waiting: pressing Approve again sends the same ticket under the same client_id.
+          updateEntry(id, { sending: false, error: result.line });
+          panelNotice(result);
+        }
+      });
+    return;
+  }
   const number = addTicket({ title: entry.draft.title, description: entry.draft.description });
   set({
     chat: current.chat.map((item) => (item.id === id ? { ...item, state: 'created', created: number } : item)),
@@ -171,6 +283,29 @@ export function createTicket(cameFrom: string) {
     return;
   }
   const attachedScreen = attachScreen ? cameFrom : null;
+  const server = livePanel();
+  if (server) {
+    if (current.creating) return;
+    set({ creating: true, formMessage: null });
+    void server.create({ title, description, kind, attachedScreen }).then((result) => {
+      if (result.ok) {
+        set({
+          creating: false,
+          form: emptyForm,
+          formMessage: {
+            tone: 'done',
+            text: attachedScreen ? `Created ${result.number}. The screen ${attachedScreen} is named on it.` : `Created ${result.number}. No screen attached.`,
+          },
+        });
+        void refreshTickets();
+      } else {
+        // The form keeps everything typed; Create ticket again reuses the same client_id.
+        set({ creating: false, formMessage: { tone: 'error', text: result.line } });
+        panelNotice(result);
+      }
+    });
+    return;
+  }
   const number = addTicket({ title: title.trim(), description: description.trim(), kind, attachedScreen });
   set({
     form: emptyForm,
@@ -188,6 +323,17 @@ export function removeDeveloper(name: string) {
   if (!current.ownerView) return;
   const person = current.developers.find((item) => item.name === name);
   if (!person || person.owner) return;
+  const server = livePanel();
+  if (server) {
+    if (!person.id) return;
+    void server.remove(person.id).then((result) => {
+      if (result.ok) void refreshPeople();
+      else {
+        set({ formMessage: null, notice: { text: result.line, twoFactor: result.needsTwoFactor } });
+      }
+    });
+    return;
+  }
   set({
     developers: current.developers.filter((item) => item.name !== name),
     friends: [...current.friends, name],
@@ -203,6 +349,16 @@ export function toggleFriends() {
 /** Owner only: gives a friend developer status at once. */
 export function giveDeveloper(name: string) {
   if (!current.ownerView || !current.friends.includes(name)) return;
+  const server = livePanel();
+  if (server) {
+    const id = current.friendIds[name];
+    if (!id) return;
+    void server.grant(id).then((result) => {
+      if (result.ok) void refreshPeople();
+      else set({ notice: { text: result.line, twoFactor: result.needsTwoFactor } });
+    });
+    return;
+  }
   set({
     friends: current.friends.filter((item) => item !== name),
     developers: [...current.developers, { name, ticketsSent: 0 }],
@@ -212,4 +368,53 @@ export function giveDeveloper(name: string) {
 /** Stand-in switch: look at the panel as the owner or as another developer. */
 export function setOwnerView(ownerView: boolean) {
   set({ ownerView, friendsOpen: ownerView ? current.friendsOpen : false });
+}
+
+/** Server builds: Recent tickets and the next number from the api. */
+async function refreshTickets() {
+  const server = livePanel();
+  if (!server) return;
+  const result = await server.tickets(20);
+  if (result.ok) set({ tickets: result.tickets, nextNumber: result.nextNumber });
+  else panelNotice(result);
+}
+
+/** Server builds: who has developer status, whether this account is the owner, and the friends without it. */
+async function refreshPeople() {
+  const server = livePanel();
+  if (!server) return;
+  const people = await server.developers();
+  if (!people.ok) {
+    panelNotice(people);
+    return;
+  }
+  const me = currentUserId();
+  const ownerView = people.developers.some((person) => person.owner && person.id === me);
+  set({ developers: people.developers, ownerView, friendsOpen: ownerView ? current.friendsOpen : false });
+  if (!ownerView) {
+    set({ friends: [], friendIds: {} });
+    return;
+  }
+  const friends = await server.friendsWithoutStatus(people.developers.map((person) => person.id));
+  if (friends.ok) {
+    set({
+      friends: friends.friends.map((friend) => friend.name),
+      friendIds: Object.fromEntries(friends.friends.map((friend) => [friend.name, friend.id])),
+    });
+  }
+}
+
+/** Server builds: AI coach cost for the last 30 days. */
+async function refreshCosts() {
+  const server = livePanel();
+  if (!server) return;
+  const result = await server.costs(30);
+  if (result.ok) set({ costs: result.costs });
+}
+
+/** Server builds: loads everything the panel shows. Does nothing with the switch off. */
+export async function loadLivePanel() {
+  if (!livePanel()) return;
+  set({ notice: null });
+  await Promise.all([refreshTickets(), refreshPeople(), refreshCosts()]);
 }

@@ -143,6 +143,7 @@ function FormCheck() {
 
 export function Chat() {
   const coach = useCoach();
+  const { isDeveloper } = useSession();
   const isPhone = useScreenSize() === 'phone';
   return (
     <View style={styles.chat} testID="coach-chat" accessibilityRole="list" accessibilityLabel="Conversation with the AI coach">
@@ -159,6 +160,11 @@ export function Chat() {
             {item.formCheck ? <FormCheck /> : null}
             {item.suggestions?.length ? <Suggestions item={item} /> : null}
             {item.advice ? <Text style={styles.advice}>{notMedicalAdvice}</Text> : null}
+            {item.cost && isDeveloper ? (
+              <Text style={styles.advice} testID={`coach-cost-${item.id}`}>
+                {`Developers only: ${item.cost.model}, ${item.cost.cents.toFixed(2)} cents`}
+              </Text>
+            ) : null}
           </View>
         );
       })}
