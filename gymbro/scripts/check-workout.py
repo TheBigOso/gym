@@ -223,28 +223,47 @@ async def run(size, reps):
             await tap(pg, 'sets-next'); ok(await text(pg, 'strip-count') == 'Exercise 2 of 3', f'{size} Next: did not go on')
             await tap(pg, f'tile-{ids[2]}'); ok(await shown(pg, 'sets-finish'), f'{size} no Finish: see your stats on the last exercise')
 
-            # 10 gear panel
-            await tap(pg, 'sets-gear'); ok(await shown(pg, 'standard-panel'), f'{size} gear did not open the panel')
-            ok(await attr(pg, 'std-last-time', 'aria-checked') == 'true' and await attr(pg, 'std-standard', 'aria-checked') == 'true', f'{size} switches not both on')
-            await tap(pg, 'std-last-time'); await tap(pg, 'std-standard')
-            ok(await attr(pg, 'std-standard', 'aria-checked') == 'true' and 'stay on' in (await text(pg, 'std-message') or ''), f'{size} both switches went off')
-            await tap(pg, 'std-last-time')
-            await tap(pg, 'std-sets-more'); ok(await attr(pg, 'std-sets', 'value') == '5', f'{size} More standard sets {await attr(pg,"std-sets","value")}')
-            await tap(pg, 'std-reps-fewer'); ok(await text(pg, 'std-reps') == '9', f'{size} Fewer standard reps {await text(pg,"std-reps")}')
-            await typein(pg, 'std-sets', '3.5'); await tap(pg, 'std-sets-more'); ok(await attr(pg, 'std-sets', 'value') == '4.5', f'{size} standard half kept {await attr(pg,"std-sets","value")}')
-            await typein(pg, 'std-sets', '3')
-            await tap(pg, 'std-apply'); ok('3 sets of 9' in (await text(pg, 'std-message') or ''), f'{size} apply message {await text(pg,"std-message")!r}')
-            await tap(pg, 'std-done'); ok(not await shown(pg, 'standard-panel', 300), f'{size} Done did not close the panel')
+            # 10 gear panel: the one Standard sets and reps panel, shared with Your workout (joining pass)
+            P = '[data-testid="standard-panel"]'
+            async def pq(tid):
+                for e in reversed(await pg.query_selector_all(f'{P} [data-testid="{tid}"]')):
+                    if await e.is_visible(): return e
+                return None
+            async def ptap(tid):
+                e = await pq(tid)
+                if e: await e.scroll_into_view_if_needed(); await e.click(); await pg.wait_for_timeout(250)
+                return e is not None
+            async def pattr(tid, a):
+                e = await pq(tid); return await e.get_attribute(a) if e else None
+            async def pval(tid):
+                e = await pq(tid); return await e.input_value() if e else None
+            async def ptext(tid):
+                e = await pq(tid); return (await e.inner_text()).strip() if e else None
+            async def ptype(tid, v):
+                e = await pq(tid)
+                if e: await e.click(); await e.fill(v); await e.press('Enter'); await pg.wait_for_timeout(250)
+            await tap(pg, 'sets-gear'); ok(await shown(pg, 'standard-panel', root=False), f'{size} gear did not open the panel')
+            ok(len(await pg.query_selector_all('[data-testid="standard-panel"]')) == 1, f'{size} more than one Standard panel in the page')
+            ok(await pattr('use-last-time', 'aria-checked') == 'true' and await pattr('use-standard', 'aria-checked') == 'true', f'{size} switches not both on')
+            await ptap('use-last-time'); await ptap('use-standard')
+            ok(await pattr('use-standard', 'aria-checked') == 'true' and 'stay on' in (await ptext('standard-message') or ''), f'{size} both switches went off')
+            await ptap('use-last-time')
+            await ptap('standard-sets-more'); ok(await pval('standard-sets-value') == '5', f'{size} More standard sets {await pval("standard-sets-value")}')
+            await ptap('standard-reps-less'); ok('9' in (await ptext('standard-reps-value') or ''), f'{size} Fewer standard reps {await ptext("standard-reps-value")}')
+            await ptype('standard-sets-value', '3.5'); await ptap('standard-sets-more'); ok(await pval('standard-sets-value') == '4.5', f'{size} standard half kept {await pval("standard-sets-value")}')
+            await ptype('standard-sets-value', '3')
+            await ptap('set-to-standard'); ok('set to your standard' in (await ptext('set-to-standard-done') or ''), f'{size} apply message {await ptext("set-to-standard-done")!r}')
+            await ptap('standard-done'); ok(not await shown(pg, 'standard-panel', 300, root=False), f'{size} Done did not close the panel')
             ok(len(await rows_text(pg)) == 3, f'{size} standard not applied: {len(await rows_text(pg))} rows')
             await tap(pg, f'tile-{ids[0]}'); ok(await checked_count(pg) == 1, f'{size} apply changed checked sets')
-            await tap(pg, 'sets-gear'); await tap(pg, 'std-workout-settings'); ok(await on(pg, '/workout-settings'), f'{size} Workout settings link went to {await path(pg)}')
-            # 11 Resume bar (only once the integrator wires it)
-            if await shown(pg, 'resume-bar', 800, root=False):
-                ok(await text_any(pg, 'resume-bar-line') is not None, f'{size} resume bar has no line')
-                await tap(pg, 'resume-bar-resume', root=False); ok(await on(pg, '/workout'), f'{size} Resume went to {await path(pg)}')
-            else:
-                if 'resume bar not wired' not in notes: notes.append('resume bar not wired')
-                await tap(pg, 'main-workout', root=False); ok(await on(pg, '/workout'), f'{size} Workout button during a workout went to {await path(pg)}')
+            await tap(pg, 'sets-gear'); await ptap('open-workout-settings'); ok(await on(pg, '/workout-settings'), f'{size} Workout settings link went to {await path(pg)}')
+            # 11 Resume bar (wired in the joining pass): shown on Workout settings, clear of the bottom bar, Resume goes back
+            ok(await shown(pg, 'resume-bar', 2500, root=False), f'{size} no Resume bar on Workout settings during a workout')
+            ok(await text_any(pg, 'resume-bar-line') is not None, f'{size} resume bar has no line')
+            clear = await pg.evaluate("""()=>{const v=e=>[...document.querySelectorAll('[data-testid="'+e+'"]')].find(n=>n.getBoundingClientRect().height>0);const r=v('resume-bar'),b=v('bottom-bar');if(!r)return false;if(!b)return true;return r.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1}""")
+            ok(clear, f'{size} Resume bar overlaps the bottom bar')
+            await tap(pg, 'resume-bar-resume', root=False); ok(await on(pg, '/workout'), f'{size} Resume went to {await path(pg)}')
+            ok(not await shown(pg, 'resume-bar', 300, root=False), f'{size} Resume bar shows on the Workout screen')
             ok(await checked_count(pg) == 1 and await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} resume lost the place or sets')
 
             # 12 jump chips scroll to their sections
@@ -304,6 +323,9 @@ async def run(size, reps):
             ok(not await q(pg, 'comment-edit-c1'), f'{size} Edit on someone else comment')
             # 14 links out of the screen
             await tap(pg, 'ask-coach'); ok(await on(pg, '/ai-coach'), f'{size} Ask the coach went to {await path(pg)}')
+            await pg.wait_for_timeout(300)
+            box = await pg.evaluate("""()=>{const e=[...document.querySelectorAll('[data-testid="coach-input"]')].find(n=>n.getBoundingClientRect().height>0);return e?e.value:null}""")
+            ok(box is not None and box.startswith('About '), f'{size} Ask the coach did not start the message with About: {box!r}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')
             await tap(pg, 'change-groups'); ok(await on(pg, '/pick-exercises') and await shown(pg, 'step-switch', root=False), f'{size} Change groups went to {await path(pg)}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')

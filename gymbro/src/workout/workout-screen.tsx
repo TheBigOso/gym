@@ -14,8 +14,10 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { BannerAd } from '@/home/banner-ad';
+import { openCoach } from '@/coach/actions';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { exerciseById } from '@/pick/library';
+import { StandardPanel } from '@/pick/your-workout/standard-panel';
 import { setPicked, toggleStarred } from '@/pick/picks';
 import { open, useGoTo } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
@@ -27,7 +29,6 @@ import { ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
 import { SetsCard } from './sets-card';
 import { relatedExercises } from './stand-in';
-import { StandardPanel } from './standard-panel';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
@@ -307,8 +308,8 @@ export function WorkoutScreen() {
           onNext={() => nextId && show(nextId)}
           onFinish={finish}
           onGear={() => setGear(true)}
-          // TODO(integrator): call openCoach({ about: name }) from @/coach/actions (not in this worktree) so the message starts as "About (exercise name)".
-          onAskCoach={() => goTo(screens.coach.path)}
+          // The coach's message box starts with "About (exercise name): " (GYM-133).
+          onAskCoach={() => openCoach({ about: name })}
         />
       )}
     </View>
@@ -409,15 +410,8 @@ export function WorkoutScreen() {
           <Button label="Finish workout" variant="primary" testID="finish-workout" onPress={finish} style={styles.finishButton} />
         </View>
       ) : null}
-      {gear ? (
-        <StandardPanel
-          onClose={() => setGear(false)}
-          onWorkoutSettings={() => {
-            setGear(false);
-            goTo(screens.workoutSettings.path);
-          }}
-        />
-      ) : null}
+      {/* The one Standard sets and reps panel, shared with Your workout (stream 2). */}
+      <StandardPanel visible={gear} onClose={() => setGear(false)} />
     </View>
   );
 }

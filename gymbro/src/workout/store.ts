@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { exerciseById } from '@/pick/library';
-import { getTodayWorkout, setsFor, setTodayWorkout, type PlannedSet } from '@/state/today-workout';
+import { getTodayWorkout, setsFor, setTodayWorkout, type FinishedWorkout, type PlannedSet } from '@/state/today-workout';
 import { setSession, type Session } from '@/state/session';
 
 import { fromKg } from './sets';
@@ -93,7 +93,7 @@ export function startWorkout() {
  */
 export function finishWorkout(session: Session) {
   const today = getTodayWorkout();
-  const exercises = session.pickedExercises.map((id) => ({
+  const exercises: FinishedWorkout['exercises'] = session.pickedExercises.map((id) => ({
     id,
     name: exerciseName(id),
     sets: setsFor(id, lastTime(session, id, today.units), today),
@@ -102,11 +102,11 @@ export function finishWorkout(session: Session) {
   for (const id of current.swappedOut) {
     if (session.pickedExercises.includes(id)) continue;
     const done = (today.sets[id] ?? []).filter((row) => row.done);
-    if (done.length > 0) exercises.push({ id, name: exerciseName(id), sets: done });
+    if (done.length > 0) exercises.push({ id, name: exerciseName(id), sets: done, swappedOut: true });
   }
   const groups = Array.from(new Set(exercises.map((item) => exerciseById(item.id)?.group).filter((g): g is string => Boolean(g))));
   setTodayWorkout({
-    finished: [{ name: today.name, groups, finishedAt: Date.now(), exercises }, ...today.finished],
+    finished: [{ name: today.name, groups, finishedAt: Date.now(), ...(today.startedAt > 0 ? { startedAt: today.startedAt } : {}), exercises }, ...today.finished],
     sets: {},
     currentExercise: '',
     startedAt: 0,

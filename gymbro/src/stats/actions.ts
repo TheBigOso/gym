@@ -6,6 +6,7 @@
 import { setPicked } from '@/pick/picks';
 import { setSession } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, type FinishedWorkout } from '@/state/today-workout';
+import { markSwappedOut } from '@/workout/store';
 
 import { getStats, setStats } from './store';
 
@@ -18,7 +19,9 @@ export function reopenWorkout(workout: FinishedWorkout, picked: string[], exerci
   const today = getTodayWorkout();
   const sets = { ...today.sets };
   for (const exercise of workout.exercises) sets[exercise.id] = exercise.sets;
-  const started = (workout as FinishedWorkout & { startedAt?: number }).startedAt;
+  // A swapped-out exercise stays out of the picks; its checked sets wait in `sets` and count again at the next Finish.
+  for (const exercise of workout.exercises) if (exercise.swappedOut) markSwappedOut(exercise.id);
+  const started = workout.startedAt;
   setTodayWorkout({
     finished: today.finished.filter((item) => item !== workout),
     sets,
@@ -26,7 +29,7 @@ export function reopenWorkout(workout: FinishedWorkout, picked: string[], exerci
     currentExercise: exerciseId ?? today.currentExercise,
     startedAt: today.startedAt || started || workout.finishedAt,
   });
-  const ids = workout.exercises.map((exercise) => exercise.id);
+  const ids = workout.exercises.filter((exercise) => !exercise.swappedOut).map((exercise) => exercise.id);
   setPicked([...ids, ...picked.filter((id) => !ids.includes(id))]);
   setSession({ workoutInProgress: true });
 }

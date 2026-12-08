@@ -2,6 +2,8 @@
  * The Standard sets and reps panel, opened by the gear on Your workout (GYM-89, GYM-183, GYM-138).
  * Its values live in src/state/today-workout.ts, so the gear on the Workout screen shows the same ones.
  * On a phone it fills the screen; on tablet and computer it sits in the middle.
+ * The Workout screen uses this same panel from its gear (joining pass): it passes `visible` and `onClose`,
+ * because the Your workout step can stay mounted underneath and keeps its own open flag in its store.
  */
 
 import { useState } from 'react';
@@ -21,8 +23,9 @@ import { Stepper, Switch } from './controls';
 import { checkSets, stepSets, stepStandardReps } from './numbers';
 import { setView, useView } from './store';
 
-export function StandardPanel() {
+export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose?: () => void } = {}) {
   const view = useView();
+  const shown = visible ?? view.panelOpen;
   const workout = useTodayWorkout();
   const session = useSession();
   const size = useScreenSize();
@@ -33,7 +36,8 @@ export function StandardPanel() {
   const close = () => {
     setMessage('');
     setDone('');
-    setView({ panelOpen: false });
+    if (onClose) onClose();
+    else setView({ panelOpen: false });
   };
 
   // Both boxes cannot be off: turning off the last one keeps it on and says why (GYM-89).
@@ -48,7 +52,7 @@ export function StandardPanel() {
   };
 
   return (
-    <Modal visible={view.panelOpen} transparent animationType="none" onRequestClose={close}>
+    <Modal visible={shown} transparent animationType="none" onRequestClose={close}>
       <View style={[styles.scrim, size !== 'phone' && styles.scrimWide]}>
         <View
           accessibilityViewIsModal

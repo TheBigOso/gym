@@ -118,8 +118,8 @@ export function allWorkouts(finished: FinishedWorkout[], history: HistoryEntry[]
       name: exercise.name,
       sets: exercise.sets.map((set: PlannedSet) => ({ weight: set.weight, reps: set.reps, done: set.done, half: set.half })),
     }));
-    // The start is not on FinishedWorkout yet (asked of the integrator); use it when it is there.
-    const started = (workout as FinishedWorkout & { startedAt?: number }).startedAt;
+    // Measured from the start when the finished workout has it (set at Finish), else 2.5 minutes a checked set.
+    const started = workout.startedAt;
     const allSets = exercises.flatMap((exercise) => exercise.sets);
     const minutes = started && started < workout.finishedAt ? Math.round((workout.finishedAt - started) / 60000) : Math.round(setCount(allSets.filter((set) => set.done)) * 2.5);
     return {

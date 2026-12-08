@@ -47,7 +47,13 @@ export function changeSet(id: string, index: number, change: Partial<Pick<Planne
 export function setTodayToStandard(picks: string[], history: HistoryEntry[]) {
   const workout = getTodayWorkout();
   const sets = { ...workout.sets };
-  for (const id of picks) sets[id] = toStandard(rowsFor(id, history), workout.standardSets, workout.standardReps);
+  // From the Workout screen's gear, sets already checked off keep their numbers.
+  for (const id of picks) {
+    sets[id] = toStandard(rowsFor(id, history), workout.standardSets, workout.standardReps).map((row, at) => {
+      const before = workout.sets[id]?.[at];
+      return before?.done ? before : row;
+    });
+  }
   setTodayWorkout({ sets });
   setView({ openSet: null, stash: {} });
 }
