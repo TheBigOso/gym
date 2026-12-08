@@ -29,6 +29,36 @@ async fn on_pro(pool: &PgPool, set_id: Uuid) -> Option<bool> {
 // ---------- GYM-151 stamping ----------
 
 #[tokio::test]
+async fn two_stamp_runs_at_once_judge_each_new_set_once() {
+    let (pool, _g) = fresh(DB).await;
+    let u = user(&pool, None).await;
+    let t = now();
+    go_pro(&pool, u, t - days(10)).await;
+    let s = session(&pool, u, t - days(2)).await;
+    for i in 0..20 {
+        set(
+            &pool,
+            u,
+            s,
+            "squat",
+            100.0 + f64::from(i),
+            "lb",
+            5.0,
+            t - days(2) + Duration::minutes(i64::from(i) * 3),
+        )
+        .await;
+    }
+    // The stamp job and the ranks job (which stamps first) can fire together.
+    let (a, b) = tokio::join!(stamp::run(&pool), stamp::run(&pool));
+    let (a, b) = (a.unwrap(), b.unwrap());
+    assert_eq!(
+        a.new_sets + b.new_sets,
+        20,
+        "each new set judged once: {a:?} {b:?}"
+    );
+}
+
+#[tokio::test]
 async fn sets_are_stamped_by_when_they_were_lifted() {
     let (pool, _g) = fresh(DB).await;
     let u = user(&pool, None).await;

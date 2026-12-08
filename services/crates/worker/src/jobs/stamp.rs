@@ -29,6 +29,11 @@ const BATCH: i64 = 5000;
 pub async fn run(pool: &PgPool) -> Result<StampReport, JobError> {
     let mut report = StampReport::default();
     let mut tx = pool.begin().await?;
+    // One stamp at a time: the stamp job and the ranks job both stamp, and a slow run (or a second
+    // worker machine) must not judge the same new sets twice at once.
+    sqlx::query("select pg_advisory_xact_lock(hashtext('gym_worker_stamp'))")
+        .execute(&mut *tx)
+        .await?;
     load_body_weights(&mut tx).await?;
 
     let new_sets: Vec<Uuid> = sqlx::query_scalar(
