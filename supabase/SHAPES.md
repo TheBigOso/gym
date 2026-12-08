@@ -42,6 +42,20 @@ All live in `public` unless named `private.`. Service-only ones can be run only 
 - `public.has_feature(feature text) returns boolean`: the signed-in user may use that Pro feature now.
 - `public.ad_status()`: whether to show today's video ad and banners, and whether the account is Pro (GYM-74.1, GYM-111).
 - `public.delete_account(target uuid) returns jsonb` (service only): removes every row of the person in every registered table and returns the Storage files the service must delete (GYM-208).
+- `public.account_storage_files(target uuid)` and `public.account_rows_left(target uuid)` (service only): the files to remove first, and the check that nothing is left.
+
+## Calls for the app (stream 7) and the service (streams 5 and 6)
+Errors carry plain words in `message` and a fixed key in `hint` (for example `bad_name`, `tag_taken`, `too_soon`, `needs_pro`, `not_owner`, `needs_two_factor`, `owner_protected`, `profile_exists`, `name_full`).
+- `create_profile(name text, time_zone text default 'UTC') returns profiles`: the first-login step. Gives the number, makes the Free plan row, workout settings, notification settings and today's ad-free record.
+- `name_problem(name text) returns text`, `tag_available(name text, tag integer) returns boolean`, `suggest_tags(name text, how_many integer default 5) returns smallint[]`: the live checks.
+- `change_profile_name(name text, new_tag integer default null)` returns `(profile_name, tag_number, tag_changed)`. Free on a clash gets a new number; Pro on a clash gets `tag_taken`.
+- `choose_tag(new_tag integer) returns profiles`: Pro only.
+- `set_avatar(path text)` (Pro only, path starts with the user's id and a slash), `remove_avatar()`.
+- `ad_status()` returns `(show_video_ad, show_banners, is_pro, today)`; `record_ad_shown(how text default 'shown')` (`shown` or `go_pro`).
+- `save_workout_settings(new_goal text, new_style text) returns workout_settings`; `style_reps(style text) returns smallint[]`.
+- `register_push_token(new_token text, new_platform text)`.
+- `grant_developer(target uuid)`, `remove_developer(target uuid)`: owner with a two-factor session only. `developer_list()`: developers only.
+- `service_set_entitlement(target, new_plan, new_billing_period, new_store, new_will_renew, new_renews_at, new_ends_at, new_payment_problem, at_time)` (service only): the one way a plan changes; opens and closes `pro_periods`.
 
 ## Delete account hook (every stream must do this)
 `delete_account` walks a list of tables, `private.account_data`. Every table that holds a person's rows must be in it, in the same migration that creates the table:
