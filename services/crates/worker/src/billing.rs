@@ -7,9 +7,13 @@
 //!   renewal payment turns Pro off at once with payment_problem; a later renewal turns it back on.
 //! - The whole apply runs in one transaction: if it fails, nothing is stored and the webhook answers
 //!   an error, so RevenueCat sends the event again.
+//! - `POST /v1/billing/refresh` reads the subscriber from RevenueCat's REST api and applies it with
+//!   [`apply_subscriber`], the same rules in the same functions, so a purchase shows at once even
+//!   before its webhook arrives. The api runs both inside its own transaction as `service_role`
+//!   (the `_in` functions take that transaction); the worker uses the pool wrappers.
 
-use gymbro_clients::revenuecat::{Event, EventType};
-use sqlx::PgPool;
+use gymbro_clients::revenuecat::{BillingPeriod, Event, EventType, Subscriber};
+use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -89,12 +93,25 @@ enum Change {
     Nothing,
 }
 
+/// Applies one event in its own transaction (the worker and its tests).
 pub async fn apply_revenuecat_event(
     pool: &PgPool,
     event: &Event,
     settings: &BillingSettings,
 ) -> Result<Outcome, sqlx::Error> {
     let mut tx = pool.begin().await?;
+    let outcome = apply_revenuecat_event_in(&mut tx, event, settings).await?;
+    tx.commit().await?;
+    Ok(outcome)
+}
+
+/// Applies one event inside the caller's transaction. The caller commits; on an error it must
+/// roll back (drop the transaction) so nothing is half stored.
+pub async fn apply_revenuecat_event_in(
+    tx: &mut PgConnection,
+    event: &Event,
+    settings: &BillingSettings,
+) -> Result<Outcome, sqlx::Error> {
     let profile: Option<Uuid> = match event.user_id {
         Some(id) => {
             sqlx::query_scalar("select id from public.profiles where id = $1")
@@ -121,7 +138,6 @@ pub async fn apply_revenuecat_event(
                 .fetch_optional(&mut *tx)
                 .await?;
         if matches!(processed, Some(Some(_))) || profile.is_none() {
-            tx.commit().await?;
             return Ok(if profile.is_none() {
                 Outcome::NoProfile
             } else {
@@ -136,16 +152,29 @@ pub async fn apply_revenuecat_event(
             .await?;
     }
     let Some(user_id) = profile else {
-        tx.commit().await?;
         return Ok(Outcome::NoProfile);
     };
 
+    let current = read_plan(&mut *tx, user_id).await?;
+    let change = decide(event, settings, &current, OffsetDateTime::now_utc());
+    let store = store_name(event.store.as_deref())
+        .map(str::to_string)
+        .or(current.store.clone());
+    let outcome = write_change(&mut *tx, user_id, change, event.billing_period, store).await?;
+    sqlx::query("update public.billing_events set processed_at = now() where id = $1")
+        .bind(&event.id)
+        .execute(&mut *tx)
+        .await?;
+    Ok(outcome)
+}
+
+async fn read_plan(conn: &mut PgConnection, user_id: Uuid) -> Result<Plan, sqlx::Error> {
     let current: Option<(String, Option<String>, Option<OffsetDateTime>)> =
         sqlx::query_as("select plan, store, renews_at from public.entitlements where user_id = $1")
             .bind(user_id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut *conn)
             .await?;
-    let current = current
+    Ok(current
         .map(|(plan, store, renews_at)| Plan {
             plan,
             store,
@@ -155,14 +184,19 @@ pub async fn apply_revenuecat_event(
             plan: "free".into(),
             store: None,
             renews_at: None,
-        });
+        }))
+}
 
-    let change = decide(event, settings, &current, OffsetDateTime::now_utc());
-    let store = store_name(event.store.as_deref())
-        .map(str::to_string)
-        .or(current.store.clone());
-    let outcome = match change {
-        Change::Nothing => Outcome::Recorded,
+/// Makes the change through public.service_set_entitlement, the one way plans change.
+async fn write_change(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    change: Change,
+    period: Option<BillingPeriod>,
+    store: Option<String>,
+) -> Result<Outcome, sqlx::Error> {
+    match change {
+        Change::Nothing => Ok(Outcome::Recorded),
         Change::Pro {
             will_renew,
             renews_at,
@@ -173,15 +207,15 @@ pub async fn apply_revenuecat_event(
                 "select public.service_set_entitlement($1, 'pro', $2, $3, $4, $5, $6, false, $7)",
             )
             .bind(user_id)
-            .bind(event.billing_period.map(|p| p.as_str()))
+            .bind(period.map(|p| p.as_str()))
             .bind(store)
             .bind(will_renew)
             .bind(renews_at)
             .bind(ends_at)
             .bind(at)
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await?;
-            Outcome::Applied
+            Ok(Outcome::Applied)
         }
         Change::Free {
             payment_problem,
@@ -194,17 +228,140 @@ pub async fn apply_revenuecat_event(
                 .bind(ends_at)
                 .bind(payment_problem)
                 .bind(at)
-                .execute(&mut *tx)
+                .execute(&mut *conn)
                 .await?;
-            Outcome::Applied
+            Ok(Outcome::Applied)
         }
+    }
+}
+
+/// RevenueCat REST store names (lower case) to the entitlements.store values.
+pub fn rest_store_name(store: Option<&str>) -> Option<&'static str> {
+    match store? {
+        "app_store" | "mac_app_store" => Some("app_store"),
+        "play_store" => Some("play_store"),
+        "stripe" | "rc_billing" | "paddle" => Some("web"),
+        _ => None,
+    }
+}
+
+/// Reads the subscriber RevenueCat holds for `user_id` into the plan, inside the caller's
+/// transaction, and returns the Entitlement the app shows:
+/// `{plan, billing_period, store, will_renew, renews_at, ends_at, payment_problem}`.
+///
+/// - Pro while the Pro entitlement has not expired (no end date means a lifetime purchase).
+/// - A failed renewal payment turns Pro off at once with payment_problem, as the webhook does.
+/// - A refunded purchase, or a sandbox purchase while sandbox is off, gives no Pro.
+/// - Pro given by hand (Pro with no store, for example the owner) is never taken away here: only a
+///   store purchase that RevenueCat says has ended turns Pro off.
+/// - A user with no profile yet, or one RevenueCat does not know, is Free and nothing is written.
+pub async fn apply_subscriber_in(
+    tx: &mut PgConnection,
+    user_id: Uuid,
+    subscriber: &Subscriber,
+    settings: &BillingSettings,
+) -> Result<serde_json::Value, sqlx::Error> {
+    let has_profile: bool =
+        sqlx::query_scalar("select exists (select 1 from public.profiles where id = $1)")
+            .bind(user_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if has_profile {
+        let current = read_plan(&mut *tx, user_id).await?;
+        let found = decide_subscriber(subscriber, settings, &current, OffsetDateTime::now_utc());
+        let store = found.store.map(str::to_string).or(current.store.clone());
+        write_change(&mut *tx, user_id, found.change, found.period, store).await?;
+    }
+    entitlement_json(&mut *tx, user_id).await
+}
+
+/// The Entitlement the app shows, read from public.entitlements (Free when there is no row).
+/// Times are ISO 8601 text.
+pub async fn entitlement_json(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<serde_json::Value, sqlx::Error> {
+    let row: Option<serde_json::Value> = sqlx::query_scalar(
+        "select jsonb_build_object(
+           'plan', plan, 'billing_period', billing_period, 'store', store,
+           'will_renew', will_renew, 'renews_at', renews_at, 'ends_at', ends_at,
+           'payment_problem', payment_problem)
+         from public.entitlements where user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.unwrap_or_else(|| {
+        serde_json::json!({
+            "plan": "free", "billing_period": null, "store": null, "will_renew": false,
+            "renews_at": null, "ends_at": null, "payment_problem": false,
+        })
+    }))
+}
+
+struct Found {
+    change: Change,
+    period: Option<BillingPeriod>,
+    store: Option<&'static str>,
+}
+
+fn decide_subscriber(
+    subscriber: &Subscriber,
+    settings: &BillingSettings,
+    current: &Plan,
+    now: OffsetDateTime,
+) -> Found {
+    let entitlement = subscriber.entitlements.get(&settings.entitlement);
+    let product = entitlement.and_then(|e| e.product_identifier.as_deref());
+    let sub = product.and_then(|p| subscriber.subscriptions.get(p));
+    let period = product.and_then(BillingPeriod::from_product);
+    let store = rest_store_name(sub.and_then(|s| s.store.as_deref()));
+    let found = |change| Found {
+        change,
+        period,
+        store,
     };
-    sqlx::query("update public.billing_events set processed_at = now() where id = $1")
-        .bind(&event.id)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(outcome)
+
+    let refunded = sub.is_some_and(|s| s.refunded_at.is_some());
+    let sandbox_off = sub.is_some_and(|s| s.is_sandbox) && !settings.allow_sandbox;
+    let billing_issue = sub.is_some_and(|s| s.billing_issues_detected_at.is_some());
+    let expires = entitlement.and_then(|e| e.expires_date);
+    let active =
+        entitlement.is_some() && !refunded && !sandbox_off && expires.is_none_or(|e| e > now);
+
+    if active && !billing_issue {
+        let renews = expires.is_some() && sub.is_some_and(|s| s.unsubscribe_detected_at.is_none());
+        let at = entitlement
+            .and_then(|e| e.purchase_date)
+            .unwrap_or(now)
+            .min(now);
+        return found(Change::Pro {
+            will_renew: renews,
+            renews_at: if renews { expires } else { None },
+            ends_at: if renews { None } else { expires },
+            at,
+        });
+    }
+    if current.plan != "pro" {
+        // Already Free. Mark a failed payment so the app can say so; otherwise nothing to change.
+        if active && billing_issue {
+            return found(Change::Free {
+                payment_problem: true,
+                ends_at: None,
+                at: now,
+            });
+        }
+        return found(Change::Nothing);
+    }
+    if current.store.is_none() {
+        return found(Change::Nothing); // Pro given by hand, not by a store
+    }
+    let ended = expires.unwrap_or(now).min(now);
+    found(Change::Free {
+        payment_problem: billing_issue,
+        ends_at: Some(ended),
+        at: ended,
+    })
 }
 
 fn decide(

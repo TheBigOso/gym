@@ -7,11 +7,14 @@
 //! Applying an event to the database is in the worker crate (`gymbro_worker::billing`), so the api
 //! service and tests share one code path.
 
+use std::collections::HashMap;
+
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::error::check_status;
 use crate::{env, ClientError};
 
 /// The webhook check: the expected Authorization header value, from the environment.
@@ -60,16 +63,19 @@ impl WebhookAuth {
 /// The RevenueCat REST api, used by `POST /v1/billing/refresh` to read one subscriber
 /// (`GET /v1/subscribers/{app_user_id}`, where app_user_id is the Supabase user id).
 ///
-/// Phase 0 stub: holds the settings only. Stream s3 adds the request and its tests. The secret key
-/// stays on the server (`REVENUECAT_SECRET_KEY`), never in the app, and is never printed.
+/// The secret key stays on the server (`REVENUECAT_SECRET_KEY`), never in the app, and is never
+/// printed (Debug leaves it out).
 #[derive(Clone)]
 pub struct RevenueCatApi {
+    http: reqwest::Client,
     pub base_url: String,
     secret_key: String,
 }
 
 /// RevenueCat's REST address.
 pub const DEFAULT_API_URL: &str = "https://api.revenuecat.com";
+
+const SERVICE: &str = "RevenueCat";
 
 impl std::fmt::Debug for RevenueCatApi {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -82,6 +88,7 @@ impl std::fmt::Debug for RevenueCatApi {
 impl RevenueCatApi {
     pub fn new(base_url: impl Into<String>, secret_key: impl Into<String>) -> Self {
         Self {
+            http: crate::http_client(),
             base_url: base_url.into().trim_end_matches('/').to_string(),
             secret_key: secret_key.into(),
         }
@@ -99,6 +106,106 @@ impl RevenueCatApi {
     pub fn secret_key(&self) -> &str {
         &self.secret_key
     }
+
+    /// Reads one subscriber. RevenueCat makes an empty subscriber for an id it has not seen (and
+    /// a 404 is read the same way), so an unknown user comes back with no entitlements: Free.
+    pub async fn subscriber(&self, app_user_id: &str) -> Result<Subscriber, ClientError> {
+        let mut url = reqwest::Url::parse(&self.base_url).map_err(|e| ClientError::BadEnv {
+            name: "REVENUECAT_API_URL",
+            reason: e.to_string(),
+        })?;
+        url.path_segments_mut()
+            .map_err(|_| ClientError::BadEnv {
+                name: "REVENUECAT_API_URL",
+                reason: "cannot be a base address".into(),
+            })?
+            .pop_if_empty()
+            .extend(["v1", "subscribers", app_user_id]);
+        let response = self
+            .http
+            .get(url)
+            .bearer_auth(&self.secret_key)
+            .header("Accept", "application/json")
+            .send()
+            .await
+            .map_err(ClientError::http(SERVICE))?;
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(Subscriber::default());
+        }
+        let response = check_status(SERVICE, response).await?;
+        let body: SubscriberResponse = response
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))?;
+        Ok(body.subscriber)
+    }
+}
+
+#[derive(Deserialize)]
+struct SubscriberResponse {
+    subscriber: Subscriber,
+}
+
+/// One RevenueCat subscriber, as much of it as the plan needs. Dates are read from RevenueCat's
+/// RFC 3339 text; a date that cannot be read is treated as missing.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+pub struct Subscriber {
+    #[serde(default)]
+    pub original_app_user_id: Option<String>,
+    /// By entitlement id ("pro").
+    #[serde(default)]
+    pub entitlements: HashMap<String, EntitlementInfo>,
+    /// By store product id.
+    #[serde(default)]
+    pub subscriptions: HashMap<String, SubscriptionInfo>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+pub struct EntitlementInfo {
+    /// None means it never ends (a lifetime purchase).
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub expires_date: Option<OffsetDateTime>,
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub grace_period_expires_date: Option<OffsetDateTime>,
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub purchase_date: Option<OffsetDateTime>,
+    #[serde(default)]
+    pub product_identifier: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+pub struct SubscriptionInfo {
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub expires_date: Option<OffsetDateTime>,
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub purchase_date: Option<OffsetDateTime>,
+    /// app_store, mac_app_store, play_store, stripe, rc_billing, paddle, amazon, promotional.
+    #[serde(default)]
+    pub store: Option<String>,
+    #[serde(default)]
+    pub is_sandbox: bool,
+    #[serde(default)]
+    pub period_type: Option<String>,
+    /// Set when the person turned off auto renew.
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub unsubscribe_detected_at: Option<OffsetDateTime>,
+    /// Set when a renewal payment failed; cleared when a renewal goes through.
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub billing_issues_detected_at: Option<OffsetDateTime>,
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub grace_period_expires_date: Option<OffsetDateTime>,
+    #[serde(default, deserialize_with = "rfc3339")]
+    pub refunded_at: Option<OffsetDateTime>,
+}
+
+fn rfc3339<'de, D>(d: D) -> Result<Option<OffsetDateTime>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let text: Option<String> = Option::deserialize(d)?;
+    Ok(text.and_then(|t| {
+        OffsetDateTime::parse(&t, &time::format_description::well_known::Rfc3339).ok()
+    }))
 }
 
 /// RevenueCat event types. Unknown kinds are kept as text and recorded, never applied.
