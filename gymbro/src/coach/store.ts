@@ -19,7 +19,6 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { serverBuild } from '@/server/gate';
 import type { PlannedSet } from '@/state/today-workout';
 
 import { proposalVersions, savedConversation, type CannedReply, type CoachExercise } from './stand-in';
@@ -78,8 +77,11 @@ export type CoachState = {
   liveLoaded: boolean;
 };
 
-// Server builds only: the minifier drops this require with the switch off (src/server/gate.ts).
-const live: typeof import('./server') | null = serverBuild
+// Server builds only. The flag is read here as written, not through serverBuild from @/server/gate: the build
+// inlines process.env.EXPO_PUBLIC_USE_SERVER in this file, so with the switch off the condition is a constant and
+// the minifier drops the require (a serverBuild imported from another module is not folded, so the adapter and
+// supabase-js stayed in the switch-off bundle; check-sync.py step 4 caught it).
+const live: typeof import('./server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('./server')
   : null;
