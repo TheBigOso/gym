@@ -20,10 +20,18 @@ insert into public.friendships (requester_id, addressee_id, status) values
 create table if not exists public.entitlements (user_id uuid primary key, plan text not null, ends_at timestamptz);
 
 -- A posts a record (needs stats) and a workout (needs workouts).
+-- Record posts come only from the server (integrator 9090); the workout post is A's own.
+insert into public.activity_posts (id, user_id, kind, payload) values
+  ('00000000-0000-0000-0000-0000000043a1', '00000000-0000-0000-0000-000000004301', 'record', '{"exercise": "Barbell Bench Press", "lift": "225 lb for 3"}');
 select test_as('00000000-0000-0000-0000-000000004301');
 insert into public.activity_posts (id, kind, payload) values
-  ('00000000-0000-0000-0000-0000000043a1', 'record', '{"exercise": "Barbell Bench Press", "lift": "225 lb for 3"}'),
   ('00000000-0000-0000-0000-0000000043a2', 'workout', '{"title": "Finished Legs"}');
+do $$ begin
+  begin
+    insert into public.activity_posts (kind, payload) values ('record', '{"lift": "999 lb for 99"}');
+    raise exception 'a person posted their own record';
+  exception when insufficient_privilege then null; end;
+end $$;
 reset role;
 
 select test_as('00000000-0000-0000-0000-000000004302');
@@ -112,7 +120,24 @@ do $$ begin
 end $$;
 reset role;
 
--- B (photos switch off, Free) still sees the posted comparison, but never a photo row.
+-- While A's Photos sharing switch is off (the default), no friend sees the post (integrator 9060).
+select test_as('00000000-0000-0000-0000-000000004302');
+do $$ begin
+  assert (select count(*) from public.photo_comparison_posts) = 0, 'photos switch off: friend sees no post';
+  assert (select count(*) from public.activity_feed() where kind = 'photos') = 0, 'photos switch off: not in the feed';
+end $$;
+reset role;
+set local role service_role;
+do $$ begin
+  assert (select count(*) from public.photo_post_paths('00000000-0000-0000-0000-000000004302', (select id from public.photo_comparison_posts))) = 0,
+    'photos switch off: no paths for the friend';
+end $$;
+reset role;
+select test_as('00000000-0000-0000-0000-000000004301');
+update public.sharing_settings set photos = true;
+reset role;
+
+-- A turns Photos on: B (Free, B's own switches off) sees the posted comparison, but never a photo row.
 select test_as('00000000-0000-0000-0000-000000004302');
 do $$ begin
   assert (select count(*) from public.progress_photos) = 0, 'friend never reads photo rows';

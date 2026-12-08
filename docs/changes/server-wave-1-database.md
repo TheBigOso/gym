@@ -34,8 +34,25 @@ Mutation checks: removing the training registration, showing held lifts to frien
 
 ## What is left (needs the real project or a decision)
 - Storage: the `avatars` bucket and its rules are not in any migration; `progress-photos` rules (4030) are only proven on a real project.
-- PostgREST grants, real JWTs (the `aal` claim for grant_developer), the exposed schemas and the advisors: check after the push (push-order.md, section 4 lists them by number).
+- PostgREST grants, real JWTs (the `aal` claim for grant_developer), the exposed schemas and the advisors: check after the push (push-order.md, section 5 lists them by number).
 - `profile_cards` is still readable by every signed-in person (accounts stream rule, needed for comments and leaderboards), so a direct table query can list names that `find_people` hides. Question for Ryan: keep, or allow only card lookups by id plus `find_people`.
 - `workout_sessions.shared` (per workout switch) is not used by friend reads; the GYM-20 Workouts switch alone decides. Friend stats functions (totals, records for a friend) and body weight sharing are not built.
 - Friends with Stats on can see `logged_on_pro` on a set (when the person was Pro).
 - The 4xxx test files commit their rows instead of rolling back; harmless on a fresh test database, but tests after them must not assume an empty database (9030 and 9050 move the owner row inside their own transaction).
+
+## Fixes from validation (second commit)
+| File | What it does |
+|---|---|
+| `9060_fix_photos_switch.sql` | Posted photo comparisons reach a friend only while the poster's Photos sharing switch is on: row rule, `activity_feed` and the service's `photo_post_paths` all check `friend_can_see(user_id, 'photos')` (or the same switch). |
+| `9070_fix_delete_account.sql` | `delete_account(id)` also clears the person's id from other people's rows (every single-column "on delete set null" key to a person: `notifications.from_user_id`, `exercise_youtube_videos.added_by`, `dev_tickets.created_by` and others) and reports them under `cleared`. New `delete_account()` for the Rust endpoint: deletes `auth.uid()`, refuses direct API calls (session user `authenticator`), returns the Storage files. |
+| `9080_fix_definer_search_path.sql` | The three catalog security definer functions run with `search_path = ''`. |
+| `9090_fix_logged_at_and_record_posts.sql` | The app's `set_logs.logged_at` must fall between one day before the workout started and 10 minutes after now, and a checked set keeps its time (uncheck, then check again, gives a new one). Record posts come only from the server. |
+| `9990_fix_function_grants.sql` | Last migration: every function in public and private loses EXECUTE for PUBLIC and anon (anon keeps only the catalog calls), trigger functions lose it for authenticated too, and `purge_removed_saved_workouts` is server only. |
+| `supabase/tests/auth-stub.sql` | Closer to Supabase: `extensions` schema, `auth.jwt()`, and new tables, functions and sequences granted ALL to anon and authenticated by default, so tests catch a missing revoke. |
+| `supabase/scripts/push-order.md` | New section 4: the Rust service connects with the database connection string and uses `set local role authenticated` (no `gymbro_service` role; the check to run once on the project), and how `delete_account()` fits. |
+
+`4300_posts_photos` changed with the rules: the record post is written by the server, and the photo checks turn the poster's Photos switch on first (and prove it hides the post while off).
+
+New tests: 9100 (mentions cleared, nothing points at the deleted person, `delete_account()` deletes only the caller and refuses the `authenticator` login), 9110 (set time window and fixed time, server may correct, records server only, Photos switch on and off at once), 9990 (guard over every function: anon allowlist, no trigger function callable, no PUBLIC EXECUTE, server-only list, definer search_path). Removing 9990 makes its guard fail.
+
+For the Rust stream: `delete_account()` now returns jsonb with `storage_files`; the endpoint should delete those files, then the login.
