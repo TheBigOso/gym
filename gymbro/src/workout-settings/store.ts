@@ -17,7 +17,6 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { useAuth } from '@/server/auth';
-import { serverBuild } from '@/server/gate';
 import { setSession } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout } from '@/state/today-workout';
 
@@ -47,10 +46,14 @@ export type WorkoutSettings = {
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
-const live: typeof import('./server') | null = serverBuild
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('./server')
-  : null;
+// The switch is read here, not through serverBuild from @/server/gate: the build inlines this exact expression, so
+// with the switch off the condition is a constant and the require (with all the server code behind it) is dropped
+// from the bundle. An imported constant is not folded and would keep it (check-sync.py step 4).
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./server')
+    : null;
 
 function starting(): WorkoutSettings {
   const settings: WorkoutSettings = {

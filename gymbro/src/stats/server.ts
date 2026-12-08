@@ -1,6 +1,6 @@
 /**
  * Stats on the server (server wave 2, stream s8). store.ts loads this file only in a server build
- * (`serverBuild ? require('./server') : null`); every call still checks the switch and the sign-in at run time and
+ * (`process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`); every call still checks the switch and the sign-in at run time and
  * answers null when either is missing, so the screen keeps adding up the workouts it has on the device.
  * The logic is in ./adapter.ts (tested with a fake client in adapter.test.ts).
  */

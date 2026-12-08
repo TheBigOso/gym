@@ -245,6 +245,12 @@ export async function recentlyRemoved(client: RpcClient, engine: SyncEngine, use
 export async function restoreSavedWorkout(client: RpcClient, engine: SyncEngine, id: string): Promise<SavedWorkoutRead> {
   // A removal still in the outbox must reach the server first, or its resend would remove the workout again.
   if (await engine.isPending(TABLES.savedWorkouts, id)) {
+    // Send it now rather than at its next retry time: the person is waiting on Restore.
+    for (const change of await engine.outbox.all()) {
+      if (change.table === TABLES.savedWorkouts && change.rowId === id && change.state === 'waiting') {
+        await engine.store.outboxPut({ ...change, nextTryAt: 0 });
+      }
+    }
     await engine.sync();
     if (await engine.isPending(TABLES.savedWorkouts, id)) throw new SavedCallError('offline', 'The removal has not reached the server yet');
   }

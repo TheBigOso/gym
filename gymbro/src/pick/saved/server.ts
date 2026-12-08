@@ -1,6 +1,6 @@
 /**
  * Saved workouts on the server (server wave 2, stream s8; GYM-125 to GYM-128, GYM-177, GYM-192, GYM-201).
- * saved-store.ts loads this file only in a server build (`serverBuild ? require('./server') : null`), and every
+ * saved-store.ts loads this file only in a server build (`process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`), and every
  * call here still checks the switch, the sign-in and the sync engine at run time: with any of them missing it
  * answers null or does nothing, and the store keeps its own copy.
  *

@@ -1,6 +1,6 @@
 /**
  * Workout settings on the server (server wave 2, stream s8). store.ts loads this file only in a server build
- * (`serverBuild ? require('./server') : null`); every call still checks the switch, the sign-in and the sync engine
+ * (`process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`); every call still checks the switch, the sign-in and the sync engine
  * at run time and answers null when any is missing, so the store keeps its stand-in behaviour.
  * The logic is in ./adapter.ts (tested with a fake client in adapter.test.ts).
  */

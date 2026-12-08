@@ -16,7 +16,6 @@ import { Platform } from 'react-native';
 
 import { setPicked } from '@/pick/picks';
 import { useAuth } from '@/server/auth';
-import { serverBuild } from '@/server/gate';
 import { setSession, type Session } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, type PlannedSet } from '@/state/today-workout';
 
@@ -41,10 +40,14 @@ export type RemovedSaved = {
   coach?: boolean;
 };
 
-const live: typeof import('./server') | null = serverBuild
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('./server')
-  : null;
+// The switch is read here, not through serverBuild from @/server/gate: the build inlines this exact expression, so
+// with the switch off the condition is a constant and the require (with all the server code behind it) is dropped
+// from the bundle. An imported constant is not folded and would keep it (check-sync.py step 4).
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./server')
+    : null;
 
 /** Server build: the server id of the coach row (the store calls it 'coach'). */
 let coachServerId: string | null = null;
