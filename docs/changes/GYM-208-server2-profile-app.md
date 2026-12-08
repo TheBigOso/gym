@@ -22,7 +22,7 @@ Branch server2-profile-app (from server2-contracts 1cd189a). App only: no migrat
 ## Tests
 - `gymbro/src/profile/server.test.ts` with `python3 scripts/check-profile-server.py [times]`: 22 node tests against a fake database and a fake api (paths start with the user id; Free cannot set a picture; bucket and set_avatar refusals clean up; name refusals in plain words; queued rows have the real columns; Delete all removes every named file; load reads only own rows; Delete account sends confirm and signs out; owner_protected, offline and server failure delete nothing).
 - `scripts/check-profile.py`: new section 14a for Delete account (both questions, both cancels, stand-in message, stays on Profile, Pro subscription line) and the card in the card list.
-- Switch off: tsc, eslint, check-sync.py 3, check-profile.py at phone, tablet, desktop (numbers in the report).
+- Switch off: tsc and eslint clean; check-sync.py 3 --bundle dist 540 checks, 0 failed (no "supabase" or "gotrue" in the export); check-profile.py phone 272, tablet 273, desktop 273 checks, 0 failed; check-profile-server.py 2 runs, 44 tests passed.
 
 ## Not in this stream / left
 - Posting and removing a photo comparison (`post_photo_comparison`, `remove_photo_post`) belong to s10 (social/server.ts); Progress photos keeps the stand-in post until the integrator joins them.
