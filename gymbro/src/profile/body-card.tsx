@@ -18,7 +18,7 @@ import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 import { setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 
-import { getProfile, setProfile, useProfile } from './store';
+import { addWeighIn, getProfile, setHeight, useProfile } from './store';
 import { Card, Choice, Message, SmallButton, shared } from './ui';
 import {
   dayText,
@@ -43,7 +43,7 @@ function commitHeight(draft: string, units: Units, leaving: boolean): { draft: s
   if (draft.trim() === saved) return { draft: saved, note: leaving ? null : { text: 'Height saved.', warn: false } };
   const height = parseHeight(draft, units);
   if (!height) return { draft: leaving ? saved : draft, note: { text: heightMessage(units), warn: true } };
-  setProfile({ height });
+  setHeight(height);
   return { draft: heightText(height, units), note: { text: 'Height saved.', warn: false } };
 }
 
@@ -134,7 +134,7 @@ export function BodyCard() {
     if (!parsed) return setWeightNote({ text: weightMessage, warn: true });
     setUnusual(weightUnusual(parsed));
     const day = today();
-    setProfile({ weighIns: [...profile.weighIns, { day, weight: parsed }] });
+    addWeighIn(day, parsed);
     setWeight('');
     setWeightNote({ text: `Logged ${weightText(parsed, units)} for ${dayText(day)}.`, warn: false });
   };

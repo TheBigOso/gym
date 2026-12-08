@@ -16,7 +16,7 @@ import { deleteContactMatches } from '@/social/store';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
-import { setProfile, useProfile, type FriendShare, type WorldShare } from './store';
+import { liveProfile, setProfile, setSharing, useProfile, type FriendShare, type WorldShare } from './store';
 import { Card, Message, SmallButton, SwitchRow } from './ui';
 import { weightText } from './units';
 
@@ -95,7 +95,7 @@ export function FriendsCard() {
           label={item.label}
           hint={item.key === 'photos' ? 'Shares your photo list. Separate from posting one comparison.' : undefined}
           on={profile.friends[item.key]}
-          onChange={(next) => setProfile({ friends: { ...profile.friends, [item.key]: next } })}
+          onChange={(next) => setSharing({ friends: { ...profile.friends, [item.key]: next } })}
           testID={`friend-${item.key}`}
         />
       ))}
@@ -103,7 +103,7 @@ export function FriendsCard() {
         label="Let people find me"
         hint="By phone number or email. Off: you never show up in contact matches."
         on={profile.letPeopleFindMe}
-        onChange={(next) => setProfile({ letPeopleFindMe: next })}
+        onChange={(next) => setSharing({ letPeopleFindMe: next })}
         testID="find-me"
       />
       <SmallButton
@@ -159,6 +159,15 @@ export function ContactsCard() {
         label="Delete my contact matches"
         testID="delete-matches"
         onPress={() => {
+          const server = liveProfile();
+          if (server) {
+            // delete_contact_matches on the server (GYM-164), then the matches shown on this device.
+            return void server.deleteContactMatches().then((result) => {
+              if (result && !result.ok) return setMessage(`Not deleted. ${result.message}`);
+              deleteContactMatches();
+              setMessage('Contact matches deleted. Friends you accepted stay friends.');
+            });
+          }
           // Social's matches go (People you may know from contacts); friends stay friends.
           deleteContactMatches();
           setMessage('Contact matches deleted. Friends you accepted stay friends.');

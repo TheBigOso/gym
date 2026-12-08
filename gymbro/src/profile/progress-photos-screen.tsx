@@ -6,7 +6,8 @@
  * Nothing leaves the device, even after Allow.
  */
 
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -19,8 +20,8 @@ import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
 import { PhotoTile, poseLabel } from './photo-tile';
-import { addTodayPhoto } from './photos-card';
-import { deletePhotos, poses, setProfile, useProfile, type Pose, type ProgressPhoto } from './store';
+import { addTodayPhoto, addTodayPhotoOnServer } from './photos-card';
+import { deletePhotos, liveProfile, poses, refreshProfile, setPhotoPermission, setProfile, useProfile, type Pose, type ProgressPhoto } from './store';
 import { Card, Choice, LockedCard, Message, PrivateTag, SmallButton, SwitchRow, shared } from './ui';
 import { dayText, today, weightText, type Units } from './units';
 import { useDialogFocus } from './use-dialog-focus';
@@ -124,8 +125,17 @@ function AllPhotos({ onBack }: { onBack: () => void }) {
                 testID="delete-all-yes"
                 style={styles.equalButton}
                 onPress={() => {
-                  deletePhotos(profile.photos.map((p) => p.id));
                   setConfirm(false);
+                  const server = liveProfile();
+                  if (server) {
+                    // delete_all_my_photos removes every row, then the files go (GYM-207).
+                    return void server.deleteAllPhotos().then((result) => {
+                      if (result && !result.ok) return setMessage(`Not deleted. ${result.message}`);
+                      setProfile({ photos: [], posts: [] });
+                      setMessage('All your progress photos are deleted.');
+                    });
+                  }
+                  deletePhotos(profile.photos.map((p) => p.id));
                   setMessage('All your progress photos are deleted.');
                 }}
               />
@@ -151,6 +161,12 @@ export function ProgressPhotosScreen() {
   const [asking, setAsking] = useState<'' | 'compare' | 'post'>('');
   const [message, setMessage] = useState('');
   const behind = useInert(asking !== '');
+  // Server on: the photos and permission come from the server each time the screen opens (no-op otherwise).
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile();
+    }, [])
+  );
 
   const day = today();
   const ofPose = profile.photos.filter((photo) => photo.pose === pose);
@@ -166,7 +182,7 @@ export function ProgressPhotosScreen() {
   };
 
   const allow = () => {
-    setProfile({ photoPermission: 'allowed' });
+    setPhotoPermission('allowed');
     if (asking === 'post') postNow();
     setAsking('');
   };
@@ -216,6 +232,8 @@ export function ProgressPhotosScreen() {
                   primary
                   testID="take-photo"
                   onPress={() => {
+                    const onServer = addTodayPhotoOnServer(pose);
+                    if (onServer) return void onServer.then(setMessage);
                     addTodayPhoto(pose);
                     setMessage(`Stand-in ${poseLabel(pose)} photo saved for ${dayText(day)}. The camera and photo library come in a later ticket.`);
                   }}
@@ -256,7 +274,7 @@ export function ProgressPhotosScreen() {
                   ) : profile.photoPermission === 'notNow' ? (
                     <View style={styles.group} testID="changed-not-now">
                       <Text style={type.small}>Photo comparison is off, so nothing was sent. Your photo is saved.</Text>
-                      <SmallButton label="Allow photo comparison" testID="allow-later" onPress={() => setProfile({ photoPermission: 'allowed' })} />
+                      <SmallButton label="Allow photo comparison" testID="allow-later" onPress={() => setPhotoPermission('allowed')} />
                     </View>
                   ) : (
                     <View style={styles.group} testID="changed-result">
@@ -312,7 +330,7 @@ export function ProgressPhotosScreen() {
         <PermissionSheet
           onAllow={allow}
           onNotNow={() => {
-            setProfile({ photoPermission: 'notNow' });
+            setPhotoPermission('notNow');
             setAsking('');
             setMessage('Your photo is saved. Nothing was sent.');
           }}

@@ -17,7 +17,7 @@ import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
-import { setProfile, useProfile, type NoticeKind } from './store';
+import { setNotices, setProfile, useProfile, type NoticeKind } from './store';
 import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
 
 const noticeSwitches: { key: NoticeKind; label: string }[] = [
@@ -131,7 +131,7 @@ export function NoticesCard() {
           key={item.key}
           label={item.label}
           on={profile.notices[item.key]}
-          onChange={(next) => setProfile({ notices: { ...profile.notices, [item.key]: next } })}
+          onChange={(next) => setNotices({ ...profile.notices, [item.key]: next })}
           testID={`notice-${item.key}`}
         />
       ))}
