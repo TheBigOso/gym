@@ -121,7 +121,21 @@ export function SearchSheet() {
     // Pick exercises goes back to its first step when it is left; coming back from here shows the exercise list.
     setSession({ pickStep: session.selectedGroups.length > 0 ? 'exercises' : 'groups' });
     goTo(screen.back.path);
+    // The sheet is its own screen, so focus would fall to the page body: give it back to the button that opened it.
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      setTimeout(() => {
+        const opener = document.querySelector<HTMLElement>('[data-testid="screen-4"] [data-testid="search-all"]');
+        opener?.focus();
+      }, 120);
+    }
   };
+
+  // On the web, keyboard focus starts in the search box when the sheet opens.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const timer = setTimeout(() => input.current?.focus(), 60);
+    return () => clearTimeout(timer);
+  }, []);
 
   // On the web Escape closes the sheet, like Close.
   const closeRef = useRef(close);

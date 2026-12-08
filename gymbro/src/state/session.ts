@@ -64,12 +64,16 @@ export type Session = {
   trail: string[];
 };
 
+/** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
+const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
+
 function startingSession(): Session {
   const session: Session = {
     signedIn: true,
     plan: 'free',
     proPeriod: 'monthly',
-    isDeveloper: true,
+    // Developer status comes from the server (GYM-77.1). Until then only test builds have it.
+    isDeveloper: testBuild,
     workoutInProgress: false,
     profileName: 'TheBigOso#7777',
     goal: 'muscle size',
@@ -91,7 +95,7 @@ function startingSession(): Session {
     lastScreen: '',
     trail: [],
   };
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  if (testBuild && Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('plan') === 'pro') session.plan = 'pro';
     if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';

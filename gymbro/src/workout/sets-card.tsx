@@ -194,7 +194,7 @@ export function SetsCard({
       </View>
 
       {nextName ? (
-        <Button label={`Next: ${nextName}`} variant="primary" testID="sets-next" onPress={onNext} lines={2} />
+        <Button label={`Next: ${nextName}`} variant="primary" testID="sets-next" onPress={onNext} lines={3} />
       ) : inProgress ? (
         <Button label="Finish: see your stats" variant="primary" testID="sets-finish" onPress={onFinish} lines={2} />
       ) : null}
