@@ -6,8 +6,9 @@
 import type { HistoryEntry } from '@/home/history';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
-import { setSession } from '@/state/session';
+import { setSession, type Session } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, setsFor, type PlannedSet, type TodayWorkout } from '@/state/today-workout';
+import { finishWorkout } from '@/workout/store';
 
 import { lastTimeFor, resize, toStandard } from './numbers';
 import { getView, setView } from './store';
@@ -74,6 +75,45 @@ export function startWorkout(picks: string[], history: HistoryEntry[]) {
   const sets: Record<string, PlannedSet[]> = { ...getTodayWorkout().sets };
   for (const id of picks) sets[id] = rowsFor(id, history).map((row) => ({ ...row, done: false }));
   setTodayWorkout({ sets, startedAt: Date.now(), currentExercise: picks[0] });
+  setSession({ workoutInProgress: true });
+  setView({ openSet: null, panelOpen: false });
+  open(screens.workout.path);
+}
+
+/**
+ * Start workout while a workout is going, "Add to my workout" (Ryan, 2026-12-08): the picks on Your workout join
+ * the running workout. Sets already checked stay checked, new exercises bring the sets shown on their cards,
+ * and the start time and the open exercise do not change. Then the Workout screen opens.
+ */
+export function addToWorkout(picks: string[], history: HistoryEntry[]) {
+  if (picks.length === 0) return;
+  const sets: Record<string, PlannedSet[]> = { ...getTodayWorkout().sets };
+  for (const id of picks) sets[id] = rowsFor(id, history);
+  setTodayWorkout({ sets });
+  setSession({ workoutInProgress: true });
+  setView({ openSet: null, panelOpen: false });
+  open(screens.workout.path);
+}
+
+/**
+ * Start workout while a workout is going, "Start new" (Ryan, 2026-12-08): the running workout is finished and
+ * saved to today's finished workouts first, the same as Finish, then a new one starts with the picks on
+ * Your workout, every set unchecked. The old workout keeps the exercises that have a checked set (all of the
+ * picks when nothing is checked yet), so exercises just picked for the new workout are not counted twice.
+ */
+export function startNewWorkout(session: Session) {
+  const picks = session.pickedExercises;
+  if (picks.length === 0) return;
+  const today = getTodayWorkout();
+  const planned: Record<string, PlannedSet[]> = {};
+  const done: string[] = [];
+  for (const id of picks) {
+    const rows = rowsFor(id, session.history, today);
+    if (rows.some((row) => row.done)) done.push(id);
+    planned[id] = rows.map((row) => ({ ...row, done: false }));
+  }
+  finishWorkout({ ...session, pickedExercises: done.length > 0 ? done : picks });
+  setTodayWorkout({ sets: planned, startedAt: Date.now(), currentExercise: picks[0] });
   setSession({ workoutInProgress: true });
   setView({ openSet: null, panelOpen: false });
   open(screens.workout.path);

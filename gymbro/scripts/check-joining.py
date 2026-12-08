@@ -113,6 +113,15 @@ async def run(size, reps):
             await tap(pg, S('set-1', 'screen-5')); await tap(pg, S('set-done-1', 'screen-5'))
             ok(await tap(pg, S('finish-workout', 'screen-5')), f'{size} no Finish workout')
             ok(await on(pg, '/stats'), f'{size} Finish went to {await path(pg)}')
+            # Ryan 2026-12-08: "Workout finished. Undo" on Stats after Finish; Undo reopens the workout as it was (Pro)
+            bar = await text(pg, S('stats-undo-bar', 'screen-6')) or ''
+            ok('Workout finished.' in bar and 'Undo' in bar, f'{size} no Workout finished. Undo on Stats: {bar!r}')
+            ok(await tap(pg, S('stats-undo', 'screen-6')), f'{size} no Undo on Stats')
+            ok(await on(pg, '/workout'), f'{size} Undo went to {await path(pg)}')
+            done_marks = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="set-row-"]')].filter(e=>e.getBoundingClientRect().height>0&&e.innerText.includes('\u2713')).length""")
+            ok(done_marks == 1 and await shown(pg, S('finish-workout', 'screen-5')), f'{size} Undo did not reopen the workout with its checked set: {done_marks}')
+            ok(await tap(pg, S('finish-workout', 'screen-5')), f'{size} no Finish workout after Undo')
+            ok(await on(pg, '/stats'), f'{size} Finish after Undo went to {await path(pg)}')
             time_tile = await text(pg, S('stats-tile-time', 'screen-6')) or ''
             # One checked set without a start would read 3 min (2.5 a set); measured from the start it is 0 or 1 min.
             ok(('0 min' in time_tile or '1 min' in time_tile) and '3 min' not in time_tile, f'{size} time training not measured from the start: {time_tile!r}')
@@ -245,6 +254,30 @@ async def run(size, reps):
             await open_menu(pg, size)
             await tap(pg, S('line-privacy'))
             ok(await on(pg, '/profile') and 'part=privacy' in await search(pg), f'{size} Privacy line went to {await path(pg)}{await search(pg)}')
+
+            # 9 Ryan 2026-12-08: Free gets the Undo too, from the strip Finish, and it goes away after about 8 seconds
+            await go(pg, '/', '?noAds=1')
+            await tap(pg, S('group-Chest', 'screen-3')); await tap(pg, S('next-pick')); await on(pg, '/pick-exercises')
+            first = await pg.evaluate("""()=>{const e=[...document.querySelectorAll('[data-testid="screen-4"] [data-testid^="ex-pick-"]')].find(e=>e.getBoundingClientRect().height>0);return e?e.dataset.testid:null}""")
+            if first: await tap(pg, S(first, 'screen-4'))
+            await tap(pg, S('lets-go', 'screen-4')); await tap(pg, S('start-workout-pick', 'screen-4')); await on(pg, '/workout')
+            ok(await tap(pg, S('strip-finish', 'screen-5')), f'{size} Free: no strip Finish')
+            ok(await on(pg, '/stats'), f'{size} Free: strip Finish went to {await path(pg)}')
+            ok(await shown(pg, S('stats-undo', 'screen-6')), f'{size} Free: no Undo after the strip Finish')
+            await pg.wait_for_timeout(5000)
+            ok(await shown(pg, S('stats-undo', 'screen-6'), 200), f'{size} Free: Undo gone before 8 seconds')
+            await pg.wait_for_timeout(3600)
+            ok(not await shown(pg, S('stats-undo-bar', 'screen-6'), 200), f'{size} Free: Undo still shown after 8 seconds')
+            # Free: Undo from the strip Finish reopens the workout; leaving Stats ends the Undo
+            ok(await tap(pg, S('stats-back-to-workout', 'screen-6')) and await on(pg, '/workout'), f'{size} Free: Back to the workout went to {await path(pg)}')
+            await tap(pg, S('strip-finish', 'screen-5')); await on(pg, '/stats')
+            ok(await tap(pg, S('stats-undo', 'screen-6')) and await on(pg, '/workout'), f'{size} Free: Undo went to {await path(pg)}')
+            ok(await shown(pg, S('strip-finish', 'screen-5')), f'{size} Free: workout not in progress after Undo')
+            await tap(pg, S('strip-finish', 'screen-5')); await on(pg, '/stats')
+            ok(await shown(pg, S('stats-undo', 'screen-6')), f'{size} Free: no Undo after the second Finish')
+            await tap(pg, S('main-home')); await on(pg, '/')
+            await tap(pg, S('all-history', 'screen-3')); await on(pg, '/stats')
+            ok(await path(pg) == '/stats' and not await shown(pg, S('stats-undo-bar', 'screen-6'), 600), f'{size} Free: Undo still offered after leaving Stats ({await path(pg)})')
 
             # 8 top-bar search and side menu line heights
             if size != 'phone':

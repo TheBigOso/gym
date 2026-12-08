@@ -1,0 +1,27 @@
+[package]
+name = "gymbro-worker"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Scheduled jobs: Pro stamping of sets, leaderboard rows, Pro expiry, Pro end notices, clean-ups, RevenueCat event apply"
+
+[[bin]]
+name = "gymbro-worker"
+path = "src/main.rs"
+
+[dependencies]
+gymbro-clients.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-cron-scheduler.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true

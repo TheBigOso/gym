@@ -1,0 +1,23 @@
+[package]
+name = "gymbro-clients"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Outside service clients: Claude (AI coach and ticket drafts), GitHub issues, RevenueCat webhooks, Resend email, Expo push"
+
+[dependencies]
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true
+tokio.workspace = true

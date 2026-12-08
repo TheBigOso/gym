@@ -25,6 +25,10 @@ Files: `gymbro/src/app/stats.tsx`, `gymbro/src/stats/` (stats-screen.tsx, data.t
 - Free Done (on the short summary after Finish) reads "Done". As built.
 - Where you left off shows for today's workout only. As built.
 
+## Ryan's answers (2026-12-08)
+- Finish undo: after any Finish on the Workout screen, Stats shows "Workout finished. Undo" (`stats-undo-bar`, `stats-undo`) under the title, for Free and Pro, for about 8 seconds (`undoMs` in `src/workout/store.ts`) and until the person leaves Stats (useFocusEffect clears it on leaving). Undo (`undoFinish` in `src/stats/actions.ts`) uses `reopenWorkout`, the mirror of Finish, plus the open exercise and the removed sets Finish cleared, then goes back to /workout. A Stats address with ?finished=&from=finish alone never offers Undo.
+- Checks: `check-stats.py` checks that no Undo shows without a real Finish; `check-joining.py` walks the cross-screen Undo: Pro (floating Finish, Undo, the checked set still checked, Finish again, time still measured from the start) and Free (strip Finish, still shown at 5 seconds, gone after 8.6, Undo after Back to the workout, gone after leaving Stats and coming back through All history).
+
 ## Validation lows fixed (2026-12-07)
 - The reps line now has its own band above the bars, with the reps value over each dot and the legend "Line: reps" (bars: "Bars: weight moved (lb)"), so a dot or line never sits on a bar's value label.
 - The bar value label uses the same one decimal formatting as the Weight moved tile (the unit is in the legend).

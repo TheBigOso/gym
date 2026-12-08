@@ -1,0 +1,100 @@
+# DRAFT (server stream 1, 2026-12-08). Supabase CLI settings for local development and for matching the dev project.
+# Not yet checked with the CLI (its binary cannot be downloaded in the cloud workspace): run `supabase start` on a
+# machine that has it and fix any key the CLI refuses. The real project's Auth settings are set in the dashboard
+# (or with `supabase config push`) by the integrator after Ryan approves. No secrets here: every secret is env(...).
+
+project_id = "gymbro"
+
+[api]
+enabled = true
+port = 54321
+# Only public is exposed. The private schema (helpers, the delete account list) is never served.
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+# The app's address. Changes once the app name and domain are chosen (CLAUDE.md, plan decision 7).
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["gymbro://auth-callback", "http://localhost:8081/auth-callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+enable_anonymous_sign_ins = false
+# Password: 12 characters, a letter, a number, a symbol (GYM-101). Supabase has no "letter, digit and symbol"
+# setting, so letters_digits is set here and the symbol rule is repeated by the app and the Rust service.
+minimum_password_length = 12
+password_requirements = "letters_digits"
+
+[auth.rate_limit]
+email_sent = 30
+
+[auth.email]
+enable_signup = true
+# Confirm email on; links last 1 hour; 20 seconds between emails (GYM-107, Ryan Q7).
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+max_frequency = "20s"
+otp_length = 6
+otp_expiry = 3600
+
+# Email goes through Resend once the app domain exists (plan part 4). Off until then.
+[auth.email.smtp]
+enabled = false
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "no-reply@example.com"
+sender_name = "gymbro"
+
+# Two-factor: owner and developer accounts must use it (Ryan, 2026-12-08). grant_developer and remove_developer
+# refuse a session without aal2. Everyone else may turn it on later.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.mfa.phone]
+enroll_enabled = false
+verify_enabled = false
+
+# OAuth with PKCE (GYM-03, GYM-97). Off until the developer accounts exist (wave 2).
+[auth.external.apple]
+enabled = false
+client_id = "env(SUPABASE_AUTH_APPLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_APPLE_SECRET)"
+redirect_uri = ""
+
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
+redirect_uri = ""
+
+[auth.external.facebook]
+enabled = false
+client_id = "env(SUPABASE_AUTH_FACEBOOK_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_FACEBOOK_SECRET)"
+redirect_uri = ""
+
+# The growing wait after 5 wrong passwords runs in the Rust service through this hook (plan part 3). Off until deployed.
+[auth.hook.password_verification_attempt]
+enabled = false
+uri = "env(PASSWORD_HOOK_URI)"
+secrets = "env(PASSWORD_HOOK_SECRET)"

@@ -22,6 +22,7 @@ export function NumberBox({
   wide,
   typeable = true,
   onMinus,
+  onSame,
 }: {
   value: number;
   label: string;
@@ -29,21 +30,36 @@ export function NumberBox({
   testID: string;
   wide?: boolean;
   typeable?: boolean;
-  /** A minus sign was typed (it is dropped from the box); the caller says why, for example "Weight can't be below 0." */
+  /**
+   * A minus sign was typed; the caller says why, for example "Weight can't be below 0." The minus stays in the box
+   * while typing, so "-3" is never read as 3, and on leaving the box the old number comes back.
+   */
   onMinus?: () => void;
+  /** The number already shown was typed again: nothing changes, but an old message should go. */
+  onSame?: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const typedSomething = useRef(false);
   const commit = () => {
+    const typedIn = typedSomething.current;
+    typedSomething.current = false;
     if (cancelled.current) {
       cancelled.current = false;
       setDraft(null);
       return;
     }
     if (draft === null) return;
-    const typed = readTyped(draft);
     setDraft(null);
-    if (typed !== null && typed !== value) onCommit(typed);
+    if (onMinus && draft.includes('-')) {
+      // Validation, GYM-90: a minus is never taken; the old number and the message stay.
+      onMinus();
+      return;
+    }
+    const typed = readTyped(draft);
+    if (typed === null) return;
+    if (typed !== value) onCommit(typed);
+    else if (typedIn) onSame?.();
   };
   if (!typeable) {
     return (
@@ -59,12 +75,25 @@ export function NumberBox({
       value={draft ?? show(value)}
       inputMode="decimal"
       keyboardType="decimal-pad"
-      selectTextOnFocus
-      onFocus={() => setDraft(raw(value))}
+      selectTextOnFocus={Platform.OS !== 'web'}
+      onFocus={(event) => {
+        typedSomething.current = false;
+        setDraft(raw(value));
+        // On the web the number is selected a moment after focus (Safari needs the wait), but never once typing
+        // has begun: a late select would swallow a fast first key, so "-3" became 3 (validation, GYM-90).
+        if (Platform.OS === 'web') {
+          const node = event.target as unknown as { select?: () => void };
+          setTimeout(() => {
+            if (!typedSomething.current) node.select?.();
+          }, 0);
+        }
+      }}
       onChangeText={(text) => {
-        // A minus is never taken: with onMinus the box keeps what it had and the caller says why.
+        typedSomething.current = true;
+        // A minus is never taken: with onMinus it stays in the box until it is deleted, and the caller says why.
         if (text.includes('-') && onMinus) {
           onMinus();
+          setDraft(`-${cleanTyping(text)}`);
           return;
         }
         setDraft(cleanTyping(text));
@@ -73,9 +102,12 @@ export function NumberBox({
       onSubmitEditing={commit}
       {...(Platform.OS === 'web'
         ? ({
-            onKeyPress: (event: { nativeEvent: { key: string }; target?: { blur?: () => void } }) => {
+            onKeyPress: (event: { nativeEvent: { key: string; ctrlKey?: boolean; metaKey?: boolean }; target?: { blur?: () => void } }) => {
+              const { key, ctrlKey, metaKey } = event.nativeEvent;
+              // A key that types: the browser sends no change when the same number is typed over itself.
+              if ((key.length === 1 && !ctrlKey && !metaKey) || key === 'Backspace' || key === 'Delete') typedSomething.current = true;
               // Escape puts the old number back.
-              if (event.nativeEvent.key === 'Escape') {
+              if (key === 'Escape') {
                 cancelled.current = true;
                 setDraft(null);
                 (event.target as { blur?: () => void } | undefined)?.blur?.();
@@ -115,6 +147,7 @@ export function Stepper({
   wide,
   typeable,
   onMinus,
+  onSame,
 }: {
   title: string;
   value: number;
@@ -127,13 +160,14 @@ export function Stepper({
   wide?: boolean;
   typeable?: boolean;
   onMinus?: () => void;
+  onSame?: () => void;
 }) {
   return (
     <View style={styles.stepper}>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.stepRow}>
         <StepButton sign="-" label={less} onPress={onLess} testID={`${testID}-less`} />
-        <NumberBox value={value} label={title} onCommit={onCommit} testID={`${testID}-value`} wide={wide} typeable={typeable} onMinus={onMinus} />
+        <NumberBox value={value} label={title} onCommit={onCommit} testID={`${testID}-value`} wide={wide} typeable={typeable} onMinus={onMinus} onSame={onSame} />
         <StepButton sign="+" label={more} onPress={onMore} testID={`${testID}-more`} />
       </View>
     </View>

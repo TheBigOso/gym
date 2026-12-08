@@ -1,0 +1,33 @@
+[package]
+name = "gymbro-api"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The gymbro HTTP api (axum), run on Fly.io in San Jose."
+
+[[bin]]
+name = "gymbro-api"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+gymbro-auth.workspace = true
+gymbro-common.workspace = true
+gymbro-db.workspace = true
+jsonwebtoken.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+gymbro-auth = { workspace = true, features = ["test-util"] }
+wiremock.workspace = true

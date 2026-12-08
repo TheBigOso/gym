@@ -54,5 +54,18 @@ New screen, so no before or diff images (the step was a placeholder).
 - GYM-89 "with only last time on, an exercise never done before starts empty": `startingSets` in the shared `today-workout.ts` gives the standard instead, and a card always has at least 1 set. Left as the shared function does it.
 - No Resume bar yet (the shell's slot is empty); the Workout screen reads the sets written here.
 
+## Ryan's answers (2026-12-08)
+- Standard reps (Standard sets and reps panel, `standard-panel.tsx`, used here and on the Workout screen) can be typed: whole numbers 1 to 100 (`checkStandardReps` in `numbers.ts`). Plus and minus stay and now also reach 100. A decimal says "Standard reps are a whole number.", over 100 "The most is 100 standard reps.", 0 or a minus "The least is 1 standard rep."; the old number stays.
+- Start workout while a workout is going asks, in the bottom bar, "You have a workout going. Add these to it, or start a new one?" with Add to my workout, Start new and Cancel. Add to my workout (`addToWorkout`) merges the picks and the sets on their cards into the running workout, keeps checked sets, the start time and the open exercise, and opens /workout. Start new (`startNewWorkout`) first finishes and saves the running workout to `today-workout.finished` (with the exercises that have a checked set, or every pick when nothing is checked, so the exercises just added are not counted in the old one), then starts a new workout with every pick, every set unchecked. Cancel closes the ask.
+- Kept as built: 9,999 lb (4,500 kg) and 999 rep limits here; max 10 sets; the half set stays last on plus and minus; a never-done exercise with only "last time" on starts with the standard.
+- Checks: `check-your-workout.py` types 98, 101, 7.5, 0 and 2 into standard reps and steps to 100 and 1; it checks a set on the Workout screen, adds an exercise, and walks Cancel, Add to my workout (checked set kept, new pick in the strip count, nothing finished) and Start new (old workout saved with its checked set, new one unchecked with every pick).
+
+## Fixes from validation (2026-12-08)
+- A minus typed in a number box stays in the box until it is deleted, so "-3" typed key by key keeps the old number and "The least is 1 standard rep." (it was read as 3). On the web the number is selected a moment after focus only if typing has not begun, so a fast first key is never swallowed.
+- Plus, minus, or the number already shown typed again clear an old message (standard sets, standard reps, and the set rows).
+- Escape closes the "add to it or start new" question like Cancel; after Cancel or Escape keyboard focus goes back to Start workout.
+- After Undo on Stats keyboard focus goes to the reopened workout's first set (else its sets card).
+- Checks added: `check-your-workout.py` (minus key by key and fast, minus deleted then 5, plus, minus and retyping clear the message, Escape and focus on the question), `check-workout.py` (focus after Undo).
+
 ## How to undo
 Revert the commit; the step goes back to the placeholder.

@@ -1,0 +1,31 @@
+{
+  "api_version": "1.0",
+  "event": {
+    "id": "{{EVENT_ID}}",
+    "type": "INITIAL_PURCHASE",
+    "app_id": "app1234567890",
+    "app_user_id": "{{USER}}",
+    "original_app_user_id": "$RCAnonymousID:0123456789abcdef",
+    "aliases": ["$RCAnonymousID:0123456789abcdef", "{{USER}}"],
+    "product_id": "gymbro_pro_monthly",
+    "entitlement_ids": ["pro"],
+    "period_type": "NORMAL",
+    "purchased_at_ms": {{PURCHASED_MS}},
+    "expiration_at_ms": {{EXPIRES_MS}},
+    "event_timestamp_ms": {{EVENT_MS}},
+    "environment": "PRODUCTION",
+    "store": "APP_STORE",
+    
+    "transaction_id": "170000000000001",
+    "original_transaction_id": "170000000000000",
+    "is_family_share": false,
+    "country_code": "US",
+    "currency": "USD",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "takehome_percentage": 0.7,
+    "offer_code": null,
+    "presented_offering_id": "default",
+    "subscriber_attributes": {}
+  }
+}

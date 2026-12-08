@@ -85,6 +85,7 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
               changeCount(id, stepSets(count, 1), session.history);
             }}
             onCommit={typedCount}
+            onSame={() => say('')}
           />
           {message ? (
             <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message} testID={`yw-message-${id}`}>
@@ -142,6 +143,7 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
                             say('');
                             changeSet(id, index, { weight: stepWeight(row.weight, 1, units) }, session.history);
                           }}
+                          onSame={() => say('')}
                           onCommit={(next) => {
                             const checked = checkWeight(next, units);
                             if ('message' in checked) return say(checked.message);
@@ -164,6 +166,7 @@ export function ExerciseCard({ id, open, onToggle }: { id: string; open: boolean
                             say('');
                             changeSet(id, index, { reps: stepReps(row.reps, 1) }, session.history);
                           }}
+                          onSame={() => say('')}
                           onCommit={(next) => {
                             const checked = checkReps(next);
                             if ('message' in checked) return say(checked.message);

@@ -7,8 +7,9 @@
  * Anyone who has never finished a workout, Free too, sees "No workouts yet" with Start workout (Ryan, 2026-12-07).
  */
 
-import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -19,9 +20,10 @@ import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
-import { useTodayWorkout } from '@/state/today-workout';
+import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
+import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
 
-import { finishUp, reopenWorkout, saveAsWorkout } from './actions';
+import { finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
 import { BarChart } from './bar-chart';
 import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
 import { RangeSlider } from './range-slider';
@@ -72,6 +74,55 @@ export function StatsScreen() {
     finishUp(shown.key);
     // The Leaderboard as the next step after a finished workout: Back to Stats, Finish, Ask AI for a critique (GYM-78).
     openLeaderboardAfterWorkout();
+  };
+  // "Workout finished. Undo" for about 8 seconds after any Finish, and until the person leaves Stats (Ryan, 2026-12-08).
+  const [undoShown, setUndoShown] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      const undo = getFinishUndo();
+      const left = undo ? undoMs - (Date.now() - undo.at) : 0;
+      if (!undo || left <= 0 || getTodayWorkout().finished[0] !== undo.workout) {
+        clearFinishUndo();
+        setUndoShown(false);
+        return;
+      }
+      setUndoShown(true);
+      const timer = setTimeout(() => {
+        clearFinishUndo();
+        setUndoShown(false);
+      }, left);
+      return () => {
+        clearTimeout(timer);
+        clearFinishUndo();
+        setUndoShown(false);
+      };
+    }, [])
+  );
+  const undo = () => {
+    setUndoShown(false);
+    if (!undoFinish(session.pickedExercises)) return;
+    goTo(screens.workout.path);
+    // Keyboard focus follows to the reopened workout: its first set, else its sets card (validation, GYM-144).
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      let tries = 0;
+      const focusFirstSet = () => {
+        const visible = (tid: string) =>
+          [...document.querySelectorAll<HTMLElement>(`[data-testid="screen-5"] [data-testid="${tid}"]`)].find((e) => e.offsetParent !== null);
+        const first = visible('set-1');
+        const card = visible('sets-card');
+        if (first) {
+          first.focus();
+          return;
+        }
+        if (card && tries > 10) {
+          card.setAttribute('tabindex', '-1');
+          card.focus();
+          return;
+        }
+        if (++tries < 30) setTimeout(focusFirstSet, 80);
+      };
+      setTimeout(focusFirstSet, 80);
+    }
   };
   const goPro = useOpenGoPro();
   const isPro = session.plan === 'pro';
@@ -279,6 +330,12 @@ export function StatsScreen() {
             <Text accessibilityRole="header" style={type.title}>
               Stats
             </Text>
+            {undoShown ? (
+              <View style={styles.undoBar} testID="stats-undo-bar" accessibilityLiveRegion="polite" role="status">
+                <Text style={[type.bodyBold, styles.undoText]}>Workout finished.</Text>
+                <Button label="Undo" variant="secondary" testID="stats-undo" onPress={undo} style={styles.undoButton} />
+              </View>
+            ) : null}
             {body}
             {testBuild ? (
               <PlaceholderButton
@@ -325,6 +382,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   showForWide: { maxWidth: 360 },
+  undoBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    paddingLeft: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  undoText: { flex: 1, minWidth: 140 },
+  undoButton: { minWidth: 104, paddingHorizontal: spacing.lg },
   doneSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
   doneSlotWide: { position: 'absolute', right: spacing.xl, bottom: spacing.xl },
   doneButton: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },

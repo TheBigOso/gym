@@ -38,6 +38,12 @@
 - Swap it in: the swapped-out exercise's checked sets count in the finished workout. Changed.
 - Kept as built: the eleven ranges (1d, 7d, 14d, 30d, 60d, 90d, 180d, 275d, 1y, 2y, 5y), checking the first set starts the workout, and an unpicked exercise opened from search is view-only with Add it to today's workout.
 
+## Ryan's answers (2026-12-08)
+- Finish undo: every Finish on this screen (floating Finish, the strip's Finish, "Finish: see your stats", and Finish workout on the empty page) calls `finishWorkout(session, { undo: true })` in `src/workout/store.ts`, which keeps what Undo needs: the finished workout, the open exercise and the sets waiting from One fewer set. Stats then shows "Workout finished. Undo" (see GYM-144-stats.md). Undo reopens the workout exactly as it was, with the same start time, checked sets and swapped-out exercises, and opens /workout. Free and Pro.
+- The Standard sets and reps panel (the gear here and on Your workout) takes typed standard reps, whole numbers 1 to 100; see GYM-90-your-workout.md.
+- Kept as built: max 10 sets; the half set stays the last row on plus and minus.
+- Checks: `check-workout.py` presses "Finish: see your stats" and the floating Finish, Undo on Stats each time, and compares the checked sets, the strip count and the rows before and after; it also types standard reps 12, 12.5 and 101 in the gear panel. `check-joining.py` walks Undo across screens (Pro floating Finish, Free strip Finish, the 8 second end, and leaving Stats).
+
 ## Not in this stream (needs the integrator or other tickets)
 - Wire the Resume bar. In `src/shell/shell.tsx` replace `<ResumeBarSlot />` with `<ResumeBar />` and add `import { ResumeBar } from '@/workout/resume-bar';` (then the empty `ResumeBarSlot` function can go).
 - Ask the coach opens the AI coach. TODO in workout-screen.tsx: call `openCoach({ about: name })` from `@/coach/actions` (not in this worktree) so the message starts as "About (exercise name)".
