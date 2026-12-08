@@ -1,6 +1,7 @@
 /**
  * The Profile server adapter (server wave 2, stream s9). Loaded only by profile/store.ts behind
- * `serverBuild ? require('./server') : null`, so with the switch off none of this is in the bundle.
+ * `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null`, so with the switch off none of this
+ * is in the bundle.
  *
  * It builds the real parts for server-core.ts: supabase-js for the tables, functions and Storage, the sync engine
  * for offline-first rows, fetchApi for DELETE /v1/account, and src/server/auth.ts for who is signed in.

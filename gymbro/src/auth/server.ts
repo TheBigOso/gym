@@ -1,7 +1,8 @@
 /**
  * Sign in, the session and two-factor against Supabase auth (server wave 2, stream s6; GYM-97, GYM-110, GYM-111,
- * GYM-43, GYM-77). Loaded only in server builds, behind `serverBuild ? require('@/auth/server') : null`, by
- * src/server/auth.ts, src/state/session.ts and the Sign in screen. With the switch off none of this is bundled.
+ * GYM-43, GYM-77). Loaded only in server builds, behind
+ * `process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('@/auth/server') : null`, by src/server/auth.ts,
+ * src/state/session.ts and the Sign in screen. With the switch off none of this is bundled.
  *
  * What it keeps: one snapshot of who is signed in and how far they got.
  *   signed-out        no Supabase session on this device

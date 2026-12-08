@@ -93,10 +93,11 @@ export const SHAPES: Record<string, TableShape> = {
     columns: ['id', 'user_id', 'name', 'groups', 'saved_on', 'unit', 'is_coach', 'source_session_id', 'removed_at', 'updated_at'],
     stamp: 'updated_at',
   },
-  // sets is jsonb: [{weight, reps, ...}] per planned set.
+  // sets is jsonb: [{weight, reps, ...}] per planned set. Taking an exercise out sets deleted_at (10030), so the
+  // removal reaches the person's other devices; putting it back sends deleted_at null.
   [TABLES.savedWorkoutExercises]: {
     key: ['saved_workout_id', 'exercise_id'],
-    columns: ['saved_workout_id', 'exercise_id', 'user_id', 'position', 'sets', 'updated_at'],
+    columns: ['saved_workout_id', 'exercise_id', 'user_id', 'position', 'sets', 'deleted_at', 'updated_at'],
     stamp: 'updated_at',
   },
   // A star is removed with deleted_at, so the removal reaches the person's other devices.
