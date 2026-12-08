@@ -151,9 +151,17 @@ do $$ begin
 end $$;
 
 -- The review queue: the owner sees "Pending review", nobody else does, and only the service writes.
+-- The held set is a real set row (integrator 9010: set_log_id points at set_logs).
+insert into public.workout_sessions (id, user_id, status, day, started_at, finished_at)
+values ('00000000-0000-0000-0000-0000000045f1', '00000000-0000-0000-0000-000000004501', 'finished', current_date, now() - interval '1 hour', now());
+insert into public.session_exercises (session_id, exercise_id, user_id, position)
+values ('00000000-0000-0000-0000-0000000045f1', 'barbell-bench-press', '00000000-0000-0000-0000-000000004501', 0);
+insert into public.set_logs (id, user_id, session_id, exercise_id, set_number, weight, unit, reps, done, logged_at, held_for_review)
+values ('00000000-0000-0000-0000-0000000045f2', '00000000-0000-0000-0000-000000004501', '00000000-0000-0000-0000-0000000045f1',
+        'barbell-bench-press', 1, 400, 'lb', 3, true, now(), true);
 set local role service_role;
 insert into public.lift_reviews (set_log_id, user_id, exercise_id, reasons)
-values (gen_random_uuid(), '00000000-0000-0000-0000-000000004501', 'barbell-bench-press', '{over_previous_best}');
+values ('00000000-0000-0000-0000-0000000045f2', '00000000-0000-0000-0000-000000004501', 'barbell-bench-press', '{over_previous_best}');
 reset role;
 select test_as('00000000-0000-0000-0000-000000004501');
 do $$ begin

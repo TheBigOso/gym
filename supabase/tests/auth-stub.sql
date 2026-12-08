@@ -14,11 +14,12 @@ create table if not exists auth.users (
   created_at timestamptz not null default now()
 );
 -- Supabase reads the signed-in user from the request's JWT claims; tests set them with set_config.
+-- An empty claims setting (a test going back to the database owner) reads as nobody signed in.
 create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub', '')::uuid
 $$;
 create or replace function auth.role() returns text language sql stable as $$
-  select coalesce(nullif(current_setting('request.jwt.claims', true)::json ->> 'role', ''), 'anon')
+  select coalesce(nullif(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'role', ''), 'anon')
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;

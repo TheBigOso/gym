@@ -59,6 +59,9 @@ select pg_temp.fails(format('insert into public.account_roles (user_id, role) va
 -- The owner needs two-factor to give status (Ryan, 2026-12-08).
 select pg_temp.act_as(:'O', 'aal1');
 select pg_temp.fails(format('select public.grant_developer(%L)', :'D'), 'owner without two-factor cannot grant', 'needs_two_factor');
+-- Developer status goes only to a friend (integrator 9030): the owner and D are friends.
+select pg_temp.as_db_owner();
+insert into public.friendships (requester_id, addressee_id, status, responded_at) values (:'O', :'D', 'accepted', now());
 select pg_temp.act_as(:'O', 'aal2');
 select pg_temp.ok((public.grant_developer(:'D')).role = 'developer', 'owner with two-factor gives developer status');
 select pg_temp.ok((public.grant_developer(:'D')).role = 'developer', 'giving twice is harmless');

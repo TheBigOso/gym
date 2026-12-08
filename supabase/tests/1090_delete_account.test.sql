@@ -49,7 +49,9 @@ select pg_temp.ok(not exists (
 -- Every public table with a user_id column is reached by delete account (registered, or cascading from a person).
 select pg_temp.ok(not exists (
   select 1 from information_schema.columns col
+  join information_schema.tables tab on tab.table_schema = col.table_schema and tab.table_name = col.table_name
   where col.table_schema = 'public' and col.column_name = 'user_id'
+    and tab.table_type = 'BASE TABLE' -- views (training_done_sets) hold no rows of their own
     and not exists (select 1 from private.account_data d
                     where d.table_name = format('%I.%I', col.table_schema, col.table_name)::regclass and d.user_column = 'user_id')
     and not exists (select 1 from pg_constraint c
@@ -90,6 +92,8 @@ insert into public.billing_events (id, user_id, kind, payload) values ('evt_a', 
 insert into public.pro_end_notices (user_id, period_ends_at, days_before, channel) values (:'A', now() + interval '20 days', 14, 'email');
 insert into public.zz_test_photos (user_id, storage_path) values (:'A', :'A' || '/front-1.jpg'), (:'B', :'B' || '/front-1.jpg');
 select pg_temp.act_as(:'A'); select public.set_avatar(:'A' || '/me.jpg');
+select pg_temp.as_db_owner();
+insert into public.friendships (requester_id, addressee_id, status, responded_at) values (:'O', :'A', 'accepted', now());
 select pg_temp.act_as(:'O', 'aal2'); select (public.grant_developer(:'A')).role;
 select pg_temp.as_db_owner();
 select profile_name as a_name, tag_number as a_tag from public.profiles where id = :'A' \gset
