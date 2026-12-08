@@ -237,7 +237,7 @@ async def run(size, reps):
                 ok(await home_shown(pg), f'{size} {kind} purchase went to {await path(pg)}')
                 ok(not await anyvis(pg, 'banner-ad'), f'{size} banner ad still shows after buying')
                 if size != 'desktop': await click(pg, '[data-testid="menu-button"]')
-                ok((await text(pg, '[data-testid="line-plan"]')) == 'Pro', f'{size} plan line {await text(pg, "[data-testid=line-plan]")!r} after buying')
+                ok((await text(pg, '[data-testid="line-plan"]')) == f'Pro, {kind}', f'{size} plan line {await text(pg, "[data-testid=line-plan]")!r} after buying')
                 await click(pg, '[data-testid="line-plan"]'); ok(await on(pg, '/go-pro'), f'{size} Pro line went to {await path(pg)}')
                 ok(await vis(pg, S(G, 'pro-view'), 2000), f'{size} no Pro view after buying {kind}')
                 ok(kind.capitalize() in (await text(pg, S(G, 'pro-view-plan')) or ''), f'{size} Pro view plan {await text(pg, S(G, "pro-view-plan"))!r}')

@@ -163,8 +163,8 @@ async def run(size, reps):
             await tap(pg, 'coach-add-2')
             await typeinto(pg, 'legs again'); await tap(pg, 'coach-send')
             sid = (await msgs(pg))[-1]['id']
-            await tap(pg, f'coach-add-{sid}')
-            ok(await text(pg, f'coach-added-{sid}') and 'Already in today' in await text(pg, f'coach-added-{sid}'), f'{size} duplicate add {await text(pg, f"coach-added-{sid}")!r}')
+            # joining pass: every exercise already picked with the same numbers, so no Add button, just a line saying so
+            ok(not await shown(pg, f'coach-add-{sid}', 300) and 'Already in today' in (await text(pg, f'coach-already-{sid}') or ''), f'{size} duplicate add still offered: {await text(pg, f"coach-already-{sid}")!r}')
             # new numbers for an exercise already picked: Update today's sets, not Add (Ryan, GYM-196)
             await typeinto(pg, 'heavier please'); await tap(pg, 'coach-send')
             hid = (await msgs(pg))[-1]['id']
@@ -177,7 +177,7 @@ async def run(size, reps):
             await tap(pg, 'main-coach', scoped=False); await on(pg, '/ai-coach')
             await typeinto(pg, 'heavier again'); await tap(pg, 'coach-send')
             hid2 = (await msgs(pg))[-1]['id']
-            ok(await shown(pg, f'coach-add-{hid2}') and not await shown(pg, f'coach-update-{hid2}', 300), f'{size} sets not updated: same numbers still offer an update')
+            ok(await shown(pg, f'coach-already-{hid2}') and not await shown(pg, f'coach-update-{hid2}', 300) and not await shown(pg, f'coach-add-{hid2}', 300), f'{size} sets not updated: same numbers still offer an update or add')
             ok(await tap(pg, f'coach-undo-update-{hid}') and await shown(pg, f'coach-update-{hid}'), f'{size} Undo on update')
             ok(await shown(pg, f'coach-update-{hid2}'), f'{size} Undo did not put the old sets back')
             await go(pg, '?plan=pro&noAds=1')
@@ -239,6 +239,10 @@ async def run(size, reps):
             await tap(pg, 'coach-talk')
             ok(not await shown(pg, 'coach-listening', 300) and 'How many sets' in (await value(pg) or ''), f'{size} Talk words {await value(pg)!r}')
             ok(len(await msgs(pg)) == 2, f'{size} Talk sent by itself')
+            # joining pass: Talk never pushes the message past 2000 characters
+            e = await el(pg, 'coach-input'); await e.fill('x' * 1990); await pg.wait_for_timeout(150)
+            await tap(pg, 'coach-talk'); await tap(pg, 'coach-talk')
+            ok(len(await value(pg) or '') <= 2000, f'{size} Talk pushed the message to {len(await value(pg) or "")} characters')
             await go(pg, '?plan=pro&mic=denied')
             await tap(pg, 'coach-talk')
             ok('microphone is off' in (await text(pg, 'coach-notice') or ''), f'{size} mic refused message {await text(pg,"coach-notice")!r}')

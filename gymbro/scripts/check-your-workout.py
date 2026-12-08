@@ -295,6 +295,8 @@ async def run(size, reps):
             await tap(pg, 'start-workout-pick')
             ok(await on(pg, '/workout'), f'{size} Start workout went to {await path(pg)}')
             # validation GYM-90: Start writes every set unchecked (the Workout screen shows no check mark)
+            try: await pg.wait_for_selector('[data-testid="screen-5"] [data-testid^="set-row-"]', state='visible', timeout=5000)
+            except Exception: pass
             done_marks = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="set-row-"]')].filter(e=>e.innerText.includes('\u2713')).length""")
             rows_shown = await pg.evaluate("""()=>document.querySelectorAll('[data-testid="screen-5"] [data-testid^="set-row-"]').length""")
             ok(rows_shown > 0 and done_marks == 0, f'{size} Start did not write every set unchecked: {done_marks} of {rows_shown} checked')
