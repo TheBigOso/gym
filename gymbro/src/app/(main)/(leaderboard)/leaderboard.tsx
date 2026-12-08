@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { LeaderboardScreen } from '@/leaderboard/leaderboard-screen';
 
 export default function Screen() {
-  return <Placeholder screen="leaderboard" opens={['weightClass']} />;
+  return <LeaderboardScreen />;
 }
