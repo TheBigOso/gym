@@ -93,11 +93,8 @@ export function livePanel() {
   return server && server.isOn() ? server : null;
 }
 
-/**
- * Where needs_two_factor sends the person: the two-step sign in step on Sign in (stream s6 owns that step;
- * the integrator points this at s6's route if it differs).
- */
-export const twoFactorPath = '/sign-in?step=mfa';
+/** Where needs_two_factor sends the person: the two-step sign in step on Sign in (stream s6 owns that step). */
+export { twoFactorPath } from '@/server/auth';
 
 const emptyForm: TicketForm = { title: '', description: '', kind: 'Bug', attachScreen: true };
 

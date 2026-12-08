@@ -191,7 +191,8 @@ export function getSession(): Session {
   return current;
 }
 
-function subscribe(listener: () => void) {
+/** Calls `listener` after every session change, for code outside React (server adapters). Returns the unsubscribe. */
+export function subscribeSession(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -200,7 +201,7 @@ function subscribe(listener: () => void) {
 
 export function useSession(): Session {
   return useSyncExternalStore(
-    subscribe,
+    subscribeSession,
     () => current,
     () => current
   );
@@ -210,6 +211,10 @@ export function useSession(): Session {
 if (fromServer && live) {
   const auth = live.authServer();
   let lastUser: string | null = null;
+  // The facts object last copied in. The auth server publishes again on every token refresh with the same cached
+  // facts; copying them again would undo a newer read by the plan store (refreshPlanFacts after a purchase or on
+  // the Pro ends card sets plan, proPeriod and proEndsInDays). A new facts object is a fresh server read, so it wins.
+  let lastFacts: object | null = null;
   auth.subscribe((snap) => {
     if (snap.stage === 'loading') return;
     const userId = snap.auth.status === 'signed-in' ? snap.auth.userId : null;
@@ -227,7 +232,8 @@ if (fromServer && live) {
         trail: [],
       });
     }
-    if (snap.facts) Object.assign(change, snap.facts);
+    if (snap.facts && (snap.facts !== lastFacts || userId !== lastUser)) Object.assign(change, snap.facts);
+    lastFacts = snap.facts;
     lastUser = userId;
     apply(change);
   });

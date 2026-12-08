@@ -1,6 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { useCallback } from 'react';
 
+import { signOut } from '@/server/auth';
 import { setSession } from '@/state/session';
 
 import { goProPath, href, screenForPath, type MenuLine } from './routes';
@@ -28,6 +29,9 @@ export function goTo(path: string, fromPath: string) {
 export function openMenuLine(line: MenuLine, fromPath: string) {
   if (line.signsOut) {
     // Sign out asks nothing and loses nothing (GYM-95): a workout in progress is kept.
+    // Server build: signs out of Supabase and clears this person's rows on the device; it marks the session signed
+    // out at once, so the setSession below then has nothing more to do. With the switch off signOut() does nothing.
+    void signOut();
     setSession({ signedIn: false });
     router.replace(href(line.path));
     return;

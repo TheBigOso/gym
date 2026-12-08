@@ -12,6 +12,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { proEndsLine } from '@/home/pro-ends-card';
+import { saveLeaderboardPrefs } from '@/leaderboard/store';
 import { daysLeft, restoreSaved, savedTitle, useSaved } from '@/pick/saved/saved-store';
 import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
@@ -65,7 +66,11 @@ export function SettingsCard() {
           label="Leaderboard opens sorted by"
           testID="leaderboard-sort"
           value={profile.leaderboardSort}
-          onChange={(next) => setProfile({ leaderboardSort: next })}
+          onChange={(next) => {
+            setProfile({ leaderboardSort: next });
+            // Server on: the opening sort lives in leaderboard_prefs (no-op with the switch off).
+            saveLeaderboardPrefs();
+          }}
           options={[
             { key: 'weight', label: 'Weight moved' },
             { key: 'ratio', label: 'Lift / body weight' },

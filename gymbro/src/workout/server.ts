@@ -15,8 +15,8 @@
  *   after each change, the standard when it changes. Stop marks the session stopped; Finish marks it finished.
  * - The workout in progress is one session row. Its id is made on the phone when the workout starts and kept by
  *   its start time, so Undo on Stats (and Back to the workout) reopens the same row instead of making a second.
- * - The session store (src/state/session.ts) has no change listener for code outside React, so changes to it are
- *   noticed by a light check of its value every 700 ms (a reference compare). today-workout.ts has a listener.
+ * - Changes to the session store (src/state/session.ts) arrive through subscribeSession, and today-workout.ts has
+ *   its own listener. A sign-in or sign-out always changes the session too, so the same listener notices it.
  * Writes go one after another through one queue, so a finish always reaches the outbox before the next start.
  */
 
@@ -44,12 +44,12 @@ import { fillLastTimes, refreshHistory, resetHistory } from '@/home/server';
 import { exerciseById } from '@/pick/library';
 import { setPicked } from '@/pick/picks';
 import { loadPicks, loadStars, savePicks, saveStars } from '@/pick/server';
-import { getSession, setSession, type Session } from '@/state/session';
+import { getSession, setSession, subscribeSession, type Session } from '@/state/session';
+import { loadWorkoutSettings } from '@/workout-settings/store';
 import { getTodayWorkout, setTodayWorkout, setsFor, subscribeTodayWorkout, type PlannedSet, type TodayWorkout } from '@/state/today-workout';
 
 import { getSwappedOut, lastTime, markSwappedOut } from './store';
 
-const CHECK_MS = 700;
 const SAVE_MS = 500;
 
 let started = false;
@@ -77,7 +77,7 @@ function engine() {
 export function startTrainingSync() {
   if (started || !isServerOn()) return;
   started = true;
-  setInterval(check, CHECK_MS);
+  subscribeSession(check);
   subscribeTodayWorkout(onToday);
   check();
 }
@@ -137,6 +137,8 @@ async function signedIn(id: string) {
       ...(typeof settings.use_standard === 'boolean' ? { useStandard: settings.use_standard } : {}),
     });
   }
+  // The goal and style too, so Home shows the person's goal at once (not only after Workout settings opens).
+  void loadWorkoutSettings(id);
 
   const running = await workoutInProgress(sync, id);
   if (running) {

@@ -16,12 +16,13 @@ import { useInert } from '@/hooks/use-inert';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useCoverFrame } from '@/shell/frame-cover';
 import { screens } from '@/shell/routes';
+import { getSocial, postPhotoComparison, removePost } from '@/social/store';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
 import { PhotoTile, poseLabel } from './photo-tile';
 import { addTodayPhoto, addTodayPhotoOnServer } from './photos-card';
-import { deletePhotos, liveProfile, poses, refreshProfile, setPhotoPermission, setProfile, useProfile, type Pose, type ProgressPhoto } from './store';
+import { deletePhotos, getProfile, liveProfile, poses, refreshProfile, setPhotoPermission, setProfile, useProfile, type Pose, type PostedComparison, type ProgressPhoto } from './store';
 import { Card, Choice, LockedCard, Message, PrivateTag, SmallButton, SwitchRow, shared } from './ui';
 import { dayText, today, weightText, type Units } from './units';
 import { useDialogFocus } from './use-dialog-focus';
@@ -177,8 +178,28 @@ export function ProgressPhotosScreen() {
 
   const postNow = () => {
     if (!todayPhoto || !lastPhoto) return;
-    setProfile({ posts: [...profile.posts.filter((p) => p.pose !== pose), { pose, photoIds: [lastPhoto.id, todayPhoto.id] }] });
+    const posted = () =>
+      setProfile({ posts: [...getProfile().posts.filter((p) => p.pose !== pose), { pose, photoIds: [lastPhoto.id, todayPhoto.id] }] });
+    if (liveProfile()) {
+      // Server on: post_photo_comparison through the social store (it replaces an older post for this pose).
+      void postPhotoComparison(lastPhoto.id, todayPhoto.id).then((ok) => {
+        if (ok) posted();
+        setMessage(ok ? `Your ${poseLabel(pose)} comparison is posted to friends. They see the two photos and dates only.` : 'Not posted. Try again.');
+      });
+      return;
+    }
+    posted();
     setMessage(`Your ${poseLabel(pose)} comparison is posted to friends. They see the two photos and dates only. (Stand-in: friends do not get it yet.)`);
+  };
+
+  const removePosted = (old: PostedComparison) => {
+    setProfile({ posts: profile.posts.filter((p) => p !== old) });
+    setMessage('Post removed');
+    if (liveProfile()) {
+      // Server on: remove_photo_post on the person's own feed post for this pose (the social store has its id).
+      const feedPost = getSocial().posts.find((p) => p.author === 'me' && p.kind === 'photos' && p.pose.toLowerCase() === pose);
+      if (feedPost) removePost(feedPost.id);
+    }
   };
 
   const allow = () => {
@@ -311,10 +332,7 @@ export function ProgressPhotosScreen() {
                         label="Remove"
                         accessibilityLabel="Remove the posted comparison"
                         testID="remove-post"
-                        onPress={() => {
-                          setProfile({ posts: profile.posts.filter((p) => p !== post) });
-                          setMessage('Post removed');
-                        }}
+                        onPress={() => removePosted(post)}
                       />
                     </View>
                   ) : null}

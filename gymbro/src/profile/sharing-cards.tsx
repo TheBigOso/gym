@@ -10,6 +10,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { colors, radius, spacing, type } from '@/constants/theme';
+import { saveLeaderboardPrefs } from '@/leaderboard/store';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { deleteContactMatches } from '@/social/store';
@@ -127,7 +128,11 @@ export function WorldCard() {
           label={item.label}
           hint={item.hint}
           on={profile.world[item.key]}
-          onChange={(next) => setProfile({ world: { ...profile.world, [item.key]: next } })}
+          onChange={(next) => {
+            setProfile({ world: { ...profile.world, [item.key]: next } });
+            // Server on: the world switches live in leaderboard_prefs (no-op with the switch off).
+            saveLeaderboardPrefs();
+          }}
           testID={`world-${item.key}`}
         />
       ))}
