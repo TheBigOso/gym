@@ -1,5 +1,5 @@
-import { Placeholder } from '@/shell/placeholder';
+import { DeveloperScreen } from '@/developer/developer-screen';
 
 export default function Screen() {
-  return <Placeholder screen="developer" />;
+  return <DeveloperScreen />;
 }
