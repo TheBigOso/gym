@@ -263,6 +263,11 @@ async def sheet_checks(pg, size):
     ok(await text(pg, SA, 'sa-coming-soon') == 'Cardio and Stretching are coming soon.', f'{size} both: {await text(pg, SA, "sa-coming-soon")}')
     await tap(pg, SA, 'sa-group-Cardio'); await tap(pg, SA, 'sa-group-Stretching')
     ok(not await el(pg, SA, 'sa-coming-soon'), f'{size} coming soon stays after unchecking')
+    # 19 Escape closes the sheet like Close, picks kept
+    await go(pg, '/pick-exercises', '?selected=Chest&step=exercises&noAds=1')
+    await tap(pg, S4, 'search-all'); await on(pg, '/search-exercises'); await shown(pg, '', 'screen-4a'); await pg.wait_for_timeout(500)
+    await tap(pg, SA, 'sa-pick-push-up'); await pg.keyboard.press('Escape')
+    ok(await on(pg, '/pick-exercises') and await text(pg, S4, 'picked-count') == '1 exercise picked', f'{size} Escape: {await path(pg)} {await text(pg, S4, "picked-count")}')
     # 18 straight to the address with no groups: the whole library is checked
     await go(pg, '/search-exercises')
     ok(await text(pg, SA, 'sa-groups-text') == 'All muscle groups', f'{size} no groups start {await text(pg, SA, "sa-groups-text")}')
@@ -279,6 +284,21 @@ async def run(size, reps):
         for rep in range(reps):
             await saved_checks(pg, size)
             await sheet_checks(pg, size)
+        # 20 at 320x640 the Replace question scrolls into view and the Next bar steps aside
+        await pg.set_viewport_size({'width': 320, 'height': 640})
+        await go(pg, '/pick-exercises', '?selected=Chest&step=exercises&noAds=1')
+        await tap(pg, S4, 'ex-pick-barbell-bench-press'); await tap(pg, S4, 'step-groups')
+        ok(await shown(pg, S4, 'next-bar'), f'{size} 320 no Next bar before the question')
+        await tap(pg, S4, 'saved-load-saved-back-legs'); await pg.wait_for_timeout(700)
+        r = await rect(pg, S4, 'saved-ask-replace')
+        ok(r and r['y'] >= 0 and r['y'] + r['height'] <= 640, f'{size} 320 question not fully in view {r}')
+        ok(await gone(pg, S4, 'next-bar'), f'{size} 320 Next bar shows over the question')
+        await tap(pg, S4, 'saved-replace-cancel')
+        ok(await shown(pg, S4, 'next-bar'), f'{size} 320 Next bar did not come back')
+        await tap(pg, S4, 'saved-remove-saved-push-day'); await pg.wait_for_timeout(700)
+        r = await rect(pg, S4, 'saved-ask-remove')
+        ok(r and r['y'] >= 0 and r['y'] + r['height'] <= 640 and await gone(pg, S4, 'next-bar'), f'{size} 320 remove question {r}')
+        await pg.set_viewport_size({'width': w, 'height': h})
         for rw in (320, 360, 480, 600, 768, 1024, 1280, 1440):
             await pg.set_viewport_size({'width': rw, 'height': 800})
             await go(pg, '/pick-exercises', '?coach=1')

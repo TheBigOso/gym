@@ -19,6 +19,7 @@ import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 
 import { ExerciseBar, ExerciseStep } from './exercise-step';
+import { useSaved } from './saved/saved-store';
 import { SavedWorkouts } from './saved/saved-workouts';
 import { StepSwitch } from './step-switch';
 
@@ -26,6 +27,7 @@ export function PickScreen() {
   const size = useScreenSize();
   const wide = size !== 'phone';
   const session = useSession();
+  const savedAsking = useSaved().asking;
   // The "pick a group first" message shows only while the picks are still the empty set it was raised for.
   const [asked, setAsked] = useState(false);
   const message = asked && session.selectedGroups.length === 0 ? 'Pick a muscle group first.' : '';
@@ -75,7 +77,7 @@ export function PickScreen() {
           )}
         </View>
       </ScrollView>
-      {session.pickStep === 'groups' && session.searchText.trim() === '' ? (
+      {session.pickStep === 'groups' && session.searchText.trim() === '' && !savedAsking ? (
         <View style={[styles.barSlot, wide && styles.barSlotWide]} pointerEvents="box-none">
           <NextBar onPick={next} />
         </View>

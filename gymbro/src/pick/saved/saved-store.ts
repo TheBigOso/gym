@@ -11,7 +11,7 @@ import { Platform } from 'react-native';
 
 import { setPicked } from '@/pick/picks';
 import { setSession, type Session } from '@/state/session';
-import { setTodayWorkout, type PlannedSet } from '@/state/today-workout';
+import { getTodayWorkout, setTodayWorkout, type PlannedSet } from '@/state/today-workout';
 
 export type SavedExercise = { id: string; sets: PlannedSet[] };
 
@@ -22,6 +22,8 @@ export type SavedWorkout = {
   groups: string[];
   /** The day it was saved, as YYYY-MM-DD. */
   savedOn: string;
+  /** The unit its weights were saved in. Loading converts them to today's unit. */
+  units: 'lb' | 'kg';
   exercises: SavedExercise[];
 };
 
@@ -29,6 +31,8 @@ export type SavedStore = {
   saved: SavedWorkout[];
   /** The one workout accepted from the AI coach (GYM-177). Null when there is none. Stream 9 fills it. */
   coachWorkout: SavedWorkout | null;
+  /** A Replace or Remove question is open on the list. Pick exercises hides its Next bar meanwhile. */
+  asking: boolean;
   /** Removed workouts, newest first. Kept for Recently removed (GYM-201), which is not built yet. */
   removed: { workout: SavedWorkout; removedAt: number }[];
 };
@@ -37,13 +41,14 @@ function sets(count: number, reps: number, weight: number): PlannedSet[] {
   return Array.from({ length: count }, () => ({ weight, reps, done: false }));
 }
 
-/** STAND-IN saved workouts. Weights are in pounds, the default unit of today's workout. */
+/** STAND-IN saved workouts. Each keeps the unit its weights were saved in. */
 const standInSaved: SavedWorkout[] = [
   {
     id: 'saved-push-day',
     name: 'Push day',
     groups: ['Chest', 'Shoulders', 'Arms'],
     savedOn: '2026-12-01',
+    units: 'lb',
     exercises: [
       { id: 'barbell-bench-press', sets: sets(4, 8, 155) },
       { id: 'dumbbell-bench-press', sets: sets(3, 10, 55) },
@@ -56,6 +61,7 @@ const standInSaved: SavedWorkout[] = [
     name: '',
     groups: ['Back', 'Legs', 'Glutes'],
     savedOn: '2026-12-03',
+    units: 'lb',
     exercises: [
       { id: 'pull-up', sets: sets(3, 8, 0) },
       { id: 'barbell-full-squat', sets: sets(4, 6, 200) },
@@ -70,6 +76,7 @@ export const standInCoachWorkout: SavedWorkout = {
   name: 'Upper body from your coach',
   groups: ['Chest', 'Back', 'Core'],
   savedOn: '2026-12-06',
+  units: 'kg',
   exercises: [
     { id: 'push-up', sets: sets(3, 15, 0) },
     { id: 'pull-up', sets: sets(3, 6, 0) },
@@ -78,7 +85,7 @@ export const standInCoachWorkout: SavedWorkout = {
 };
 
 function starting(): SavedStore {
-  const store: SavedStore = { saved: standInSaved, coachWorkout: null, removed: [] };
+  const store: SavedStore = { saved: standInSaved, coachWorkout: null, asking: false, removed: [] };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('saved') === '0') store.saved = [];
@@ -112,6 +119,19 @@ export function useSaved(): SavedStore {
 
 export function getSaved(): SavedStore {
   return current;
+}
+
+export function setSavedAsking(asking: boolean) {
+  if (current.asking !== asking) update({ asking });
+}
+
+const kgPerLb = 0.45359237;
+
+/** A weight from one unit in another, to one decimal place. */
+export function convertWeight(weight: number, from: 'lb' | 'kg', to: 'lb' | 'kg'): number {
+  if (from === to || weight === 0) return weight;
+  const value = from === 'lb' ? weight * kgPerLb : weight / kgPerLb;
+  return Math.round(value * 10) / 10;
 }
 
 /** Accepting a coach workout replaces the one before it; null removes the row (GYM-177). */
@@ -156,7 +176,10 @@ export function loadSaved(workout: SavedWorkout, session: Pick<Session, 'workout
   if (session.pickedExercises.length > 0 && !replace) return 'ask';
   const ids = workout.exercises.map((exercise) => exercise.id);
   const loaded: Record<string, PlannedSet[]> = {};
-  for (const exercise of workout.exercises) loaded[exercise.id] = exercise.sets.map((set) => ({ ...set, done: false }));
+  const units = getTodayWorkout().units;
+  for (const exercise of workout.exercises) {
+    loaded[exercise.id] = exercise.sets.map((set) => ({ ...set, weight: convertWeight(set.weight, workout.units, units), done: false }));
+  }
   setTodayWorkout({ name: workout.name.trim(), sets: loaded, currentExercise: '' });
   setPicked(ids);
   setSession({ selectedGroups: [...workout.groups], pickStep: 'workout', searchText: '' });

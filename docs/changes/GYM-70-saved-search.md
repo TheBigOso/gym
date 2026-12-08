@@ -54,6 +54,12 @@ Recording: [media/GYM-70-saved-search/demo-phone.mp4](media/GYM-70-saved-search/
 - The AI coach row shows whenever a coach workout exists: keep.
 - Cardio and Stretching checked in the sheet now show "Cardio is coming soon." / "Stretching is coming soon." (both: "Cardio and Stretching are coming soon."), the same line as the exercise list, instead of listing nothing. Checked by section 17b of the check script.
 
+## Fixes from validation (2026-12-07)
+- The Replace and Remove questions scroll into view when they open (web), and the floating Next bar on the muscle groups step hides while one is open (`asking` in the saved store, read in pick-screen.tsx). Checked at 320x640 (section 20).
+- Escape closes the Search all exercises sheet on the web, like Close, keeping the picks (section 19).
+- Saved workouts keep the unit their weights were saved in (`units`); loading converts them to today's unit (`today-workout.units`), to one decimal. The stand-in coach workout is saved in kg. Not visible in a check yet, because Your workout (stream 2) is still a placeholder in this branch.
+- Checks after these fixes: check-saved-search phone 124/0, tablet 124/0, desktop 124/0; check-pick phone 85/0.
+
 ## Open questions for Ryan (answered above)
 - Confirm box words (GYM-125 left them open): "Replace today's picks?" with Replace and Cancel; "Remove (name)?" with Remove and Cancel.
 - The sheet opened with no muscle group picked starts with every group checked (the whole library). The tickets only cover today's groups starting checked.

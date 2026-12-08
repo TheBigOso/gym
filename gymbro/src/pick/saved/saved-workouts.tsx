@@ -4,14 +4,15 @@
  * The AI coach workout, when there is one, is the first row.
  */
 
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
 
-import { loadSaved, removeSaved, savedTitle, useSaved, type SavedWorkout } from './saved-store';
+import { loadSaved, removeSaved, savedTitle, setSavedAsking, useSaved, type SavedWorkout } from './saved-store';
 
 type Ask = { kind: 'replace' | 'remove'; id: string } | null;
 
@@ -40,6 +41,16 @@ export function SavedWorkouts() {
   };
 
   const picked = session.pickedExercises.length;
+  // While a question is open the Next bar is hidden, and on the web the question scrolls into view.
+  const askRef = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    setSavedAsking(ask !== null);
+    if (ask && Platform.OS === 'web') {
+      const element = askRef.current as unknown as HTMLElement | null;
+      element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    }
+  }, [ask]);
+  useEffect(() => () => setSavedAsking(false), []);
 
   return (
     <View style={styles.section} testID="saved-workouts">
@@ -91,7 +102,7 @@ export function SavedWorkouts() {
                   </Pressable>
                 </View>
                 {asking === 'replace' ? (
-                  <View accessibilityRole="alert" style={styles.ask} testID="saved-ask-replace">
+                  <View ref={askRef} accessibilityRole="alert" style={styles.ask} testID="saved-ask-replace">
                     <Text style={type.heading}>Replace today’s picks?</Text>
                     <Text style={type.small}>
                       Loading {title} replaces the {picked === 1 ? '1 exercise' : `${picked} exercises`} picked today, with {picked === 1 ? 'its' : 'their'} sets.
@@ -103,7 +114,7 @@ export function SavedWorkouts() {
                   </View>
                 ) : null}
                 {asking === 'remove' ? (
-                  <View accessibilityRole="alert" style={styles.ask} testID="saved-ask-remove">
+                  <View ref={askRef} accessibilityRole="alert" style={styles.ask} testID="saved-ask-remove">
                     <Text style={type.heading}>Remove {title}?</Text>
                     <Text style={type.small}>It leaves your saved workouts. Today’s picks stay as they are.</Text>
                     <View style={styles.askButtons}>
