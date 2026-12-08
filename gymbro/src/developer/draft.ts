@@ -10,6 +10,8 @@ export type Draft = {
   layer: string;
   /** What it changes, in plain words. Edit first copies it into "What should happen?" (GYM-184). */
   description: string;
+  /** Bug, Change or New idea. Edit first copies it into the form (Ryan, 2026-12-07). */
+  kind: 'Bug' | 'Change' | 'New idea';
 };
 
 const layers: { words: RegExp; layer: string }[] = [
@@ -34,5 +36,10 @@ function titleFrom(message: string): string {
 export function draftFor(message: string): Draft {
   const text = message.trim();
   const layer = layers.find((entry) => entry.words.test(text))?.layer ?? '3 (Quality loop)';
-  return { title: titleFrom(text), layer, description: text };
+  const kind = /\b(bug|broken|crash|wrong|error|fails?|doesn'?t work|stuck)\b/i.test(text)
+    ? 'Bug'
+    : /\b(add|new|idea|would be nice|could we|feature)\b/i.test(text)
+      ? 'New idea'
+      : 'Change';
+  return { title: titleFrom(text), layer, description: text, kind };
 }

@@ -64,7 +64,8 @@ export function DeveloperScreen() {
             <View style={[styles.column, wide && styles.columnWide]}>
               <RecentTickets />
               <DeveloperList />
-              <StandInSwitches />
+              {/* Test builds only: these switches change local stand-in values (validator finding, wave 1). */}
+              {__DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1' ? <StandInSwitches /> : null}
             </View>
           </View>
         </View>

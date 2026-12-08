@@ -141,14 +141,14 @@ export function approveDraft(id: number) {
 
 /**
  * Edit first: the draft's title goes into Title and its description into "What should happen?" (GYM-184).
- * Text already in the form is replaced (Ryan has not said; the simplest choice). The kind is left alone.
+ * Text already in the form is replaced, and the draft's kind is copied too (Ryan, 2026-12-07).
  * Nothing is created until Create ticket.
  */
 export function editDraftFirst(id: number) {
   const entry = current.chat.find((item) => item.id === id);
   if (!entry || entry.state !== 'waiting') return;
   set({
-    form: { ...current.form, title: entry.draft.title, description: entry.draft.description },
+    form: { ...current.form, title: entry.draft.title, description: entry.draft.description, kind: entry.draft.kind },
     formMessage: null,
     chat: current.chat.map((item) => (item.id === id ? { ...item, state: 'moved' } : item)),
   });
@@ -165,6 +165,8 @@ export function setForm(change: Partial<TicketForm>) {
 export function createTicket(cameFrom: string) {
   const { title, description, kind, attachScreen } = current.form;
   if (title.trim() === '') {
+    // A second press right after a create finds the form empty: keep the "Created" message.
+    if (current.formMessage?.tone !== 'error' && current.formMessage) return;
     set({ formMessage: { tone: 'error', text: 'Give the ticket a title first.' } });
     return;
   }

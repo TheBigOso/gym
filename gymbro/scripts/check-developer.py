@@ -164,7 +164,8 @@ async def run(size, reps):
             ok(focused == 'dev-title', f'{size} cursor not in Title after Edit first: {focused}')
 
             # 6 Add a ticket: kinds, switch, empty title, create and clear, edited text is what is created
-            ok(await attr(pg, 'dev-kind-bug', 'aria-checked') == 'true', f'{size} Bug not the starting kind')
+            # Edit first copied the draft's kind (Ryan, 2026-12-07): "Search should understand quads as legs" is a Change.
+            ok(await attr(pg, 'dev-kind-change', 'aria-checked') == 'true', f'{size} Edit first did not copy the kind')
             for k in ('change', 'new-idea', 'bug', 'change'):
                 await tap(pg, f'dev-kind-{k}')
                 ok(await attr(pg, f'dev-kind-{k}', 'aria-checked') == 'true', f'{size} kind {k} not chosen')
