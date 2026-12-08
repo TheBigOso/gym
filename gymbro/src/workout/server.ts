@@ -1,7 +1,7 @@
 /**
  * Server adapter for training (server wave 2, stream s7): today's picks, stars, the workout in progress with every
  * set, the standard sets and reps, history and "Last time". Loaded only in server builds: src/state/today-workout.ts
- * starts it with `serverBuild ? require(...)`, and src/workout/store.ts tells it when a workout is finished.
+ * starts it behind `process.env.EXPO_PUBLIC_USE_SERVER === '1'`, and src/workout/store.ts tells it when a workout is finished.
  *
  * How it works, in plain words:
  * - Nothing happens until someone is signed in (src/server/auth.ts) and the switch is on (isServerOn()).
