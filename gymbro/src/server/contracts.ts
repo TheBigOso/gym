@@ -17,6 +17,8 @@ export type ApiErrorCode =
   | 'not_configured'
   | 'bad_request'
   | 'unauthorized'
+  // POST /v1/billing/refresh: one call per person per 10 seconds (429).
+  | 'rate_limited'
   | 'offline'
   // Generic answers the api can also give (see services/crates/common/src/error.rs).
   | 'forbidden'

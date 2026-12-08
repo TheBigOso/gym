@@ -19,7 +19,7 @@ serde_json = "1"
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "uuid", "time", "json", "macros"] }
 subtle = "2"
 thiserror = "2"
-time = { version = "0.3", features = ["serde", "formatting", "macros"] }
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-cron-scheduler = "0.15"
 tower = { version = "0.5", features = ["util"] }

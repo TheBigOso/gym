@@ -7,11 +7,11 @@
 //!   Storage files and the login, all or nothing. Needs the body `{"confirm": true}`. The owner
 //!   account is refused (403 `owner_protected`). Answers 501 until `public.delete_account()` exists.
 //!
-//! Wave 2 routes (Phase 0 stubs answering 501 `not_implemented` until their stream fills them):
+//! Wave 2 routes:
 //! - `POST /v1/webhooks/revenuecat` (s3, routes/billing.rs): no user token, RevenueCat's
 //!   Authorization header instead.
 //! - `POST /v1/billing/refresh` (s3, routes/billing.rs): signed in.
-//! - `POST /v1/coach/messages` (s4, routes/coach.rs): signed in.
+//! - `POST /v1/coach/messages` (s4, routes/coach.rs): signed in; 60 second timeout (others 20).
 //! - `GET /v1/dev/tickets`, `POST /v1/dev/tickets/draft`, `POST /v1/dev/tickets`,
 //!   `GET /v1/dev/costs` (s5, routes/developer.rs): developers with two-step sign in.
 //!
@@ -35,7 +35,7 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
 pub use error::ApiError;
-pub use extract::{AuthUser, TwoFactorDeveloper};
+pub use extract::{developer_roles, AuthUser, DeveloperRoles, RequireAal2, TwoFactorDeveloper};
 pub use storage::{StorageCleaner, StorageError};
 
 /// What every handler can reach.
@@ -115,6 +115,9 @@ impl AppState {
     }
 }
 
+/// How long POST /v1/coach/messages may take (every other route: 20 seconds).
+pub const COACH_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// The header the app sends with a per-message UUID so a resend is never applied twice.
 pub const CLIENT_ID_HEADER: &str = "x-client-id";
 
@@ -122,7 +125,10 @@ pub const CLIENT_ID_HEADER: &str = "x-client-id";
 /// (the web build of the app); with none, browsers on other sites are refused by CORS.
 pub fn router(state: AppState, cors_origins: &[String]) -> Router {
     let request_id = header::HeaderName::from_static("x-request-id");
-    let mut app = Router::new()
+    // Every route but the coach gets 20 seconds. The coach waits on Claude, so it gets 60: a long answer
+    // still reaches the app in the same request (the reply is saved either way, and a resend with the same
+    // client_id gets it).
+    let short = Router::new()
         .route("/health", get(routes::health))
         .route("/v1/me", get(routes::me))
         .route("/v1/account", delete(routes::delete_account))
@@ -131,7 +137,6 @@ pub fn router(state: AppState, cors_origins: &[String]) -> Router {
             post(routes::billing::revenuecat_webhook),
         )
         .route("/v1/billing/refresh", post(routes::billing::refresh))
-        .route("/v1/coach/messages", post(routes::coach::send_message))
         .route(
             "/v1/dev/tickets",
             get(routes::developer::list_tickets).post(routes::developer::create_ticket),
@@ -141,12 +146,20 @@ pub fn router(state: AppState, cors_origins: &[String]) -> Router {
             post(routes::developer::draft_ticket),
         )
         .route("/v1/dev/costs", get(routes::developer::costs))
-        .with_state(state)
-        .layer(DefaultBodyLimit::max(64 * 1024))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::SERVICE_UNAVAILABLE,
             Duration::from_secs(20),
-        ))
+        ));
+    let coach = Router::new()
+        .route("/v1/coach/messages", post(routes::coach::send_message))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::SERVICE_UNAVAILABLE,
+            COACH_TIMEOUT,
+        ));
+    let mut app = short
+        .merge(coach)
+        .with_state(state)
+        .layer(DefaultBodyLimit::max(64 * 1024))
         .layer(TraceLayer::new_for_http())
         .layer(PropagateRequestIdLayer::new(request_id.clone()))
         .layer(SetRequestIdLayer::new(request_id, MakeRequestUuid));
