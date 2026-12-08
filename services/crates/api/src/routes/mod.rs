@@ -10,11 +10,6 @@ pub mod billing;
 pub mod coach;
 pub mod developer;
 
-/// What a Phase 0 stub answers until its stream fills it: 501 `not_implemented`.
-pub(crate) fn not_ready(route: &str) -> ApiError {
-    AppError::NotImplemented(format!("{route} is a Phase 0 stub")).into()
-}
-
 pub async fn health() -> Json<Value> {
     Json(json!({"status": "ok", "version": env!("CARGO_PKG_VERSION")}))
 }
