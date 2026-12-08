@@ -1,5 +1,5 @@
-import { SheetPlaceholder } from '@/shell/placeholder';
+import { SearchSheet } from '@/search-all/search-sheet';
 
 export default function Screen() {
-  return <SheetPlaceholder screen="searchExercises" />;
+  return <SearchSheet />;
 }

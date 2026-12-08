@@ -19,6 +19,7 @@ import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 
 import { ExerciseBar, ExerciseStep } from './exercise-step';
+import { SavedWorkouts } from './saved/saved-workouts';
 import { StepSwitch } from './step-switch';
 
 export function PickScreen() {
@@ -48,6 +49,7 @@ export function PickScreen() {
           {session.pickStep === 'groups' ? (
             <>
               {size === 'phone' ? <SearchBox /> : null}
+              <SavedWorkouts />
               <MuscleGroups maxColumns={wide ? 3 : 2} />
               {message ? (
                 <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message} testID="pick-message">
