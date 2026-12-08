@@ -5,11 +5,19 @@
  * Stand-in: there is no server yet, so "saving" writes this record and counts the writes.
  * The workout_settings update call (GYM-38.3) replaces `writeSettings`. Reset on reload, like the rest of the stand-in.
  * On the web a test build can make every write fail with ?settingsFail=1, to show the "not saved" path.
+ *
+ * Server build (stream s8): with the switch on and someone signed in, Save calls save_workout_settings through
+ * ./server.ts. The screen still answers at once: with no signal it says "Not saved: no connection" and the
+ * choice waits in the sync outbox, which sends it when the signal is back; when the call itself finds no
+ * connection or is refused, the note changes the same way afterwards. Opening reads the saved row (goal, style,
+ * standard, use flags). With the switch off `live` is null and nothing here changes.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { useAuth } from '@/server/auth';
+import { serverBuild } from '@/server/gate';
 import { setSession } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout } from '@/state/today-workout';
 
@@ -38,6 +46,11 @@ export type WorkoutSettings = {
 };
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
+
+const live: typeof import('./server') | null = serverBuild
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('./server')
+  : null;
 
 function starting(): WorkoutSettings {
   const settings: WorkoutSettings = {
@@ -77,7 +90,39 @@ function subscribe(listener: () => void) {
   };
 }
 
+let loadedFor = '';
+
+/**
+ * Server build: reads the person's saved settings once per sign-in and shows them, unless picks are waiting to be
+ * saved (those win). The integrator may also call it right after sign in so Home shows the goal at once.
+ */
+export async function loadWorkoutSettings(userId: string): Promise<void> {
+  if (!live || !userId || loadedFor === userId) return;
+  loadedFor = userId;
+  const saved = await live.load();
+  if (!saved) {
+    loadedFor = '';
+    return;
+  }
+  const editing = current.unsaved || current.draftGoal !== current.goal || current.draftStyle !== current.style;
+  const goal = saved.goal ?? current.goal;
+  const style = saved.style ?? current.style;
+  if (!editing) set({ goal, style, draftGoal: goal, draftStyle: style });
+  setSession({ goal: goalFor(editing ? current.goal : goal).inline });
+  const today: Parameters<typeof setTodayWorkout>[0] = {};
+  if (saved.standardSets !== null) today.standardSets = saved.standardSets;
+  if (saved.standardReps !== null) today.standardReps = saved.standardReps;
+  if (saved.useLastTime !== null) today.useLastTime = saved.useLastTime;
+  if (saved.useStandard !== null) today.useStandard = saved.useStandard;
+  if (Object.keys(today).length) setTodayWorkout(today);
+}
+
 export function useWorkoutSettings(): WorkoutSettings {
+  const auth = useAuth();
+  const userId = auth.status === 'signed-in' ? auth.userId : '';
+  useEffect(() => {
+    if (live && userId) void loadWorkoutSettings(userId);
+  }, [userId]);
   return useSyncExternalStore(
     subscribe,
     () => current,
@@ -111,6 +156,8 @@ export function hasChanges(settings: WorkoutSettings = current): boolean {
 export const fromNowOn = 'Your workouts are set up this way from now on.';
 export const savedMessage = 'Workout settings saved.';
 export const notSavedMessage = 'Not saved: no connection. Your picks are kept. Tap Save to try again.';
+/** Server build: the server refused the choice (it will refuse it again until something changes). */
+export const refusedMessage = 'Not saved. Your picks are kept. Tap Save to try again.';
 
 /**
  * Saves the picked goal and style once (Save, Back or any other way of leaving, GYM-181).
@@ -125,11 +172,19 @@ export function saveWorkoutSettings(how: 'save' | 'leave'): boolean {
     }
     return true;
   }
-  if (!writeSettings(current.draftGoal, current.draftStyle)) {
+  const styleChanged = current.draftStyle !== current.style;
+  if (live?.isLive()) {
+    // No signal: the choice waits in the outbox (sent when the signal is back) and the screen says so.
+    if (!live.online()) {
+      void writeLive(live, current.draftGoal, current.draftStyle, styleChanged);
+      set({ unsaved: true, note: notSavedMessage });
+      return false;
+    }
+    void writeLive(live, current.draftGoal, current.draftStyle, styleChanged);
+  } else if (!writeSettings(current.draftGoal, current.draftStyle)) {
     set({ unsaved: true, note: notSavedMessage });
     return false;
   }
-  const styleChanged = current.draftStyle !== current.style;
   const note = how === 'save' ? `${savedMessage} ${fromNowOn}` : fromNowOn;
   set({ goal: current.draftGoal, style: current.draftStyle, unsaved: false, writes: current.writes + 1, note });
   // The goal is the focus tag on Home, the account chip and the menu (GYM-195).
@@ -139,6 +194,19 @@ export function saveWorkoutSettings(how: 'save' | 'leave'): boolean {
   // leaves a standard the person changed by hand alone.
   if (styleChanged) setTodayWorkout(standardFor(current.style));
   return true;
+}
+
+/**
+ * Server build: sends the choice. The screen has already moved on; when the call finds no connection (the choice
+ * is then in the outbox) or is refused, the picks are marked waiting and the note says so.
+ */
+async function writeLive(server: NonNullable<typeof live>, goal: GoalKey, style: StyleKey, styleChanged: boolean) {
+  const standard = standardFor(style);
+  const result = await server.save({ goal, style, styleChanged, standard: { sets: standard.standardSets, reps: standard.standardReps } });
+  if (!result || result.status === 'saved') return;
+  const note = result.status === 'queued' ? notSavedMessage : refusedMessage;
+  if (result.status === 'refused') console.warn('Workout settings refused by the server:', result.message);
+  set({ unsaved: true, draftGoal: goal, draftStyle: style, note });
 }
 
 /** Stand-in for the workout_settings update call (GYM-38.3). */

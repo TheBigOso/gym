@@ -28,9 +28,10 @@ import { BarChart } from './bar-chart';
 import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
 import { RangeSlider } from './range-slider';
 import { ShowFor } from './controls';
+import { dayKey } from './adapter';
 import {
   allWorkouts,
-  convert,
+  dateFor,
   exerciseStats,
   inRange,
   lastTime,
@@ -40,11 +41,10 @@ import {
   numberText,
   rangeStops,
   showForOptions,
-  standInBodyWeightKg,
   totalStats,
   weightText,
 } from './data';
-import { setStats, useStats } from './store';
+import { setStats, useBodyWeight, useLiveExercise, useLiveTotal, useStats } from './store';
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
@@ -128,6 +128,14 @@ export function StatsScreen() {
   const isPro = session.plan === 'pro';
   const showDone = isPro && fromFinish;
 
+  // Server build: the range shown, asked of the server (null answers keep the numbers added up on the device).
+  const liveView = shown && showForOptions(shown).some((option) => option.key === state.view) ? state.view : 'total';
+  const liveQuery =
+    shown && isPro ? { today: dayKey(dateFor(shown.daysAgo)), days: rangeStops[state.range].days, unit: units, version: `${today.finished.length}/${session.history.length}` } : null;
+  const liveTotal = useLiveTotal(liveView === 'total' ? liveQuery : null);
+  const liveExercise = useLiveExercise(liveView === 'total' ? null : liveQuery, liveView === 'total' ? undefined : liveView);
+  const bodyWeight = useBodyWeight(units, String(today.finished.length));
+
   const empty = (
     <View style={styles.card} testID="stats-empty">
       <Text accessibilityRole="header" style={type.heading}>
@@ -182,13 +190,12 @@ export function StatsScreen() {
     const stop = rangeStops[state.range];
     const rangeWord = state.range === 0 ? (shown.daysAgo === 0 ? 'Today' : 'That day') : stop.spoken;
     const range = inRange(workouts, shown.daysAgo, stop.days);
-    const bodyWeight = convert(standInBodyWeightKg, 'kg', units);
     const left = shown.today ? leftOff(shown) : null;
     const exercise = view === 'total' ? undefined : shown.exercises.find((item) => item.id === view);
 
     let numbers: React.ReactNode;
     if (!exercise) {
-      const total = totalStats(range);
+      const total = liveTotal ?? totalStats(range);
       numbers = (
         <>
           <Tiles
@@ -221,7 +228,7 @@ export function StatsScreen() {
         </>
       );
     } else {
-      const stats = exerciseStats(range, exercise.id);
+      const stats = liveExercise ?? exerciseStats(range, exercise.id);
       const bodyweight = stats.bars.length > 0 && stats.top === 0;
       const change = stats.change === null ? 'One session' : stats.change === 0 ? 'No change' : `${stats.change > 0 ? '+' : '-'}${weightText(Math.abs(stats.change), units)}`;
       numbers = (
