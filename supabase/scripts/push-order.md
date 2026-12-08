@@ -55,6 +55,14 @@ Every file in `supabase/migrations`, sorted by its number (the same order `db-te
 39. `migrations/9090_fix_logged_at_and_record_posts.sql`
 40. `migrations/9990_fix_function_grants.sql`
 
+Added after the first dev push (2026-12-08). On a fresh project they run in number order, before 9990. On the dev project, where 9990 is already applied, push them on their own: `supabase db push --include-all` (the CLI refuses versions older than the newest applied one without it), or psql each file in this order:
+
+41. `migrations/9100_fix_exercises_no_delete_search_path.sql`
+42. `migrations/9110_coach_message_usage.sql`
+43. `migrations/9120_body_weight_logs.sql`
+
+They add no functions, so 9990's grant sweep has nothing to redo for them.
+
 With psql:
 
 ```

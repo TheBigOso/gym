@@ -22,6 +22,7 @@ Table, column and function names other streams can rely on. Stream 1 owns this f
 | `pro_end_notices` | `user_id`, `period_ends_at`, `days_before` (30, 14, 3), `channel` (`email`, `push`), `sent_at` | service only | service only |
 | `plan_features` | `feature` (`stats`, `leaderboards`, `photo_compare`, `profile_picture`, `custom_tag`, `ai_coach`), `needs_pro` | every signed-in user | nobody |
 | `ad_views` | `user_id`, `day` (date in the person's time zone), `reason` | own rows | owner inserts today only; service |
+| `body_weight_logs` (9120) | `id`, `user_id`, `weight` numeric(5,1) as typed, `unit` (`lb`, `kg`), `logged_at` | own rows; friends with the Body weight sharing switch on | own rows (insert `id, weight, unit, logged_at`); service |
 | `workout_settings` | `user_id`, `goal`, `style`, `standard_sets`, `standard_reps`, `units` (`lb`, `kg`), `set_at` | own row | own row |
 | `notification_prefs` | `user_id`, `push_enabled`, `friend_request`, `request_accepted`, `friend_record`, `comment_replies`, `pro_ending` (all start true) | own row | own row |
 | `push_tokens` | `user_id`, `token` (unique), `platform` (`ios`, `android`, `web`) | own rows | own rows, through `register_push_token` |
