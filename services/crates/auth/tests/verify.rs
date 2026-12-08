@@ -403,3 +403,45 @@ mod base64_url {
         out
     }
 }
+
+/// A project still on the old shared secret publishes only an `oct` key. That is a setup
+/// problem, not a bad token: the answer is KeysUnavailable (503) with a log that says what to
+/// change, and the empty set is not fetched again on every request.
+#[tokio::test]
+async fn a_key_set_with_only_a_shared_secret_is_keys_unavailable() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(JWKS_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"keys": [
+            {"kty": "oct", "kid": "legacy", "k": "c2VjcmV0", "alg": "HS256"}
+        ]})))
+        .mount(&server)
+        .await;
+    let issuer = format!("{}/auth/v1", server.uri());
+    let v = Verifier::new(VerifierConfig::new(
+        format!("{}{JWKS_PATH}", server.uri()),
+        &issuer,
+        "authenticated",
+    ))
+    .unwrap();
+
+    let err = v.prefetch().await.unwrap_err();
+    let AuthError::KeysUnavailable(why) = &err else {
+        panic!("expected KeysUnavailable, got {err:?}");
+    };
+    assert_eq!(why, gymbro_auth::NO_USABLE_KEYS);
+    assert!(why.contains("no ES256 or RS256"), "{why}");
+    assert!(why.contains("asymmetric JWT signing keys"), "{why}");
+
+    // A token signed by some ES256 key: still keys unavailable, not "unknown key".
+    let key = TestKey::es256("es-1");
+    for _ in 0..5 {
+        assert!(matches!(
+            v.verify(&key.sign(&supabase_claims(&issuer, USER)))
+                .await
+                .unwrap_err(),
+            AuthError::KeysUnavailable(_)
+        ));
+    }
+    assert_eq!(jwks_calls(&server.received_requests().await.unwrap()), 1);
+}

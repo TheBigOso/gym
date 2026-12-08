@@ -10,6 +10,13 @@ use uuid::Uuid;
 
 use crate::jwks::{parse_key_set, PublicKey};
 
+/// Logged (and carried in [`AuthError::KeysUnavailable`]) when the project's JWKS has no
+/// ES256 or RS256 public key, which is what a project still signing with the old shared HS256
+/// secret publishes.
+pub const NO_USABLE_KEYS: &str = "the JWKS has no ES256 or RS256 public key (only symmetric or \
+     unsupported keys): turn on asymmetric JWT signing keys in the Supabase dashboard \
+     (Project Settings, JWT Keys); until then every signed-in request answers 503";
+
 /// What the verifier needs to know about the project.
 #[derive(Clone, Debug)]
 pub struct VerifierConfig {
@@ -251,7 +258,19 @@ impl Verifier {
             .is_some_and(|c| c.fetched_at.elapsed() < self.cfg.cache_ttl);
         let fetched_recently = gate.is_some_and(|t| t.elapsed() < self.cfg.min_refetch_interval);
         if cache_fresh && fetched_recently {
-            return Err(AuthError::UnknownKey);
+            // A fresh but empty key set means the project publishes no usable key at all
+            // (for example only the old shared secret): say so instead of blaming the token.
+            let empty = self
+                .cache
+                .read()
+                .await
+                .as_ref()
+                .is_some_and(|c| c.keys.is_empty());
+            return Err(if empty {
+                AuthError::KeysUnavailable(NO_USABLE_KEYS.into())
+            } else {
+                AuthError::UnknownKey
+            });
         }
         self.fetch_into_cache(&mut gate).await?;
         self.cached(kid).await.unwrap_or(Err(AuthError::UnknownKey))
@@ -296,14 +315,17 @@ impl Verifier {
             }
         };
         let keys = parse_key_set(&doc);
-        if keys.is_empty() {
-            tracing::warn!("the JWKS has no usable ES256 or RS256 keys");
-        }
         let n = keys.len();
+        // An empty set is cached too, so a project without usable keys is asked again at most
+        // every `min_refetch_interval` and not on every request.
         *self.cache.write().await = Some(CachedKeys {
             keys,
             fetched_at: Instant::now(),
         });
+        if n == 0 {
+            tracing::error!(jwks_url = %self.cfg.jwks_url, "{NO_USABLE_KEYS}");
+            return Err(AuthError::KeysUnavailable(NO_USABLE_KEYS.into()));
+        }
         tracing::debug!(keys = n, "JWKS fetched");
         Ok(n)
     }

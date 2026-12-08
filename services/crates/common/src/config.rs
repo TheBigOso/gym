@@ -32,6 +32,9 @@ pub struct Config {
     /// Web addresses allowed to call the api from a browser (the web build of the app),
     /// comma separated. Empty means no browser origin is allowed.
     pub cors_allowed_origins: Vec<String>,
+    /// This api's own public address (for example `https://gymbro-api.fly.dev`), without a
+    /// trailing slash. Optional; used in logs and for links the api hands out. Not a secret.
+    pub api_public_url: Option<String>,
 }
 
 /// The longest the public keys may be cached (server plan, part 3).
@@ -110,7 +113,25 @@ impl Config {
             });
         }
 
+        let api_public_url = match value("API_PUBLIC_URL") {
+            None => None,
+            Some(v) => {
+                let v = v.trim_end_matches('/').to_owned();
+                if !v.starts_with("https://")
+                    && !v.starts_with("http://localhost")
+                    && !v.starts_with("http://127.0.0.1")
+                {
+                    return Err(ConfigError::Invalid {
+                        name: "API_PUBLIC_URL",
+                        reason: "must start with https:// (http only for localhost)".into(),
+                    });
+                }
+                Some(v)
+            }
+        };
+
         Ok(Self {
+            api_public_url,
             port,
             supabase_url,
             jwks_url,
@@ -150,6 +171,7 @@ impl fmt::Debug for Config {
             )
             .field("db_max_connections", &self.db_max_connections)
             .field("cors_allowed_origins", &self.cors_allowed_origins)
+            .field("api_public_url", &self.api_public_url)
             .finish()
     }
 }
@@ -201,6 +223,36 @@ mod tests {
             c.cors_allowed_origins,
             vec!["https://app.example.com", "http://localhost:8081"]
         );
+    }
+
+    #[test]
+    fn reads_the_optional_public_address() {
+        let base = [
+            ("SUPABASE_URL", "https://abc.supabase.co"),
+            ("DATABASE_URL", "postgres://x"),
+        ];
+        assert_eq!(
+            Config::from_lookup(lookup(&base)).unwrap().api_public_url,
+            None
+        );
+        let mut with = base.to_vec();
+        with.push(("API_PUBLIC_URL", " https://gymbro-api.fly.dev/ "));
+        assert_eq!(
+            Config::from_lookup(lookup(&with))
+                .unwrap()
+                .api_public_url
+                .as_deref(),
+            Some("https://gymbro-api.fly.dev")
+        );
+        let mut bad = base.to_vec();
+        bad.push(("API_PUBLIC_URL", "http://gymbro-api.fly.dev"));
+        assert!(matches!(
+            Config::from_lookup(lookup(&bad)).unwrap_err(),
+            ConfigError::Invalid {
+                name: "API_PUBLIC_URL",
+                ..
+            }
+        ));
     }
 
     #[test]

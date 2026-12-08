@@ -515,10 +515,10 @@ async fn wave_two_routes_exist_and_are_guarded() {
         let (status, _, body) = send(&a.app, req(Some(&aal1))).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{m} {uri} {body}");
         assert_eq!(body["error"]["code"], "needs_two_factor");
-        // The Phase 0 stub has no developer check yet, so aal2 is still refused.
+        // aal2 goes on to the developer check in the database (tests/two_factor.rs); with no
+        // database reachable here it is refused with 503, never let through.
         let (status, _, body) = send(&a.app, req(Some(&aal2))).await;
-        assert_eq!(status, StatusCode::FORBIDDEN, "{m} {uri} {body}");
-        assert_eq!(body["error"]["code"], "not_developer");
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{m} {uri} {body}");
     }
 }
 
