@@ -88,3 +88,11 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke execute on function public.activity_feed(integer, timestamptz) from public, anon;
 grant execute on function public.activity_feed(integer, timestamptz) to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.kudos', 'user_id', 400, null, null),
+  ('public.activity_posts', 'user_id', 408, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

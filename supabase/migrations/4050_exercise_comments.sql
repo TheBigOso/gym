@@ -171,3 +171,12 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke execute on function public.exercise_comments_page(text, text, integer, integer) from public, anon;
 grant execute on function public.exercise_comments_page(text, text, integer, integer) to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.comment_likes', 'user_id', 401, null, null),
+  ('public.comment_reports', 'reporter_id', 402, null, null),
+  ('public.exercise_comments', 'user_id', 404, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

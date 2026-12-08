@@ -175,3 +175,12 @@ alter table public.lift_reviews enable row level security;
 create policy lift_reviews_read_own on public.lift_reviews for select to authenticated using (user_id = auth.uid());
 revoke all on public.lift_reviews from anon, authenticated;
 grant select on public.lift_reviews to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.leaderboard_prefs', 'user_id', 430, null, null),
+  ('public.leaderboard_rows', 'user_id', 431, null, null),
+  ('public.lift_reviews', 'user_id', 432, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

@@ -44,3 +44,10 @@ begin
 end $$;
 revoke execute on function public.social_notify(uuid, text, uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.social_notify(uuid, text, uuid, uuid, text) to service_role;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.notifications', 'user_id', 403, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

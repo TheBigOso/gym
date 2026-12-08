@@ -54,6 +54,7 @@ revoke all on public.contact_match_usage from anon, authenticated;
 create or replace function public.match_contacts(hashes text[])
 returns table (user_id uuid)
 language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
 declare
   me uuid := auth.uid();
   n integer := coalesce(cardinality(hashes), 0);
@@ -170,3 +171,14 @@ end $$;
 
 revoke execute on function public.new_invite_code(), public.redeem_invite_code(text) from public, anon;
 grant execute on function public.new_invite_code(), public.redeem_invite_code(text) to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.contact_matches', 'owner_id', 414, null, null),
+  ('public.contact_matches', 'matched_user_id', 415, null, null),
+  ('public.contact_match_usage', 'user_id', 416, null, null),
+  ('public.findable_hashes', 'user_id', 417, null, null),
+  ('public.invite_codes', 'user_id', 418, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

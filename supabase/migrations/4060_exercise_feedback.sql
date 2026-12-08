@@ -63,3 +63,10 @@ begin
 end $$;
 create trigger exercise_feedback_reply_time before update on public.exercise_feedback
   for each row execute function public.exercise_feedback_reply_time();
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.exercise_feedback', 'user_id', 420, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

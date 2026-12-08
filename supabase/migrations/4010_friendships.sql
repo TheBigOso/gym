@@ -298,3 +298,14 @@ revoke execute on function public.my_friends(), public.send_friend_request(uuid)
   public.undo_decline(uuid), public.remove_friend(uuid), public.block_user(uuid), public.unblock_user(uuid) from public, anon;
 grant execute on function public.my_friends(), public.send_friend_request(uuid), public.respond_friend_request(uuid, boolean),
   public.undo_decline(uuid), public.remove_friend(uuid), public.block_user(uuid), public.unblock_user(uuid) to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.friendships', 'requester_id', 410, null, null),
+  ('public.friendships', 'addressee_id', 411, null, null),
+  ('public.blocks', 'blocker_id', 412, null, null),
+  ('public.blocks', 'blocked_id', 413, null, null),
+  ('public.sharing_settings', 'user_id', 419, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

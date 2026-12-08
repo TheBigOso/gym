@@ -4,6 +4,14 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000004101', 'a4100@example.com'),
   ('00000000-0000-0000-0000-000000004102', 'b4100@example.com'),
   ('00000000-0000-0000-0000-000000004103', 'c4100@example.com');
+-- With the accounts stream present, plan and role rows point at a profile, so each person gets one.
+do $$ begin
+  if to_regclass('public.profiles') is not null then
+    execute $q$insert into public.profiles (id, profile_name, tag_number)
+      select id, 'T' || right(id::text, 4), 1 from auth.users
+      where id::text like '00000000-0000-0000-0000-0000000041%' on conflict do nothing$q$;
+  end if;
+end $$;
 
 -- A asks B.
 select test_as('00000000-0000-0000-0000-000000004101');

@@ -154,3 +154,12 @@ begin
       using (bucket_id = 'progress-photos' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
   end if;
 end $$;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.photo_comparison_posts', 'user_id', 405, null, null),
+  ('public.progress_photos', 'user_id', 406, 'progress-photos', 'storage_path'),
+  ('public.photo_analysis_consent', 'user_id', 407, null, null)
+  ) as r (t, c, o, b, p);
+end $$;

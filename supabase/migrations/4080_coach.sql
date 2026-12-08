@@ -90,3 +90,11 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.coach_messages_left(date) from public, anon;
 grant execute on function public.coach_messages_left(date) to authenticated;
+
+-- Delete account (GYM-208): this file's tables in private.account_data (supabase/SHAPES.md; social uses 400 to 499).
+do $$ begin
+  perform public.social_register_account_data(t, c, o, b, p) from (values
+  ('public.coach_messages', 'user_id', 440, null, null),
+  ('public.coach_usage', 'user_id', 441, null, null)
+  ) as r (t, c, o, b, p);
+end $$;
