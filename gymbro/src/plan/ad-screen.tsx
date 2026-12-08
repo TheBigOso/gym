@@ -4,6 +4,9 @@
  * Until an ad service is connected (GYM-42) a stand-in box counts down from 12.
  * The screen is skipped, with no wait and no message, for Pro, on a brand new account's first day,
  * when today's ad was already shown, during a workout, and when the ad cannot load.
+ * Server build (server wave 2): ad_status() decides whether today's ad plays (blank until it answers; a failed
+ * call skips the ad), and record_ad_shown() counts it on every device. The ad itself stays the stand-in box
+ * until an ad module is installed (ads.ts).
  */
 
 import { router } from 'expo-router';
@@ -18,7 +21,7 @@ import { href, screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { adCopy, adSeconds, homeOpensIn } from './copy';
-import { adShownToday, markAdShown, usePlanState } from './plan-store';
+import { adShownToday, liveOn, markAdShown, serverVideoAdToday, usePlanState } from './plan-store';
 
 // Test and developer builds only (GYM-82.2). In a release build the file is never loaded.
 // To make a test build of the web app: EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web
@@ -36,20 +39,33 @@ export function AdScreen() {
   const wide = size !== 'phone';
 
   // Decided once, when the screen opens: a change made by this screen itself (today's ad shown) must not skip it.
-  const [skip] = useState(
-    () => session.plan === 'pro' || session.noAdsToday || session.workoutInProgress || plan.adFails || adShownToday(plan)
-  );
+  // Null while the server is asked (server build only); the stand-in decides at once.
+  const [skip, setSkip] = useState<boolean | null>(() => {
+    if (session.plan === 'pro' || session.noAdsToday || session.workoutInProgress || plan.adFails || adShownToday(plan)) return true;
+    return liveOn() ? null : false;
+  });
+  useEffect(() => {
+    if (skip !== null) return;
+    let gone = false;
+    void serverVideoAdToday().then((show) => {
+      if (!gone) setSkip(show !== true);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [skip]);
   const [left, setLeft] = useState(adSeconds);
   const leaving = useRef(false);
 
-  const leave = useCallback((path: string, countAsShown: boolean) => {
+  const leave = useCallback((path: string, countAsShown: false | 'shown' | 'go_pro') => {
     if (leaving.current) return;
     leaving.current = true;
-    if (countAsShown) markAdShown();
+    if (countAsShown) markAdShown(countAsShown);
     router.replace(href(path));
   }, []);
 
   useEffect(() => {
+    if (skip === null) return;
     if (skip) {
       leave(screens.home.path, false);
       return;
@@ -61,13 +77,13 @@ export function AdScreen() {
       // At 0 Home opens by itself, with no tap (GYM-82).
       if (next === 0) {
         clearInterval(timer);
-        leave(screens.home.path, true);
+        leave(screens.home.path, 'shown');
       }
     }, 200);
     return () => clearInterval(timer);
   }, [skip, leave]);
 
-  if (skip) return <View style={styles.root} />;
+  if (skip !== false) return <View style={styles.root} />;
 
   const done = (adSeconds - left) / adSeconds;
 
@@ -84,6 +100,7 @@ export function AdScreen() {
             </Text>
           </View>
 
+          {/* The stand-in box until an ad module is installed (ads.ready, ads.ts). The web always keeps it. */}
           <View style={styles.adBox} testID="ad-box" accessibilityRole="image" accessibilityLabel={adCopy.box}>
             <Text style={[type.title, styles.center]}>{adCopy.box}</Text>
             <Text style={[type.small, styles.center]}>{adCopy.boxNote}</Text>
@@ -114,7 +131,7 @@ export function AdScreen() {
               testID="ad-go-pro"
               style={!wide && styles.goProPhone}
               // Stops the countdown, opens Go Pro, and today's ad counts as shown (GYM-112: written at the tap).
-              onPress={() => leave(screens.goPro.path, true)}
+              onPress={() => leave(screens.goPro.path, 'go_pro')}
             />
           </View>
 
@@ -125,7 +142,7 @@ export function AdScreen() {
             <Text style={type.body}>{adCopy.why}</Text>
           </View>
 
-          {AdTestSkip ? <AdTestSkip onSkip={() => leave(screens.home.path, true)} /> : null}
+          {AdTestSkip ? <AdTestSkip onSkip={() => leave(screens.home.path, 'shown')} /> : null}
         </View>
       </ScrollView>
     </View>
