@@ -14,7 +14,7 @@ import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
-import { addToToday, deleteVideo, numbersText, onlyNewNumbers, undoAdd, undoUpdate, updateToday } from './actions';
+import { addToToday, alreadyAllPicked, deleteVideo, numbersText, onlyNewNumbers, undoAdd, undoUpdate, updateToday } from './actions';
 import { formCheck, notMedicalAdvice, type CoachExercise } from './stand-in';
 import { useCoach, type CoachMessage } from './store';
 
@@ -50,6 +50,8 @@ function Suggestions({ item }: { item: CoachMessage }) {
   const count = item.added?.length ?? 0;
   const updated = Object.keys(item.updatedFrom ?? {});
   const updateOnly = !item.added && !item.updatedFrom && onlyNewNumbers(item, session.pickedExercises, today);
+  // Every exercise already picked with these numbers: no Add to today's workout, just a line saying so.
+  const nothingToAdd = !item.added && !item.updatedFrom && alreadyAllPicked(item, session.pickedExercises, today);
   const names = suggestions.filter((exercise) => updated.includes(exercise.id)).map((exercise) => exercise.name).join(', ');
   return (
     <View style={styles.suggestions}>
@@ -79,6 +81,10 @@ function Suggestions({ item }: { item: CoachMessage }) {
           </Text>
           <Button label="Undo" variant="secondary" testID={`coach-undo-add-${item.id}`} onPress={() => undoAdd(item.id, session.pickedExercises)} />
         </View>
+      ) : nothingToAdd ? (
+        <Text style={type.small} testID={`coach-already-${item.id}`}>
+          Already in today&apos;s workout with these numbers.
+        </Text>
       ) : (
         <Button
           label="Add to today's workout"

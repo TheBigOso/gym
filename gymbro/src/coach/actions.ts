@@ -170,6 +170,13 @@ export function onlyNewNumbers(item: CoachMessage, picked: string[], workout: To
   return suggestions.every((exercise) => picked.includes(exercise.id)) && suggestions.some((exercise) => !sameNumbers(exercise, workout));
 }
 
+/** Every suggested exercise is already picked today with the coach's numbers: nothing to add or update. */
+export function alreadyAllPicked(item: CoachMessage, picked: string[], workout: TodayWorkout): boolean {
+  const suggestions = item.suggestions ?? [];
+  if (suggestions.length === 0) return false;
+  return suggestions.every((exercise) => picked.includes(exercise.id) && sameNumbers(exercise, workout));
+}
+
 /**
  * Update today's sets: the coach's sets, reps and weight replace that exercise's sets in today's workout.
  * Checked sets stay as they are; the unchecked ones are replaced so the total matches the coach's sets.
@@ -229,7 +236,9 @@ export function toggleTalk() {
     return;
   }
   if (state.listening) {
-    const draft = state.draft.trim() === '' || state.draft === changePrefix || state.draft === state.filledPrefix ? state.draft + heardWords : `${state.draft} ${heardWords}`;
+    const joined = state.draft.trim() === '' || state.draft === changePrefix || state.draft === state.filledPrefix ? state.draft + heardWords : `${state.draft} ${heardWords}`;
+    // Never past the most one message can hold: the heard words are cut at the limit, and the box says so.
+    const draft = joined.slice(0, maxMessageLength);
     setCoach({ listening: false, draft, focusRequest: state.focusRequest + 1, notice: '' });
     return;
   }
@@ -300,7 +309,7 @@ export function openCoach(options: { about?: string; critique?: boolean } = {}) 
     const prefix = `About ${options.about}: `;
     const rest = state.filledPrefix && state.draft.startsWith(state.filledPrefix) ? state.draft.slice(state.filledPrefix.length) : state.draft;
     change.filledPrefix = prefix;
-    change.draft = prefix + rest;
+    change.draft = (prefix + rest).slice(0, maxMessageLength);
     change.changing = false;
     change.focusRequest = state.focusRequest + 1;
   }
