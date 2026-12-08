@@ -1,7 +1,9 @@
+import { usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { useSaved } from '@/pick/saved/saved-store';
 import { usePlanState } from '@/plan/plan-store';
 import { useSession } from '@/state/session';
 
@@ -86,7 +88,14 @@ export function MenuLines({
   const { plan, isDeveloper } = useSession();
   // Which Pro plan comes from Go Pro's store (GYM-75): "Pro, monthly" or "Pro, yearly".
   const { proKind } = usePlanState();
+  // How many workouts are saved, the coach row included; no number when none (GYM-189).
+  const saved = useSaved();
+  const savedCount = saved.saved.length + (saved.coachWorkout ? 1 : 0);
   const openLine = useOpenMenuLine();
+  const pathname = usePathname();
+  // Workout settings goes back where it was opened from on Save (GYM-182): the Menu, or the screen beside the side menu.
+  const withFrom = (line: MenuLine): MenuLine =>
+    line.key === 'workout-settings' ? { ...line, path: `${line.path}?from=${where === 'menu' ? '/menu' : pathname}` } : line;
   const lines = menuLines.filter(
     (line) =>
       (!line.developerOnly || isDeveloper) &&
@@ -100,9 +109,10 @@ export function MenuLines({
           key={line.key}
           line={line}
           label={line.planLine ? planLineLabel(plan, proKind) : line.label}
+          count={line.key === 'saved-workouts' && savedCount > 0 ? savedCount : undefined}
           active={where === 'sideMenu' && !line.planLine && isLineActive(line, activePath)}
           compact={where === 'sideMenu'}
-          onPress={() => openLine(line)}
+          onPress={() => openLine(withFrom(line))}
         />
       ))}
     </>
@@ -122,9 +132,12 @@ function MenuLineButton({
   active,
   compact,
   onPress,
+  count,
 }: {
   line: MenuLine;
   label: string;
+  /** A number shown at the end of the line, like how many workouts are saved. */
+  count?: number;
   active: boolean;
   /** Tighter rows for the computer side menu, where a mouse is used. */
   compact: boolean;
@@ -133,7 +146,7 @@ function MenuLineButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
       aria-current={active ? 'page' : undefined}
       testID={`line-${line.key}`}
       onPress={onPress}
@@ -152,6 +165,11 @@ function MenuLineButton({
       <Text numberOfLines={1} style={[styles.rowLabel, active && { color: colors.accent }]}>
         {label}
       </Text>
+      {count !== undefined ? (
+        <Text style={styles.count} testID={`count-${line.key}`}>
+          {count}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -182,6 +200,7 @@ const styles = StyleSheet.create({
   // Tighter padding for a mouse, but still 44 px tall (touch screens on computers).
   rowCompact: { minHeight: touchTarget },
   rowActive: { backgroundColor: colors.accentSoft },
+  count: { ...type.bodyBold, color: colors.textMuted },
   rowLabel: { ...type.bodyBold, flex: 1 },
   planLine: {
     borderWidth: 1.5,

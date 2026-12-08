@@ -19,7 +19,7 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { exerciseById } from '@/pick/library';
 import { StandardPanel } from '@/pick/your-workout/standard-panel';
 import { setPicked, toggleStarred } from '@/pick/picks';
-import { open, useGoTo } from '@/shell/navigate';
+import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
@@ -52,6 +52,7 @@ export function WorkoutScreen() {
   const size = useScreenSize();
   const wide = size !== 'phone';
   const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   const howRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -329,7 +330,7 @@ export function WorkoutScreen() {
         rows={rows}
         last={last && historyEntry ? { ...last, daysAgo: historyEntry.daysAgo } : undefined}
         onAllStats={() => open(screens.stats.path)}
-        onGoPro={() => goTo(screens.goPro.path)}
+        onGoPro={openGoPro}
       />
     </View>
   );

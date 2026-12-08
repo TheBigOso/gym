@@ -28,6 +28,11 @@ export type WorkoutSettings = {
   writes: number;
   /** The last short message, for the screen the person lands on (GYM-98, GYM-181, GYM-182). */
   note: string;
+  /**
+   * Where the "Workout settings saved." note shows after Save sends the person back (Profile or the Menu):
+   * that screen's path, '*' for whichever of the two comes next, '' for none. Home shows it on its own card.
+   */
+  noteFor: string;
   /** Test only: every write fails, as with no signal. */
   failWrites: boolean;
 };
@@ -43,6 +48,7 @@ function starting(): WorkoutSettings {
     unsaved: false,
     writes: 0,
     note: '',
+    noteFor: '',
     failWrites: false,
   };
   if (testBuild && Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -77,6 +83,11 @@ export function useWorkoutSettings(): WorkoutSettings {
     () => current,
     () => current
   );
+}
+
+/** Save sends the person back to `path`: the saved note waits for that screen (see `noteFor`). */
+export function setNoteFor(path: string) {
+  if (current.noteFor !== path) set({ noteFor: path });
 }
 
 export function pickGoal(goal: GoalKey) {

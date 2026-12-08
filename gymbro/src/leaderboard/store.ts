@@ -1,22 +1,44 @@
 /**
  * What the Leaderboard and the Weight class sheet remember while the app is open (GYM-68, GYM-71, GYM-152, GYM-191).
  * Reset on reload, like the rest of the stand-in. The server replaces the saved parts:
- * the three privacy switches (GYM-46, GYM-66, shared with Profile), the starred classes (GYM-71.1)
+ * the starred classes (GYM-71.1)
  * and the opening sort setting (GYM-191).
  */
 
 import { useSyncExternalStore } from 'react';
 
+import { getProfile, setProfile, useProfile, type Profile } from '@/profile/store';
+
 import { openingRange, type Choices, type MyPrivacy, type SortColumn } from './data';
 
-/**
- * STAND-IN for the Settings choice "Leaderboard opens sorted by" (GYM-191). Weight moved until the person changes it.
- * Settings is not built yet, so nothing changes it.
- */
-export const openingSort: SortColumn = 'moved';
+/** The Settings choice "Leaderboard opens sorted by" (GYM-191), kept on Profile (@/profile/store), as a column here. */
+export function openingSortFrom(setting: Profile['leaderboardSort']): SortColumn {
+  return setting === 'ratio' ? 'ratio' : 'moved';
+}
 
-export type LeaderboardState = Choices &
-  MyPrivacy & {
+/**
+ * The three privacy switches have one home, Profile's "What the world can see" (@/profile/store), so a change
+ * on either screen shows on the other (joining pass).
+ */
+export function privacyFrom(profile: Profile): MyPrivacy {
+  return { world: profile.world.world, inClasses: profile.world.weightClass, showRatio: profile.world.ratio };
+}
+
+export function useMyPrivacy(): MyPrivacy {
+  return privacyFrom(useProfile());
+}
+
+export function setMyPrivacy(change: Partial<MyPrivacy>) {
+  const world = { ...getProfile().world };
+  if (change.world !== undefined) world.world = change.world;
+  if (change.inClasses !== undefined) world.weightClass = change.inClasses;
+  if (change.showRatio !== undefined) world.ratio = change.showRatio;
+  setProfile({ world });
+}
+
+export type LeaderboardState = Choices & {
+    /** The opening sort setting last put in place, so a change on Profile takes effect the next time the Leaderboard opens. */
+    appliedOpeningSort: SortColumn;
     /** Exercises added from the Pick an exercise sheet, kept as Compare on buttons while the app is open. */
     added: string[];
     /** Weight classes starred on 7a. Only a saved marker; never changes the ranks (GYM-152). */
@@ -33,12 +55,9 @@ let current: LeaderboardState = {
   exercise: 'all',
   rangeIndex: openingRange,
   classes: [],
-  sort: openingSort,
+  sort: openingSortFrom(getProfile().leaderboardSort),
+  appliedOpeningSort: openingSortFrom(getProfile().leaderboardSort),
   direction: 'desc',
-  // Sharing is off until the person turns it on (privacy first).
-  world: false,
-  inClasses: false,
-  showRatio: false,
   added: [],
   starredClasses: [],
   chooserOpen: false,
@@ -69,6 +88,12 @@ export function useLeaderboard(): LeaderboardState {
     () => current,
     () => current
   );
+}
+
+/** When the Leaderboard opens: the opening sort from Profile, if it changed since it was last put in place. */
+export function applyOpeningSort() {
+  const wanted = openingSortFrom(getProfile().leaderboardSort);
+  if (wanted !== current.appliedOpeningSort) setLeaderboard({ sort: wanted, direction: 'desc', appliedOpeningSort: wanted });
 }
 
 /** Tapping a column heading: sort by it, or flip the order when it is already in use (GYM-191). */

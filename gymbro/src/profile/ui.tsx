@@ -9,8 +9,7 @@ import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewS
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
-import { useGoTo } from '@/shell/navigate';
-import { screens } from '@/shell/routes';
+import { useOpenGoPro } from '@/shell/navigate';
 
 function spaceKey(action: () => void) {
   if (Platform.OS !== 'web') return {};
@@ -189,7 +188,7 @@ export function SmallButton({
 
 /** The locked card a Free person sees in place of a Pro feature, with Go Pro (GYM-94). */
 export function LockedCard({ text, testID }: { text: string; testID: string }) {
-  const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   return (
     <View style={styles.locked} testID={testID}>
       <View style={styles.lockedHead}>
@@ -197,7 +196,7 @@ export function LockedCard({ text, testID }: { text: string; testID: string }) {
         <Text style={[type.bodyBold, styles.lockedTitle]}>Pro feature</Text>
       </View>
       <Text style={type.small}>{text}</Text>
-      <Button label="Go Pro" variant="primary" testID={`${testID}-go-pro`} onPress={() => goTo(screens.goPro.path)} />
+      <Button label="Go Pro" variant="primary" testID={`${testID}-go-pro`} onPress={openGoPro} />
     </View>
   );
 }

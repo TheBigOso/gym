@@ -4,10 +4,12 @@
  */
 
 import { setPicked } from '@/pick/picks';
+import { addSaved } from '@/pick/saved/saved-store';
 import { setSession } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, type FinishedWorkout } from '@/state/today-workout';
 import { markSwappedOut } from '@/workout/store';
 
+import type { StatsWorkout } from './data';
 import { getStats, setStats } from './store';
 
 /**
@@ -34,11 +36,23 @@ export function reopenWorkout(workout: FinishedWorkout, picked: string[], exerci
   setSession({ workoutInProgress: true });
 }
 
-/** Save as a workout (GYM-141): saved once, and the button then reads Saved. Stand-in until Saved workouts is wired. */
-export function saveAsWorkout(key: string, name: string) {
+/**
+ * Save as a workout (GYM-141): saved once into Saved workouts (src/pick/saved/saved-store.ts), and the button
+ * then reads Saved. The name is the one typed on Your workout, else the list shows its muscle groups and date.
+ */
+export function saveAsWorkout(workout: StatsWorkout, units: 'lb' | 'kg') {
   const state = getStats();
-  if (state.savedAs[key]) return;
-  setStats({ savedAs: { ...state.savedAs, [key]: name } });
+  if (state.savedAs[workout.key]) return;
+  addSaved({
+    name: workout.today ? workout.today.name.trim() : workout.name,
+    groups: workout.groups,
+    units,
+    exercises: workout.exercises.map((exercise) => ({
+      id: exercise.id,
+      sets: exercise.sets.map((set) => ({ weight: set.weight, reps: set.reps, done: false, ...(set.half ? { half: true } : {}) })),
+    })),
+  });
+  setStats({ savedAs: { ...state.savedAs, [workout.key]: workout.name } });
 }
 
 /** Done (GYM-73, GYM-76, GYM-139, GYM-140): keeps the note and the Share choice, and closes the finish-up. */

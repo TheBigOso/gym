@@ -27,14 +27,19 @@ export type SavedWorkout = {
   exercises: SavedExercise[];
 };
 
+export type RemovedSaved = { workout: SavedWorkout; removedAt: number };
+
 export type SavedStore = {
   saved: SavedWorkout[];
   /** The one workout accepted from the AI coach (GYM-177). Null when there is none. Stream 9 fills it. */
   coachWorkout: SavedWorkout | null;
   /** A Replace or Remove question is open on the list. Pick exercises hides its Next bar meanwhile. */
   asking: boolean;
-  /** Removed workouts, newest first. Kept for Recently removed (GYM-201), which is not built yet. */
-  removed: { workout: SavedWorkout; removedAt: number }[];
+  /**
+   * Removed workouts, newest first, kept 30 days (GYM-201). This store is their one owner: Profile's
+   * Recently removed workouts lists them and restores them with `restoreSaved`.
+   */
+  removed: RemovedSaved[];
 };
 
 function sets(count: number, reps: number, weight: number): PlannedSet[] {
@@ -84,12 +89,42 @@ export const standInCoachWorkout: SavedWorkout = {
   ],
 };
 
+const dayMs = 24 * 60 * 60 * 1000;
+
+/** How long a removed workout is kept (GYM-201). */
+export const keptDays = 30;
+
+/** STAND-IN removed workouts for Recently removed on Profile, with 27, 12 and 1 days left. */
+function standInRemoved(now = Date.now()): RemovedSaved[] {
+  const removedDaysAgo = (left: number) => now - (keptDays - left) * dayMs - 60 * 60 * 1000;
+  return [
+    {
+      removedAt: removedDaysAgo(27),
+      workout: { id: 'rw-1', name: 'Push day', groups: ['Chest', 'Shoulders'], savedOn: '2026-11-20', units: 'lb', exercises: [{ id: 'barbell-bench-press', sets: sets(4, 8, 145) }, { id: 'dumbbell-lateral-raise', sets: sets(3, 12, 15) }] },
+    },
+    {
+      removedAt: removedDaysAgo(12),
+      workout: { id: 'rw-2', name: 'Legs and core', groups: ['Legs', 'Core'], savedOn: '2026-11-10', units: 'lb', exercises: [{ id: 'barbell-full-squat', sets: sets(4, 6, 185) }, { id: 'front-plank', sets: sets(3, 1, 0) }] },
+    },
+    {
+      removedAt: removedDaysAgo(1),
+      workout: { id: 'rw-3', name: 'Quick upper body', groups: ['Chest', 'Back'], savedOn: '2026-11-05', units: 'lb', exercises: [{ id: 'push-up', sets: sets(3, 15, 0) }, { id: 'pull-up', sets: sets(3, 6, 0) }] },
+    },
+  ];
+}
+
+/** Whole days left before a removed workout is deleted. */
+export function daysLeft(entry: RemovedSaved, now = Date.now()): number {
+  return Math.max(0, keptDays - Math.floor((now - entry.removedAt) / dayMs));
+}
+
 function starting(): SavedStore {
-  const store: SavedStore = { saved: standInSaved, coachWorkout: null, asking: false, removed: [] };
+  const store: SavedStore = { saved: standInSaved, coachWorkout: null, asking: false, removed: standInRemoved() };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('saved') === '0') store.saved = [];
     if (query.get('coach') === '1') store.coachWorkout = standInCoachWorkout;
+    if (query.get('removed') === '0') store.removed = [];
   }
   return store;
 }
@@ -139,6 +174,27 @@ export function setCoachWorkout(workout: SavedWorkout | null) {
   update({ coachWorkout: workout ? { ...workout, id: 'coach' } : null });
 }
 
+/** The day as YYYY-MM-DD in the person's own time zone. */
+export function dayKeyOf(at = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/**
+ * Adds a workout to the saved list, newest first (Save as a workout on Stats, GYM-141). Sets are stored unchecked.
+ * Returns the saved workout with its new id.
+ */
+export function addSaved(workout: Omit<SavedWorkout, 'id' | 'savedOn'> & { savedOn?: string }): SavedWorkout {
+  const saved: SavedWorkout = {
+    ...workout,
+    id: `saved-${Date.now()}-${current.saved.length}`,
+    savedOn: workout.savedOn ?? dayKeyOf(),
+    exercises: workout.exercises.map((exercise) => ({ id: exercise.id, sets: exercise.sets.map((set) => ({ ...set, done: false })) })),
+  };
+  update({ saved: [saved, ...current.saved] });
+  return saved;
+}
+
 /** Removes a saved workout or the coach row. Never touches today's picks (GYM-127). */
 export function removeSaved(id: string) {
   const workout = id === 'coach' ? current.coachWorkout : current.saved.find((item) => item.id === id);
@@ -148,6 +204,22 @@ export function removeSaved(id: string) {
     coachWorkout: id === 'coach' ? null : current.coachWorkout,
     removed: [{ workout, removedAt: Date.now() }, ...current.removed],
   });
+}
+
+/**
+ * Restore from Recently removed (Profile, GYM-201): back at the top of Saved workouts. A restored coach
+ * workout goes back to the coach row only when that row is empty, else it joins the list.
+ */
+export function restoreSaved(id: string) {
+  const entry = current.removed.find((item) => item.workout.id === id);
+  if (!entry) return;
+  const removed = current.removed.filter((item) => item !== entry);
+  if (entry.workout.id === 'coach' && !current.coachWorkout) {
+    update({ removed, coachWorkout: entry.workout });
+    return;
+  }
+  const workout = entry.workout.id === 'coach' ? { ...entry.workout, id: `saved-${Date.now()}` } : entry.workout;
+  update({ removed, saved: [workout, ...current.saved.filter((item) => item.id !== workout.id)] });
 }
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

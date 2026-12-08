@@ -6,7 +6,7 @@
  * to Pro only in test builds and never asks for card details. The back button is drawn by the frame.
  */
 
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
@@ -15,7 +15,7 @@ import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useGoTo } from '@/shell/navigate';
-import { screens } from '@/shell/routes';
+import { landingAfterBuying, screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { dayMonthYear, freeCard, lockedSample, proCard, proEndsText, proView } from './copy';
@@ -99,6 +99,8 @@ function FreeView({
   toTop: () => void;
 }) {
   const goTo = useGoTo();
+  // Opened from a locked card, the address says where (?from=), and a buyer lands back there (GYM-75).
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (restoreTimer.current) clearTimeout(restoreTimer.current);
@@ -106,9 +108,9 @@ function FreeView({
 
   const buy = () => {
     if (TestTools) {
-      // Stand-in for a successful store purchase: Pro at once, then Home (GYM-75).
+      // Stand-in for a successful store purchase: Pro at once, then back to the locked card's screen, or Home (GYM-75).
       TestTools.standInPurchase(chosen);
-      goTo(screens.home.path);
+      goTo(landingAfterBuying(typeof from === 'string' ? from : undefined));
       return;
     }
     setMessage({ text: proCard.notConnected, testID: 'go-pro-message' });

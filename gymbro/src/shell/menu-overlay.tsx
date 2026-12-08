@@ -13,6 +13,7 @@ import { Avatar } from '@/components/avatar';
 import { Icon } from '@/components/icon';
 import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
+import { MenuSavedNote } from '@/workout-settings/saved-note';
 
 import { MenuLines } from './nav-buttons';
 import { useGoTo } from './navigate';
@@ -115,6 +116,7 @@ export function MenuOverlay() {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.lines}>
+          <MenuSavedNote where={screens.menu.path} />
           <MenuLines where="menu" />
         </ScrollView>
       </View>

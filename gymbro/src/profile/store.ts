@@ -37,7 +37,6 @@ export type ProgressPhoto = {
 /** A comparison posted to friends for one pose (GYM-171, GYM-205). */
 export type PostedComparison = { pose: Pose; photoIds: [string, string] };
 
-export type RemovedWorkout = { id: string; name: string; daysLeft: number };
 
 export type Suggestion = { id: string; exercise: string; text: string; status: 'New' | 'Fixed' | 'Dismissed'; reply: string };
 
@@ -77,9 +76,6 @@ export type Profile = {
   contacts: boolean;
   /** Which column the Leaderboard opens sorted by (GYM-191). */
   leaderboardSort: 'weight' | 'ratio';
-  removedWorkouts: RemovedWorkout[];
-  /** Workouts restored from Recently removed, for Saved workouts to pick up once it reads this store. */
-  restoredWorkouts: RemovedWorkout[];
   notices: Record<NoticeKind, boolean>;
   signInWays: SignInWay[];
   suggestions: Suggestion[];
@@ -120,12 +116,6 @@ function start(): Profile {
     world: { world: false, weightClass: false, ratio: false, ageGroup: false },
     contacts: false,
     leaderboardSort: 'weight',
-    removedWorkouts: [
-      { id: 'rw-1', name: 'Push day', daysLeft: 27 },
-      { id: 'rw-2', name: 'Legs and core', daysLeft: 12 },
-      { id: 'rw-3', name: 'Quick upper body', daysLeft: 1 },
-    ],
-    restoredWorkouts: [],
     notices: { friendRequest: true, requestAccepted: true, friendRecord: true, commentReplies: true },
     signInWays: ['email', 'facebook'],
     suggestions: [
@@ -143,7 +133,6 @@ function start(): Profile {
     const query = new URLSearchParams(window.location.search);
     if (query.get('facebookOnly') === '1') profile.signInWays = ['facebook'];
     if (query.get('photos') === '0') profile.photos = [];
-    if (query.get('removed') === '0') profile.removedWorkouts = [];
     if (query.get('nameChanged') === '1') profile.nameChangedDay = day - 5;
   }
   return profile;

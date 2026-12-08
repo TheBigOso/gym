@@ -2,8 +2,8 @@
  * Profile, Settings, Notices, Sign-in and My suggestions (GYM-115, GYM-117, GYM-191, GYM-201, GYM-127,
  * GYM-136, GYM-20, GYM-66, GYM-95, GYM-167, GYM-168, GYM-16).
  * STAND-IN: billing, notices, sign-in and suggestions are not connected to a server yet.
- * Recently removed workouts is a stand-in list in the profile store; Restore moves a workout to
- * `restoredWorkouts` for Saved workouts (another stream) to pick up.
+ * Recently removed workouts reads the saved workouts store (src/pick/saved/saved-store.ts), the one owner of
+ * removed workouts; Restore puts a workout back in Saved workouts through it.
  */
 
 import { useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { proEndsLine } from '@/home/pro-ends-card';
+import { daysLeft, restoreSaved, savedTitle, useSaved } from '@/pick/saved/saved-store';
 import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
@@ -34,6 +35,7 @@ export function passwordOk(password: string): boolean {
 export function SettingsCard() {
   const session = useSession();
   const profile = useProfile();
+  const saved = useSaved();
   const pro = session.plan === 'pro';
   const [billingNote, setBillingNote] = useState(false);
   const [showRemoved, setShowRemoved] = useState(false);
@@ -77,38 +79,39 @@ export function SettingsCard() {
       />
       {showRemoved ? (
         <View style={styles.list} testID="removed-list">
-          {profile.removedWorkouts.length === 0 ? (
+          {saved.removed.length === 0 ? (
             <Text style={type.small} testID="removed-empty">
               Nothing removed in the last 30 days.
             </Text>
           ) : (
-            profile.removedWorkouts.map((workout) => (
-              <View key={workout.id} style={styles.listRow} testID={`removed-${workout.id}`}>
-                <View style={shared.grow}>
-                  <Text style={type.bodyBold} numberOfLines={2}>
-                    {workout.name}
-                  </Text>
-                  <Text style={type.small}>
-                    {workout.daysLeft} {workout.daysLeft === 1 ? 'day' : 'days'} left
-                  </Text>
+            saved.removed.map(({ workout, removedAt }) => {
+              const left = daysLeft({ workout, removedAt });
+              const name = savedTitle(workout);
+              return (
+                <View key={workout.id} style={styles.listRow} testID={`removed-${workout.id}`}>
+                  <View style={shared.grow}>
+                    <Text style={type.bodyBold} numberOfLines={2}>
+                      {name}
+                    </Text>
+                    <Text style={type.small}>
+                      {left} {left === 1 ? 'day' : 'days'} left
+                    </Text>
+                  </View>
+                  <SmallButton
+                    label="Restore"
+                    accessibilityLabel={`Restore ${name}`}
+                    testID={`restore-${workout.id}`}
+                    onPress={() => {
+                      const now = Date.now();
+                      if (now - lastRestore.current < 700) return;
+                      lastRestore.current = now;
+                      restoreSaved(workout.id);
+                      setMessage(`${name} is back in Saved workouts.`);
+                    }}
+                  />
                 </View>
-                <SmallButton
-                  label="Restore"
-                  accessibilityLabel={`Restore ${workout.name}`}
-                  testID={`restore-${workout.id}`}
-                  onPress={() => {
-                    const now = Date.now();
-                    if (now - lastRestore.current < 700) return;
-                    lastRestore.current = now;
-                    setProfile({
-                      removedWorkouts: profile.removedWorkouts.filter((w) => w.id !== workout.id),
-                      restoredWorkouts: [...profile.restoredWorkouts, workout],
-                    });
-                    setMessage(`${workout.name} is back in Saved workouts.`);
-                  }}
-                />
-              </View>
-            ))
+              );
+            })
           )}
           <Text style={type.small}>Removed workouts are kept for 30 days, then deleted.</Text>
         </View>

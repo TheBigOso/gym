@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button, TextLink } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
-import { useGoTo } from '@/shell/navigate';
+import { useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useTodayWorkout } from '@/state/today-workout';
 import { useSession } from '@/state/session';
@@ -18,7 +18,7 @@ import { critique, notMedicalAdvice } from './stand-in';
 import { proposal, useCoach } from './store';
 
 export function LockedCard() {
-  const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   return (
     <View style={[styles.card, styles.locked]} testID="coach-locked">
       <View style={styles.lockIcon}>
@@ -31,7 +31,7 @@ export function LockedCard() {
         With Pro the AI coach reads your logs, routine and favorites. It critiques your workouts, sets up your next one, answers
         questions and checks your form from a video.
       </Text>
-      <Button label="Go Pro" variant="primary" testID="coach-go-pro" onPress={() => goTo(screens.goPro.path)} />
+      <Button label="Go Pro" variant="primary" testID="coach-go-pro" onPress={openGoPro} />
     </View>
   );
 }

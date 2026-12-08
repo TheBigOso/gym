@@ -14,7 +14,7 @@ import { standInNames } from '@/home/history';
 import { exerciseById } from '@/pick/library';
 import { Dropdown } from '@/pick/dropdown';
 import { href, screens } from '@/shell/routes';
-import { open, useGoTo } from '@/shell/navigate';
+import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { useSession } from '@/state/session';
 
 import { Chip, LinkButton, Section, SwitchRow, shared } from './controls';
@@ -22,7 +22,9 @@ import { ageGroups, classFor, classesText, rank, standInMe, summarySentence, wei
 import { ExercisePicker } from './exercise-picker';
 import { LockedCard } from './locked-card';
 import { RankedList } from './ranked-list';
-import { compareOn, setLeaderboard, tapHeading, toggledNumber, useLeaderboard } from './store';
+import { openCoach } from '@/coach/actions';
+
+import { applyOpeningSort, compareOn, setLeaderboard, setMyPrivacy, tapHeading, toggledNumber, useLeaderboard, useMyPrivacy } from './store';
 import { TimeRange } from './time-range';
 
 /** Where Stats sends the person after a finished workout (GYM-78, GYM-145). */
@@ -39,6 +41,7 @@ export function LeaderboardScreen() {
   const state = useLeaderboard();
   const size = useScreenSize();
   const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   const params = useLocalSearchParams<{ after?: string }>();
   const [picking, setPicking] = useState(false);
   // Going to 7a keeps the finished workout links; leaving for anywhere else ends them.
@@ -50,6 +53,7 @@ export function LeaderboardScreen() {
   useFocusEffect(
     useCallback(() => {
       toSheetRef.current = false;
+      applyOpeningSort();
       return () => {
         if (!toSheetRef.current) setLeaderboard({ afterWorkout: false });
       };
@@ -66,7 +70,7 @@ export function LeaderboardScreen() {
     // Free: the locked card only. No ranks, no own row, no controls (GYM-150).
     return (
       <ScrollView style={styles.root} contentContainerStyle={styles.lockedBody} testID={`screen-${screens.leaderboard.number}`}>
-        <LockedCard onGoPro={() => goTo(screens.goPro.path)} onDone={after ? () => leave(screens.home.path) : undefined} />
+        <LockedCard onGoPro={openGoPro} onDone={after ? () => leave(screens.home.path) : undefined} />
       </ScrollView>
     );
   }
@@ -92,11 +96,11 @@ function ProBoard({
   const session = useSession();
   const state = useLeaderboard();
   const goTo = useGoTo();
-  const privacy = { world: state.world, inClasses: state.inClasses, showRatio: state.showRatio };
+  const privacy = useMyPrivacy();
   const ranking = useMemo(
     () => rank(state, privacy, session.profileName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.scope, state.ageGroup, state.exercise, state.rangeIndex, state.classes, state.sort, state.direction, state.world, state.inClasses, state.showRatio, session.profileName]
+    [state.scope, state.ageGroup, state.exercise, state.rangeIndex, state.classes, state.sort, state.direction, privacy.world, privacy.inClasses, privacy.showRatio, session.profileName]
   );
   const myClass = classFor(standInMe.bodyWeight);
 
@@ -160,24 +164,24 @@ function ProBoard({
     <Section title="Who sees you here" testID="privacy-section">
       <SwitchRow
         label="Show me to the whole world"
-        hint={state.world ? 'Everyone sees your name, tag and how much you lifted.' : 'Only you see your row.'}
-        on={state.world}
+        hint={privacy.world ? 'Everyone sees your name, tag and how much you lifted.' : 'Only you see your row.'}
+        on={privacy.world}
         testID="privacy-world"
-        onChange={(world) => setLeaderboard({ world })}
+        onChange={(world) => setMyPrivacy({ world })}
       />
       <SwitchRow
         label="Show me in weight class rankings"
-        hint={state.inClasses ? 'You show in weight class rankings.' : 'You only show in the everyone ranking.'}
-        on={state.inClasses}
+        hint={privacy.inClasses ? 'You show in weight class rankings.' : 'You only show in the everyone ranking.'}
+        on={privacy.inClasses}
         testID="privacy-classes"
-        onChange={(inClasses) => setLeaderboard({ inClasses })}
+        onChange={(inClasses) => setMyPrivacy({ inClasses })}
       />
       <SwitchRow
         label="Show my lift ÷ body weight"
-        hint={state.showRatio ? 'Others see your ratio.' : 'Others see how much you lifted and a dash for the ratio.'}
-        on={state.showRatio}
+        hint={privacy.showRatio ? 'Others see your ratio.' : 'Others see how much you lifted and a dash for the ratio.'}
+        on={privacy.showRatio}
         testID="privacy-ratio"
-        onChange={(showRatio) => setLeaderboard({ showRatio })}
+        onChange={(showRatio) => setMyPrivacy({ showRatio })}
       />
       <LinkButton label="All privacy settings" testID="privacy-link" onPress={() => goTo(screens.profile.path)} />
     </Section>
@@ -241,7 +245,15 @@ function ProBoard({
       {after ? (
         <View style={styles.afterLinks}>
           <LinkButton label="Finish" testID="finish-workout" onPress={() => leave(screens.home.path)} />
-          <LinkButton label="Ask the AI coach" testID="ask-coach" onPress={() => leave(screens.coach.path)} />
+          <LinkButton
+            label="Ask the AI coach"
+            testID="ask-coach"
+            onPress={() => {
+              // Ask AI for a critique (GYM-78): the coach opens with the critique of the workout just done.
+              setLeaderboard({ afterWorkout: false });
+              openCoach({ critique: true });
+            }}
+          />
         </View>
       ) : null}
     </View>

@@ -5,6 +5,7 @@
 
 import { exerciseById } from '@/pick/library';
 import { setPicked } from '@/pick/picks';
+import { dayKeyOf, setCoachWorkout } from '@/pick/saved/saved-store';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { getTodayWorkout, setsFor, setTodayWorkout, type PlannedSet, type TodayWorkout } from '@/state/today-workout';
@@ -66,6 +67,8 @@ export function send(text: string, options: { quick?: boolean } = {}): boolean {
       ...(quick ? {} : { draft: '', filledPrefix: '', changing: false }),
       notice: '',
     });
+    // An accepted copy in Saved workouts changes with it.
+    if (state.saved) setCoachWorkout(coachRowFrom(changed));
     return true;
   }
   const answer = newMessage('coach', replyTo(text.trim()));
@@ -73,14 +76,37 @@ export function send(text: string, options: { quick?: boolean } = {}): boolean {
   return true;
 }
 
+/**
+ * The accepted coach workout as the coach row at the top of Saved workouts (GYM-177), tagged
+ * "From your AI coach" there. Null takes the row away. Weights are in pounds, like the proposal card.
+ */
+export function coachRowFrom(exercises: CoachExercise[] | null) {
+  if (!exercises) return null;
+  const groups = Array.from(new Set(exercises.map((item) => exerciseById(item.id)?.group).filter((g): g is string => Boolean(g))));
+  return {
+    id: 'coach',
+    name: 'Your next workout',
+    groups,
+    savedOn: dayKeyOf(),
+    units: 'lb' as const,
+    exercises: exercises.map((item) => ({
+      id: item.id,
+      sets: Array.from({ length: Math.max(1, Math.round(item.sets)) }, () => ({ weight: item.weightLb, reps: item.reps, done: false })),
+    })),
+  };
+}
+
 /** Use this next time: one coach workout at most, so a new accept replaces the old one (GYM-177). */
 export function acceptProposal() {
-  setCoach({ saved: { exercises: proposal(), acceptedAt: Date.now() } });
+  const exercises = proposal();
+  setCoach({ saved: { exercises, acceptedAt: Date.now() } });
+  setCoachWorkout(coachRowFrom(exercises));
 }
 
 /** Undo on the Saved for next time notice: the workout is no longer offered anywhere. */
 export function undoAccept() {
   setCoach({ saved: null });
+  setCoachWorkout(null);
 }
 
 /** Typing in the box. Once the "Change my next workout:" text is gone, the message is no longer a change. */

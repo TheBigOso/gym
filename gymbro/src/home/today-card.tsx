@@ -54,7 +54,7 @@ export function TodayCard() {
             Your goal: {session.goal}
           </Text>
         </View>
-        <TextLink label="Change" testID="goal-change" onPress={() => goTo(screens.workoutSettings.path)} />
+        <TextLink label="Change" testID="goal-change" onPress={() => goTo(`${screens.workoutSettings.path}?from=/`)} />
       </View>
 
       {session.unfinishedEarlier && !session.workoutInProgress ? (

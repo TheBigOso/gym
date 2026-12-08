@@ -13,6 +13,7 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { open } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
+import { WorkoutSettingsSavedNote } from '@/workout-settings/saved-note';
 
 import { BodyCard } from './body-card';
 import { DetailsCard } from './details-card';
@@ -59,6 +60,7 @@ export function ProfileScreen() {
         contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]}
         aria-hidden={qr}
         testID="profile-scroll">
+        <WorkoutSettingsSavedNote where={screens.profile.path} />
         {two ? (
           <View style={styles.columns}>
             <View style={styles.column}>{left}</View>

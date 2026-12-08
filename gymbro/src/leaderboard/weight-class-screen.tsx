@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
-import { useGoTo } from '@/shell/navigate';
+import { useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
@@ -41,6 +41,7 @@ export function WeightClassScreen() {
   const size = useScreenSize();
   const insets = useSafeAreaInsets();
   const goTo = useGoTo();
+  const openGoPro = useOpenGoPro();
   // The ticks are a draft until Confirm; the Leaderboard keeps its classes if the person closes.
   const [ticked, setTicked] = useState<number[]>(() => getLeaderboard().classes);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -81,7 +82,7 @@ export function WeightClassScreen() {
               testID="weight-class-locked"
               title="Unlock with Pro to see the Leaderboard"
               line="Weight classes are part of the Leaderboard, which comes with Pro."
-              onGoPro={() => goTo(screens.goPro.path)}
+              onGoPro={openGoPro}
             />
           </View>
         ) : (

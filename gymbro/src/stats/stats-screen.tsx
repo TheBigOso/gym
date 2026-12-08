@@ -14,7 +14,8 @@ import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { Favorites } from '@/home/exercise-lists';
 import { useScreenSize } from '@/hooks/use-screen-size';
-import { open, useGoTo } from '@/shell/navigate';
+import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
+import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
@@ -60,7 +61,7 @@ export function StatsScreen() {
   const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
   const fromFinish = from === 'finish' && !!shown?.today && !state.closed.includes(shown.key);
   const savedAs = shown ? state.savedAs[shown.key] : undefined;
-  const save = () => shown && saveAsWorkout(shown.key, shown.name);
+  const save = () => shown && saveAsWorkout(shown, units);
   const back = () => {
     if (!shown?.today) return;
     reopenWorkout(shown.today, session.pickedExercises);
@@ -69,9 +70,10 @@ export function StatsScreen() {
   const done = () => {
     if (!shown) return;
     finishUp(shown.key);
-    goTo(screens.leaderboard.path);
+    // The Leaderboard as the next step after a finished workout: Back to Stats, Finish, Ask AI for a critique (GYM-78).
+    openLeaderboardAfterWorkout();
   };
-  const goPro = () => goTo(screens.goPro.path);
+  const goPro = useOpenGoPro();
   const isPro = session.plan === 'pro';
   const showDone = isPro && fromFinish;
 
