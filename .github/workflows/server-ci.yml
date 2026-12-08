@@ -4,6 +4,8 @@
 name: Server CI
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: server-ci-${{ github.ref }}
@@ -31,6 +33,8 @@ jobs:
         run: npx eslint . --max-warnings=0
       - name: tsc
         run: npx tsc --noEmit
+      - name: Sync checks and unit tests (scripts/check-sync.py)
+        run: python3 scripts/check-sync.py
 
   database:
     name: Database tests
