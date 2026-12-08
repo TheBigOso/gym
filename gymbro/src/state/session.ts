@@ -51,6 +51,17 @@ export type Session = {
   pickStep: 'groups' | 'exercises' | 'workout';
   /** Days left of a cancelled Pro, only in its last 14 days (GYM-199). A test sets it with ?proEnds=9. */
   proEndsInDays: number | null;
+  /**
+   * The last screen shown that is not the Menu or the Developer panel, by path (empty before the first one).
+   * The shell keeps it; the Developer panel reads it for "Attach the screen I was on" (GYM-77).
+   */
+  lastScreen: string;
+  /**
+   * The screens the person went through to reach the one showing, oldest first, by path (Menu, sheets,
+   * Sign in and the ad left out). The shell keeps it; the back button goes to the one before the last,
+   * and to the screen's fixed back place only when there is none (a fresh load).
+   */
+  trail: string[];
 };
 
 function startingSession(): Session {
@@ -77,6 +88,8 @@ function startingSession(): Session {
     unfinishedEarlier: false,
     pickStep: 'groups',
     proEndsInDays: null,
+    lastScreen: '',
+    trail: [],
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -100,8 +113,11 @@ function startingSession(): Session {
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
     if (query.get('noAds') === '1') session.noAdsToday = true;
-    const proEnds = Number(query.get('proEnds'));
-    if (Number.isInteger(proEnds) && proEnds >= 1 && proEnds <= 14) {
+    // Test builds also take 0, the last day ("Pro ends today").
+    const proEndsText = query.get('proEnds');
+    const proEnds = Number(proEndsText);
+    const lowest = process.env.EXPO_PUBLIC_TEST_BUILD === '1' || __DEV__ ? 0 : 1;
+    if (proEndsText !== null && proEndsText !== '' && Number.isInteger(proEnds) && proEnds >= lowest && proEnds <= 14) {
       session.plan = 'pro';
       session.proEndsInDays = proEnds;
     }
@@ -119,6 +135,11 @@ const listeners = new Set<() => void>();
 export function setSession(change: Partial<Session>) {
   current = { ...current, ...change };
   listeners.forEach((listener) => listener());
+}
+
+/** The session now, for code outside a render (an effect or a press). */
+export function getSession(): Session {
+  return current;
 }
 
 function subscribe(listener: () => void) {

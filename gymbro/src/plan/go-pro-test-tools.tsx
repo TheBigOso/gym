@@ -19,7 +19,8 @@ export const standInTestNote = 'In this test build the button switches this acco
 /** What a successful purchase does (GYM-75): Pro at once, on the chosen plan. */
 export function standInPurchase(kind: ProKind) {
   setPlanState({ proKind: kind, renewsAt: 0 });
-  setSession({ plan: 'pro', proEndsInDays: null });
+  // The Menu's plan line reads the plan kind from this store; the session's copy is kept in step for older readers.
+  setSession({ plan: 'pro', proPeriod: kind, proEndsInDays: null });
 }
 
 export function FailedPurchaseBox({ onFail }: { onFail: () => void }) {

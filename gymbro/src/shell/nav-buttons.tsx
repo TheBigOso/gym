@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { usePlanState } from '@/plan/plan-store';
 import { useSession } from '@/state/session';
 
 import { useGoTo, useOpenMenuLine } from './navigate';
@@ -82,7 +83,9 @@ export function MenuLines({
   only?: 'plan' | 'rest';
   activePath?: string;
 }) {
-  const { plan, proPeriod, isDeveloper } = useSession();
+  const { plan, isDeveloper } = useSession();
+  // Which Pro plan comes from Go Pro's store (GYM-75): "Pro, monthly" or "Pro, yearly".
+  const { proKind } = usePlanState();
   const openLine = useOpenMenuLine();
   const lines = menuLines.filter(
     (line) =>
@@ -96,7 +99,7 @@ export function MenuLines({
         <MenuLineButton
           key={line.key}
           line={line}
-          label={line.planLine ? planLineLabel(plan, proPeriod) : line.label}
+          label={line.planLine ? planLineLabel(plan, proKind) : line.label}
           active={where === 'sideMenu' && !line.planLine && isLineActive(line, activePath)}
           compact={where === 'sideMenu'}
           onPress={() => openLine(line)}
@@ -176,7 +179,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
-  rowCompact: { minHeight: 40 },
+  // Tighter padding for a mouse, but still 44 px tall (touch screens on computers).
+  rowCompact: { minHeight: touchTarget },
   rowActive: { backgroundColor: colors.accentSoft },
   rowLabel: { ...type.bodyBold, flex: 1 },
   planLine: {

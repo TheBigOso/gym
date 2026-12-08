@@ -116,9 +116,8 @@ async def run(size, reps):
             ok(await shows(pg, '12'), f'{size} menu line did not open the panel: {await top_screens(pg)}')
             # attach switch names the screen the developer came from
             attach_txt = await text(pg, 'dev-attach') or ''
-            # Known limitation: the computer side menu replaces the history, so the panel cannot tell where the
-            # developer came from and names itself. Needs a shared "last screen" record in the shell (see the change note).
-            want_from = '12 Developer panel' if size == 'desktop' else '6 Stats'
+            # The shell keeps the last screen (session.lastScreen), so every size names Stats, the side menu too.
+            want_from = '6 Stats'
             ok(want_from in attach_txt, f'{size} came-from screen not {want_from}: {attach_txt}')
 
             # 3 Talk to Claude: empty sends nothing, Enter and Send both send, draft shows
@@ -209,7 +208,7 @@ async def run(size, reps):
             ok(await value(pg, 'dev-title') == 'Kept title', f'{size} form lost after leaving')
             ok((await tickets(pg))[0] == 'GYM-210', f'{size} tickets lost after leaving')
             ok(await shown(pg, 'dev-chat-2'), f'{size} chat lost after leaving')
-            want_from = '12 Developer panel' if size == 'desktop' else '3 Home'
+            want_from = '3 Home'
             ok(want_from in (await text(pg, 'dev-attach') or ''), f'{size} came-from not {want_from}: {await text(pg, "dev-attach")}')
 
             # 8 Who has developer status: owner view

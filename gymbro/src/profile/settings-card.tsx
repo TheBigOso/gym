@@ -11,7 +11,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/text-field';
 import { colors, radius, spacing, type } from '@/constants/theme';
-import { endDateText } from '@/home/pro-ends-card';
+import { proEndsLine } from '@/home/pro-ends-card';
 import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
@@ -48,7 +48,7 @@ export function SettingsCard() {
           <SmallButton label="Manage subscription" testID="manage-subscription" onPress={() => setBillingNote(true)} />
           {left !== null ? (
             <Text style={type.bodyBold} testID="pro-ending">
-              Pro ends on {endDateText(left)}. {left} {left === 1 ? 'day' : 'days'} left.
+              {proEndsLine(left)}
             </Text>
           ) : null}
           <Message

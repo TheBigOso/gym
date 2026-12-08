@@ -24,12 +24,14 @@ import { useHydrated } from '@/hooks/use-hydrated';
 import { useInert } from '@/hooks/use-inert';
 import { useScreenSize, type ScreenSize } from '@/hooks/use-screen-size';
 import { useSession } from '@/state/session';
+import { ResumeBar } from '@/workout/resume-bar';
 
 import { useFrameCovered } from './frame-cover';
 import { MenuOverlay } from './menu-overlay';
 import { Divider, MainNavButtons, MenuLines } from './nav-buttons';
 import { open, useGoTo } from './navigate';
 import { href, screenForPath, screens, type ScreenInfo } from './routes';
+import { useBackTarget, useTrailKeeper } from './trail';
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -39,6 +41,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const screen = screenForPath(pathname);
   const hydrated = useHydrated();
   const [underMenu, setUnderMenu] = useState<ScreenInfo | undefined>(undefined);
+  useTrailKeeper();
 
   // On the web the server does not know the window width or who is signed in,
   // so the frame is drawn only once the page is running in the browser.
@@ -81,13 +84,27 @@ export function Shell({ children }: { children: ReactNode }) {
         <Coverable covered={isMenu} dim={false} style={styles.content}>
           {children}
         </Coverable>
-        <ResumeBarSlot />
+        {/* Between the page and the bottom bar, so it never lies over a page's own bottom bar (GYM-92). */}
+        <Coverable covered={covered || isMenu}>
+          <ResumeBar />
+        </Coverable>
         {size === 'phone' && <BottomBar {...frameProps} />}
       </View>
       {isMenu && <MenuOverlay />}
     </View>
   );
 }
+
+/** Screens with the search box in the tablet and computer top bar: Home, Pick exercises, Go Pro, Leaderboard, Social, AI coach, Workout settings. */
+const searchInTopBar = new Set<string>([
+  screens.home.number,
+  screens.pickExercises.number,
+  screens.goPro.number,
+  screens.leaderboard.number,
+  screens.social.number,
+  screens.coach.number,
+  screens.workoutSettings.number,
+]);
 
 type FrameProps = { screen?: ScreenInfo; size: ScreenSize; covered: boolean };
 
@@ -196,7 +213,8 @@ function SideMenu({ screen, covered }: FrameProps) {
 
 function TopBar({ screen, size, covered }: FrameProps) {
   const insets = useSafeAreaInsets();
-  const back = screen?.back;
+  // The screen the person came from, or the fixed back place on a fresh load.
+  const back = useBackTarget(screen);
   const goTo = useGoTo();
   return (
     <Coverable covered={covered} style={styles.topBarLayer}>
@@ -223,22 +241,12 @@ function TopBar({ screen, size, covered }: FrameProps) {
           style={[styles.title, size === 'phone' && back && styles.titleBesideBack]}>
           {screen?.name ?? 'gymbro'}
         </Text>
-        {/* On tablet and computer the search box sits in the top bar on Home and Pick exercises (GYM-96, GYM-122). */}
-        {size !== 'phone' && (screen?.number === screens.home.number || screen?.number === screens.pickExercises.number) && (
-          <SearchBox floating />
-        )}
+        {/* On tablet and computer the search box sits in the top bar on these screens (GYM-96, GYM-122, wire diagram). */}
+        {size !== 'phone' && screen && searchInTopBar.has(screen.number) && <SearchBox floating />}
         {size === 'phone' && <ProfileButton />}
       </View>
     </Coverable>
   );
-}
-
-/**
- * The place of the "Workout in progress, Resume" bar: above the bottom bar on every
- * screen but Home (GYM-92). The bar itself is built with the Workout screen.
- */
-function ResumeBarSlot() {
-  return null;
 }
 
 function MenuButton() {
