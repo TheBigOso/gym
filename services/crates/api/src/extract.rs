@@ -116,13 +116,16 @@ pub struct DeveloperRoles {
     pub is_owner: bool,
 }
 
+/// One `public.dev_whoami()` row: (is_developer, is_owner), either may be null.
+type WhoamiRow = (Option<bool>, Option<bool>);
+
 /// Asks `public.dev_whoami()` as `user`. Missing function: [`DbError::MissingFunction`].
 pub async fn developer_roles(
     state: &AppState,
     user: &VerifiedUser,
 ) -> Result<DeveloperRoles, ApiError> {
     let mut tx = gymbro_db::begin_as_user(&state.db, &user.claims).await?;
-    let row: Result<Option<(Option<bool>, Option<bool>)>, sqlx::Error> =
+    let row: Result<Option<WhoamiRow>, sqlx::Error> =
         sqlx::query_as("select is_developer, is_owner from public.dev_whoami()")
             .fetch_optional(&mut *tx)
             .await;

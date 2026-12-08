@@ -3,7 +3,10 @@
 #
 # Secrets are never written here. Set them once with:
 #   fly secrets set SUPABASE_URL=https://<ref>.supabase.co DATABASE_URL=postgres://gymbro_service:...@...
-# Everything else has a safe default; see .env.example.
+# Optional outside services (each missing one only makes its routes answer 503 not_configured):
+#   ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_REPO, REVENUECAT_WEBHOOK_AUTH, REVENUECAT_SECRET_KEY,
+#   SUPABASE_SECRET_KEY. Everything else has a safe default; see .env.example and README.md.
+# Before the first deploy: services/scripts/check-jwks.sh https://<ref>.supabase.co must pass.
 
 app = "gymbro-api"
 primary_region = "sjc"
@@ -13,6 +16,9 @@ kill_timeout = "15s"
 [build]
   dockerfile = "Dockerfile"
 
+  [build.args]
+    BIN = "gymbro-api"
+
 [env]
   PORT = "8080"
   RUST_LOG = "info,tower_http=info"
@@ -20,6 +26,11 @@ kill_timeout = "15s"
   JWKS_CACHE_SECONDS = "600"
   JWT_LEEWAY_SECONDS = "30"
   DB_MAX_CONNECTIONS = "5"
+  COACH_MODEL = "claude-sonnet-5-5"
+  REVENUECAT_ENTITLEMENT = "pro"
+  # The dev project takes sandbox purchases; set "false" for production.
+  REVENUECAT_ALLOW_SANDBOX = "true"
+  API_PUBLIC_URL = "https://gymbro-api.fly.dev"
 
 [http_service]
   internal_port = 8080

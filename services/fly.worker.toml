@@ -1,0 +1,39 @@
+# Fly.io settings for the gymbro worker (DRAFT: not deployed; Ryan approves the first deploy).
+# It runs the scheduled jobs (stamp, ranks, expire, notices, hashes, cleanup); see
+# crates/worker/src/schedule.rs. It serves no HTTP, so there is no [http_service] and Fly sends it
+# no traffic. San Jose, next to the US West Supabase project.
+#
+# Deploy from the services folder with this file named explicitly:
+#   fly deploy --config fly.worker.toml
+#   fly scale count 1 --config fly.worker.toml   (exactly one machine: two would run every job twice)
+#
+# Secrets are never written here. Set them once with:
+#   fly secrets set --app gymbro-worker DATABASE_URL=postgres://gymbro_service:...@...
+# Optional: RESEND_API_KEY and EMAIL_FROM (Pro end emails), EXPO_ACCESS_TOKEN, KEEP_PRO_WEB_URL.
+# See crates/worker/.env.example.
+
+app = "gymbro-worker"
+primary_region = "sjc"
+# The worker stops cleanly on Ctrl+C (SIGINT): it lets the scheduler finish and shut down.
+kill_signal = "SIGINT"
+kill_timeout = "30s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+  [build.args]
+    BIN = "gymbro-worker"
+
+[env]
+  RUST_LOG = "info"
+  REVENUECAT_ENTITLEMENT = "pro"
+  # The dev project takes sandbox purchases; set "false" for production.
+  REVENUECAT_ALLOW_SANDBOX = "true"
+
+# Always running (no auto stop: nothing would wake it), restarted if it exits.
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
