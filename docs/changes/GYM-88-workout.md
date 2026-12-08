@@ -17,7 +17,7 @@
   - Tap a set to open its editor, one at a time. The editor has weight and reps minus and plus (5 lb or 2.5 kg, 1 rep, typed decimals kept, 0 to 9,999 lb or 4,500 kg, 1 to 999 reps) and typed boxes. Over the limit shows "The most is 9,999 lb", and an empty box or a lone point keeps the old number.
   - Set N done checks the set, closes it and moves Up next. A checked set cannot be unchecked, only corrected.
   - One fewer set and One more set keep a typed half set. From 1.5, minus does nothing. A removed set comes back exactly as it was, and each change shows a message.
-  - The count of sets box takes a whole number or a half: 4.5 shows 5 rows with the last marked half set, and 4.3 shows "Sets can be a whole number or a half."
+  - The count of sets box takes a whole number or a half: 4.5 shows 5 rows with the last marked half set, and 4.3 shows "Sets can be a whole number or a half." A smaller typed count forgets the removed sets, and a bigger one adds fresh sets copied from the last one (Ryan, 2026-12-07).
   - The button at the bottom reads "Next: (name)", or "Finish: see your stats" on the last exercise. Ask the coach about this exercise is below it.
 - Gear: the Standard sets and reps panel:
   - Two switches (Use what I did last time, Use my standard). Both can be on, never both off.
@@ -25,12 +25,18 @@
   - Set today's exercises to my standard leaves checked sets and all weights alone.
   - The Workout settings link and Done.
 - Why it works, Your stats (Free: locked card with Go Pro; Pro: 11 range buttons, best set, estimated one-rep max, sessions, a small chart, All your stats), Easier, harder and similar (one selected at a time, Swap it in, Add it, All exercises adds the group and opens the exercise step), Watch it done with Add a YouTube link (empty, wrong, duplicate and the 5 waiting limit are refused) and the Free banner ad, the suggestion box (type chips, 1,000 characters, Mark the moment, empty refused), and Comments (Newest, Most liked, post, like and take back, Reply, Report, Edit and Delete on your own, Show more after 20).
+- Swap it in puts the chosen exercise in the place of the one on screen. The swapped-out exercise's checked sets still count in the finished workout (Ryan, 2026-12-07).
 - Finish (strip, floating button, last exercise) adds a FinishedWorkout to `today-workout.finished` (removed sets not counted), sets `workoutInProgress` false, clears the sets so the next workout starts unchecked, and opens Stats. The floating Finish workout sits above the bottom bar on a phone and bottom right on tablet and desktop.
 - Phone shows the GYM-60 single column. Tablet and desktop show two columns, with Easier, harder, similar, the suggestion box and Comments full width at the bottom.
 - `src/workout/resume-bar.tsx`: the "Workout in progress, Resume" bar.
   - It names the exercise and the next set ("Close-grip press, set 3 of 5"). Resume opens the Workout screen.
   - It shows only while a workout is in progress, and never on Home, Workout, Sign in or the ad.
   - Not wired: the frame slot is shared (see below).
+
+## Ryan's answers (2026-12-07, through the integrator)
+- Typing a smaller set count forgets the removed sets. Typing a bigger count adds fresh sets copied from the last one. Changed.
+- Swap it in: the swapped-out exercise's checked sets count in the finished workout. Changed.
+- Kept as built: the eleven ranges (1d, 7d, 14d, 30d, 60d, 90d, 180d, 275d, 1y, 2y, 5y), checking the first set starts the workout, and an unpicked exercise opened from search is view-only with Add it to today's workout.
 
 ## Not in this stream (needs the integrator or other tickets)
 - Wire the Resume bar. In `src/shell/shell.tsx` replace `<ResumeBarSlot />` with `<ResumeBar />` and add `import { ResumeBar } from '@/workout/resume-bar';` (then the empty `ResumeBarSlot` function can go).
@@ -54,15 +60,10 @@
 
 ## Checks
 - `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
-- check-workout (new, `scripts/check-workout.py`, 160 checks each): phone 0 failed, tablet 0 failed, desktop 0 failed (1 rep). The Resume bar part is skipped until the bar is wired (the script notes "resume bar not wired").
-- check-home phone 1: 177 checks, 0 failed.
-- On the final build: check-shell phone 1, 400 checks, 0 failed. check-workout desktop 1, 160 checks, 0 failed.
-- Phone and tablet check-workout and check-home ran on the build before these last small changes:
-  - Finish now opens `/stats?from=finish` (the Stats contract).
-  - The floating Finish workout sits bottom right on tablet and desktop. Before, it stretched the full width; the tablet screenshot still shows the full-width version.
-  - The gear panel line wraps without a leading space.
-  - The coach TODO comment.
-  The screenshots and the recording are from that earlier build, so the tablet and desktop shots still show a full-width Finish workout.
+- All on the final build (1 rep each):
+  - check-workout (new, `scripts/check-workout.py`): phone 162 checks 0 failed, tablet 162 checks 0 failed, desktop 162 checks 0 failed. It covers both of Ryan's answers. A test-build-only line shows what the last Finish saved. The Resume bar part is skipped until the bar is wired (the script notes "resume bar not wired").
+  - check-home phone: 177 checks, 0 failed.
+  - check-shell phone: 400 checks, 0 failed. This ran on the build before Ryan's two changes; neither touches what check-shell tests.
 
 ## Proof
 `docs/changes/media/GYM-88-workout/`: screenshots at 390x844, 1024x768 and 1440x900 (top, sets, lower sections, gear panel) and `flow-phone.mp4`.

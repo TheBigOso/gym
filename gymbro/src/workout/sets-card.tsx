@@ -103,8 +103,8 @@ export function SetsCard({
       setMessage(parsed.error);
       return;
     }
-    const { rows: next, removed } = resizeRows(rows, parsed.value, () => popRemoved(id));
-    removed.forEach((row) => pushRemoved(id, row));
+    // Ryan, 2026-12-07: a smaller typed count forgets the removed sets, and a bigger one adds fresh sets copied from the last one.
+    const { rows: next } = resizeRows(rows, parsed.value, () => undefined);
     if (open >= next.length) setOpen(-1);
     save(next);
     setMessage('');

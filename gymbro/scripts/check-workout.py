@@ -209,12 +209,15 @@ async def run(size, reps):
             await typein(pg, 'sets-count', '4.5'); ok(len(await rows_text(pg)) == 5 and await shown(pg, 'set-row-5') and 'half set' in (await text(pg, 'set-row-5') or ''), f'{size} 4.5 did not show 5 rows with a half set')
             await tap(pg, 'sets-more'); ok(await attr(pg, 'sets-count', 'value') == '5.5' and 'half set' in (await text(pg, 'set-row-6') or ''), f'{size} plus changed the half: {await attr(pg,"sets-count","value")}')
             await typein(pg, 'sets-count', '1.5'); await tap(pg, 'sets-fewer'); ok(await attr(pg, 'sets-count', 'value') == '1.5', f'{size} minus from 1.5')
+            # Ryan 2026-12-07: a smaller typed count forgets the removed sets; a bigger one adds fresh copies of the last set
+            await typein(pg, 'sets-count', '2'); r = await rows_text(pg)
+            ok(len(r) == 2 and await checked_count(pg) == 1 and r[1] == r[0], f'{size} typed count brought a removed set back: {r} checked {await checked_count(pg)}')
             await typein(pg, 'sets-count', '10'); await tap(pg, 'sets-more'); ok(await attr(pg, 'sets-count', 'value') == '10' and await text(pg, 'sets-message') == 'The most is 10 sets.', f'{size} over 10 sets')
             await typein(pg, 'sets-count', str(max(2, n)))
 
             # 9 leaving and coming back keeps checked sets (GYM-88), Next names the next exercise
             await tap(pg, f'tile-{ids[1]}'); await tap(pg, f'tile-{ids[0]}')
-            ok(await checked_count(pg) == 2, f'{size} checked sets lost after switching')
+            ok(await checked_count(pg) == 1, f'{size} checked sets lost after switching')
             nxt = await text(pg, 'sets-next')
             ok(nxt and nxt.startswith('Next: '), f'{size} no Next button {nxt!r}')
             await tap(pg, 'sets-next'); ok(await text(pg, 'strip-count') == 'Exercise 2 of 3', f'{size} Next: did not go on')
@@ -233,7 +236,7 @@ async def run(size, reps):
             await tap(pg, 'std-apply'); ok('3 sets of 9' in (await text(pg, 'std-message') or ''), f'{size} apply message {await text(pg,"std-message")!r}')
             await tap(pg, 'std-done'); ok(not await shown(pg, 'standard-panel', 300), f'{size} Done did not close the panel')
             ok(len(await rows_text(pg)) == 3, f'{size} standard not applied: {len(await rows_text(pg))} rows')
-            await tap(pg, f'tile-{ids[0]}'); ok(await checked_count(pg) == 2, f'{size} apply changed checked sets')
+            await tap(pg, f'tile-{ids[0]}'); ok(await checked_count(pg) == 1, f'{size} apply changed checked sets')
             await tap(pg, 'sets-gear'); await tap(pg, 'std-workout-settings'); ok(await on(pg, '/workout-settings'), f'{size} Workout settings link went to {await path(pg)}')
             # 11 Resume bar (only once the integrator wires it)
             if await shown(pg, 'resume-bar', 800, root=False):
@@ -242,7 +245,7 @@ async def run(size, reps):
             else:
                 if 'resume bar not wired' not in notes: notes.append('resume bar not wired')
                 await tap(pg, 'main-workout', root=False); ok(await on(pg, '/workout'), f'{size} Workout button during a workout went to {await path(pg)}')
-            ok(await checked_count(pg) == 2 and await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} resume lost the place or sets')
+            ok(await checked_count(pg) == 1 and await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} resume lost the place or sets')
 
             # 12 jump chips scroll to their sections
             for key, tid in (('stats', 'your-stats'), ('comments', 'comments'), ('sets', 'sets-card'), ('why', 'why-it-works'), ('related', 'related'), ('videos', 'videos')):
@@ -318,6 +321,9 @@ async def run(size, reps):
             ok(await on(pg, '/pick-exercises'), f'{size} after Finish the Workout button went to {await path(pg)}')
             ok(await start_from_home(pg), f'{size} Home Start workout did not open the workout')
             ok(await checked_count(pg) == 0, f'{size} new workout starts with checked sets')
+            # Ryan 2026-12-07: the swapped-out exercise's checked sets count in the finished workout
+            saved = await text(pg, 'test-last-finished') or ''
+            ok(f'{ids[0]}:1/1' in saved.split(), f'{size} swapped-out checked set not in the finished workout: {saved!r}')
             await tap(pg, 'strip-finish'); ok(await on(pg, '/stats'), f'{size} strip Finish went to {await path(pg)}')
 
             # 16 an exercise opened from How to do it, not picked: view only, Add it

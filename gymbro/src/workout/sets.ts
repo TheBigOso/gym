@@ -84,9 +84,9 @@ export function rowsForCount(rows: PlannedSet[], count: number): PlannedSet[] {
 }
 
 /**
- * Rows for a typed count, keeping what was logged (GYM-91, GYM-138): fewer full rows hand the removed ones back
- * (lowest set last, so it comes back first), more full rows take removed sets back before starting new ones
- * like the last full set. Only the last row can be the half set.
+ * Rows for a typed count (GYM-138). Fewer full rows hand back the removed ones, and more full rows take a set from
+ * takeBack before starting a new one copied from the last full set. The Workout screen passes no takeBack and
+ * forgets the removed rows (Ryan, 2026-12-07). Only the last row can be the half set.
  */
 export function resizeRows(
   rows: PlannedSet[],

@@ -28,7 +28,7 @@ import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from 
 import { SetsCard } from './sets-card';
 import { relatedExercises } from './stand-in';
 import { StandardPanel } from './standard-panel';
-import { exerciseName, finishWorkout, lastTime, startWorkout } from './store';
+import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
 
@@ -153,6 +153,7 @@ export function WorkoutScreen() {
     if (index < 0 || id === current) return;
     const next = picks.filter((item) => item !== id);
     next[next.indexOf(current)] = id;
+    markSwappedOut(current);
     setPicked(next);
     setTodayWorkout({ currentExercise: id });
   };
@@ -423,13 +424,23 @@ export function WorkoutScreen() {
 
 /** Test-only buttons the shell check uses (check-shell clicks open-6 from screen 5). */
 function TestButtons() {
+  const today = useTodayWorkout();
   if (!showTestButtons) return null;
+  const last = today.finished[0];
   return (
-    <PlaceholderButton
+    <>
+      {/* Test build only: what the last Finish saved, for scripts/check-workout.py. */}
+      {last ? (
+        <Text style={type.small} testID="test-last-finished">
+          {last.exercises.map((item) => `${item.id}:${item.sets.filter((row) => row.done).length}/${item.sets.length}`).join(' ')}
+        </Text>
+      ) : null}
+      <PlaceholderButton
       label={`Open ${screens.stats.number} ${screens.stats.name}`}
       testID={`open-${screens.stats.number}`}
       onPress={() => open(screens.stats.path)}
     />
+    </>
   );
 }
 

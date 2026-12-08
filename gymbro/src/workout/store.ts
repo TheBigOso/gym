@@ -16,9 +16,11 @@ import { fromKg } from './sets';
 type WorkoutScreenState = {
   /** Sets taken away with One fewer set, newest last, by exercise id (GYM-91). Plus brings the newest back. */
   removed: Record<string, PlannedSet[]>;
+  /** Exercises swapped out of today's workout. Their checked sets still count when the workout is finished (Ryan, 2026-12-07). */
+  swappedOut: string[];
 };
 
-let current: WorkoutScreenState = { removed: {} };
+let current: WorkoutScreenState = { removed: {}, swappedOut: [] };
 const listeners = new Set<() => void>();
 
 function set(change: Partial<WorkoutScreenState>) {
@@ -39,6 +41,10 @@ export function useWorkoutScreenState(): WorkoutScreenState {
     () => current,
     () => current
   );
+}
+
+export function markSwappedOut(id: string) {
+  if (!current.swappedOut.includes(id)) set({ swappedOut: [...current.swappedOut, id] });
 }
 
 export function pushRemoved(id: string, row: PlannedSet) {
@@ -75,7 +81,7 @@ export function startWorkout() {
   const sets: Record<string, PlannedSet[]> = {};
   for (const [id, rows] of Object.entries(today.sets)) sets[id] = rows.map((row) => ({ ...row, done: false }));
   setTodayWorkout({ sets, startedAt: Date.now() });
-  set({ removed: {} });
+  set({ removed: {}, swappedOut: [] });
   setSession({ workoutInProgress: true });
 }
 
@@ -92,13 +98,19 @@ export function finishWorkout(session: Session) {
     name: exerciseName(id),
     sets: setsFor(id, lastTime(session, id, today.units), today),
   }));
-  const groups = Array.from(new Set(session.pickedExercises.map((id) => exerciseById(id)?.group).filter((g): g is string => Boolean(g))));
+  // A swapped-out exercise adds only its checked sets, after today's picks.
+  for (const id of current.swappedOut) {
+    if (session.pickedExercises.includes(id)) continue;
+    const done = (today.sets[id] ?? []).filter((row) => row.done);
+    if (done.length > 0) exercises.push({ id, name: exerciseName(id), sets: done });
+  }
+  const groups = Array.from(new Set(exercises.map((item) => exerciseById(item.id)?.group).filter((g): g is string => Boolean(g))));
   setTodayWorkout({
     finished: [{ name: today.name, groups, finishedAt: Date.now(), exercises }, ...today.finished],
     sets: {},
     currentExercise: '',
     startedAt: 0,
   });
-  set({ removed: {} });
+  set({ removed: {}, swappedOut: [] });
   setSession({ workoutInProgress: false });
 }
