@@ -82,7 +82,7 @@ export function MenuLines({
   only?: 'plan' | 'rest';
   activePath?: string;
 }) {
-  const { plan, isDeveloper } = useSession();
+  const { plan, proPeriod, isDeveloper } = useSession();
   const openLine = useOpenMenuLine();
   const lines = menuLines.filter(
     (line) =>
@@ -96,7 +96,7 @@ export function MenuLines({
         <MenuLineButton
           key={line.key}
           line={line}
-          label={line.planLine ? planLineLabel(plan) : line.label}
+          label={line.planLine ? planLineLabel(plan, proPeriod) : line.label}
           active={where === 'sideMenu' && !line.planLine && isLineActive(line, activePath)}
           compact={where === 'sideMenu'}
           onPress={() => openLine(line)}

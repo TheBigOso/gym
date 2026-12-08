@@ -14,6 +14,8 @@ import { standInFavorites, standInHistory, type HistoryEntry } from '@/home/hist
 export type Session = {
   signedIn: boolean;
   plan: 'free' | 'pro';
+  /** Which Pro plan: the Menu's plan line names it. Go Pro (GYM-75) sets it when buying. A test sets ?proPlan=yearly. */
+  proPeriod: 'monthly' | 'yearly';
   isDeveloper: boolean;
   workoutInProgress: boolean;
   profileName: string;
@@ -55,6 +57,7 @@ function startingSession(): Session {
   const session: Session = {
     signedIn: true,
     plan: 'free',
+    proPeriod: 'monthly',
     isDeveloper: true,
     workoutInProgress: false,
     profileName: 'TheBigOso#7777',
@@ -78,6 +81,7 @@ function startingSession(): Session {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('plan') === 'pro') session.plan = 'pro';
+    if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
     if (query.get('developer') === '0') session.isDeveloper = false;
     if (query.get('workout') === '1') session.workoutInProgress = true;
     if (query.get('signedOut') === '1') session.signedIn = false;

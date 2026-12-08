@@ -201,6 +201,7 @@ export const menuLines: MenuLine[] = [
 ];
 
 /** What the plan line reads. The Pro wording is not decided (GYM-187); "Pro" is a stand-in. */
-export function planLineLabel(plan: 'free' | 'pro'): string {
-  return plan === 'pro' ? 'Pro' : 'Go Pro';
+/** Free sees Go Pro; Pro sees its plan, "Pro, monthly" or "Pro, yearly" (Ryan, 2026-12-07). */
+export function planLineLabel(plan: 'free' | 'pro', period: 'monthly' | 'yearly' = 'monthly'): string {
+  return plan === 'pro' ? `Pro, ${period}` : 'Go Pro';
 }

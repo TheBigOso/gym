@@ -1,12 +1,12 @@
 /**
  * The Menu (screen 13): slides in over the page from the three-bar button,
- * and closes with its Close button (GYM-02).
+ * and closes with its Close button, a tap outside or a swipe to the left (GYM-02).
  */
 
 import { router } from 'expo-router';
 import type React from 'react';
-import { useEffect, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -28,6 +28,17 @@ export function MenuOverlay() {
   const { profileName, goal } = useSession();
   const goTo = useGoTo();
   const closeButton = useRef<React.ComponentRef<typeof View>>(null);
+  // A swipe toward the left edge, where the Menu came from, closes it (Ryan, 2026-12-07).
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, g) => g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_event, g) => {
+          if (g.dx < -60 || g.vx < -0.5) closeMenu();
+        },
+      }),
+    []
+  );
 
   // On the web: the keyboard starts on Close, and Escape closes the Menu.
   useEffect(() => {
@@ -42,7 +53,7 @@ export function MenuOverlay() {
 
   return (
     <View style={StyleSheet.absoluteFill} testID="screen-13">
-      {/* Open point in GYM-02: a tap outside the Menu closes it. Ryan has not decided this. */}
+      {/* A tap outside the Menu, or a swipe to the left, closes it (Ryan, 2026-12-07). */}
       <Pressable
         accessible={false}
         focusable={false}
@@ -52,6 +63,7 @@ export function MenuOverlay() {
         style={styles.scrim}
       />
       <View
+        {...swipe.panHandlers}
         accessibilityViewIsModal
         style={[
           styles.panel,
