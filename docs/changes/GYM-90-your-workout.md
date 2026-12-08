@@ -1,0 +1,57 @@
+# GYM-90: Your workout and Standard sets and reps
+
+**Ticket:** GYM-90 (Edit every set on "Your workout"), with GYM-89, GYM-137, GYM-138, GYM-183, GYM-192 · **Skill lane:** `skill:expo-app` · **Branch:** wave1-pick-your-workout (wave 1, stream 2)
+**Date:** 2026-12-07
+
+## What changed
+Step 3 of Pick exercises, Your workout, is built. Every picked exercise is a card in the order picked. One card is open at a time and the first starts open; a closed card shows a one line summary such as "4 sets: 155 x 8, 160 x 8, 155 x 8, 155 x 8". An open card has One fewer set and One more set (1 to 10), a sets number you can type in (a half like 4.5 makes the last row a "Half set"), and one row per set with its weight, reps and Last time. Tapping a row opens its editor: Less and More weight (5 lb, or 2.5 kg on kilograms), Less and More reps, both numbers typed with one decimal, and Close set and Done with set. Above the cards: the optional Workout name (blank shows what it will be listed as, its muscle groups and the date), Back to Pick exercises, and the orange gear. The gear opens the Standard sets and reps panel: Use what I did last time, Use my standard (the last one on cannot be turned off and says why), standard sets (1 to 10, typed half allowed), standard reps (1 to 30), Set today's exercises to my standard, the "Change your style in Workout settings" line with its link, and Done. The bottom bar has Add more and Start workout.
+
+## Why
+GYM-90 acceptance: every set of every picked exercise can be seen and edited, one exercise open at a time. GYM-89: the gear and its panel. GYM-138: typed decimals and the half set row. GYM-92: Start workout starts a workout in progress.
+
+## How it works
+- Every number is read from and written to `src/state/today-workout.ts` (`sets`, `name`, `standardSets`, `standardReps`, `useLastTime`, `useStandard`, `units`). An exercise nobody has changed yet follows `setsFor` / `startingSets`, so a change in the panel shows at once on cards that were not edited.
+- Only the screen's own view state (open card, open set editor, panel open, sets taken off with minus so they come back with their numbers) is in `src/pick/your-workout/store.ts`.
+- Start workout writes every picked exercise's exact sets with every set unchecked, sets `startedAt` and `currentExercise` (the first pick), sets `session.workoutInProgress`, and opens `/workout`.
+- Limits: weight 0 to 9,999 lb (4,500 kg), reps 1 to 999, sets 1 to 10. Plus from 9,995 lb goes to 9,999. Over the limit shows "The most is 9,999 lb." or "The most is 999 reps."; 4.3 sets shows "Sets can be a whole number or a half.". A lone point or an empty box keeps the old number; a second digit after the point is ignored; Escape puts the old number back.
+
+## Note for every stream: the React Compiler
+The app has `reactCompiler: true`. A render that reads `getTodayWorkout()` (or `setsFor` / `startingSets` with their default `workout`) gets a cached old answer, because the compiler cannot see a module value change. Pass the `workout` from `useTodayWorkout()` in explicitly. Your workout does this (`rowsFor(id, history, workout)`); the Workout screen should too.
+
+## Stand-ins
+- Last time comes from `session.history` (one weight in kg for every set). On pounds it is rounded to the nearest 5 lb. The server's per-set history (GYM-89.4) replaces it.
+- Nothing is saved to an account; everything resets on reload like the rest of the stand-in.
+
+## Screenshots
+| Phone (390 px) | Tablet (1024 px) | Desktop (1440 px) |
+|---|---|---|
+| ![](media/GYM-90-your-workout/after-phone.png) | ![](media/GYM-90-your-workout/after-tablet.png) | ![](media/GYM-90-your-workout/after-desktop.png) |
+| ![](media/GYM-90-your-workout/panel-phone.png) | ![](media/GYM-90-your-workout/panel-tablet.png) | ![](media/GYM-90-your-workout/panel-desktop.png) |
+
+New screen, so no before or diff images (the step was a placeholder).
+
+## Recording
+[media/GYM-90-your-workout/demo-phone.mp4](media/GYM-90-your-workout/demo-phone.mp4): pick three exercises, edit a set, add a set, type 4.5 sets, open the panel, try to turn off both boxes, Start workout.
+
+## How it was tested
+- `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
+- `scripts/check-your-workout.py` (new) at phone, tablet and desktop, 1 rep each: CHECKS_LINE
+- `scripts/check-home.py phone 1`, `scripts/check-pick.py phone 1`, `scripts/check-shell.py phone 1`: OTHER_LINE
+
+## Files touched
+- `gymbro/src/pick/your-workout/your-workout-step.tsx` (new): the step and its bottom bar.
+- `gymbro/src/pick/your-workout/exercise-card.tsx` (new): a card with its set rows and set editor.
+- `gymbro/src/pick/your-workout/standard-panel.tsx` (new): the Standard sets and reps panel.
+- `gymbro/src/pick/your-workout/controls.tsx` (new): number box, minus and plus, switch.
+- `gymbro/src/pick/your-workout/numbers.ts` (new): limits, steps, typing rules, half sets, summary.
+- `gymbro/src/pick/your-workout/actions.ts` (new): writes to today's workout, Start workout.
+- `gymbro/src/pick/your-workout/store.ts` (new): open card, open editor, panel, removed sets.
+- `gymbro/src/pick/pick-screen.tsx`: the placeholder panel is replaced by the step, plus its bottom bar. The test-only Open 5 Workout button is now gated to test builds.
+- `gymbro/scripts/check-your-workout.py` (new).
+
+## Not done / follow-ups
+- GYM-89 "with only last time on, an exercise never done before starts empty": `startingSets` in the shared `today-workout.ts` gives the standard instead, and a card always has at least 1 set. Left as the shared function does it.
+- No Resume bar yet (the shell's slot is empty); the Workout screen reads the sets written here.
+
+## How to undo
+Revert the commit; the step goes back to the placeholder.
