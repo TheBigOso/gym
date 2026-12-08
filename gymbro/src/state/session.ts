@@ -1,14 +1,22 @@
 /**
- * Stand-in for the three facts the app frame needs (GYM-02):
- * the plan (GYM-75, GYM-94), developer status (GYM-77) and a workout in progress (GYM-92).
- * Each is replaced by its real source when that ticket is built.
- * On the web, a test can set the starting values in the address,
- * for example ?plan=pro&developer=0&workout=1&signedOut=1.
+ * The facts the app frame needs (GYM-02): signed in, the plan (GYM-75, GYM-94), developer status (GYM-77), the
+ * profile name, no ads today (GYM-111) and a workout in progress (GYM-92).
+ *
+ * Switch off (the default): all stand-in, as before. On the web, a test build can set the starting values in the
+ * address, for example ?plan=pro&developer=0&workout=1&signedOut=1.
+ *
+ * Switch on (server wave 2, stream s6): signedIn, profileName, plan, proPeriod, proEndsInDays, isDeveloper and
+ * noAdsToday come from the server through src/auth/server.ts (profiles, entitlements, account_roles, ad_status),
+ * and onAuthStateChange keeps them current. The address overrides are ignored for those facts. isDeveloper is
+ * true only after two-factor (aal2), so the Developer panel stays hidden until then. Signing out (here, by
+ * setting signedIn false, or through signOut() in @/server/auth) also signs out of Supabase and clears the
+ * local sync store.
  */
 
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { serverBuild } from '@/server/gate';
 import { standInFavorites, standInHistory, type HistoryEntry } from '@/home/history';
 
 export type Session = {
@@ -67,6 +75,25 @@ export type Session = {
 /** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
+/** The auth adapter in a server build, else null (with the switch off it is not in the bundle at all). */
+const live: typeof import('@/auth/server') | null = serverBuild
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('@/auth/server')
+  : null;
+/** True when this build talks to the server at run time (switch on, address and key set). */
+const fromServer = live !== null && live.serverOn();
+
+/** The server-owned facts while nobody is signed in. */
+const SIGNED_OUT_FACTS = {
+  signedIn: false,
+  plan: 'free',
+  proPeriod: 'monthly',
+  proEndsInDays: null,
+  isDeveloper: false,
+  profileName: '',
+  noAdsToday: false,
+} as const satisfies Partial<Session>;
+
 function startingSession(): Session {
   const session: Session = {
     signedIn: true,
@@ -95,15 +122,22 @@ function startingSession(): Session {
     lastScreen: '',
     trail: [],
   };
+  if (fromServer) {
+    // Signed out until the stored sign-in has been read (the root layout waits for that before drawing).
+    Object.assign(session, SIGNED_OUT_FACTS);
+  }
   if (testBuild && Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
-    if (query.get('plan') === 'pro') session.plan = 'pro';
-    if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
-    if (query.get('developer') === '0') session.isDeveloper = false;
+    // With the server on, these facts belong to the server and the address cannot change them.
+    if (!fromServer) {
+      if (query.get('plan') === 'pro') session.plan = 'pro';
+      if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
+      if (query.get('developer') === '0') session.isDeveloper = false;
+      if (query.get('signedOut') === '1') session.signedIn = false;
+      const name = query.get('name');
+      if (name) session.profileName = name;
+    }
     if (query.get('workout') === '1') session.workoutInProgress = true;
-    if (query.get('signedOut') === '1') session.signedIn = false;
-    const name = query.get('name');
-    if (name) session.profileName = name;
     const picked = query.get('picked');
     if (picked) {
       for (const part of picked.split(',')) {
@@ -116,12 +150,12 @@ function startingSession(): Session {
       session.starredExercises = [];
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
-    if (query.get('noAds') === '1') session.noAdsToday = true;
+    if (query.get('noAds') === '1' && !fromServer) session.noAdsToday = true;
     // Test builds also take 0, the last day ("Pro ends today").
     const proEndsText = query.get('proEnds');
     const proEnds = Number(proEndsText);
     const lowest = process.env.EXPO_PUBLIC_TEST_BUILD === '1' || __DEV__ ? 0 : 1;
-    if (proEndsText !== null && proEndsText !== '' && Number.isInteger(proEnds) && proEnds >= lowest && proEnds <= 14) {
+    if (!fromServer && proEndsText !== null && proEndsText !== '' && Number.isInteger(proEnds) && proEnds >= lowest && proEnds <= 14) {
       session.plan = 'pro';
       session.proEndsInDays = proEnds;
     }
@@ -136,9 +170,17 @@ function startingSession(): Session {
 let current: Session = startingSession();
 const listeners = new Set<() => void>();
 
-export function setSession(change: Partial<Session>) {
+function apply(change: Partial<Session>) {
   current = { ...current, ...change };
   listeners.forEach((listener) => listener());
+}
+
+export function setSession(change: Partial<Session>) {
+  if (fromServer && live && change.signedIn === false && current.signedIn) {
+    // Sign out from the Menu (GYM-95): also sign out of the server and clear this person's rows on the device.
+    void live.authServer().signOut();
+  }
+  apply(change);
 }
 
 /** The session now, for code outside a render (an effect or a press). */
@@ -159,4 +201,32 @@ export function useSession(): Session {
     () => current,
     () => current
   );
+}
+
+// Server build with the switch on: copy the server's facts in whenever the sign-in changes.
+if (fromServer && live) {
+  const auth = live.authServer();
+  let lastUser: string | null = null;
+  auth.subscribe((snap) => {
+    if (snap.stage === 'loading') return;
+    const userId = snap.auth.status === 'signed-in' ? snap.auth.userId : null;
+    const change: Partial<Session> = { signedIn: snap.stage === 'ready' };
+    if (userId === null || (lastUser !== null && userId !== lastUser)) {
+      // Signed out, or a different person: nothing of the last person stays on screen.
+      Object.assign(change, SIGNED_OUT_FACTS, {
+        signedIn: userId !== null && snap.stage === 'ready',
+        workoutInProgress: false,
+        selectedGroups: [],
+        pickedToday: {},
+        pickedExercises: [],
+        unfinishedEarlier: false,
+        lastScreen: '',
+        trail: [],
+      });
+    }
+    if (snap.facts) Object.assign(change, snap.facts);
+    lastUser = userId;
+    apply(change);
+  });
+  auth.start();
 }

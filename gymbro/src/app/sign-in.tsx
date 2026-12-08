@@ -1,12 +1,19 @@
 /**
  * Screen 1, Sign in (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-148).
- * Everything that needs the server is a stand-in for now: pressing Sign in or Create account lets
- * the person in as a test user, and Apple, Google and Facebook only say they are not connected yet.
+ *
+ * Switch off (the default): everything that needs the server is a stand-in. Pressing Sign in or Create account
+ * lets the person in as a test user, and Apple, Google and Facebook only say they are not connected yet.
  * The checks and messages that need no server are real.
+ *
+ * Switch on (server wave 2, stream s6): the same screen calls Supabase auth through src/auth/server.ts. Email and
+ * password, Create account, the email link, Forgot password, Apple, Google and Facebook (PKCE) are real. Which
+ * step shows comes from the server: the profile name step while the account has no profile, the two-factor step
+ * for the owner and developers at aal1 (src/auth/mfa.tsx), and Set a new password after a reset link. Once the
+ * person is through, the screen sends them on (Home, or the ad on Free). The Test only box is hidden.
  */
 
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -30,8 +37,9 @@ import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, spacing, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
+import { serverBuild } from '@/server/gate';
 import { href, screens } from '@/shell/routes';
-import { setSession, useSession } from '@/state/session';
+import { getSession, setSession, useSession, type Session } from '@/state/session';
 
 const taglinePhone = "Every exercise, animated in 3D. Log your sets and see what's working.";
 const taglineShort = 'Every exercise, animated in 3D.';
@@ -46,14 +54,82 @@ const TestBox: typeof import('@/auth/test-box').TestBox | null =
       require('@/auth/test-box').TestBox
     : null;
 
-type Step = 'sign-in' | 'profile-name';
+// Server builds only: the auth adapter and the two server-only steps. With the switch off the minifier drops these
+// lines with everything behind them, so the bundle has no server code (check-sync.py step 4).
+/* eslint-disable @typescript-eslint/no-require-imports */
+const live: typeof import('@/auth/server') | null = serverBuild ? require('@/auth/server') : null;
+const MfaStep: typeof import('@/auth/mfa').MfaStep | null = serverBuild ? require('@/auth/mfa').MfaStep : null;
+const NewPasswordStep: typeof import('@/auth/new-password').NewPasswordStep | null = serverBuild
+  ? require('@/auth/new-password').NewPasswordStep
+  : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+type AuthServer = import('@/auth/server').AuthServer;
+type AuthSnapshot = import('@/auth/server').AuthSnapshot;
+
+/** The auth server when this build talks to the server at run time, else null (the stand-in screen). */
+const auth: AuthServer | null = live && live.serverOn() ? live.authServer() : null;
+auth?.start();
+
+const noSubscribe = () => () => {};
+
+function useAuthSnapshot(): AuthSnapshot | null {
+  return useSyncExternalStore(
+    auth ? auth.subscribe : noSubscribe,
+    () => auth?.getSnapshot() ?? null,
+    () => null
+  );
+}
+
+/** Where a person goes once they are through every step (GYM-97): Home on Pro or on a no-ads day, else the ad. */
+function goOnward(session: Session, toDeveloper: boolean) {
+  if (toDeveloper && session.isDeveloper) {
+    router.replace(href(screens.developer.path));
+    return;
+  }
+  router.replace(href(session.plan === 'pro' || session.noAdsToday ? screens.home.path : screens.ad.path));
+}
+
+type Step = 'sign-in' | 'profile-name' | 'mfa' | 'new-password';
+
+/** The step the server says this person is on, or null for the sign-in form. */
+function serverStep(snap: AuthSnapshot | null): Step | null {
+  if (!snap || snap.auth.status !== 'signed-in') return null;
+  if (snap.recovering) return 'new-password';
+  if (snap.stage === 'needs-profile') return 'profile-name';
+  if (snap.stage === 'needs-two-factor') return 'mfa';
+  return null;
+}
 
 export default function SignInScreen() {
   const size = useScreenSize();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<Step>('sign-in');
+  const [localStep, setStep] = useState<Step>('sign-in');
   const wide = size !== 'phone';
+  const snap = useAuthSnapshot();
+  const session = useSession();
+  const params = useLocalSearchParams<{ step?: string; code?: string; error_description?: string }>();
+  const [linkMessage, setLinkMessage] = useState<string | null>(
+    auth && typeof params.error_description === 'string' ? params.error_description : null
+  );
+  const step: Step = auth ? (serverStep(snap) ?? 'sign-in') : localStep;
+  const ready = snap?.stage === 'ready' && !snap.recovering;
+
+  // Server builds: once the person is through every step (and session.ts has their facts), send them on.
+  useEffect(() => {
+    if (!auth || !ready || !session.signedIn) return;
+    goOnward(getSession(), params.step === 'mfa');
+  }, [ready, session.signedIn, params.step]);
+
+  // Phones: an email link or Apple, Google or Facebook came back to gymbro://sign-in?code=... (the web page
+  // finishes this by itself).
+  useEffect(() => {
+    if (!auth || Platform.OS === 'web' || typeof params.code !== 'string' || !params.code) return;
+    void auth.exchangeCode(params.code).then((answer) => {
+      if (!answer.ok) setLinkMessage(answer.message);
+    });
+  }, [params.code]);
 
   // The picture side takes about half the window and the form gets the rest, so a narrow tablet
   // or a computer window just over 1024 wide still leaves the form room (GYM-22).
@@ -71,10 +147,26 @@ export default function SignInScreen() {
         !wide && styles.formPanePhone,
       ]}>
       {step === 'sign-in' ? (
-        <SignInForm wide={wide} onNewAccount={() => setStep('profile-name')} />
-      ) : (
-        <ProfileNameStep onBack={() => setStep('sign-in')} />
-      )}
+        <SignInForm
+          // A new message from a returned link starts the form again with it showing.
+          key={linkMessage ?? ''}
+          wide={wide}
+          onNewAccount={() => setStep('profile-name')}
+          startMessage={linkMessage}
+        />
+      ) : null}
+      {step === 'profile-name' ? <ProfileNameStep onBack={() => setStep('sign-in')} /> : null}
+      {step === 'mfa' && auth && MfaStep ? (
+        <MfaStep
+          start={auth.startTwoFactor}
+          verify={auth.verifyTwoFactor}
+          onSignOut={() => void auth.signOut()}
+          onDone={() => undefined}
+        />
+      ) : null}
+      {step === 'new-password' && auth && NewPasswordStep ? (
+        <NewPasswordStep save={auth.setNewPassword} onSignOut={() => void auth.signOut()} />
+      ) : null}
     </View>
   );
 
@@ -124,16 +216,42 @@ export default function SignInScreen() {
   );
 }
 
-function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () => void }) {
+function SignInForm({
+  wide,
+  onNewAccount,
+  startMessage,
+}: {
+  wide: boolean;
+  onNewAccount: () => void;
+  startMessage?: string | null;
+}) {
   const { plan } = useSession();
   const emailRef = useRef<TextFieldHandle>(null);
   const passwordRef = useRef<TextFieldHandle>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [ageOk, setAgeOk] = useState(false);
-  const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(
+    startMessage ? { text: startMessage, problem: true } : null
+  );
+  const busy = useRef(false);
 
   const say = (text: string, problem = true) => setMessage({ text, problem });
+
+  /** Server builds: one call at a time; a refusal is shown, a note (for example "check your email") too. */
+  const run = (work: () => Promise<import('@/auth/server').Outcome>, done?: () => void) => {
+    if (busy.current) return;
+    busy.current = true;
+    void work()
+      .then((answer) => {
+        if (!answer.ok) say(answer.message);
+        else if (answer.note) say(answer.note, false);
+        else done?.();
+      })
+      .finally(() => {
+        busy.current = false;
+      });
+  };
 
   const focusBox = (ref: { current: TextFieldHandle | null }) => ref.current?.focus();
 
@@ -160,6 +278,11 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
 
   const signIn = () => {
     if (!checkEmailAndPassword()) return;
+    if (auth) {
+      // The screen sends the person on once the server says they are through (see SignInScreen).
+      run(() => auth.signIn(email, password), () => setMessage(null));
+      return;
+    }
     afterSignIn(); // Stand-in: the real check against the server comes with GYM-97.1.
   };
 
@@ -176,6 +299,11 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
       return;
     }
     setMessage(null);
+    if (auth) {
+      // With a session back, the server's step (pick a profile name) shows by itself.
+      run(() => auth.signUp(email, password));
+      return;
+    }
     onNewAccount(); // Stand-in: no confirm email yet. A new account goes on to pick a profile name.
   };
 
@@ -184,6 +312,10 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
     if (problem) {
       say(problem);
       focusBox(emailRef);
+      return;
+    }
+    if (auth) {
+      run(() => auth.sendSignInLink(email), () => say(messages.signInLinkSent, false));
       return;
     }
     say(messages.signInLinkSent + messages.standInNote, false);
@@ -196,11 +328,23 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
       focusBox(emailRef);
       return;
     }
+    if (auth) {
+      run(() => auth.sendPasswordReset(email), () => say(messages.passwordLinkSent, false));
+      return;
+    }
     say(messages.passwordLinkSent + messages.standInNote, false);
   };
 
   const notConnected = (which: string) =>
     say(`Continue with ${which} is not connected yet in this build.`, false);
+
+  const continueWith = (provider: 'apple' | 'google' | 'facebook', which: string) => {
+    if (auth) {
+      run(() => auth.continueWith(provider));
+      return;
+    }
+    notConnected(which);
+  };
 
   const testSignIn = (workoutInProgress: boolean) => {
     // Test builds only: skips the ad and opens Home (GYM-93).
@@ -215,9 +359,9 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
           Sign in
         </Text>
       ) : null}
-      <Button label="Continue with Apple" testID="continue-apple" onPress={() => notConnected('Apple')} />
-      <Button label="Continue with Google" testID="continue-google" onPress={() => notConnected('Google')} />
-      <Button label="Continue with Facebook" testID="continue-facebook" onPress={() => notConnected('Facebook')} />
+      <Button label="Continue with Apple" testID="continue-apple" onPress={() => continueWith('apple', 'Apple')} />
+      <Button label="Continue with Google" testID="continue-google" onPress={() => continueWith('google', 'Google')} />
+      <Button label="Continue with Facebook" testID="continue-facebook" onPress={() => continueWith('facebook', 'Facebook')} />
       <View style={styles.divider}>
         <View style={styles.dividerLine} />
         <Text style={type.small}>or with email</Text>
@@ -273,22 +417,55 @@ function SignInForm({ wide, onNewAccount }: { wide: boolean; onNewAccount: () =>
         <TextLink label="Create account" testID="create-account" onPress={createAccount} />
         <TextLink label="Email me a sign-in link" testID="email-link" onPress={emailLink} />
       </View>
-      {TestBox ? (
+      {TestBox && !auth ? (
         <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
       ) : null}
     </View>
   );
 }
 
-/** The step a brand new user sees once: pick a profile name. The number comes from the app (GYM-94, GYM-111). */
+/**
+ * The step a brand new user sees once: pick a profile name (GYM-94, GYM-111). Switch off: the number comes from the
+ * app. Switch on: the server checks the name while typing (name_problem) and create_profile gives the number.
+ */
 function ProfileNameStep({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const saving = useRef(false);
+
+  // Server builds: the server's own name check, a moment after typing stops.
+  useEffect(() => {
+    if (!auth || profileNameProblem(name) !== null) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void auth.nameProblem(name).then((found) => {
+        if (current && found) setProblem(found);
+      });
+    }, 400);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [name]);
 
   const save = () => {
     const found = profileNameProblem(name);
     if (found) {
       setProblem(found);
+      return;
+    }
+    if (auth) {
+      if (saving.current) return;
+      saving.current = true;
+      // A brand new user then goes straight to Home, with no ad on the first day (GYM-111): the screen sends them.
+      void auth
+        .createProfile(name)
+        .then((answer) => {
+          if (!answer.ok) setProblem(answer.message);
+        })
+        .finally(() => {
+          saving.current = false;
+        });
       return;
     }
     const clean = name.trim();
@@ -329,7 +506,12 @@ function ProfileNameStep({ onBack }: { onBack: () => void }) {
       </Text>
       <Button label="Continue" variant="primary" testID="profile-name-continue" onPress={save} />
       <View style={styles.linkRow}>
-        <TextLink label="Back to sign in" testID="profile-name-back" onPress={onBack} />
+        <TextLink
+          label="Back to sign in"
+          testID="profile-name-back"
+          // Server builds: the account exists already, so going back means signing out of it.
+          onPress={auth ? () => void auth.signOut() : onBack}
+        />
       </View>
     </View>
   );
