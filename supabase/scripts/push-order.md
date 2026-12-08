@@ -108,7 +108,7 @@ select pg_has_role('postgres', 'authenticated', 'member') as can_act_as_user,
 begin; set local role authenticated; select current_user; rollback;
 ```
 
-Both must be true and `current_user` must read `authenticated`. Delete account: the endpoint calls `public.delete_account()` (no arguments) inside that transaction; it deletes only the caller (`auth.uid()`), refuses calls that come straight through the Supabase API (PostgREST logs in as `authenticator`), and returns `storage_files`, which the service must delete from Storage before it deletes the login with the admin API.
+Both must be true and `current_user` must read `authenticated`. Delete account: the endpoint calls `public.delete_account()` (no arguments) inside that transaction; it deletes only the caller (`auth.uid()`), refuses calls that come straight through the Supabase API (PostgREST logs in as `authenticator`), and returns `storage_files`, which the service deletes through the Storage API (with SUPABASE_SECRET_KEY); then, after `reset role`, it deletes the caller's auth.users row in the same transaction and commits only if every step worked. Check on the real project that the service login may delete from auth.users.
 
 ## 5. After the push
 1. Run the Supabase advisors (security and performance) and fix anything they raise before the app uses the project.
