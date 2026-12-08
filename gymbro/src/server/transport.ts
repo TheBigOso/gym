@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { ruleFor } from '../sync/rules';
+import { fromServer, ruleFor, shapeOf } from '../sync/rules';
 import type { Change, Row, SendResult, Transport } from '../sync/types';
 
 type PostgrestAnswer = { data: unknown; error: { code?: string; message?: string } | null; status?: number };
@@ -39,11 +39,22 @@ export class SupabaseTransport implements Transport {
   async send(change: Change): Promise<SendResult> {
     try {
       const table = this.client.from(change.table);
+      const shape = shapeOf(change.table);
       if (change.kind === 'delete') {
-        return classify(await table.delete().eq('id', change.rowId));
+        // Only tables named by one column can be removed by id; the others are removed with deleted_at.
+        if (shape.key.length !== 1) return { ok: false, retry: false, error: `${change.table} rows are removed with deleted_at` };
+        return classify(await table.delete().eq(shape.key[0], change.rowId));
       }
       const row = change.row as Row;
-      const inserted = await table.upsert(row, { onConflict: 'id', ignoreDuplicates: true }).select('id');
+      // updated_at is compared, never written, where the app has no grant for it (the server stamps it).
+      const writable = (values: Row) => {
+        const out = { ...values };
+        if (shape.columns && !shape.columns.includes('updated_at')) delete out.updated_at;
+        return out;
+      };
+      const inserted = await table
+        .upsert(writable(row), { onConflict: shape.key.join(','), ignoreDuplicates: true })
+        .select(shape.key[0]);
       const first = classify(inserted);
       if (!first.ok) {
         // Another unique rule (not the id) says this row is already there: for added-only rows that is a success.
@@ -54,9 +65,12 @@ export class SupabaseTransport implements Transport {
       const wasNew = Array.isArray(inserted.data) && inserted.data.length > 0;
       if (wasNew) return { ok: true };
       // The row was already there: change it only if the server's copy is older than this change.
-      const { id, ...values } = row;
-      let update = table.update(values).eq('id', id);
-      if (row.updated_at) update = update.lt('updated_at', row.updated_at);
+      const values = writable(row);
+      for (const k of shape.key) delete values[k];
+      delete (values as { id?: string }).id;
+      let update = table.update(values);
+      for (const k of shape.key) update = update.eq(k, row[k] ?? row.id);
+      if (row.updated_at && shape.stamp === 'updated_at') update = update.lt('updated_at', row.updated_at);
       return classify(await update);
     } catch (error) {
       return { ok: false, retry: true, error: String(error) };
@@ -65,12 +79,13 @@ export class SupabaseTransport implements Transport {
 
   async pull(tableName: string, since: string) {
     try {
+      const { stamp } = shapeOf(tableName);
       let query = this.client.from(tableName).select('*');
-      if (since) query = query.gt('updated_at', since);
-      const answer = await query.order('updated_at', { ascending: true }).limit(1000);
+      if (since) query = query.gt(stamp, since);
+      const answer = await query.order(stamp, { ascending: true }).limit(1000);
       const result = classify(answer);
       if (!result.ok) return { ok: false as const, error: result.error };
-      return { ok: true as const, rows: (answer.data ?? []) as Row[] };
+      return { ok: true as const, rows: ((answer.data ?? []) as Row[]).map((row) => fromServer(tableName, row)) };
     } catch (error) {
       return { ok: false as const, error: String(error) };
     }

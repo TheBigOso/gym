@@ -16,7 +16,9 @@ import { forceServerSwitch, isServerOn, serverConfig } from '../server/switch';
 import { FIRST_WAIT_MS, LONGEST_WAIT_MS, waitAfter } from './backoff';
 import {
   commentState,
+  likeComment,
   logSet,
+  plannedSessionId,
   postComment,
   saveStandard,
   saveTodayPicks,
@@ -24,6 +26,7 @@ import {
   stableId,
   stopWorkout,
   todayPicks,
+  unlikeComment,
   workoutInProgress,
 } from './domain';
 import { PENDING, SyncEngine } from './engine';
@@ -72,6 +75,7 @@ class FakeQuery implements PromiseLike<Answer> {
   private values: Row | null = null;
   private filters: ((row: Row) => boolean)[] = [];
   private ignoreDuplicates = false;
+  private conflict: string[] = ['id'];
   private wantRows = false;
   private max = Infinity;
 
@@ -82,8 +86,9 @@ class FakeQuery implements PromiseLike<Answer> {
     else this.wantRows = true;
     return this;
   }
-  upsert(row: Row, options: { ignoreDuplicates?: boolean }) {
+  upsert(row: Row, options: { onConflict?: string; ignoreDuplicates?: boolean }) {
     this.op = 'upsert';
+    this.conflict = (options.onConflict ?? 'id').split(',');
     this.values = row;
     this.ignoreDuplicates = !!options.ignoreDuplicates;
     return this;
@@ -126,18 +131,20 @@ class FakeQuery implements PromiseLike<Answer> {
     let answer: Answer;
     if (this.op === 'upsert') {
       const row = this.values as Row;
-      if (t.has(row.id)) {
-        if (!this.ignoreDuplicates) t.set(row.id, { ...t.get(row.id), ...row });
+      // Rows are kept by their key columns, like the table's primary key (one column: its value; several: joined by '/').
+      const key = this.conflict.map((c) => String(row[c])).join('/');
+      if (t.has(key)) {
+        if (!this.ignoreDuplicates) t.set(key, { ...t.get(key), ...row });
         answer = { data: this.wantRows ? [] : null, error: null, status: 201 };
       } else {
-        t.set(row.id, { ...row });
-        answer = { data: this.wantRows ? [{ id: row.id }] : null, error: null, status: 201 };
+        t.set(key, { ...row });
+        answer = { data: this.wantRows ? [{ [this.conflict[0]]: row[this.conflict[0]] }] : null, error: null, status: 201 };
       }
     } else if (this.op === 'update') {
-      for (const row of t.values()) if (this.filters.every((f) => f(row))) t.set(row.id, { ...row, ...this.values });
+      for (const [key, row] of t) if (this.filters.every((f) => f(row))) t.set(key, { ...row, ...this.values });
       answer = { data: null, error: null, status: 204 };
     } else if (this.op === 'delete') {
-      for (const row of [...t.values()]) if (this.filters.every((f) => f(row))) t.delete(row.id);
+      for (const [key, row] of [...t]) if (this.filters.every((f) => f(row))) t.delete(key);
       answer = { data: null, error: null, status: 204 };
     } else {
       const rows = [...t.values()]
@@ -267,10 +274,11 @@ for (let run = 1; run <= 10; run++) {
     const ids: string[] = [];
     for (let i = 0; i < 30; i++) {
       const row = await logSet(engine, USER, {
-        workoutId,
+        sessionId: workoutId,
         exerciseId: `ex-${i % 5}`,
         setNumber: (i % 6) + 1,
-        kg: 50 + i,
+        weight: 50 + i,
+        unit: 'kg',
         reps: 10,
         doneAt: clock.now(),
       });
@@ -293,7 +301,7 @@ for (let run = 1; run <= 10; run++) {
 test('a send whose answer was lost is sent again and still saved once', async () => {
   const { db, clock, engine } = setup();
   db.faults = ['lost-answer', 'lost-answer', 'none'];
-  const row = await logSet(engine, USER, { workoutId: newId(), exerciseId: 'bench', setNumber: 1, kg: 60, reps: 8, doneAt: clock.now() });
+  const row = await logSet(engine, USER, { sessionId: newId(), exerciseId: 'bench', setNumber: 1, weight: 60, unit: 'kg', reps: 8, doneAt: clock.now() });
   await engine.sync();
   assert.equal(db.table(TABLES.setLogs).size, 1, 'saved on the first try even though the phone did not hear back');
   await drain(engine, clock);
@@ -306,7 +314,7 @@ test('a send whose answer was lost is sent again and still saved once', async ()
 test('logging the same set twice (same id) keeps one row', async () => {
   const { db, engine } = setup();
   const id = newId();
-  const set = { id, workoutId: newId(), exerciseId: 'squat', setNumber: 1, kg: 100, reps: 5, doneAt: 0 };
+  const set = { id, sessionId: newId(), exerciseId: 'squat', setNumber: 1, weight: 100, unit: 'kg' as const, reps: 5, doneAt: 0 };
   await logSet(engine, USER, set);
   await logSet(engine, USER, set);
   await engine.sync();
@@ -320,7 +328,7 @@ test('retries wait longer each time and send at once when the signal comes back'
   const { db, clock, engine } = setup();
   await engine.start();
   db.faults = ['offline', 'offline', 'offline'];
-  await logSet(engine, USER, { workoutId: newId(), exerciseId: 'row', setNumber: 1, kg: 40, reps: 12, doneAt: 0 });
+  await logSet(engine, USER, { sessionId: newId(), exerciseId: 'row', setNumber: 1, weight: 40, unit: 'lb', reps: 12, doneAt: 0 });
   await engine.sync();
   const waits: number[] = [];
   for (let i = 0; i < 2; i++) {
@@ -364,12 +372,13 @@ test('newest change wins: an old edit sent late does not overwrite a newer one',
   await engine.start();
   await saveTodayPicks(engine, USER, { day: '2026-12-08', groups: ['Chest'], exercises: ['bench'] });
   // Meanwhile another device saved a newer choice on the server.
-  db.table(TABLES.todayPicks).set(USER, { id: USER, user_id: USER, groups: ['Legs'], exercise_ids: ['squat'], updated_at: OTHER_DEVICE_TIME });
+  const planned = plannedSessionId(USER, '2026-12-08');
+  db.table(TABLES.todayPicks).set(planned, { id: planned, user_id: USER, status: 'planned', day: '2026-12-08', groups: ['Legs'], updated_at: OTHER_DEVICE_TIME });
   await engine.setOnline(true);
   await drain(engine, clock);
-  assert.deepEqual(db.table(TABLES.todayPicks).get(USER)?.groups, ['Legs'], 'the newer server row stays');
+  assert.deepEqual(db.table(TABLES.todayPicks).get(planned)?.groups, ['Legs'], 'the newer server row stays');
   await engine.pull(TABLES.todayPicks);
-  assert.deepEqual((await todayPicks(engine, USER))?.groups, ['Legs'], 'the device takes the newer row');
+  assert.deepEqual((await todayPicks(engine, USER, '2026-12-08'))?.groups, ['Legs'], 'the device takes the newer row');
 });
 
 test('newest change wins: a newer device edit replaces an older server row', async () => {
@@ -382,17 +391,25 @@ test('newest change wins: a newer device edit replaces an older server row', asy
   assert.equal(row?.standard_reps, 8);
 });
 
-test('five quick edits to today picks offline become one send with the last state', async () => {
+function pickedOnServer(db: FakeDb, sessionId: string) {
+  return [...db.table(TABLES.sessionExercises).values()]
+    .filter((r) => r.session_id === sessionId && !r.deleted_at)
+    .sort((a, b) => Number(a.position) - Number(b.position))
+    .map((r) => r.exercise_id);
+}
+
+test('five quick edits to today picks offline become one send per row with the last state', async () => {
   const { db, clock, engine } = setup({ online: false });
   await engine.start();
   for (let i = 1; i <= 5; i++) {
     clock.advance(1000);
     await saveTodayPicks(engine, USER, { day: '2026-12-08', groups: ['Chest'], exercises: Array.from({ length: i }, (_, k) => `ex-${k}`) });
   }
-  assert.equal((await engine.outbox.all()).length, 1);
+  // The session row edited five times is one change; each picked exercise is one row.
+  assert.equal((await engine.outbox.all()).length, 6);
   await engine.setOnline(true);
-  assert.equal(db.calls, 1, 'one insert');
-  assert.equal((db.table(TABLES.todayPicks).get(USER)?.exercise_ids as string[]).length, 5);
+  assert.equal(db.calls, 6, 'one insert per row');
+  assert.equal(pickedOnServer(db, plannedSessionId(USER, '2026-12-08')).length, 5);
 });
 
 test('an edit made while a send is on its way is sent too', async () => {
@@ -424,7 +441,7 @@ test('an edit made while a send is on its way is sent too', async () => {
   };
   await engine.sync();
   await drain(engine, clock);
-  assert.deepEqual(db.table(TABLES.todayPicks).get(USER)?.exercise_ids, ['a', 'b']);
+  assert.deepEqual(pickedOnServer(db, plannedSessionId(USER, 'd')), ['a', 'b']);
 });
 
 test('server facts always win: the app never sends them and takes the server value', async () => {
@@ -486,17 +503,18 @@ test('GYM-92.3: the workout in progress survives a restart, and stopping twice n
   const workoutId = newId();
   await saveWorkoutInProgress(first.engine, USER, {
     id: workoutId,
+    day: '2026-12-08',
     name: '',
     groups: ['Chest', 'Arms'],
     startedAt: first.clock.now(),
     currentExercise: 'bench',
     sets: {
       bench: [
-        { weightKg: 60, reps: 10, done: true },
-        { weightKg: 65, reps: 8, done: true },
-        { weightKg: 70, reps: 6, done: false },
+        { weight: 60, unit: 'kg', reps: 10, done: true },
+        { weight: 65, unit: 'kg', reps: 8, done: true },
+        { weight: 70, unit: 'kg', reps: 6, done: false },
       ],
-      curl: [{ weightKg: 15, reps: 12, done: true }],
+      curl: [{ weight: 15, unit: 'kg', reps: 12, done: true }],
     },
   });
   // The app is closed and opened again: a new engine over the same storage.
@@ -504,7 +522,7 @@ test('GYM-92.3: the workout in progress survives a restart, and stopping twice n
   const resumed = await workoutInProgress(second.engine, USER);
   assert.equal(resumed?.id, workoutId);
   assert.deepEqual(resumed?.groups, ['Chest', 'Arms']);
-  assert.equal((await second.engine.outbox.all()).length, 1, 'the unsent workout is still in the outbox');
+  assert.equal((await second.engine.outbox.all()).length, 7, 'the unsent workout (session, 2 exercises, 4 set rows) is still in the outbox');
   const stopped = await stopWorkout(second.engine, USER, workoutId, 'stopped', second.clock.now());
   assert.equal(stopped.saved, 3, 'three checked sets saved');
   // Stopped again (a double tap, or on a second device) before anything was sent.
@@ -512,7 +530,9 @@ test('GYM-92.3: the workout in progress survives a restart, and stopping twice n
   await second.engine.start();
   await second.engine.setOnline(true);
   await drain(second.engine, second.clock);
-  assert.equal(db.table(TABLES.setLogs).size, 3);
+  const checked = () => [...db.table(TABLES.setLogs).values()].filter((r) => r.done).length;
+  assert.equal(db.table(TABLES.setLogs).size, 4, 'every set row once, the unchecked one too');
+  assert.equal(checked(), 3);
   assert.equal(db.table(TABLES.workoutInProgress).get(workoutId)?.status, 'stopped');
   assert.equal(await workoutInProgress(second.engine, USER), undefined, 'no workout in progress after the stop');
   // A second device that stops the same workout sends the same set ids: still three rows.
@@ -520,7 +540,8 @@ test('GYM-92.3: the workout in progress survives a restart, and stopping twice n
   await third.engine.store.putRow(TABLES.workoutInProgress, (await second.engine.row(TABLES.workoutInProgress, workoutId)) as Row);
   await stopWorkout(third.engine, USER, workoutId, 'stopped', third.clock.now());
   await drain(third.engine, third.clock);
-  assert.equal(db.table(TABLES.setLogs).size, 3);
+  assert.equal(db.table(TABLES.setLogs).size, 4);
+  assert.equal(checked(), 3);
 });
 
 test('GYM-44.2 and GYM-89.5: picks and the standard pulled on a new device', async () => {
@@ -531,23 +552,52 @@ test('GYM-44.2 and GYM-89.5: picks and the standard pulled on a new device', asy
   await drain(phone.engine, phone.clock);
   const tablet = setup({ db });
   await tablet.engine.pull(TABLES.todayPicks);
+  await tablet.engine.pull(TABLES.sessionExercises);
   await tablet.engine.pull(TABLES.workoutSettings);
-  assert.deepEqual((await todayPicks(tablet.engine, USER))?.exercise_ids, ['row', 'pulldown']);
+  assert.deepEqual((await todayPicks(tablet.engine, USER, '2026-12-08'))?.exercises, ['row', 'pulldown']);
   const standard = await tablet.engine.row(TABLES.workoutSettings, USER);
   assert.equal(standard?.standard_sets, 4);
-  assert.equal(standard?.use_standard, false);
+  // The two check boxes have no server columns yet, so they stay on the phone (see domain.ts saveStandard).
+  assert.equal(standard?._use_standard, undefined);
+  assert.equal(db.table(TABLES.workoutSettings).get(USER)?.id, undefined, 'workout_settings is keyed by user_id, no id sent');
   // A second pull with nothing new changes nothing.
   assert.equal((await tablet.engine.pull(TABLES.todayPicks)).merged, 0);
 });
 
 test('a removal sent twice is harmless', async () => {
   const { db, clock, engine } = setup();
-  const like = await engine.write(TABLES.commentLikes, { user_id: USER, comment_id: 'c1' });
+  await likeComment(engine, USER, 'c1');
   await engine.sync();
   assert.equal(db.table(TABLES.commentLikes).size, 1);
+  assert.deepEqual(db.table(TABLES.commentLikes).get('c1'), { comment_id: 'c1' }, 'only the comment id is sent');
   db.faults = ['lost-answer'];
-  await engine.remove(TABLES.commentLikes, like.id);
+  await unlikeComment(engine, 'c1');
   await drain(engine, clock);
   assert.equal(db.table(TABLES.commentLikes).size, 0);
   assert.equal((await engine.outbox.all()).length, 0);
+});
+
+test('rows reach the server with the real table and column names (supabase/SHAPES.md, migrations)', async () => {
+  const { db, engine } = setup();
+  const session = newId();
+  await logSet(engine, USER, { sessionId: session, exerciseId: 'bench', setNumber: 2, weight: 135, unit: 'lb', reps: 8, doneAt: 0 });
+  await postComment(engine, USER, 'bench', 'nice', undefined, 'parent-1');
+  await engine.sync();
+  const [set] = [...db.table('set_logs').values()];
+  assert.deepEqual(
+    Object.keys(set).sort(),
+    ['done', 'exercise_id', 'half', 'id', 'logged_at', 'reps', 'session_id', 'set_number', 'unit', 'updated_at', 'user_id', 'weight']
+  );
+  assert.equal(set.logged_at, '1970-01-01T00:00:00.000Z');
+  const [comment] = [...db.table('exercise_comments').values()];
+  // Only the columns the app is granted: the server fills user_id from the sign-in.
+  assert.deepEqual(Object.keys(comment).sort(), ['body', 'exercise_id', 'id', 'parent_comment_id']);
+  // A planned set is not done and has no logged_at.
+  const planned = forServer({ id: 'x', session_id: session, done: false, logged_at: null, _pending: true }, 'set_logs');
+  assert.deepEqual(planned, { id: 'x', session_id: session, done: false, logged_at: null });
+  // Picked exercises have no id column: the key is session and exercise.
+  assert.deepEqual(
+    forServer({ id: 'device', session_id: session, exercise_id: 'bench', position: 0, user_id: USER }, 'session_exercises'),
+    { session_id: session, exercise_id: 'bench', position: 0, user_id: USER }
+  );
 });

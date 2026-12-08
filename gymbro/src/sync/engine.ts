@@ -9,7 +9,7 @@
 
 import { newId } from './ids';
 import { Outbox, type FlushResult } from './outbox';
-import { canSend, merge, ruleFor } from './rules';
+import { canSend, merge, ruleFor, shapeOf } from './rules';
 import type { LocalStore, Row, Transport } from './types';
 
 export type SyncStatus = {
@@ -221,7 +221,8 @@ export class SyncEngine {
       const kept = merge(table, local, server, pending);
       if (!pending) delete kept[PENDING];
       await this.store.putRow(table, kept);
-      if (server.updated_at && server.updated_at > newest) newest = server.updated_at;
+      const stamp = server[shapeOf(table).stamp];
+      if (typeof stamp === 'string' && stamp > newest) newest = stamp;
     }
     if (newest !== since) await this.store.setMeta(key, newest);
     return { ok: true, merged: answer.rows.length };

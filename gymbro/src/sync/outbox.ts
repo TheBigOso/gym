@@ -47,7 +47,7 @@ export class Outbox {
     const waiting = (await this.all()).filter(
       (c) => c.table === table && c.rowId === rowId && c.state === 'waiting' && !this.inFlight.has(c.id)
     );
-    const body = row ? forServer(row) : undefined;
+    const body = row ? forServer(row, table) : undefined;
     const last = waiting[waiting.length - 1];
     if (last) {
       let folded: Change;
