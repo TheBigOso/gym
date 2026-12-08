@@ -14,6 +14,7 @@ BASE = os.environ.get('GYM_BASE', 'http://localhost:8110')
 SIZES = {'phone': (390, 844), 'narrow': (320, 640), 'tablet': (1024, 768), 'desktop': (1440, 900)}
 GOALS = ['strength', 'endurance', 'hiit', 'one-rep-max', 'muscle-size']
 GOAL_WORDS = {'strength': 'strength', 'endurance': 'endurance', 'hiit': 'HIIT', 'one-rep-max': 'one-rep max', 'muscle-size': 'muscle size'}
+REST = {'strength': '2 to 5 minutes', 'endurance': '30 to 60 seconds', 'hiit': None, 'one-rep-max': None, 'muscle-size': '60 to 90 seconds'}
 STYLES = ['straight', 'pyramid', 'reverse-pyramid', 'five-by-five', 'drop', 'super']
 STANDARD = {'straight': (4, 10), 'pyramid': (5, 10), 'reverse-pyramid': (5, 2), 'five-by-five': (5, 5), 'drop': (3, 10), 'super': (3, 10)}
 LINES = ['Straight sets, 4 sets of 10.', 'Pyramid 10-8-6-4-2, 5 sets of 10, 8, 6, 4, 2.', 'Reverse pyramid, 5 sets of 2, 4, 6, 8, 10.',
@@ -105,7 +106,16 @@ async def run(size, reps):
                 t = await text(pg, 'changes-text', ROOT)
                 ok(t == 'With muscle size and straight sets, every picked exercise starts at 4 sets of 10, with 60 to 90 seconds rest between sets.', f'{size} changes text {t!r}')
                 await tap(pg, 'goal-strength'); await tap(pg, 'style-five-by-five')
-                ok(await text(pg, 'changes-text', ROOT) == 'With strength and 5x5, every picked exercise starts at 5 sets of 5.', f'{size} changes text after picks {await text(pg, "changes-text", ROOT)!r}')
+                ok(await text(pg, 'changes-text', ROOT) == 'With strength and 5x5, every picked exercise starts at 5 sets of 5, with 2 to 5 minutes rest between sets.', f'{size} changes text after picks {await text(pg, "changes-text", ROOT)!r}')
+            # rest times from Ryan (2026-12-07): shown for the goals he named, left out for the others
+            if wide:
+                await tap(pg, 'style-straight')
+                for g, rest in REST.items():
+                    await tap(pg, f'goal-{g}')
+                    want = f'With {GOAL_WORDS[g]} and straight sets, every picked exercise starts at 4 sets of 10' + (f', with {rest} rest between sets.' if rest else '.')
+                    ok(await text(pg, 'changes-text', ROOT) == want, f'{size} rest for {g}: {await text(pg, "changes-text", ROOT)!r}')
+            names = await pg.evaluate(f"""()=>[...document.querySelectorAll('{ROOT} [data-testid^="goal-"][role=radio]')].map(e=>e.innerText.trim())""")
+            ok(names == ['Strength', 'Endurance', 'HIIT', 'One-rep max', 'Muscle size'], f'{size} goal cards carry extra words {names}')
             ok(await text(pg, 'settings-save-note', ROOT) == 'Saved when you tap Save or leave this screen.', f'{size} save note')
             # 5 keyboard: Space and Enter pick
             await pg.focus(f'{ROOT} [data-testid="goal-endurance"]'); await pg.keyboard.press('Space'); await pg.wait_for_timeout(200)

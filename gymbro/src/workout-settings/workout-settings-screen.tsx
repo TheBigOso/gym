@@ -67,7 +67,7 @@ export function WorkoutSettingsScreen() {
           <Pressable
             key={item.key}
             accessibilityRole="radio"
-            accessibilityLabel={`${item.label}: ${item.note}`}
+            accessibilityLabel={item.label}
             accessibilityState={{ checked: on }}
             aria-checked={on}
             testID={`goal-${item.key}`}
@@ -76,9 +76,6 @@ export function WorkoutSettingsScreen() {
             style={({ pressed }) => [styles.goalCard, wide && styles.goalCardWide, on && styles.on, pressed && styles.pressed]}>
             <Text numberOfLines={1} style={[styles.goalName, on && styles.onText]}>
               {item.label}
-            </Text>
-            <Text numberOfLines={2} style={[styles.goalNote, on && styles.onText]}>
-              {item.note}
             </Text>
           </Pressable>
         );
@@ -134,7 +131,7 @@ export function WorkoutSettingsScreen() {
       </Text>
       <Text style={type.body} testID="changes-text">
         With {goal.inline} and {style.label.toLowerCase()}, every picked exercise starts at {style.numbers}
-        {settings.draftGoal === 'muscle-size' ? ', with 60 to 90 seconds rest between sets' : ''}.
+        {goal.rest ? `, with ${goal.rest} rest between sets` : ''}.
       </Text>
       <Text style={type.small}>The app does not plan your days. You pick the muscle groups each time.</Text>
     </View>
@@ -202,7 +199,7 @@ const styles = StyleSheet.create({
   goalCard: {
     flexGrow: 1,
     flexBasis: 136,
-    minHeight: 64,
+    minHeight: 56,
     justifyContent: 'center',
     gap: 2,
     paddingHorizontal: spacing.md,
@@ -215,7 +212,6 @@ const styles = StyleSheet.create({
   },
   goalCardWide: { flexBasis: 180 },
   goalName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
-  goalNote: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: touchTarget,
