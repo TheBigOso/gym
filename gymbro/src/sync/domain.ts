@@ -446,8 +446,16 @@ export async function syncStars(engine: SyncEngine, userId: string, starred: str
   const now = new Set(await starredExercises(engine, userId));
   const want = new Set(starred);
   let changed = 0;
-  for (const id of starred) if (!now.has(id)) (await setStar(engine, userId, id, true, at), changed++);
-  for (const id of now) if (!want.has(id)) (await setStar(engine, userId, id, false, at), changed++);
+  for (const id of starred) {
+    if (now.has(id)) continue;
+    await setStar(engine, userId, id, true, at);
+    changed++;
+  }
+  for (const id of now) {
+    if (want.has(id)) continue;
+    await setStar(engine, userId, id, false, at);
+    changed++;
+  }
   return changed;
 }
 

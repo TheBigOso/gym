@@ -13,6 +13,8 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { serverBuild } from '@/server/gate';
+
 export type PlannedSet = {
   /** Weight in the person's unit (`units`). 0 is bodyweight. One decimal allowed, typed only. */
   weight: number;
@@ -88,6 +90,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** For the server adapter (src/workout/server.ts): told after every change. Screens use useTodayWorkout(). */
+export function subscribeTodayWorkout(listener: () => void) {
+  return subscribe(listener);
+}
+
 export function useTodayWorkout(): TodayWorkout {
   return useSyncExternalStore(
     subscribe,
@@ -111,4 +118,17 @@ export function startingSets(last: { sets: number; reps: number; weight: number 
 /** One exercise's sets: the ones set already, or its starting sets. */
 export function setsFor(id: string, last?: { sets: number; reps: number; weight: number }, workout: TodayWorkout = current): PlannedSet[] {
   return workout.sets[id] ?? startingSets(last, workout);
+}
+
+/**
+ * Server builds only (server wave 2, GYM-92.3): the training adapter mirrors today's picks, stars, the workout in
+ * progress and the standard to the server once someone is signed in, and pulls them after a sign-in. It starts
+ * after this module has loaded (no import cycle). With the switch off `serverBuild` is the constant false and the
+ * bundle has none of it; with a half-filled .env the adapter checks isServerOn() and does nothing.
+ */
+if (serverBuild) {
+  setTimeout(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('@/workout/server') as typeof import('@/workout/server')).startTrainingSync();
+  }, 0);
 }

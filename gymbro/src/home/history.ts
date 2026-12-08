@@ -1,6 +1,6 @@
 /**
  * Stand-in for the workout history behind Favorites and Recent workouts (GYM-86, GYM-14, GYM-87, GYM-143).
- * The server (GYM-18, GYM-54) replaces it. A test can set it in the address:
+ * In a server build with someone signed in, src/home/server.ts replaces it with the person's finished workouts. A test can set it in the address:
  * ?history=0 is a brand new person with no history and no favorites.
  */
 
@@ -14,7 +14,20 @@ export type HistoryEntry = {
   reps: number;
   /** Weight in kilograms; 0 is bodyweight. */
   kg: number;
+  /** From the server only: the heaviest set's weight exactly as typed, with its unit (GYM-202). */
+  weight?: number;
+  unit?: 'lb' | 'kg';
 };
+
+/**
+ * Last time's weight in the person's unit: exactly as typed when the server gave it in that unit, else from kg
+ * on the plates (5 lb or 2.5 kg), as the stand-in always did.
+ */
+export function entryWeight(entry: HistoryEntry, units: 'lb' | 'kg'): number {
+  if (entry.weight !== undefined && entry.unit === units) return entry.weight;
+  if (units === 'kg') return Math.round(Math.round(entry.kg / 2.5) * 2.5 * 10) / 10;
+  return Math.round((entry.kg * 2.20462) / 5) * 5;
+}
 
 /** Most recent first. */
 export const standInHistory: HistoryEntry[] = [

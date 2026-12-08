@@ -7,11 +7,19 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { entryWeight } from '@/home/history';
 import { exerciseById } from '@/pick/library';
+import { serverBuild } from '@/server/gate';
 import { getTodayWorkout, setsFor, setTodayWorkout, type FinishedWorkout, type PlannedSet } from '@/state/today-workout';
 import { setSession, type Session } from '@/state/session';
 
 import { fromKg } from './sets';
+
+/** The server adapter, in server builds only (see src/server/gate.ts). Loaded when first used, so no import cycle. */
+function live(): typeof import('./server') | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return serverBuild ? require('./server') : null;
+}
 
 type WorkoutScreenState = {
   /** Sets taken away with One fewer set, newest last, by exercise id (GYM-91). Plus brings the newest back. */
@@ -58,11 +66,16 @@ export function popRemoved(id: string): PlannedSet | undefined {
   return list[list.length - 1];
 }
 
-/** Last time's numbers for an exercise, in the person's unit, from the stand-in history. */
+/** The exercises swapped out of the workout in progress (the server adapter keeps them in the session). */
+export function getSwappedOut(): string[] {
+  return current.swappedOut;
+}
+
+/** Last time's numbers for an exercise, in the person's unit, from the history (stand-in, or the server's). */
 export function lastTime(session: Session, id: string, units: 'lb' | 'kg') {
   const entry = session.history.find((item) => item.id === id);
   if (!entry) return undefined;
-  return { sets: entry.sets, reps: entry.reps, weight: fromKg(entry.kg, units) };
+  return { sets: entry.sets, reps: entry.reps, weight: entry.unit === undefined ? fromKg(entry.kg, units) : entryWeight(entry, units) };
 }
 
 export function exerciseName(id: string): string {
@@ -108,6 +121,9 @@ export function finishWorkout(session: Session, options: { undo?: boolean } = {}
   }
   const groups = Array.from(new Set(exercises.map((item) => exerciseById(item.id)?.group).filter((g): g is string => Boolean(g))));
   const workout: FinishedWorkout = { name: today.name, groups, finishedAt: Date.now(), ...(today.startedAt > 0 ? { startedAt: today.startedAt } : {}), exercises };
+  // Server builds: the last state of the sets is saved and the session marked finished (GYM-92.3), before the
+  // record below is cleared.
+  live()?.workoutEnded('finished', { session, today, swappedOut: current.swappedOut, at: workout.finishedAt });
   // What Undo on Stats needs to put the workout back exactly as it was (Ryan, 2026-12-08).
   lastFinish = options.undo ? { workout, currentExercise: today.currentExercise, removed: current.removed, at: Date.now() } : null;
   setTodayWorkout({

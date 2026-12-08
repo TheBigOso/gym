@@ -28,6 +28,7 @@ import {
   starredExercises,
   syncStars,
   workoutOnDevice,
+  type DoneSet,
   type HistorySession,
   likeComment,
   logSet,
@@ -736,7 +737,7 @@ test('s7: history reads finished workouts page by page, newest first, one line p
   // 45 finished workouts, newest first: day 2026-12-07 back. Each has bench; every 10th also has squat.
   for (let i = 0; i < 45; i++) {
     const day = new Date(Date.parse('2026-12-07T00:00:00Z') - i * 86_400_000).toISOString().slice(0, 10);
-    const sets: Row[] = [
+    const sets: (DoneSet & { id: string })[] = [
       { id: `a${i}`, exercise_id: 'bench', set_number: 1, weight: 100 + i, unit: 'lb', reps: 8, done: true },
       { id: `b${i}`, exercise_id: 'bench', set_number: 2, weight: 110 + i, unit: 'lb', reps: 6, done: true },
       { id: `c${i}`, exercise_id: 'bench', set_number: 3, weight: 200, unit: 'lb', reps: 1, done: false },
