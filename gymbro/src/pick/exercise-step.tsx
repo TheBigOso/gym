@@ -89,7 +89,7 @@ export function ExerciseStep() {
   const [pickedOnly, setPickedOnly] = useState(false);
   const [shown, setShown] = useState(pageSize);
 
-  const listable = session.selectedGroups.filter((name) => !comingSoonNames.includes(name));
+  const listable = useMemo(() => session.selectedGroups.filter((name) => !comingSoonNames.includes(name)), [session.selectedGroups]);
   const soon = session.selectedGroups.filter((name) => comingSoonNames.includes(name));
   const filtered = useMemo(() => {
     let list: Exercise[];
@@ -105,8 +105,7 @@ export function ExerciseStep() {
       list = [...star, ...list.filter((exercise) => !session.starredExercises.includes(exercise.id))];
     }
     return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group, equipment, starredOnly, pickedOnly, session.selectedGroups, session.pickedExercises, session.starredExercises]);
+  }, [group, equipment, starredOnly, pickedOnly, listable, session.pickedExercises, session.starredExercises]);
 
   const groupOptions = [{ key: 'all', label: listable.length > 1 ? 'All today’s groups' : 'All' }, ...listable.map((name) => ({ key: name, label: name }))];
   const equipmentOptions = [
@@ -132,7 +131,10 @@ export function ExerciseStep() {
       <Button label="Back to Muscle groups" variant="secondary" testID="back-to-groups" onPress={() => setSession({ pickStep: 'groups' })} />
 
       <View style={styles.filters}>
-        <Dropdown label="Muscle group" testID="filter-group" options={groupOptions} value={group} onChange={(key) => reset(() => setGroup(key))} />
+        {/* Picked only lists every pick across all groups, so the group filter steps aside while it is on. */}
+        {pickedOnly ? null : (
+          <Dropdown label="Muscle group" testID="filter-group" options={groupOptions} value={group} onChange={(key) => reset(() => setGroup(key))} />
+        )}
         <Dropdown label="Equipment" testID="filter-equipment" options={equipmentOptions} value={equipment} onChange={(key) => reset(() => setEquipment(key))} />
       </View>
       <View style={styles.filters}>
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
   },
   todayText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
   change: { minWidth: 88, paddingHorizontal: spacing.md },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, alignItems: 'flex-end' },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, alignItems: 'flex-start' },
   chip: {
     minHeight: touchTarget + 4,
     paddingHorizontal: spacing.lg,

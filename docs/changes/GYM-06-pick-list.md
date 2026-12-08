@@ -20,3 +20,6 @@ check-pick 0 failed at phone, tablet and desktop (3 reps, 213 checks). check-hom
 
 ## Proof
 `docs/changes/media/GYM-06-pick-list/`: screenshots at three sizes, the equipment drop-down open, and flow-phone.mp4.
+
+## After validation
+A separate checker passed the slice. Fixed from its findings: opening one drop-down no longer pushes the other down (filters align to the top); the Muscle group filter hides while Picked only is on; the list's memo now lists its real inputs. Known: about 1 in 10 exercises sits in a doubtful group in the stand-in sorting (planche moves in Core, some push-ups outside Chest); the server catalog (GYM-18, GYM-54) replaces it. check-pick 0 failed at phone and desktop after the fixes.
