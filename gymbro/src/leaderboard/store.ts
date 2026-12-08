@@ -73,7 +73,9 @@ export function useLeaderboard(): LeaderboardState {
 
 /** Tapping a column heading: sort by it, or flip the order when it is already in use (GYM-191). */
 export function tapHeading(column: SortColumn) {
-  if (current.sort === column) setLeaderboard({ direction: current.direction === 'desc' ? 'asc' : 'desc' });
+  // On All exercises the list is always sorted by weight moved (GYM-191), so that is the sort in use there.
+  const inUse: SortColumn = current.exercise === 'all' ? 'moved' : current.sort;
+  if (inUse === column) setLeaderboard({ sort: column, direction: current.direction === 'desc' ? 'asc' : 'desc' });
   else setLeaderboard({ sort: column, direction: 'desc' });
 }
 

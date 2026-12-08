@@ -258,7 +258,8 @@ export function rank(choices: Choices, privacy: MyPrivacy, myName: string, year 
     pool = pool.filter((lifter) => ageGroupOf(lifter.birthYear, year) === choices.ageGroup);
   }
   if (choices.classes.length > 0) {
-    pool = pool.filter((lifter) => lifter.inClasses && choices.classes.includes(classFor(lifter.bodyWeight)));
+    // You always see your own row and ratio (Ryan, 2026-12-07), whatever your own weight class switch says.
+    pool = pool.filter((lifter) => lifter.id === 'me' || (lifter.inClasses && choices.classes.includes(classFor(lifter.bodyWeight))));
   }
 
   let myHeld = 0;
