@@ -2,7 +2,7 @@
  * The AI coach's server adapter (server wave 2, stream s11; GYM-19, GYM-79, GYM-178).
  *
  * Loaded only in server builds: coach/store.ts and coach/actions.ts reach it through
- *   serverBuild ? require('./server') : null
+ *   process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null
  * and every call here checks isServerOn() again, so a server build with a half-filled .env keeps the stand-in.
  *
  * - send: POST /v1/coach/messages through fetchApi with a client_id made on the phone. A message that failed

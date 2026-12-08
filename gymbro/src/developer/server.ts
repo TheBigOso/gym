@@ -2,7 +2,7 @@
  * The Developer panel's server adapter (server wave 2, stream s11; GYM-43, GYM-77, GYM-184, GYM-185).
  *
  * Loaded only in server builds: developer/store.ts reaches it through
- *   serverBuild ? require('./server') : null
+ *   process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null
  * and every call here checks isServerOn() again, so a server build with a half-filled .env keeps the stand-in.
  *
  * Api (every route needs a developer with two-step sign in: 403 needs_two_factor, 403 not_developer):
