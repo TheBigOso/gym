@@ -9,16 +9,19 @@ import { useSyncExternalStore } from 'react';
 
 import { entryWeight } from '@/home/history';
 import { exerciseById } from '@/pick/library';
-import { serverBuild } from '@/server/gate';
 import { getTodayWorkout, setsFor, setTodayWorkout, type FinishedWorkout, type PlannedSet } from '@/state/today-workout';
 import { setSession, type Session } from '@/state/session';
 
 import { fromKg } from './sets';
 
-/** The server adapter, in server builds only (see src/server/gate.ts). Loaded when first used, so no import cycle. */
+/**
+ * The server adapter, in server builds only. Loaded when first used, so no import cycle. The flag is read here
+ * (not `serverBuild`) so the build folds it in this file and drops the require with the switch off
+ * (see src/state/today-workout.ts).
+ */
 function live(): typeof import('./server') | null {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return serverBuild ? require('./server') : null;
+  return process.env.EXPO_PUBLIC_USE_SERVER === '1' ? require('./server') : null;
 }
 
 type WorkoutScreenState = {

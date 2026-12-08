@@ -13,8 +13,6 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { serverBuild } from '@/server/gate';
-
 export type PlannedSet = {
   /** Weight in the person's unit (`units`). 0 is bodyweight. One decimal allowed, typed only. */
   weight: number;
@@ -123,10 +121,15 @@ export function setsFor(id: string, last?: { sets: number; reps: number; weight:
 /**
  * Server builds only (server wave 2, GYM-92.3): the training adapter mirrors today's picks, stars, the workout in
  * progress and the standard to the server once someone is signed in, and pulls them after a sign-in. It starts
- * after this module has loaded (no import cycle). With the switch off `serverBuild` is the constant false and the
- * bundle has none of it; with a half-filled .env the adapter checks isServerOn() and does nothing.
+ * after this module has loaded (no import cycle). With a half-filled .env the adapter checks isServerOn() and
+ * does nothing.
+ *
+ * The test reads process.env.EXPO_PUBLIC_USE_SERVER itself rather than `serverBuild` from @/server/gate: the
+ * build writes the value into each file (build-tools/inline-test-flag.js), so here the test becomes '' === '1' and
+ * Metro drops the branch and its require() before it collects dependencies. An imported constant is not folded
+ * across files, so `serverBuild ? require(...)` would still pull the whole server layer into a switch-off bundle.
  */
-if (serverBuild) {
+if (process.env.EXPO_PUBLIC_USE_SERVER === '1') {
   setTimeout(() => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     (require('@/workout/server') as typeof import('@/workout/server')).startTrainingSync();
