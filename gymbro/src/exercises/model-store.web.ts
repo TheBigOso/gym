@@ -11,6 +11,28 @@
 import { checkFile, ServerAnswer, type ModelEntry, type ModelFile, type ModelStore, type Progress } from './model-core';
 
 const CACHE = 'exercise-models';
+/**
+ * Clear empties the named cache, but a page cannot empty the browser's own HTTP cache, which would hand the same
+ * files back with no download. So Clear remembers the paths it removed here, and the next download of each skips the
+ * HTTP cache once (and refreshes it).
+ */
+const REFETCH = 'exercise-models-refetch';
+
+function refetchList(): string[] {
+  try {
+    return JSON.parse(globalThis.localStorage?.getItem(REFETCH) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+function setRefetchList(paths: string[]) {
+  try {
+    if (paths.length) globalThis.localStorage?.setItem(REFETCH, JSON.stringify(paths));
+    else globalThis.localStorage?.removeItem(REFETCH);
+  } catch {
+    // Private mode without storage: the HTTP cache may answer once more, which only skips a download.
+  }
+}
 
 function cacheApi(): CacheStorage | null {
   return typeof caches !== 'undefined' ? caches : null;
@@ -67,11 +89,16 @@ export const modelStore: ModelStore = {
     }
   },
 
-  async download(url, entry, onProgress, signal): Promise<ModelFile> {
-    const response = await fetch(url, { cache: 'force-cache', signal });
+  async download(url, entry, onProgress, signal, again): Promise<ModelFile> {
+    // The browser's cache answers first; after a broken file, or after Clear, it is skipped, or it would hand back
+    // the same bytes.
+    const refetch = refetchList();
+    const skipCache = again || refetch.includes(entry.path);
+    const response = await fetch(url, { cache: skipCache ? 'reload' : 'force-cache', signal });
     if (!response.ok) throw new ServerAnswer(response.status);
     const data = await readAll(response, entry.bytes, onProgress);
     checkFile(entry, data.byteLength, await sha256(data));
+    if (refetch.includes(entry.path)) setRefetchList(refetch.filter((path) => path !== entry.path));
     const api = cacheApi();
     if (api) {
       try {
@@ -112,6 +139,15 @@ export const modelStore: ModelStore = {
 
   async clear() {
     const api = cacheApi();
-    if (api) await api.delete(CACHE);
+    if (!api) return;
+    const removed = new Set(refetchList());
+    try {
+      const cache = await api.open(CACHE);
+      for (const request of await cache.keys()) removed.add(new URL(request.url).pathname.replace(/^\/exercise-models\//, ''));
+    } catch {
+      // Nothing to list: nothing more to remember.
+    }
+    await api.delete(CACHE);
+    setRefetchList([...removed]);
   },
 };

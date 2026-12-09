@@ -48,6 +48,7 @@ type Answer = 'ok' | 'damaged' | 'short' | 'offline' | 404 | 500;
 function fakeStore(answers: Answer[] = []) {
   const saved = new Map<string, Buffer>();
   const requests: string[] = [];
+  const agains: boolean[] = [];
   let online = true;
   const store: ModelStore = {
     async saved(e) {
@@ -59,8 +60,9 @@ function fakeStore(answers: Answer[] = []) {
       }
       return { kind: 'uri', uri: `file:///doc/exercise-models/${e.slug}.glb` };
     },
-    async download(url, e, onProgress: (p: Progress) => void): Promise<ModelFile> {
+    async download(url, e, onProgress: (p: Progress) => void, _signal, again): Promise<ModelFile> {
       requests.push(url);
+      agains.push(Boolean(again));
       const answer = answers.shift() ?? (online ? 'ok' : 'offline');
       if (answer === 'offline') throw new TypeError('Network request failed');
       if (typeof answer === 'number') throw new ServerAnswer(answer);
@@ -91,6 +93,7 @@ function fakeStore(answers: Answer[] = []) {
     store,
     saved,
     requests,
+    agains,
     goOffline: () => {
       online = false;
     },
@@ -142,6 +145,7 @@ test('sha mismatch: a damaged file is fetched once more and the good copy is sav
   const s = source(fake.store);
   assert.equal((await s.get('dumbbell-fly')).kind, 'uri');
   assert.equal(fake.requests.length, 2);
+  assert.deepEqual(fake.agains, [false, true], 'the second try skips caches on the way');
   assert.equal(fake.saved.get(entry('dumbbell-fly').path)?.length, entry('dumbbell-fly').bytes);
 });
 

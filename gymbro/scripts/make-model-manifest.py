@@ -9,7 +9,8 @@ The path holds the first 12 characters of the file's sha256 ("<slug>/<sha12>.glb
 path and a copy saved on a phone is never mistaken for the new one (GYM-241: "a path that includes its version").
 The version number goes up by one whenever any line changes; with no change the file is left as it was.
 
-Usage: python3 scripts/make-model-manifest.py [--repo /home/claude/work/gym] [--ref HEAD] [--check]
+Usage: python3 scripts/make-model-manifest.py [--repo /home/claude/work/gym] [--ref <commit or branch>] [--check]
+  --ref     the commit whose exports/ to read (default HEAD of --repo; the first manifest used 78a76cc, top250-exercises).
   --check   build in memory and fail (exit 1) if src/data/model-manifest.json differs, without writing it.
 """
 

@@ -57,9 +57,10 @@ export interface ModelStore {
    * Downloads the model, checks size and sha256, saves it (never half a file: a download goes to a temporary place
    * and is moved in only once it checks out) and removes older versions of the same exercise.
    * Throws BrokenDownload when the file does not check out, ServerAnswer for an HTTP error, anything else when the
-   * request could not be made (no connection).
+   * request could not be made (no connection). `again` is true on the second try after a broken file, so a cache
+   * on the way (the browser's) must be skipped.
    */
-  download(url: string, entry: ModelEntry, onProgress: (p: Progress) => void, signal?: AbortSignal): Promise<ModelFile>;
+  download(url: string, entry: ModelEntry, onProgress: (p: Progress) => void, signal?: AbortSignal, again?: boolean): Promise<ModelFile>;
   /** What is saved now: the number of models and their bytes. `counted` is false where the store cannot tell. */
   usage(known: ModelEntry[]): Promise<{ count: number; bytes: number; counted: boolean }>;
   /** Removes every saved model. */
@@ -111,7 +112,7 @@ export function createModelSource({ manifest, bundled, serverUrl, store }: Model
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         tell({ received: 0, total: entry.bytes });
-        return await store.download(url, entry, tell, signal);
+        return await store.download(url, entry, tell, signal, attempt > 0);
       } catch (problem) {
         if (problem instanceof BrokenDownload) continue;
         if (problem instanceof ServerAnswer) throw new ModelError('server', MESSAGES.server);
