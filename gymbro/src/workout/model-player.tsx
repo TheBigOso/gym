@@ -129,6 +129,34 @@ function showSeeThrough(scene: object, ids: readonly string[]) {
   });
 }
 
+/**
+ * Frees a model's geometries, materials (with their see-through copies) and textures when it is no longer shown.
+ * On the web the canvas's lost WebGL context frees them anyway; expo-gl on phones cannot force a lost context, so
+ * without this every exercise opened would keep its model in GPU memory.
+ */
+function disposeModel(scene: object) {
+  type Disposable = { dispose?: () => void };
+  const done = new Set<unknown>();
+  const free = (thing: unknown) => {
+    if (!thing || done.has(thing)) return;
+    done.add(thing);
+    (thing as Disposable).dispose?.();
+  };
+  const freeMaterial = (material: unknown) => {
+    if (!material || done.has(material)) return;
+    for (const value of Object.values(material as Record<string, unknown>)) {
+      if (value && (value as { isTexture?: boolean }).isTexture) free(value);
+    }
+    free(material);
+  };
+  (scene as Part).traverse((part) => {
+    const mesh = part as Part & { geometry?: unknown };
+    if (!mesh.isMesh) return;
+    free(mesh.geometry);
+    for (const material of [mesh.material, mesh.userData.solid, mesh.userData.ghost].flat()) freeMaterial(material);
+  });
+}
+
 /** Stops a drawing problem (for example no WebGL in this browser) from breaking the whole exercise page. */
 class DrawingError extends Component<{ onError: (message: string) => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -238,6 +266,9 @@ export function ModelPlayer({ slug, name, source, picture, frame, model, onTime 
       live = false;
     };
   }, [source, key]);
+
+  // The model's GPU memory goes when another model (or Try again) replaces it, or the player closes.
+  useEffect(() => (loaded ? () => disposeModel(loaded.scene) : undefined), [loaded]);
 
   // `at` that the player did not send itself came from a time stamp: jump there.
   useEffect(() => {
