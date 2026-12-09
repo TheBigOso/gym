@@ -1,5 +1,7 @@
 # Server wave 1: database joined (integrator)
 
+**Ticket:** GYM-214 (server base and the wave 1 database join), with the data side of GYM-208. Added by the ticket audit GYM-211 on 2026-12-08. Pull request 834.
+
 Branch: server1-integrate. Joins the four database streams (accounts 1000, training 2000, catalog 3000, social 4000) with migrations 9000 to 9050 and tests 9000 to 9060. Nothing was pushed to Supabase.
 
 ## What changed

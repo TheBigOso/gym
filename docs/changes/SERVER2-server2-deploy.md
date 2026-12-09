@@ -1,5 +1,7 @@
 # Server wave 2, stream s2: deploy prep (no deploy)
 
+**Ticket:** GYM-219 (deploy prep for the Rust services, no deploy), added by the ticket audit GYM-211 on 2026-12-08. Pull request 835.
+
 Branch server2-deploy. Nothing was deployed, pushed or written to Supabase.
 
 ## What changed

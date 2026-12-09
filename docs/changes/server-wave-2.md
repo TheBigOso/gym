@@ -1,5 +1,7 @@
 # Server wave 2: the app talks to the server (integration)
 
+**Ticket:** GYM-221 (server wave 2 integration and validator fixes); Phase 0 is GYM-218. Added by the ticket audit GYM-211 on 2026-12-08. Pull request 835.
+
 Branch `server2-integrate`, from Phase 0 `server2-contracts` (1cd189a). Not pushed. Plan: SERVER2-PLAN.md (written by
 the planner on 2026-12-08). The switch stays OFF by default: with `EXPO_PUBLIC_USE_SERVER` empty the app behaves as
 before and its bundle holds no Supabase code.
