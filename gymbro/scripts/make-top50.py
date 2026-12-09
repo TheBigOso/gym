@@ -55,7 +55,7 @@ STILL_AT = {
     'barbell-full-squat': 3.0,  # the bottom of the squat
     'dumbbell-lunge': 2.8,  # the deepest point
     'dumbbell-goblet-squat': 3.0,  # the bottom
-    'russian-twist': 0.5,  # the clean leaned back setup, until the model's twist is fixed (the turns side bend)
+    'russian-twist': 1.45,  # a full turn to one side, now that the model's twist is pure rotation (GYM-239 fx-move)
 }
 
 # Muscle changes over the library meta, each from a cited source in the GYM-239 reviews: (main, helpers).
