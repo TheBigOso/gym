@@ -93,7 +93,7 @@ async def check_tiles(pg, size):
     await pg.goto(BASE + '/?noAds=1', wait_until='networkidle')
     await pg.wait_for_timeout(800)
     for group in GROUPS:
-        sel = f'[data-testid="group-picture-{group}"]'
+        sel = f'[data-testid="muscle-picture-{group}"]'
         await wait_for(pg, 's => { const b = document.querySelector(s); const i = b && b.querySelector("img"); return !!i && i.complete && i.naturalWidth > 0; }', sel, 5000)
         ok(await image_loaded(pg, sel), f'{size} Home tile {group} has no picture')
 

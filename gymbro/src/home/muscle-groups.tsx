@@ -68,7 +68,7 @@ export function MuscleGroups({ maxColumns }: { maxColumns: number }) {
                 {...keyboardToggle(toggle)}
                 style={({ pressed }) => [styles.tile, on && styles.tileOn, pressed && styles.pressed]}>
                 {/* Decoration only: the tile's name is its accessible name. */}
-                <View aria-hidden style={styles.picture} testID={`group-picture-${group}`}>
+                <View aria-hidden style={styles.picture} testID={`muscle-picture-${group}`}>
                   <Image source={groupPictures[group]} style={styles.pictureImage} contentFit="contain" accessible={false} />
                 </View>
                 <Text style={styles.tileName}>{group}</Text>

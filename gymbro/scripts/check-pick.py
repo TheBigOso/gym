@@ -180,7 +180,9 @@ async def run(size, reps):
             fifth = r[4]['id']
             await tap(pg, f'ex-star-{fifth}')
             r2 = await rows(pg)
-            ok(r2[0]['id'] == fifth and r2[0]['checked'] == 'false', f'{size} star: first is {r2[0]["id"]} checked {r2[0]["checked"]}')
+            # Starred rows come first; among them the usual order holds (the top 50 by rank, GYM-235, then A to Z).
+            top_ids = [x['id'] for x in r2[:3]]
+            ok(fifth in top_ids and next(x for x in r2 if x['id'] == fifth)['checked'] == 'false', f'{size} star: {fifth} not with the starred rows at the top {top_ids}')
             ok('Remove' in (await attr(pg, f'ex-star-{fifth}', 'aria-label') or ''), f'{size} star label')
             await tap(pg, f'ex-star-{fifth}')
             ok((await rows(pg))[4]['id'] == fifth or (await rows(pg))[0]['id'] != fifth, f'{size} unstar did not move it back')
