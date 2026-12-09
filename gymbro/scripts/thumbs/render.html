@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Still pictures for the top 50 exercises (GYM-237). Opened by scripts/render-thumbs.py, never part of the app. -->
+<!-- Still pictures and frames for the top 50 (GYM-237) and the next 200 (GYM-242). Opened by scripts/render-thumbs.py, never part of the app. -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#121212}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
@@ -36,7 +36,24 @@ function place(camera, box, yaw, pitch, aspect) {
  * is up crossed with right. Front looks at the chest; for a body lying down it looks along the body (see below). Side looks at
  * the body's right side. Back is opposite Front. Angles are yaw and pitch in degrees, as in the library.
  */
-function bodyViews(root) {
+const DECLINE_KNEES = 0.3; // metres the knees (calf_r) sit above neck_01
+const DECLINE_FEET = 0.3; // metres both feet stay above the floor
+const DECLINE_PELVIS = 0.12; // metres the pelvis rises above neck_01 at some moment (the trunk tilts head down)
+const DECLINE_PITCH = 50;
+/** True at a moment when the knees are well above the neck and both feet are off the floor (a decline bench). */
+function legsRaised(root) {
+  const y = (name) => root.getObjectByName(name)?.getWorldPosition(new THREE.Vector3()).y;
+  const calf = y('calf_r'), neck = y('neck_01'), footL = y('foot_l'), footR = y('foot_r');
+  if ([calf, neck, footL, footR].some((v) => v === undefined)) return false;
+  return calf - neck > DECLINE_KNEES && Math.min(footL, footR) > DECLINE_FEET;
+}
+/** How far the pelvis sits above the neck: on a decline bench the trunk tilts head down. */
+function pelvisAboveNeck(root) {
+  const y = (name) => root.getObjectByName(name)?.getWorldPosition(new THREE.Vector3()).y;
+  const pelvis = y('pelvis'), neck = y('neck_01');
+  return pelvis === undefined || neck === undefined ? 0 : pelvis - neck;
+}
+function bodyViews(root, raised = false) {
   const at = (name) => { const o = root.getObjectByName(name); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
   const hipR = at('thigh_r'), hipL = at('thigh_l'), pelvis = at('pelvis'), neck = at('neck_01');
   if (!hipR || !hipL || !pelvis || !neck) return null;
@@ -45,9 +62,15 @@ function bodyViews(root) {
   const front = new THREE.Vector3().crossVectors(up, right).normalize();
   const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
   let f = flat(front);
-  const lying = f.length() < 0.5;
+  // Lying: the chest faces mostly up or down. A body lying face up that rolls its hips to one side (a lying twist)
+  // still counts as lying while the trunk stays level and the chest still faces partly up (GYM-242).
+  const lying = f.length() < 0.5 || (Math.abs(up.y) < 0.4 && front.y > 0.2);
   // Lying face up, Front looks from the feet (chest and face in view); lying face down, from the head.
   if (lying) f = front.y > 0 ? flat(up).negate() : flat(up);
+  // On a decline (lying face up with the knees well above the neck and the feet hooked high for the whole clip, see
+  // legsRaised, and the pelvis above the neck, see pelvisAboveNeck) the legs hide the chest from the usual low Front angle, so Front looks down from higher up (GYM-242
+  // review of barbell-decline-wide-grip-press). A bridge or a leg raise (feet on or down to the floor, or the pelvis on the floor) keeps 22.
+  const decline = lying && front.y > 0 && raised;
   f.normalize();
   let r = flat(right);
   if (r.length() < 0.3) r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f);
@@ -56,7 +79,7 @@ function bodyViews(root) {
   const q = r.clone().multiplyScalar(0.77).add(f.clone().multiplyScalar(0.64)).normalize(); // 40 degrees from Front toward Side
   return {
     lying,
-    front: { yaw: yawOf(f), pitch: lying ? 22 : 8 },
+    front: { yaw: yawOf(f), pitch: decline ? DECLINE_PITCH : lying ? 22 : 8 },
     side: { yaw: yawOf(r), pitch: lying ? 14 : 6 },
     back: { yaw: yawOf(f.clone().negate()), pitch: lying ? 26 : 14 },
     threeQuarter: { yaw: yawOf(q), pitch: lying ? 26 : 18 },
@@ -116,14 +139,18 @@ function seeThrough(mesh) {
   mesh.material = mesh.userData.ghost;
 }
 
-window.renderStill = async function ({ slug, size, stillAt, stillView, background }) {
+/**
+ * model: the glb's address (the top 50 are bundled in assets/models; the next 200 come from the library's exports).
+ * views: per angle, a yaw and pitch chosen by a review that replaces the one worked out from the body (render-thumbs.py VIEWS).
+ */
+window.renderStill = async function ({ slug, size, stillAt, stillView, background, model, views: chosen }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(size, size);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.innerHTML = '';
   document.body.appendChild(renderer.domElement);
-  const gltf = await new GLTFLoader().loadAsync(`/assets/models/${slug}.glb`);
+  const gltf = await new GLTFLoader().loadAsync(model || `/assets/models/${slug}.glb`);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a3a, 2.2));
@@ -149,10 +176,12 @@ window.renderStill = async function ({ slug, size, stillAt, stillView, backgroun
   const isFixed = (m) => under(m, 'Props') || isLine(m);
   const core = new THREE.Box3(), fixed = new THREE.Box3(), whole = new THREE.Box3();
   const samples = 16;
-  const pointsAt = [];
+  let raised = true, tilted = 0;
   for (let i = 0; i <= samples; i++) {
     mixer.setTime((clip.duration * i) / samples);
     gltf.scene.updateMatrixWorld(true);
+    raised &&= legsRaised(gltf.scene);
+    tilted = Math.max(tilted, pelvisAboveNeck(gltf.scene));
     for (const m of meshes) {
       let b;
       if (m.isSkinnedMesh) { m.computeBoundingBox(); b = m.boundingBox.clone().applyMatrix4(m.matrixWorld); }
@@ -182,8 +211,9 @@ window.renderStill = async function ({ slug, size, stillAt, stillView, backgroun
   // See-through: for each angle, any part that stands between the camera and the body (towers, uprights, plates) for
   // at least BLOCKS of the body points over the clip is drawn see-through in that angle, in the player and the still.
   const parts = meshes.filter((m) => !m.isSkinnedMesh && !isLine(m) && !under(m, 'wall'));
-  const viewsAt = (() => { mixer.setTime(stillAt); gltf.scene.updateMatrixWorld(true); return bodyViews(gltf.scene); })();
+  const viewsAt = (() => { mixer.setTime(stillAt); gltf.scene.updateMatrixWorld(true); return bodyViews(gltf.scene, raised && tilted > DECLINE_PELVIS); })();
   if (!viewsAt) throw new Error(`${slug}: the hip, pelvis or neck bone is missing`);
+  for (const [name, view] of Object.entries(chosen || {})) viewsAt[name] = { ...viewsAt[name], ...view };
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
   const ray = new THREE.Raycaster();
   const blocked = {};
