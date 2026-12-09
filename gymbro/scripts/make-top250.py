@@ -6,7 +6,7 @@ angle and clip length from build/meta/<slug>.json. The reasons for each pick are
 
 Cardio and Stretching have no exercise lists in the library yet (GYM-123), so the library sorts every exercise into
 one of the other seven groups. The Cardio and Stretching picks below keep the group named here; the library group
-each one has today is listed in docs/plans/top250.md. Every other pick must match its library group.
+each one has today is listed in docs/plans/top250.md. Every other pick must match its library group, except the few in GROUP_DIFFERS (GYM-242 reviews).
 
 Run from gymbro/:  python3 scripts/make-top250.py
 It writes only the list. Models and pictures come later (GYM-241 serves the models from storage; GYM-242 checks each).
@@ -29,7 +29,7 @@ NEXT200 = {
              'cable-neutral-grip-lat-pulldown', 'cable-reverse-grip-pulldown', 'dumbbell-shrug', 'barbell-reverse-grip-bent-over-row',
              'cable-seated-wide-grip-row', 'cable-one-arm-lat-pulldown', 'lever-stack-seated-low-row', 'lever-lying-t-bar-row',
              'cable-high-row', 'trap-bar-standing-shrug', 'dumbbell-renegade-row', 'lever-front-pulldown',
-             'superman', 'bird-dog', 'barbell-rack-pull', 'barbell-stiff-legged-deadlift', 'pull-up-negative', 'scapula-pull-up'],
+             'superman', 'bird-dog', 'barbell-rack-pull', 'pull-up-negative', 'scapula-pull-up'],
     'Shoulders': ['dumbbell-arnold-press', 'barbell-seated-overhead-press', 'standing-dumbbell-overhead-press', 'cable-lateral-raise',
                   'lever-stack-seated-shoulders-press', 'lever-seated-reverse-fly', 'dumbbell-upright-row', 'barbell-wide-grip-upright-row',
                   'cable-cross-over-revers-fly', 'landmine-press', 'push-press', 'pike-push-up', 'seated-dumbbell-lateral-raise',
@@ -45,7 +45,7 @@ NEXT200 = {
              'bodyweight-rear-lunge', 'split-squat', 'barbell-lateral-lunge', 'dumbbell-step-up', 'dumbbell-front-squat', 'smith-squat',
              'lever-seated-calf-press', 'dumbbell-sumo-squat', 'sissy-squat', 'nordic-hamstring-curl', 'glute-ham-raise',
              'lever-seated-hip-adduction', 'lever-belt-squat', 'lever-pendulum-squat-plate-loaded', 'sled-calf-press-on-leg-press',
-             'donkey-calf-raise', 'bodyweight-single-leg-squat', 'dumbbell-stiff-leg-deadlift', 'trap-bar-deadlift',
+             'donkey-calf-raise', 'bodyweight-single-leg-squat', 'barbell-stiff-legged-deadlift', 'dumbbell-stiff-leg-deadlift', 'trap-bar-deadlift',
              'lever-horizontal-leg-press', 'barbell-hack-squat', 'dumbbell-goblet-walking-lunge', 'barbell-overhead-squat',
              'single-leg-calf-raise-off-step', 'dumbbell-plyo-squat'],
     'Glutes': ['dumbbell-hip-thrust', 'single-leg-hip-thrust', 'hip-thrusts', 'dumbbell-sumo-deadlift', 'barbell-paused-sumo-deadlift',
@@ -96,9 +96,150 @@ def plain(ids):
     return out
 
 
-STILL_VIEW = {}
-STILL_AT = {}
-MUSCLES_OVERRIDE = {}
+# The GYM-242 reviews (one file per exercise in /home/claude/wt/top250-reviews/<slug>.md, research and frames) changed
+# the data below. Each change names its reason; the muscle changes name their source.
+
+# Picks the app shows in another group than the library's (library group in the comment).
+GROUP_DIFFERS = {
+    # Library: Back. Main muscles are hamstrings and glutes (Coratella et al. 2022, IJERPH 19:1903,
+    # https://pmc.ncbi.nlm.nih.gov/articles/PMC8835508), and the same lift sits in Legs as dumbbell-romanian-deadlift
+    # (top 50) and dumbbell-stiff-leg-deadlift.
+    'barbell-stiff-legged-deadlift': 'Back',
+}
+
+# Display names where the library name is unclear, misspelt or not in Title Case (the slug and model path stay).
+NAMES = {
+    'air-bike': 'Bicycle Crunch',  # in most gyms "air bike" is the fan cardio bike; the meta aliases list bicycle crunch
+    'cable-cross-over-revers-fly': 'Cable Crossover Reverse Fly',  # library: "Cable Cross over Revers Fly"
+    'cable-one-arm-lat-pulldown': 'Cable One Arm Lat Pulldown',  # library: "Cable one arm lat pulldown"
+    'cable-reverse-grip-pushdown': 'Cable Reverse Grip Pushdown',  # library: "Cable Reverse grip Pushdown"
+    'box-squat': 'Bodyweight Box Squat',  # the model has no bar; "Box Squat" in most gyms means the barbell box squat
+    'circles-arm': 'Arm Circles',  # library: "Circles Arm"
+}
+
+# Equipment text where the library's is too short, says required for something optional, or misses what the model shows.
+EQUIPMENT_OVERRIDE = {
+    'cable-cross-over-revers-fly': ['Cable crossover (two pulleys at shoulder height)', 'Two D-handles or cable ends'],
+    'cable-half-kneeling-pallof-press': ['Cable machine (pulley at chest height)', 'D-handle'],
+    'cable-reverse-grip-pulldown': ['Cable machine (high pulley)', 'Lat bar', 'Flat bench'],
+    'sit-up': ['Body weight', 'Exercise mat (optional)', 'Foot anchor (optional)'],  # the model's feet stay down without one
+    'wheel-rollout': ['Ab wheel', 'Exercise mat (optional)'],  # the model has no mat
+    'kneeling-push-up': ['Body weight', 'Mat'],  # the model has a mat, like wide-hand-push-up
+}
+
+# The still picture is drawn from three quarters unless equipment hides the body there or another angle reads better.
+STILL_VIEW = {
+    'barbell-front-chest-squat': 'front',  # the bottom with nothing in front of the body, as barbell-full-squat
+    'barbell-low-bar-squat': 'front',  # as barbell-full-squat
+    'barbell-rack-pull': 'front',  # the body framed inside the rack with nothing in front of it
+    'cable-cross-over-revers-fly': 'front',  # both arms open
+    'cable-lateral-raise': 'front',  # the raising arm is behind the body from three quarters
+    'cable-preacher-curl': 'side',  # the pad hides the arms from three quarters
+    'cable-standing-wood-chopper': 'front',  # the diagonal chop reads across the body
+    'donkey-calf-raise': 'side',  # the bench hides the feet from three quarters
+    'dumbbell-decline-fly': 'side',  # the arc reads from the side
+    'fire-hydrant': 'back',  # the knee lifting out to the side
+    'hip-clam-shell': 'front',  # from above the hips (front pitch 40 in render-thumbs.py VIEWS), the knee opening reads
+    'lever-seated-hip-adduction': 'front',  # knees open, pads inside the knees
+    'lever-seated-reverse-fly': 'back',  # arms open and shoulder blades squeezed; the stack hides the front
+    'side-to-side-leg-swings': 'front',  # the leg swinging across the body
+    'single-leg-calf-raise-off-step': 'side',  # heel above and below the step edge
+    'sled-calf-press-on-leg-press': 'side',  # the ankle action reads plainer
+    'smith-bench-press': 'front',  # no upright or plate in front of the body
+    'smith-incline-wide-grip-bench-press': 'front',  # as smith-bench-press
+    'smith-squat': 'front',  # the bottom with no plate in the way
+    'smith-standing-military-press': 'front',  # both elbows visible, no plate in the way
+}
+
+# The still moment, where the peak of the main muscles is not the clearest picture.
+STILL_AT = {
+    'barbell-front-chest-squat': 3.0,  # the bottom
+    'barbell-lateral-lunge': 2.8,  # the deepest point
+    'barbell-low-bar-squat': 3.0,  # the bottom
+    'bodyweight-rear-lunge': 2.8,  # the bottom
+    'bodyweight-single-leg-squat': 2.95,  # the bottom
+    'bodyweight-squat': 3.0,  # the bottom
+    'chest-dip': 2.8,  # the bottom
+    'decline-crunch': 1.65,  # the top of the curl
+    'diamond-push-up': 2.75,  # the bottom
+    'donkey-calf-raise': 2.2,  # heels at the top
+    'dumbbell-farmers-carry': 1.9,  # mid stride (0.0 was standing still)
+    'dumbbell-goblet-walking-lunge': 2.0,  # the bottom of a step
+    'dumbbell-renegade-row': 4.75,  # a dumbbell at the top of the row
+    'dumbbell-seated-zottman-curl': 3.0,  # palms down on the way down, the Zottman turn
+    'dumbbell-sumo-squat': 3.0,  # the bottom
+    'ez-bar-standing-front-raise': 1.5,  # bar at shoulder height
+    'fire-hydrant': 2.3,  # the middle of the pause
+    'forward-hops': 2.25,  # in flight going forward
+    'handstand-push-up': 3.55,  # head near the floor
+    'hip-clam-shell': 2.3,  # knee open
+    'hollow-body-hover': 5.0,  # the hold
+    'inchworm': 3.4,  # the standing fold walking out
+    'jab-crosses': 1.58,  # the cross fully out, trunk turned
+    'kneeling-back-rotation-stretch': 4.6,  # the arm turned up to the ceiling
+    'lever-seated-crunch-chest-pad': 1.9,  # the bottom of the crunch
+    'lever-seated-hip-adduction': 0.6,  # knees open
+    'lever-seated-reverse-fly': 1.8,  # arms fully open
+    'lying-arms-slide': 2.4,  # arms overhead
+    'pike-push-up': 2.85,  # the bottom
+    'plank-jack': 3.85,  # feet wide
+    'plyo-push-up': 2.05,  # the flight
+    'power-sled-push': 2.0,  # mid drive (0.0 was the start)
+    'side-to-side-leg-swings': 4.7,  # the leg out to the side
+    'single-leg-dumbbell-romanian-deadlift': 3.25,  # the bottom
+    'smith-squat': 3.0,  # the bottom
+    'smith-standing-military-press': 2.9,  # bar at the top of the chest
+    'split-squat': 2.75,  # the bottom
+    'triceps-dip': 2.75,  # the bottom
+    'walking-lunge': 2.4,  # the bottom
+    'weighted-crunch-bent-knee': 2.0,  # the top of the crunch
+}
+
+# Muscle changes over the library meta, each from a cited source in the GYM-242 reviews: (main, helpers).
+MUSCLES_OVERRIDE = {
+    # The arms only push a light handle out; the obliques, abs and erector spinae do the work and the glutes hold the
+    # pelvis (Pallof press EMG pilot, Int J Exerc Sci conference abstracts 8(9):12, https://digitalcommons.wku.edu/ijesab/vol8/iss9/12).
+    'cable-half-kneeling-pallof-press': (['Obliques', 'Abs'], ['Glutes', 'Lower back']),
+    # ACE lists abs, back, chest and shoulders for the supine spinal twist
+    # (https://www.acefitness.org/resources/everyone/exercise-library/229/supine-spinal-twist-with-rib-grab-and-progressions);
+    # the hip flexors are not lengthened with the hips bent to 90 degrees.
+    'lying-crossed-legs-twist': (['Obliques'], ['Lower back', 'Glutes', 'Chest', 'Abs']),
+    # ACE inchworm (abs, arms, back, chest, shoulders); the standing fold is the main hamstring stretch.
+    'inchworm': (['Abs', 'Front shoulders', 'Hamstrings'], ['Serratus', 'Chest', 'Triceps']),
+    # ACE T-spine rotation: the lumbar spine stays still, the work is in the obliques and thoracic spine and the reaching
+    # side's chest lengthens.
+    'kneeling-back-rotation-stretch': (['Obliques', 'Upper back'], ['Rear shoulders', 'Rotator cuff', 'Chest', 'Lower back']),
+    # Decline press: chest, front delt and triceps activity similar to the flat press (Saeterbakken et al. 2017, J Hum
+    # Kinet 57:61, https://pmc.ncbi.nlm.nih.gov/articles/PMC5504579), as lever-chest-press in the top 50.
+    'lever-decline-chest-press': (['Chest', 'Front shoulders', 'Triceps'], ['Serratus']),
+    # Incline and wide grip: front delt up, triceps down (Rodriguez-Ridao et al. 2020, IJERPH 17:7339,
+    # https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505/; Saeterbakken et al. 2021, IJERPH 18:6444).
+    'smith-incline-wide-grip-bench-press': (['Chest', 'Front shoulders'], ['Triceps', 'Serratus']),
+    # The back pad holds the trunk, so the lower back does not work (Powerlifting Technique pendulum squat guide,
+    # https://powerliftingtechnique.com/pendulum-squat/).
+    'lever-pendulum-squat-plate-loaded': (['Quads', 'Glutes'], ['Inner thighs', 'Hamstrings', 'Calves']),
+    # Gluteus maximus activity "relatively low during all variations" (Sarabon et al. 2019, PLOS ONE,
+    # https://pmc.ncbi.nlm.nih.gov/articles/PMC6808554).
+    'nordic-hamstring-curl': (['Hamstrings'], ['Calves']),
+    # NASM plank: primary rectus and transverse abdominis; secondary erector spinae, obliques, serratus, shoulders.
+    'plank-on-hands': (['Abs'], ['Obliques', 'Serratus', 'Front shoulders', 'Chest', 'Lower back']),
+    # StrengthLog dragon flag: secondary obliques and lats (https://www.strengthlog.com/dragon-flag/).
+    'leg-raise-dragon-flag': (['Abs', 'Hip flexors'], ['Obliques', 'Lats', 'Glutes', 'Quads']),
+    # Bilateral carry: external oblique 11 to 14 percent MVIC, more than rectus abdominis (Ellestad et al. 2024, Int J
+    # Exerc Sci 17(1):480, https://pmc.ncbi.nlm.nih.gov/articles/PMC11042841).
+    'dumbbell-farmers-carry': (['Forearms', 'Upper traps', 'Abs'], ['Obliques', 'Side glutes', 'Glutes', 'Quads', 'Calves', 'Lower back']),
+    # The wide stance lengthens the inner thighs and the hinge loads the hamstrings (the library meta lists both).
+    'wide-stance-thoracic-rotation': (['Obliques'], ['Lower back', 'Upper back', 'Inner thighs', 'Hamstrings']),
+    # The raised leg's hip flexors lengthen (Medibank three legged dog).
+    'three-leg-dog-pose': (['Hamstrings', 'Calves', 'Glutes'], ['Front shoulders', 'Triceps', 'Quads', 'Hip flexors']),
+    # NASM burpee: core is a secondary mover (the plank hold).
+    'squat-thrust': (['Quads', 'Glutes', 'Hip flexors'], ['Abs', 'Hamstrings', 'Calves', 'Chest', 'Triceps', 'Front shoulders']),
+    # NASM straight arm plank: shoulder stabilizers secondary; the calves push the hops.
+    'plank-jack': (['Abs', 'Obliques'], ['Side glutes', 'Inner thighs', 'Front shoulders', 'Calves']),
+    # More anterior trunk activity than the back squat (Aspe and Swinton 2014, J Strength Cond Res,
+    # https://eprints.glos.ac.uk/3067/); the shoulders and upper traps hold the bar overhead.
+    'barbell-overhead-squat': (['Quads', 'Glutes'], ['Inner thighs', 'Hamstrings', 'Lower back', 'Abs', 'Side shoulders', 'Upper traps', 'Calves']),
+}
 
 
 def main():
@@ -116,7 +257,7 @@ def main():
             meta = json.load(open(path))
             ex = meta['exercise']
             g, e = sorted_[slug]
-            if group not in ('Cardio', 'Stretching') and GROUPS[g] != group:
+            if group not in ('Cardio', 'Stretching') and GROUPS[g] != group and GROUP_DIFFERS.get(slug) != GROUPS[g]:
                 problems.append(f'{slug} is listed under {GROUPS[g]} in the library, not {group}'); continue
             main_ = plain(ex['muscles'].get('target', []))
             helpers = [m for m in plain(ex['muscles'].get('synergist', [])) if m not in main_]
@@ -131,11 +272,20 @@ def main():
             if slug in MUSCLES_OVERRIDE:
                 main_, helpers = MUSCLES_OVERRIDE[slug]
             rows.append({
-                'slug': slug, 'name': index[slug], 'group': group, 'rankInGroup': rank,
-                'main': main_, 'helpers': helpers, 'equipmentType': EQUIPMENT[e], 'equipment': ex['equipment'],
+                'slug': slug, 'name': NAMES.get(slug, index[slug]), 'group': group, 'rankInGroup': rank,
+                'main': main_, 'helpers': helpers, 'equipmentType': EQUIPMENT[e], 'equipment': EQUIPMENT_OVERRIDE.get(slug, ex['equipment']),
                 'seconds': float(meta['timeline']['duration']), 'stillAt': still,
                 'stillView': STILL_VIEW.get(slug, 'threeQuarter'),
             })
+    for table in (GROUP_DIFFERS, NAMES, EQUIPMENT_OVERRIDE, STILL_VIEW, STILL_AT, MUSCLES_OVERRIDE):
+        problems += [f'{slug} has a change but is not in the list' for slug in table if slug not in {r['slug'] for r in rows}]
+    for r in rows:
+        if not 0 <= r['stillAt'] <= r['seconds']:
+            problems.append(f"{r['slug']} still moment {r['stillAt']} is outside its {r['seconds']} s clip")
+        if set(r['main']) & set(r['helpers']):
+            problems.append(f"{r['slug']} lists a muscle as main and helper")
+        if not set(r['main'] + r['helpers']) <= set(MUSCLES.values()):
+            problems.append(f"{r['slug']} has a muscle name the app does not know")
     if len({r['slug'] for r in rows}) != len(rows):
         problems.append('a slug is listed twice')
     if problems or len(rows) != 200:
