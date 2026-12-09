@@ -64,6 +64,16 @@ const TestBox: typeof import('@/auth/test-box').TestBox | null =
       require('@/auth/test-box').TestBox
     : null;
 
+// Quick sign in (test builds only, removed before release): signs in the shared test account named in the local,
+// git-ignored .env as EXPO_PUBLIC_QUICK_LOGIN_EMAIL and EXPO_PUBLIC_QUICK_LOGIN_PASSWORD, so testing with the server
+// on does not need typing every time. A production build has neither flag, so these fold away to undefined.
+const quickLogin: { email: string; password: string } | null =
+  (__DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1') &&
+  process.env.EXPO_PUBLIC_QUICK_LOGIN_EMAIL &&
+  process.env.EXPO_PUBLIC_QUICK_LOGIN_PASSWORD
+    ? { email: process.env.EXPO_PUBLIC_QUICK_LOGIN_EMAIL, password: process.env.EXPO_PUBLIC_QUICK_LOGIN_PASSWORD }
+    : null;
+
 // Server builds only: the auth adapter and the two server-only steps. With the switch off the minifier drops these
 // lines with everything behind them, so the bundle has no server code (check-sync.py step 4).
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -548,6 +558,14 @@ function SignInForm({
       </View>
       {TestBox && !auth ? (
         <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
+      ) : null}
+      {quickLogin && auth ? (
+        <Button
+          label={`Quick sign in as ${quickLogin.email} (test only)`}
+          variant="test"
+          testID="quick-sign-in"
+          onPress={() => run(() => auth.signIn(quickLogin.email, quickLogin.password), () => setMessage(null))}
+        />
       ) : null}
     </View>
   );

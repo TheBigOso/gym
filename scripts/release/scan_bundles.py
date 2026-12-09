@@ -22,6 +22,7 @@ TEST_PATTERNS = [
     ("test component", re.compile(r"standInPurchase")),
     ("test string", re.compile(r"Try a failed purchase")),
     ("test flag", re.compile(r"EXPO_PUBLIC_TEST_BUILD")),
+    ("test flag", re.compile(r"QUICK_LOGIN")),
 ]
 
 # Secret shapes. The JWT check decodes the payload and only fails on a service_role (or supabase_admin) token,
