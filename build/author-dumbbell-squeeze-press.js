@@ -9,14 +9,18 @@ const C = require('./families/b3-chest');
 const H = require('./families/hips');
 const meta = require('./meta/dumbbell-squeeze-press.json');
 const HALF_GAP = 6.7;   // dumbbell centre |z|: plates (6 cm radius) about 1.4 cm apart on the rig, i.e. pressed together on screen
+// Bottom tuck (GYM-242 review): elbows 28 to 44 degrees from the trunk and no more than 5 degrees above the back plane, so
+// the forearms slant in toward the pressed-together dumbbells instead of lying flat; the dumbbells sit over the lower sternum.
+const FLARE = 36, FTOL = 8, FW = 0.7, DIP = -5, XOFF = 15;
+const TUCK_H = 12; // the tuck terms fade out over this height above the bottom (arms vertical at the top)
 const CLEAR = 4;        // bottom: plates this far above the highest point of the chest
 const T = C.phaseT(meta), { B, base, contacts, foot } = C.benchBase(0);
 const W0 = L.fk(base, contacts), F = C.trunkFrame(W0), ax = F.u;
 const chestTop = Math.max(...['chest', 'pecs_r', 'ribcage'].map((id) => C.planePoint(W0, id, [0, -1, 0])[1]));
-const X = r1(F.mid[0] + 10); // over the lower chest (toward the feet from the shoulder line)
+const X = r1(F.mid[0] + XOFF); // over the lower sternum (toward the feet from the shoulder line)
 const yBot = chestTop + CLEAR + 6;
 const seeds = [{ shoulder_r: { plane: 30, elev: 60, axial: 0 }, elbow_r: { flex: 100 }, wrist_r: { pron: 0, flex: 0, dev: 0 } }, { shoulder_r: { plane: 60, elev: 80, axial: 40 }, elbow_r: { flex: 90 }, wrist_r: { pron: 60, flex: 0, dev: 0 } }, { shoulder_r: { plane: 20, elev: 70, axial: -40 }, elbow_r: { flex: 90 }, wrist_r: { pron: -40, flex: 0, dev: 0 } }];
-const at = (y, prev) => C.solveArmDB(base, { c: [X, y, HALF_GAP], ax, seeds: prev ? [{ shoulder_r: prev.ch.shoulder_r, elbow_r: prev.ch.elbow_r, wrist_r: prev.ch.wrist_r }] : seeds, wristW: 0.1, extra: (W) => [Math.max(0, C.elbowFlare(W) - 45) * 0.1] }); // elbows tucked
+const at = (y, prev) => C.solveArmDB(base, { c: [X, y, HALF_GAP], ax, seeds: prev ? [{ shoulder_r: prev.ch.shoulder_r, elbow_r: prev.ch.elbow_r, wrist_r: prev.ch.wrist_r }, ...seeds] : seeds, wristW: 0.1, extra: (W) => { const k = Math.max(0, 1 - (y - yBot) / TUCK_H); return [Math.max(0, Math.abs(C.elbowFlare(W) - FLARE) - FTOL) * FW * k, Math.max(0, DIP - C.armDip(W)) * k]; } }); // elbows tucked and dropped beside the ribs
 // top: highest point with the elbow still a little soft (8 degrees)
 let lo = yBot + 10, hi = yBot + 60;
 const err = (q, y) => V.len(V.sub(C.dbAt(L.fk(q), 'r').c, [X, y, HALF_GAP]));

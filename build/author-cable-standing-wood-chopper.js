@@ -49,7 +49,11 @@ const b0 = bodyAt(0);
 const midSh = (W) => V.scale(V.add(W.shoulder_r.p, W.shoulder_l.p), 0.5);
 const RAD = 50; // the handle travels on an arc at about arm's length from the mid-shoulder point
 const slerp = (a, b, f) => { const d = Math.max(-1, Math.min(1, V.dot(a, b))), th = Math.acos(d), sn = Math.sin(th); return V.norm(V.add(V.scale(a, Math.sin((1 - f) * th) / sn), V.scale(b, Math.sin(f * th) / sn))); };
-const cAt = (u, W) => { const k = ease(u), dir = slerp(V.norm(TOP), V.norm(BOT), k); return V.add(midSh(W), V.scale(dir, RAD)); };
+// Left hand (GYM-242 review): at RAD 50 the high, right-side end of the arc is out of the left arm's reach (left elbow
+// locked, grip 2.5 cm off the handle, so the left fist hung beside the handle at the top and middle of the chop). The arc
+// comes in to RAD_TOP near the top so both fists stay on the handle for the whole clip (grip error under 0.1 cm).
+const RAD_TOP = 44;
+const cAt = (u, W) => { const k = ease(u), dir = slerp(V.norm(TOP), V.norm(BOT), k); return V.add(midSh(W), V.scale(dir, lerp(RAD_TOP, RAD, Math.min(1, k * 1.6)))); };
 // handle axis (left grip -> right grip): world +Z made square to the line from the chest to the dumbbell
 const axAt = (u, W) => { const ch = V.scale(V.add(W.shoulder_r.p, W.shoulder_l.p), 0.5), d = V.norm(V.sub(cAt(u, W), ch)); return V.norm(V.sub([0, 0, 1], V.scale(d, d[2]))); };
 // best of the chained guess and a few fixed seeds (the right arm passes from high on the right to low across the body)
