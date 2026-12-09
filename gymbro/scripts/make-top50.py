@@ -6,7 +6,8 @@ reads, so an exercise is always listed under the same group), and the muscles, e
 length from build/meta/<slug>.json. The reasons for each pick are in docs/plans/top50.md.
 
 Run from gymbro/:  python3 scripts/make-top50.py
-It also copies each model from ../exports/<slug>.glb to assets/models/<slug>.glb (the app bundles only these 50 for now).
+It also copies each model from ../exports/<slug>.glb to assets/models/<slug>.glb (test builds bundle
+only these 50; server builds download every model from Supabase Storage, GYM-241).
 """
 import json, os, shutil, sys
 
@@ -135,15 +136,24 @@ def main():
             shutil.copyfile(src, dst)
     # The static requires Metro needs, one per exercise.
     lines = ['/** Made by scripts/make-top50.py from src/data/top50.json (GYM-235). Do not edit by hand. */', '',
-             '/* eslint-disable @typescript-eslint/no-require-imports */', '',
              '/** The still picture of each top 50 exercise (GYM-237), rendered by scripts/render-thumbs.mjs. */',
              'export const pictures: Record<string, number> = {']
     lines += [f"  '{r['slug']}': require('@/assets/exercises/{r['slug']}.webp')," for r in rows]
-    lines += ['};', '', '/** The 3D model of each top 50 exercise (GYM-238), bundled for now. Later they come from server storage. */',
-              'export const models: Record<string, number> = {']
-    lines += [f"  '{r['slug']}': require('@/assets/models/{r['slug']}.glb')," for r in rows]
     lines += ['};', '']
     with open(os.path.join(ROOT, 'src/exercises/assets.ts'), 'w') as f:
+        f.write('\n'.join(lines))
+    # The bundled models live in their own file (GYM-241): src/exercises/model-source.ts requires it only in builds
+    # that bundle the models (test builds and builds with no server), so a server build carries none of them.
+    lines = ['/** Made by scripts/make-top50.py from src/data/top50.json (GYM-235, GYM-241). Do not edit by hand. */', '',
+             '/* eslint-disable @typescript-eslint/no-require-imports */', '',
+             '/**',
+             ' * The bundled 3D model of each top 50 exercise (GYM-238). Only test builds and builds with no server load this',
+             ' * file (src/exercises/model-source.ts); server builds download the models from Supabase Storage instead.',
+             ' */',
+             'export const models: Record<string, number> = {']
+    lines += [f"  '{r['slug']}': require('@/assets/models/{r['slug']}.glb')," for r in rows]
+    lines += ['};', '']
+    with open(os.path.join(ROOT, 'src/exercises/model-assets.ts'), 'w') as f:
         f.write('\n'.join(lines))
     print(f'wrote {len(rows)} exercises')
 

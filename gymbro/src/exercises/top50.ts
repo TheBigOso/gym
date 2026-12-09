@@ -7,7 +7,8 @@
 import framesJson from '@/data/top50-frames.json';
 import rowsJson from '@/data/top50.json';
 
-import { models, pictures } from './assets';
+import { pictures } from './assets';
+import { models } from './model-source';
 
 export type ViewAngle = { yaw: number; pitch: number };
 export type TopExercise = {
@@ -57,10 +58,13 @@ export function pictureFor(id: string): number | undefined {
   return pictures[id];
 }
 
-/** The model and its framing, or undefined when the exercise has no model yet (the player shows the stand-in). */
-export function modelFor(id: string): { source: number; frame: ModelFrame; exercise: TopExercise } | undefined {
-  const source = models[id];
+/**
+ * The framing of an exercise whose model this build can play (bundled, or downloadable from Storage, GYM-241), or
+ * undefined when it has none yet (the player shows the stand-in). The player gets the file from model-source.ts.
+ * The next 200 (GYM-240) are in Storage, but play once they have a framing in top50-frames.json too (GYM-242).
+ */
+export function modelFor(id: string): { frame: ModelFrame; exercise: TopExercise } | undefined {
   const frame = frames[id];
   const exercise = bySlug.get(id);
-  return source !== undefined && frame && exercise ? { source, frame, exercise } : undefined;
+  return models.has(id) && frame && exercise ? { frame, exercise } : undefined;
 }

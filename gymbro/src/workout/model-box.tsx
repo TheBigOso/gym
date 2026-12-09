@@ -59,7 +59,6 @@ export function ModelBox({
             key={slug}
             slug={slug}
             name={name}
-            source={real.source}
             picture={pictureFor(slug)}
             frame={real.frame}
             model={model}

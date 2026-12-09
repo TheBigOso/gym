@@ -4,7 +4,9 @@
 // - no test code ships in a release (GYM-93.3);
 // - with the server switch off, no server code (supabase-js, the sync layer) is in any bundle (server wave 2,
 //   src/server/gate.ts).
-const INLINED = ['EXPO_PUBLIC_TEST_BUILD', 'EXPO_PUBLIC_USE_SERVER'];
+// - EXPO_PUBLIC_MODEL_SOURCE decides whether the top 50 models are bundled (GYM-241, src/exercises/model-source.ts):
+//   a server build carries none of the 72 MB.
+const INLINED = ['EXPO_PUBLIC_TEST_BUILD', 'EXPO_PUBLIC_USE_SERVER', 'EXPO_PUBLIC_MODEL_SOURCE'];
 
 module.exports = function inlineBuildFlags({ types: t }) {
   return {

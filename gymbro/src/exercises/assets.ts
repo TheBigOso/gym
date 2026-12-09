@@ -1,7 +1,5 @@
 /** Made by scripts/make-top50.py from src/data/top50.json (GYM-235). Do not edit by hand. */
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-
 /** The still picture of each top 50 exercise (GYM-237), rendered by scripts/render-thumbs.mjs. */
 export const pictures: Record<string, number> = {
   'barbell-bench-press': require('@/assets/exercises/barbell-bench-press.webp'),
@@ -54,58 +52,4 @@ export const pictures: Record<string, number> = {
   'russian-twist': require('@/assets/exercises/russian-twist.webp'),
   'side-plank': require('@/assets/exercises/side-plank.webp'),
   'lying-leg-raise': require('@/assets/exercises/lying-leg-raise.webp'),
-};
-
-/** The 3D model of each top 50 exercise (GYM-238), bundled for now. Later they come from server storage. */
-export const models: Record<string, number> = {
-  'barbell-bench-press': require('@/assets/models/barbell-bench-press.glb'),
-  'incline-dumbbell-press': require('@/assets/models/incline-dumbbell-press.glb'),
-  'dumbbell-bench-press': require('@/assets/models/dumbbell-bench-press.glb'),
-  'push-up': require('@/assets/models/push-up.glb'),
-  'dumbbell-fly': require('@/assets/models/dumbbell-fly.glb'),
-  'cable-standing-crossover': require('@/assets/models/cable-standing-crossover.glb'),
-  'lever-chest-press': require('@/assets/models/lever-chest-press.glb'),
-  'pull-up': require('@/assets/models/pull-up.glb'),
-  'cable-bar-lateral-pulldown': require('@/assets/models/cable-bar-lateral-pulldown.glb'),
-  'cable-low-seated-row': require('@/assets/models/cable-low-seated-row.glb'),
-  'barbell-bent-over-wide-grip-row': require('@/assets/models/barbell-bent-over-wide-grip-row.glb'),
-  'one-arm-dumbbell-row': require('@/assets/models/one-arm-dumbbell-row.glb'),
-  'chin-up': require('@/assets/models/chin-up.glb'),
-  'lever-t-bar-row-plate-loaded': require('@/assets/models/lever-t-bar-row-plate-loaded.glb'),
-  'hyperextension': require('@/assets/models/hyperextension.glb'),
-  'barbell-standing-shoulders-press': require('@/assets/models/barbell-standing-shoulders-press.glb'),
-  'seated-dumbbell-shoulder-press': require('@/assets/models/seated-dumbbell-shoulder-press.glb'),
-  'dumbbell-lateral-raise': require('@/assets/models/dumbbell-lateral-raise.glb'),
-  'cable-standing-face-pull': require('@/assets/models/cable-standing-face-pull.glb'),
-  'dumbbell-rear-delt-fly': require('@/assets/models/dumbbell-rear-delt-fly.glb'),
-  'dumbbell-front-raise': require('@/assets/models/dumbbell-front-raise.glb'),
-  'dumbbell-biceps-curl': require('@/assets/models/dumbbell-biceps-curl.glb'),
-  'dumbbell-hammer-curl': require('@/assets/models/dumbbell-hammer-curl.glb'),
-  'cable-pushdown': require('@/assets/models/cable-pushdown.glb'),
-  'ez-barbell-curl': require('@/assets/models/ez-barbell-curl.glb'),
-  'barbell-lying-triceps-extension-skull-crusher': require('@/assets/models/barbell-lying-triceps-extension-skull-crusher.glb'),
-  'seated-dumbbell-overhead-triceps-extension': require('@/assets/models/seated-dumbbell-overhead-triceps-extension.glb'),
-  'barbell-preacher-curl': require('@/assets/models/barbell-preacher-curl.glb'),
-  'bench-dip': require('@/assets/models/bench-dip.glb'),
-  'barbell-full-squat': require('@/assets/models/barbell-full-squat.glb'),
-  'sled-45-degrees-leg-press': require('@/assets/models/sled-45-degrees-leg-press.glb'),
-  'dumbbell-romanian-deadlift': require('@/assets/models/dumbbell-romanian-deadlift.glb'),
-  'dumbbell-lunge': require('@/assets/models/dumbbell-lunge.glb'),
-  'lever-leg-extension': require('@/assets/models/lever-leg-extension.glb'),
-  'lever-seated-leg-curl': require('@/assets/models/lever-seated-leg-curl.glb'),
-  'dumbbell-goblet-squat': require('@/assets/models/dumbbell-goblet-squat.glb'),
-  'dumbbell-bulgarian-split-squat': require('@/assets/models/dumbbell-bulgarian-split-squat.glb'),
-  'standing-calf-raise': require('@/assets/models/standing-calf-raise.glb'),
-  'barbell-deadlift': require('@/assets/models/barbell-deadlift.glb'),
-  'barbell-hip-thrust-inside-rack': require('@/assets/models/barbell-hip-thrust-inside-rack.glb'),
-  'glute-bridge': require('@/assets/models/glute-bridge.glb'),
-  'step-up': require('@/assets/models/step-up.glb'),
-  'cable-kneeling-glute-kickback': require('@/assets/models/cable-kneeling-glute-kickback.glb'),
-  'lever-seated-hip-abduction': require('@/assets/models/lever-seated-hip-abduction.glb'),
-  'front-plank': require('@/assets/models/front-plank.glb'),
-  'crunch': require('@/assets/models/crunch.glb'),
-  'hanging-knee-raise': require('@/assets/models/hanging-knee-raise.glb'),
-  'russian-twist': require('@/assets/models/russian-twist.glb'),
-  'side-plank': require('@/assets/models/side-plank.glb'),
-  'lying-leg-raise': require('@/assets/models/lying-leg-raise.glb'),
 };

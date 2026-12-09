@@ -7,8 +7,10 @@
  * Low power: it draws only while playing, on screen and in the foreground; paused, it draws once per change. The pixel
  * ratio is capped at 1.5.
  *
- * The models are bundled with the app for now (only the top 50). Later they come from server storage, downloaded ahead
- * of time for offline use (Ryan's plan); only `source` changes then.
+ * The model file comes from src/exercises/model-source.ts (GYM-241): bundled in test builds; in server builds
+ * downloaded from Supabase Storage the first time the exercise is opened (with progress shown), checked, saved on the
+ * device and played from the saved copy after that, with no network. Not saved and offline shows a clear message
+ * with Try again.
  */
 
 /* eslint-disable react/no-unknown-property -- the three.js elements of @react-three/fiber take attach, args, position and object */
@@ -25,6 +27,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { KEY_LIGHT, placeCamera, SCENE_BACKGROUND, SKY_LIGHT } from '@/exercises/scene';
+import { ModelError, sizeText, type ModelFile, type Progress } from '@/exercises/model-core';
+import { models, refreshUsage } from '@/exercises/model-source';
 import type { ModelFrame } from '@/exercises/top50';
 
 import type { ModelState } from './model-box';
@@ -35,7 +39,6 @@ type Loaded = { scene: object; clip: unknown; duration: number };
 type Props = {
   slug: string;
   name: string;
-  source: number;
   picture?: number;
   frame: ModelFrame;
   model: ModelState;
@@ -43,21 +46,27 @@ type Props = {
   onTime: (at: number) => void;
 };
 
-/** Loads the glb: a web address from the bundle on the web; on phones fiber's loader reads the bundled file itself. */
-function loadModel(source: number): Promise<Loaded> {
-  const url = Platform.OS === 'web' ? Asset.fromModule(source).uri : source;
+/**
+ * Reads the glb. A bundled model: a web address from the bundle on the web; on phones fiber's loader reads the
+ * bundled file itself. A saved model on a phone: its file address (fiber's loader reads file: addresses through
+ * expo-file-system). A model in the browser: the checked bytes, parsed directly.
+ */
+function loadModel(file: ModelFile): Promise<Loaded> {
   return new Promise((resolve, reject) => {
-    new GLTFLoader().load(
-      url,
-      (gltf: { scene: object; animations: { duration: number }[] }) => {
-        seeThroughWalls(gltf.scene);
-        const clip = gltf.animations[0];
-        if (!clip) reject(new Error('The model has no animation.'));
-        else resolve({ scene: gltf.scene, clip, duration: clip.duration });
-      },
-      undefined,
-      (error: unknown) => reject(error instanceof Error ? error : new Error('The model could not be loaded.'))
-    );
+    const done = (gltf: { scene: object; animations: { duration: number }[] }) => {
+      seeThroughWalls(gltf.scene);
+      const clip = gltf.animations[0];
+      if (!clip) reject(new Error('The model has no animation.'));
+      else resolve({ scene: gltf.scene, clip, duration: clip.duration });
+    };
+    const failed = (error: unknown) => reject(error instanceof Error ? error : new Error('The model could not be loaded.'));
+    const loader = new GLTFLoader();
+    if (file.kind === 'bytes') {
+      loader.parse(file.data, '', done, failed);
+      return;
+    }
+    const url = file.kind === 'uri' ? file.uri : Platform.OS === 'web' ? Asset.fromModule(file.module).uri : file.module;
+    loader.load(url, done, undefined, failed);
   });
 }
 
@@ -241,14 +250,18 @@ function Scene({
   );
 }
 
-export function ModelPlayer({ slug, name, source, picture, frame, model, onTime }: Props) {
+export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props) {
   const [attempt, setAttempt] = useState(0);
   // The result of the newest load; a result for another model or an older attempt counts as still loading.
-  const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string }>({ key: '' });
+  const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string; offline?: boolean }>({ key: '' });
   const [drawError, setDrawError] = useState('');
-  const key = `${source}:${attempt}`;
+  // A download in progress for the newest attempt (none for a bundled or saved model).
+  const [download, setDownload] = useState<{ key: string; progress: Progress } | null>(null);
+  const key = `${slug}:${attempt}`;
   const loaded = result.key === key ? (result.loaded ?? null) : null;
   const error = drawError || (result.key === key ? (result.error ?? '') : '');
+  const offline = !drawError && result.key === key && Boolean(result.offline);
+  const progress = download?.key === key ? download.progress : null;
   const [seek, setSeek] = useState({ at: 0, count: 0 });
   const [onScreen, setOnScreen] = useState(true);
   const [foreground, setForeground] = useState(AppState.currentState !== 'background');
@@ -258,14 +271,31 @@ export function ModelPlayer({ slug, name, source, picture, frame, model, onTime 
 
   useEffect(() => {
     let live = true;
-    loadModel(source).then(
-      (model) => live && setResult({ key, loaded: model }),
-      (problem: Error) => live && setResult({ key, error: problem.message || 'The model could not be loaded.' })
-    );
+    let fetched = false;
+    models
+      .get(slug, (p) => {
+        fetched = true;
+        if (live) setDownload({ key, progress: p });
+      })
+      .then(loadModel)
+      .then(
+        (model) => {
+          if (live) setResult({ key, loaded: model });
+          // A new download changes the Downloaded exercises line in Profile.
+          if (fetched) void refreshUsage();
+        },
+        (problem: Error) =>
+          live &&
+          setResult({
+            key,
+            error: problem.message || 'The model could not be loaded.',
+            offline: problem instanceof ModelError && problem.kind === 'offline',
+          })
+      );
     return () => {
       live = false;
     };
-  }, [source, key]);
+  }, [slug, key]);
 
   // The model's GPU memory goes when another model (or Try again) replaces it, or the player closes.
   useEffect(() => (loaded ? () => disposeModel(loaded.scene) : undefined), [loaded]);
@@ -302,7 +332,8 @@ export function ModelPlayer({ slug, name, source, picture, frame, model, onTime 
     onTime(at);
   };
   const running = model.playing && onScreen && foreground && focused;
-  const state = error ? 'error' : loaded ? (running ? 'playing' : 'paused') : 'loading';
+  const state = error ? (offline ? 'offline' : 'error') : loaded ? (running ? 'playing' : 'paused') : progress ? 'downloading' : 'loading';
+  const percent = progress && progress.total > 0 ? Math.min(100, Math.floor((progress.received / progress.total) * 100)) : 0;
 
   return (
     <View
@@ -314,8 +345,12 @@ export function ModelPlayer({ slug, name, source, picture, frame, model, onTime 
       {...({ dataSet: { slug, state } } as object)}>
       {error ? (
         <View style={styles.cover} testID="model-error">
-          <Text style={styles.coverTitle}>The 3D animation could not load</Text>
-          <Text style={[type.small, styles.center]}>{error}</Text>
+          <Text style={styles.coverTitle} testID={offline ? 'model-offline' : undefined}>
+            {offline ? 'Not saved for offline yet' : 'The 3D animation could not load'}
+          </Text>
+          <Text style={[type.small, styles.center]} testID="model-error-text">
+            {error}
+          </Text>
           <Button label="Try again" variant="secondary" testID="model-retry" onPress={() => {
               setDrawError('');
               setAttempt(attempt + 1);
@@ -339,8 +374,19 @@ export function ModelPlayer({ slug, name, source, picture, frame, model, onTime 
               {picture !== undefined ? <Image source={picture} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} /> : null}
               <View style={styles.loadingTag}>
                 <ActivityIndicator color={colors.accent} />
-                <Text style={styles.loadingText}>Loading the 3D animation</Text>
+                {progress ? (
+                  <Text style={styles.loadingText} testID="model-download-progress" accessibilityLiveRegion="polite">
+                    Downloading the 3D animation, {percent}% of {sizeText(progress.total)}
+                  </Text>
+                ) : (
+                  <Text style={styles.loadingText}>Loading the 3D animation</Text>
+                )}
               </View>
+              {progress ? (
+                <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.barFill, { width: `${percent}%` }]} />
+                </View>
+              ) : null}
             </View>
           )}
         </>
@@ -372,6 +418,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
     backgroundColor: 'rgba(0,0,0,0.7)',
+    maxWidth: '92%',
   },
-  loadingText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.text },
+  loadingText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.text, flexShrink: 1 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.line },
+  barFill: { height: 4, backgroundColor: colors.accent },
 });
