@@ -1,6 +1,6 @@
 // Leg Raise Dragon Flag (GymVisual 14480, movement reference only; the page could not be read at authoring time). Lying
-// face up on a flat bench, head at one end, hands gripping the end of the bench either side of the head (planted, palms
-// down with the fingers over the end). The straight legs rise to vertical, then the hips and low back roll up off the
+// face up on a flat bench, head at one end, hands gripping the long edges of the bench either side of the head (planted
+// fists, thumbs over the top, fingers wrapped under). The straight legs rise to vertical, then the hips and low back roll up off the
 // bench onto the upper back until the body is one steep line from the shoulders to the toes; the body then lowers as a
 // rigid line pivoting on the upper back, and the hips come down to the bench with the legs just above level. Bilateral.
 // Each key solves the root position and pitch so the upper back rests on the bench at a fixed place (the pivot) and
@@ -68,10 +68,17 @@ for (const [n, k] of Object.entries(KEYS)) {
   if (low < 0.1) s.pose.root.pos[1] = r1(s.pose.root.pos[1] - low + 0.15); // never into the pad
   poses[n] = s.pose; cost[n] = +s.cost.toFixed(3);
 }
-// hands: palms down on the bench top at the head end, fingers over the end, either side of the head
-const rotL = Q.fromBasis([0, -1, 0], [1, 0, 0], [0, 0, 1]), rotR = Q.mirrorZ(rotL);
-const HC = ['r', 'l'].map((s) => Object.assign(H.handC(s, [0.3, 1, s === 'r' ? 0.6 : -0.6]), { label: `${s === 'r' ? 'Right' : 'Left'} hand (bench)`, handRot: H.qArr(s === 'r' ? rotR : rotL) }));
-const T = { r: [r1(END + 11), r1(BT + 2.7), 15], l: [r1(END + 11), r1(BT + 2.7), -15] };
+// hands: closed around the two long edges of the bench beside the head (GYM-242): palms face in toward the bench,
+// fingers down the side and curled under the edge, thumbs over the top, wrists neutral with the forearms coming down
+// from the raised elbows. The edge runs through each fist (grip helper prop below closes both hands).
+// Left hand frame (the right is its mirror): local -y = fingers, local +x = out of the palm. The fingers point along
+// the forearm (down, a little toward the head end and in under the bench), the palm faces in toward the bench.
+const FD = V.norm([-0.3, -0.8, 0.45]), PN = V.norm(V.sub([0, 0, 1], V.scale(FD, FD[2])));
+const rotL = Q.fromBasis(PN, V.scale(FD, -1), V.cross(PN, V.scale(FD, -1))), rotR = Q.mirrorZ(rotL);
+const HC = ['r', 'l'].map((s) => Object.assign(H.handC(s, [0.3, 1, s === 'r' ? 0.6 : -0.6]), { label: `${s === 'r' ? 'Right' : 'Left'} hand (gripping the bench edge)`, handRot: H.qArr(s === 'r' ? rotR : rotL) }));
+// the edge sits in the fist about 8 cm down the fingers and 3 cm out of the palm from the wrist
+const EDGE = [END + 11, BT - 1, -15.5], WL = V.sub(V.sub(EDGE, V.scale(FD, 8)), V.scale(PN, 3)).map(r1);
+const T = { r: [WL[0], WL[1], -WL[2]], l: WL };
 const ARMG = (s) => [{ [`shoulder_${s}`]: { plane: 60, elev: 150, axial: 0 }, [`elbow_${s}`]: { flex: 100 }, [`wrist_${s}`]: { pron: 0, flex: 0, dev: 0 } }, { [`shoulder_${s}`]: { plane: 30, elev: 140, axial: 60 }, [`elbow_${s}`]: { flex: 110 } }];
 for (const n of Object.keys(poses)) {
   let q = H.fitArm(poses[n], 'r', HC[0], T.r, ARMG('r')); const cr = q.__cost; delete q.__cost;
@@ -82,7 +89,7 @@ for (const n of Object.keys(poses)) {
 const keyframes = [{ t: 0, pose: 'lie' }, { t: 0.5, pose: 'lie' }, { t: 1.1, pose: 'legsMid' }, { t: 1.6, pose: 'legsUp' }, { t: 1.8, pose: 'legsUp_roll' }, { t: 2.0, pose: 'roll' }, { t: 2.15, pose: 'roll_roll2' }, { t: 2.3, pose: 'roll2' }, { t: 2.45, pose: 'roll2_top' }, { t: 2.6, pose: 'top' }, { t: 3.0, pose: 'topHold' },
   { t: 3.45, pose: 'topHold_mid' }, { t: 3.9, pose: 'mid' }, { t: 4.4, pose: 'mid_low' }, { t: 4.9, pose: 'low' }, { t: 5.6, pose: 'lie' }, { t: 6.4, pose: 'lie' }];
 const ex = H.module_(meta, HC, poses, keyframes);
-ex.props = [bench.prop];
+ex.props = [bench.prop, { id: 'grip_helper', kind: 'rings', center: [0, 0, 0], size: [1, 1, 1], params: { role: 'grip' } }];
 const pk = Math.max(...Object.values(poses).map((p) => p.ch.hip_r.flex));
 ex.checks.measure = { name: 'hipFlexion', min: Math.floor(pk - 6), max: Math.ceil(pk + 4) };
 

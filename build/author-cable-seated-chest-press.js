@@ -22,8 +22,10 @@ base.ch.sc_r = { protract: 0, elevate: -2 }; base.ch.sc_l = clone(base.ch.sc_r);
 base.ch.neck_c7 = { rot: 0, flex: 0 }; base.ch.head_c1 = { rot: 0, flex: -2 };
 const W0 = L.fk(base, sf.contacts), S = W0.shoulder_r.p;
 const ANCHOR = [r1(S[0] + ENV('AX', -40)), r1(S[1] + ENV('AY', 6)), ENV('AZ', 84)]; // right pulley behind, wide, about shoulder height
-const G0 = [r1(S[0] + ENV('G0X', 23)), r1(S[1] - 8), r1(S[2] + 10)], G1 = [r1(S[0] + ENV('G1X', 55.5)), r1(S[1] - 4), 10];
-const path = P.pressPath(base, sf.contacts, { G0, G1, n: 6 }).map((k) => ({ f: k.f, pose: C.mirrorArm(P.strip(k.pose)) }));
+// GYM-242: bottom grip beside the lower chest (14 cm below the shoulder, 7 cm outside it) with the elbows tucked to
+// about 40 degrees of frontal flare, below and a little behind the shoulders (was 8 cm below, 10 out, 50 degrees)
+const G0 = [r1(S[0] + ENV('G0X', 20)), r1(S[1] - ENV('G0D', 14)), r1(S[2] + ENV('G0Z', 7))], G1 = [r1(S[0] + ENV('G1X', 55.5)), r1(S[1] - 4), 10];
+const path = P.pressPath(base, sf.contacts, { G0, G1, n: 6, flare: ENV('FLARE', 40), back: ENV('BACK', 30) }).map((k) => ({ f: k.f, pose: C.mirrorArm(P.strip(k.pose)) }));
 const T = CH.phaseT(meta), Fr = CH.trunkFrame(W0);
 const settle = C.mirrorArm(P.strip(C.armR(base, sf.contacts, { grip: V.add(G0, [-0.4, 0, 0.1]), palm: V.norm(V.add(V.scale(Fr.u, -1), V.scale(Fr.v, 0.2))), axis: [0, 0, 1], elbow: L.fk(path[0].pose, sf.contacts).elbow_r.p, wElbow: 1.5, guess: C.guessOf(path[0].pose), wGrip: 4 })));
 const { poses, keyframes } = CH.repKeys(path, T, settle);

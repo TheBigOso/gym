@@ -39,16 +39,24 @@ let base = FT.pose;
 const NECK0 = r1(base.ch.neck_c7.flex + base.ch.head_c1.flex);
 const Wb = L.fk(base, FT.contacts), Tx = (v) => G3.dirIn(Wb, 'spine_t6', v), T6 = (o) => G3.inFrame(Wb, 'spine_t6', o);
 const chestF = -Math.min(...['pecs_r', 'pecs_l', 'chest', 'ribcage'].map((s) => GB.shapePlane(Wb, s, { o: Wb.spine_t6.p, n: Tx([-1, 0, 0]) })));
-const Dp = 30, gw = GBR.plateGripWidth(Dp), c = T6([chestF + 6, 2, 0]), ax = Tx([0, 1, 0]);
+// GYM-242: the plate's back face rests on the sternum. The athlete mesh's chest sits about 3 cm under the rig's chest
+// capsules (checked in the exported model from the side), so the plate centre is put on the rig's chest plane: its back
+// face is about 2.5 cm inside the capsules and touches the drawn chest. Tilted 6 degrees so its lower rim clears the belly
+// at the top of the curl; it rides with the chest frame through the curl.
+const Dp = 30, gw = GBR.plateGripWidth(Dp), c = T6([chestF, 0, 0]), ax = Tx(V.norm([-0.1, 1, 0]));
 const arms = G3.armsAt(base, { g: V.add(c, V.scale(Tx([0, 0, 1]), gw / 2)), palm: Tx([0, 0, -1]), axis: ax, elbow: T6([chestF + 1, -12, 26]), wElbow: 0.3 },
   { g: V.add(c, V.scale(Tx([0, 0, -1]), gw / 2)), palm: Tx([0, 0, 1]), axis: ax, elbow: T6([chestF + 1, -12, -26]), wElbow: 0.3 });
 const armErr = arms.__err; base = arms; delete base.__err; delete base.__cost;
 function curl(k) { const p = C.spine(clone(base), base, { l5: k.l5, t12: k.t12, t6: k.t6 }); C.neck(p, k.neck == null ? NECK0 : k.neck); for (const s of ['r', 'l']) G3.copyArm(p, base, s); return p; }
 const KEYS = { lie: { l5: 0, t12: 0, t6: 0, neck: null }, peel: { l5: 0.5, t12: 7, t6: 10, neck: 20 }, top: { l5: 2, t12: 20, t6: 16, neck: 26 }, topHold: { l5: 2.5, t12: 21, t6: 16.5, neck: 26 }, down: { l5: 0.5, t12: 5, t6: 7, neck: 18 }, touch: { l5: 0, t12: 1, t6: 2, neck: 8 } };
 const { poses, keyframes } = F8.timeline([[0, 'lie', curl(KEYS.lie)], [0.8, 'lie'], [1.15, 'peel', curl(KEYS.peel)], [1.8, 'top', curl(KEYS.top)], [2.3, 'topHold', curl(KEYS.topHold)], [3.3, 'down', curl(KEYS.down)], [3.9, 'touch', curl(KEYS.touch)], [4.3, 'lie'], [4.6, 'lie']]);
-const ex = H33.assemble(m, { contacts: FT.contacts, poses, keyframes, props: [{ id: 'mat', kind: 'mat', center: [-10, 0, 0], size: [190, 0.6, 66] }, GBR.plateProp({ two: true, D: Dp, thick: 4 })] });
-let wMin = 1e9, wMax = -1e9, chest = 1e9, lowBack = 0;
-const probe = (W) => { const pa = GBR.plateAt(W, { D: Dp }); wMin = Math.min(wMin, pa.width); wMax = Math.max(wMax, pa.width); chest = Math.min(chest, GBR.plateClear(W, { D: Dp }, /^(hand|thumb|forearm)_/).d); lowBack = Math.max(lowBack, C.minOf(W, ['abdomen', 'pelvis'])); };
+// exercise mat (GYM-242): a real 1 cm pad drawn in the model (kind 'mat' is only the viewer's floor tint and is not in
+// the GLB), and the whole body lifted by its thickness so the back, buttocks and feet rest on it
+const MAT_H = 1;
+for (const q of Object.values(poses)) { q.root.pos[1] = r1(q.root.pos[1] + MAT_H); for (const k of Object.keys(q.ik || {})) if (q.ik[k].target) q.ik[k].target = [q.ik[k].target[0], r1(q.ik[k].target[1] + MAT_H), q.ik[k].target[2]]; }
+const ex = H33.assemble(m, { contacts: FT.contacts, poses, keyframes, props: [{ id: 'exercise_mat', kind: 'box', color: '#2f4d55', center: [-10, 0, 0], size: [180, MAT_H, 60] }, GBR.plateProp({ two: true, D: Dp, thick: 4 })] });
+let wMin = 1e9, wMax = -1e9, chest = 1e9, lowBack = 0, chestId = '', bodyLow = 1e9, chestMin = 1e9, chestMax = -1e9;
+const probe = (W) => { const pa = GBR.plateAt(W, { D: Dp }); wMin = Math.min(wMin, pa.width); wMax = Math.max(wMax, pa.width); { const pc = GBR.plateClear(W, { D: Dp }, /^(hand|thumb|forearm)_/); if (pc.d < chest) { chest = pc.d; chestId = pc.id; } } lowBack = Math.max(lowBack, C.minOf(W, ['abdomen', 'pelvis'])); bodyLow = Math.min(bodyLow, L.shapeMinY(W).y); const cc = GBR.plateClear(W, { D: Dp }, /^(?!(pecs_|chest|ribcage))/).d; chestMin = Math.min(chestMin, cc); chestMax = Math.max(chestMax, cc); };
 const Wl = L.fk(poses.lie, FT.contacts), Wt = L.fk(poses.top, FT.contacts);
 H33.kin(ex, {
   'Upper trunk': [`${H33.deg(C.upperFromFloor(Wl))} from the floor`, `${H33.deg(C.upperFromFloor(Wt))} (C7 up ${r1(Wt.neck_c7.p[1] - Wl.neck_c7.p[1])} cm)`],
@@ -57,5 +65,5 @@ H33.kin(ex, {
   Legs: [`Hip ${H33.deg(base.ch.hip_r.flex)}, knee ${H33.deg(C.kneeOf(Wl, 'r'))}`, 'Unchanged'],
   Tempo: ['Rest 0.8 s', '1 s up, 0.5 s squeeze, 1.6 s down'],
 });
-F8.done(ex, m, { probe, fails: () => [wMax - wMin > 1 && 'plate grip drifts', chest < -1.5 && `plate into the chest ${chest.toFixed(1)}`, armErr > 1 && `grip miss ${armErr}`].filter(Boolean) });
-console.log('  plate', wMin.toFixed(1), wMax.toFixed(1), 'chest', chest.toFixed(1), 'armErr', armErr, 'lowBack', lowBack.toFixed(1));
+F8.done(ex, m, { probe, fails: () => [wMax - wMin > 1 && 'plate grip drifts', chest < -3.5 && `plate into the chest ${chest.toFixed(1)}`, armErr > 1 && `grip miss ${armErr}`, chestMax > -1.5 && `plate stands off the chest ${chestMax.toFixed(1)}`].filter(Boolean) });
+console.log('  plate', wMin.toFixed(1), wMax.toFixed(1), 'chest', chest.toFixed(2), chestId, 'armErr', armErr, 'lowBack', lowBack.toFixed(1), 'bodyLow', bodyLow.toFixed(2), 'sternum gap', chestMin.toFixed(2), chestMax.toFixed(2));
