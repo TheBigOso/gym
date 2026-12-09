@@ -884,3 +884,21 @@ test('GYM-222: sync() called while a send runs returns only after a change queue
   assert.ok(joinedDone);
   assert.deepEqual(sent, ['s1', 's2']);
 });
+
+test('GYM-222: a new edit folded into a change waiting out a retry time is sent at once', async () => {
+  const { db, clock, engine } = setup();
+  db.faults = ['offline', 'offline'];
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'in_progress' });
+  await engine.sync();
+  const [waiting] = await engine.outbox.all();
+  assert.ok(waiting.nextTryAt > clock.now(), 'the failed send waits for a retry time');
+  // Finish while it waits (the gateway is back, the device never saw the signal go).
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'finished' });
+  await engine.sync(); // the second fault: still not there, and the wait grows from the attempts so far
+  const [again] = await engine.outbox.all();
+  assert.equal(again.attempts, 2);
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'finished', note: 'good' });
+  await engine.sync();
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+  assert.equal((await engine.outbox.all()).length, 0);
+});

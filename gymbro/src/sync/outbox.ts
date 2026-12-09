@@ -61,6 +61,10 @@ export class Outbox {
       } else {
         folded = { ...last, kind: last.kind === 'delete' ? 'upsert' : last.kind, row: { ...(last.row ?? {}), ...body } as Row };
       }
+      // A new edit is tried at once, like a new change, even when the older one was waiting out a retry time after
+      // a failed send; if it fails again the wait grows from the attempts so far. (Folded into a waiting change, a
+      // Finish waited for the old retry time, so Home read its history before the Finish was sent; GYM-222.)
+      folded = { ...folded, nextTryAt: 0 };
       await this.store.outboxPut(folded);
       return folded;
     }
