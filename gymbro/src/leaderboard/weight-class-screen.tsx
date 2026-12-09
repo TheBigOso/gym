@@ -17,9 +17,9 @@ import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { shared, spaceKey } from './controls';
-import { classFor, standInMe, weightClasses } from './data';
+import { weightClasses } from './data';
 import { LockedCard } from './locked-card';
-import { getLeaderboard, setLeaderboard, toggledNumber, useLeaderboard } from './store';
+import { getLeaderboard, setLeaderboard, toggledNumber, useLeaderboard, useMyClass } from './store';
 
 /** "3 classes ticked: 190, 200, 210 lb". */
 export function tickedLine(ticked: number[]): string {
@@ -46,7 +46,8 @@ export function WeightClassScreen() {
   const [ticked, setTicked] = useState<number[]>(() => getLeaderboard().classes);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
-  const myClass = classFor(standInMe.bodyWeight);
+  // A class number, 'log-weight' (server on, no weigh-in yet) or null (still reading).
+  const myClass = useMyClass();
   const back = screens.weightClass.back;
   const wide = size !== 'phone';
   const pro = session.plan === 'pro';
@@ -91,6 +92,11 @@ export function WeightClassScreen() {
               Tick one class, several, or all of them. Clear weight class shows everyone, whatever they weigh. A star only marks
               a class you care about and does not change the ranks. The list opens at your own class.
             </Text>
+            {myClass === 'log-weight' ? (
+              <Text style={type.small} testID="wc-log-weight">
+                Log your body weight in Profile to see which class is yours.
+              </Text>
+            ) : null}
             <View style={shared.wrapRow}>
               <SmallButton label="Select all" testID="wc-select-all" onPress={() => setTicked([...weightClasses])} />
               <SmallButton label="Clear weight class" testID="wc-clear" onPress={() => setTicked([])} />

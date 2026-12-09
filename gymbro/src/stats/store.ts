@@ -178,6 +178,16 @@ export function useLiveExercise(query: LiveQuery | null, exerciseId: string | un
  * Body weight in `units` for best lift divided by body weight: the newest weigh-in from the server in a server
  * build (0 when none is logged yet), else the stand-in.
  */
+/**
+ * The newest weigh-in from the server (body_weight_logs), for the Leaderboard's weight class: undefined while it is
+ * read and always with the switch off, null when the person has none logged (or it could not be read).
+ */
+export function useLatestWeighIn(version = ''): { weight: number; unit: Units } | null | undefined {
+  const on = !!live?.isLive();
+  const answer = useAnswer(on ? `weigh-in/${version}` : null, () => (live ? live.bodyWeight().then((latest) => ({ latest })) : Promise.resolve(null)));
+  return on && answer ? answer.latest : undefined;
+}
+
 export function useBodyWeight(units: Units, version = ''): number {
   const on = !!live?.isLive();
   const latest = useAnswer(on ? `body-weight/${version}` : null, () => (live ? live.bodyWeight() : Promise.resolve(null)));

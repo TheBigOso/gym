@@ -19,13 +19,13 @@ import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { useSession } from '@/state/session';
 
 import { Chip, LinkButton, Section, SwitchRow, shared } from './controls';
-import { ageGroups, classFor, classesText, standInMe, summarySentence, weightClasses, type Scope } from './data';
+import { ageGroups, classesText, summarySentence, weightClasses, type Scope } from './data';
 import { ExercisePicker } from './exercise-picker';
 import { LockedCard } from './locked-card';
 import { RankedList } from './ranked-list';
 import { openCoach } from '@/coach/actions';
 
-import { applyOpeningSort, compareOn, setLeaderboard, setMyPrivacy, tapHeading, toggledNumber, useLeaderboard, useMyPrivacy, useRanking } from './store';
+import { applyOpeningSort, compareOn, setLeaderboard, setMyPrivacy, tapHeading, toggledNumber, useLeaderboard, useMyClass, useMyPrivacy, useRanking } from './store';
 import { TimeRange } from './time-range';
 
 /** Where Stats sends the person after a finished workout (GYM-78, GYM-145). */
@@ -100,7 +100,8 @@ function ProBoard({
   const privacy = useMyPrivacy();
   // Stand-in ranks with the switch off; the server's leaderboard() answer with it on.
   const ranking = useRanking(state, privacy, session.profileName, session.plan);
-  const myClass = classFor(standInMe.bodyWeight);
+  // A class number, 'log-weight' (server on, no weigh-in yet) or null (still reading).
+  const myClass = useMyClass();
 
   // Compare on buttons: All exercises, the starred exercises, then any picked from the sheet.
   const starred = session.starredExercises.filter((id) => exerciseById(id));
@@ -224,6 +225,12 @@ function ProBoard({
             ))}
           </View>
           <Chip label="Done" on={false} testID="class-done" onPress={() => setLeaderboard({ chooserOpen: false })} />
+        </View>
+      ) : null}
+      {myClass === 'log-weight' ? (
+        <View style={styles.logWeight} testID="class-log-weight">
+          <Text style={type.small}>Log your body weight in Profile to see your weight class.</Text>
+          <LinkButton label="Log body weight in Profile" testID="class-log-weight-open" onPress={() => goTo(screens.profile.path)} />
         </View>
       ) : null}
       <View style={styles.classActions}>
@@ -359,6 +366,7 @@ const styles = StyleSheet.create({
   caret: { fontSize: 11, color: colors.textMuted },
   chooser: { gap: spacing.md },
   classActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
+  logWeight: { gap: spacing.xs },
   summary: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   afterLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xl },
 });

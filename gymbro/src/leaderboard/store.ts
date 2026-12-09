@@ -10,8 +10,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { getProfile, setProfile, useProfile, type Profile } from '@/profile/store';
+import { useLatestWeighIn } from '@/stats/store';
 
-import { openingRange, rank, ranges, type Choices, type MyPrivacy, type Ranking, type SortColumn } from './data';
+import { myClassFrom } from './my-class';
+import { openingRange, rank, ranges, standInMe, type Choices, type MyPrivacy, type Ranking, type SortColumn } from './data';
 import type { Prefs, RankingAsk } from './server';
 
 /** The server adapter in a server build, else null (the stand-in stays). */
@@ -23,6 +25,16 @@ const live: typeof import('./server') | null = process.env.EXPO_PUBLIC_USE_SERVE
 
 function serverMode(): boolean {
   return live !== null && live.switchOn();
+}
+
+/**
+ * The person's own weight class (the "yours" mark). Switch off: the stand-in body weight, as before. Switch on: the
+ * class of the newest body_weight_logs row (read by Stats), 'log-weight' when none is logged, null while it is read.
+ */
+export function useMyClass(): number | 'log-weight' | null {
+  const weighIns = useProfile().weighIns.length;
+  const latest = useLatestWeighIn(String(weighIns));
+  return myClassFrom(serverMode(), standInMe.bodyWeight, latest);
 }
 
 /** The Settings choice "Leaderboard opens sorted by" (GYM-191), kept on Profile (@/profile/store), as a column here. */

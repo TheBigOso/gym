@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-TESTS = [os.path.join('social', 'server.test.ts'), os.path.join('leaderboard', 'server.test.ts')]
+TESTS = [os.path.join('social', 'server.test.ts'), os.path.join('leaderboard', 'server.test.ts'), os.path.join('leaderboard', 'my-class.test.ts')]
 
 checks = 0
 fails = []
