@@ -1,0 +1,275 @@
+/**
+ * The 3D exercise player (GYM-238): loads the exercise's model (a glb from the library), plays its animation on a loop
+ * and draws it with three.js through @react-three/fiber (a canvas on the web, expo-gl on phones).
+ * The controls stay in model-box.tsx: Play and Pause, Front, Side and Back, 0.5x and 1x, and the How to do it time
+ * stamps, which arrive here as a new `at`.
+ *
+ * Low power: it draws only while playing, on screen and in the foreground; paused, it draws once per change. The pixel
+ * ratio is capped at 1.5.
+ *
+ * The models are bundled with the app for now (only the top 50). Later they come from server storage, downloaded ahead
+ * of time for offline use (Ryan's plan); only `source` changes then.
+ */
+
+/* eslint-disable react/no-unknown-property -- the three.js elements of @react-three/fiber take attach, args, position and object */
+
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Asset } from 'expo-asset';
+import { Image } from 'expo-image';
+import { useFocusEffect } from 'expo-router';
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+import { Button } from '@/components/button';
+import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { KEY_LIGHT, placeCamera, SCENE_BACKGROUND, SKY_LIGHT } from '@/exercises/scene';
+import type { ModelFrame } from '@/exercises/top50';
+
+import type { ModelState } from './model-box';
+
+/** A loaded model: the scene graph and its one animation clip (both from three.js, typed loosely). */
+type Loaded = { scene: object; clip: unknown; duration: number };
+
+type Props = {
+  slug: string;
+  name: string;
+  source: number;
+  picture?: number;
+  frame: ModelFrame;
+  model: ModelState;
+  /** The time in the clip, sent about twice a second while playing, for the time shown and the suggestion box. */
+  onTime: (at: number) => void;
+};
+
+/** Loads the glb: a web address from the bundle on the web; on phones fiber's loader reads the bundled file itself. */
+function loadModel(source: number): Promise<Loaded> {
+  const url = Platform.OS === 'web' ? Asset.fromModule(source).uri : source;
+  return new Promise((resolve, reject) => {
+    new GLTFLoader().load(
+      url,
+      (gltf: { scene: object; animations: { duration: number }[] }) => {
+        const clip = gltf.animations[0];
+        if (!clip) reject(new Error('The model has no animation.'));
+        else resolve({ scene: gltf.scene, clip, duration: clip.duration });
+      },
+      undefined,
+      (error: unknown) => reject(error instanceof Error ? error : new Error('The model could not be loaded.'))
+    );
+  });
+}
+
+/** Stops a drawing problem (for example no WebGL in this browser) from breaking the whole exercise page. */
+class DrawingError extends Component<{ onError: (message: string) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    this.props.onError(error.message || 'The 3D animation could not be drawn.');
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Everything inside the canvas: the lights, the model, its animation clock and the camera. */
+function Scene({
+  loaded,
+  frame,
+  model,
+  seek,
+  onTime,
+}: {
+  loaded: Loaded;
+  frame: ModelFrame;
+  model: ModelState;
+  seek: { at: number; count: number };
+  onTime: (at: number) => void;
+}) {
+  const camera = useThree((state: { camera: unknown }) => state.camera);
+  const size = useThree((state: { size: { width: number; height: number } }) => state.size);
+  const invalidate = useThree((state: { invalidate: () => void }) => state.invalidate);
+  const mixer = useRef<{ mixer: { update: (s: number) => void; setTime: (s: number) => void }; action: { time: number } } | null>(null);
+  const lastSent = useRef(-1);
+
+  // The animation mixer, once per model.
+  useEffect(() => {
+    const animation = new THREE.AnimationMixer(loaded.scene);
+    const action = animation.clipAction(loaded.clip);
+    action.play();
+    mixer.current = { mixer: animation, action };
+    invalidate();
+    return () => {
+      animation.stopAllAction();
+      mixer.current = null;
+    };
+  }, [loaded, invalidate]);
+
+  // A time stamp from How to do it jumps the clip.
+  useEffect(() => {
+    if (seek.count === 0 || !mixer.current) return;
+    mixer.current.mixer.setTime(Math.min(seek.at, loaded.duration - 0.001));
+    invalidate();
+  }, [seek, loaded, invalidate]);
+
+  // Front, Side or Back, refitted whenever the box changes size.
+  useEffect(() => {
+    const view = model.angle === 'Front' ? frame.views.front : model.angle === 'Side' ? frame.views.side : frame.views.back;
+    placeCamera(camera as Parameters<typeof placeCamera>[0], frame, view, size.width / Math.max(1, size.height));
+    invalidate();
+  }, [camera, frame, model.angle, size.width, size.height, invalidate]);
+
+  useFrame((_state: unknown, delta: number) => {
+    const current = mixer.current;
+    if (!current || !model.playing) return;
+    // A long pause (a hidden tab, a slow phone) never jumps the clip by more than a tenth of a second.
+    current.mixer.update(Math.min(delta, 0.1) * (model.speed === '0.5x' ? 0.5 : 1));
+    const at = Math.floor(current.action.time * 2) / 2;
+    if (at !== lastSent.current) {
+      lastSent.current = at;
+      onTime(at);
+    }
+  });
+  return (
+    <>
+      <color attach="background" args={[SCENE_BACKGROUND]} />
+      <hemisphereLight args={[SKY_LIGHT.sky, SKY_LIGHT.ground, SKY_LIGHT.intensity]} />
+      <directionalLight args={[0xffffff, KEY_LIGHT.intensity]} position={KEY_LIGHT.position} />
+      <primitive object={loaded.scene} />
+    </>
+  );
+}
+
+export function ModelPlayer({ slug, name, source, picture, frame, model, onTime }: Props) {
+  const [attempt, setAttempt] = useState(0);
+  // The result of the newest load; a result for another model or an older attempt counts as still loading.
+  const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string }>({ key: '' });
+  const [drawError, setDrawError] = useState('');
+  const key = `${source}:${attempt}`;
+  const loaded = result.key === key ? (result.loaded ?? null) : null;
+  const error = drawError || (result.key === key ? (result.error ?? '') : '');
+  const [seek, setSeek] = useState({ at: 0, count: 0 });
+  const [onScreen, setOnScreen] = useState(true);
+  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
+  const [focused, setFocused] = useState(true);
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+  const reported = useRef(model.at);
+
+  useEffect(() => {
+    let live = true;
+    loadModel(source).then(
+      (model) => live && setResult({ key, loaded: model }),
+      (problem: Error) => live && setResult({ key, error: problem.message || 'The model could not be loaded.' })
+    );
+    return () => {
+      live = false;
+    };
+  }, [source, key]);
+
+  // `at` that the player did not send itself came from a time stamp: jump there.
+  useEffect(() => {
+    if (Math.abs(model.at - reported.current) > 0.01) {
+      reported.current = model.at;
+      setSeek((old) => ({ at: model.at, count: old.count + 1 }));
+    }
+  }, [model.at]);
+
+  // Pause drawing when the app goes to the background, the screen is left, or (on the web) the box scrolls out of view.
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => setForeground(state !== 'background'));
+    return () => listener.remove();
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+  useEffect(() => {
+    const element = box.current as unknown as Element | null;
+    if (Platform.OS !== 'web' || !element || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => setOnScreen(entries.some((entry) => entry.isIntersecting)));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const send = (at: number) => {
+    reported.current = at;
+    onTime(at);
+  };
+  const running = model.playing && onScreen && foreground && focused;
+  const state = error ? 'error' : loaded ? (running ? 'playing' : 'paused') : 'loading';
+
+  return (
+    <View
+      ref={box}
+      style={styles.box}
+      testID="model-player"
+      accessibilityRole="image"
+      accessibilityLabel={`3D animation of ${name}, ${model.angle.toLowerCase()} view`}
+      {...({ dataSet: { slug, state } } as object)}>
+      {error ? (
+        <View style={styles.cover} testID="model-error">
+          <Text style={styles.coverTitle}>The 3D animation could not load</Text>
+          <Text style={[type.small, styles.center]}>{error}</Text>
+          <Button label="Try again" variant="secondary" testID="model-retry" onPress={() => {
+              setDrawError('');
+              setAttempt(attempt + 1);
+            }} />
+        </View>
+      ) : (
+        <>
+          {loaded ? (
+            <DrawingError onError={setDrawError}>
+              <Canvas
+                style={styles.canvas}
+                frameloop={running ? 'always' : 'demand'}
+                dpr={[1, 1.5]}
+                gl={{ antialias: true, powerPreference: 'low-power' }}
+                camera={{ fov: 30, near: 0.05, far: 50, position: [3, 1.5, 3] }}>
+                <Scene loaded={loaded} frame={frame} model={model} seek={seek} onTime={send} />
+              </Canvas>
+            </DrawingError>
+          ) : (
+            <View style={styles.cover} testID="model-loading">
+              {picture !== undefined ? <Image source={picture} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} /> : null}
+              <View style={styles.loadingTag}>
+                <ActivityIndicator color={colors.accent} />
+                <Text style={styles.loadingText}>Loading the 3D animation</Text>
+              </View>
+            </View>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    height: 300,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: SCENE_BACKGROUND,
+  },
+  canvas: { flex: 1 },
+  cover: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
+  coverTitle: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.text, textAlign: 'center' },
+  center: { textAlign: 'center' },
+  loadingTag: {
+    position: 'absolute',
+    bottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
+  loadingText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.text },
+});
