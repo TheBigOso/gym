@@ -269,7 +269,13 @@ impl Coach {
     ) -> Result<(crate::claude::Reply, Option<SuggestedPlan>), CoachError> {
         let (system, messages, unit) = {
             let mut tx = service_tx(pool).await?;
-            let context = user_context(&mut tx, user_id).await?;
+            let mut context = user_context(&mut tx, user_id).await?;
+            let about_exercise = request
+                .about
+                .as_ref()
+                .and_then(|a| a.exercise_id.as_deref());
+            let library = library_ids(&mut tx, user_id, about_exercise).await?;
+            context.push_str(&format!("\nLibrary ids: {}.", library.join(", ")));
             let this_message =
                 message_context(&mut tx, request.about.as_ref(), request.critique).await?;
             let unit = user_unit(&mut tx, user_id).await?;
@@ -651,13 +657,100 @@ pub async fn user_context(conn: &mut PgConnection, user_id: Uuid) -> Result<Stri
             "{exercise}: last {day}, top set {top} {unit}, {sets} sets in 30 days."
         ));
     }
-    let library: Vec<String> = sqlx::query_scalar(
-        "select id from public.exercises where removed_at is null order by id limit 400",
-    )
-    .fetch_all(&mut *conn)
-    .await?;
-    lines.push(format!("Library ids: {}.", library.join(", ")));
     Ok(lines.join("\n"))
+}
+
+/// The most library ids the prompt lists.
+pub const LIBRARY_IDS_CAP: i64 = 400;
+/// The most ids from the about exercise's muscle group (after the person's own picks).
+pub const ABOUT_GROUP_CAP: i64 = 120;
+
+/// Equipment and exercise types that suit a goal, best first: (equipment, type patterns).
+fn goal_preferences(goal: &str) -> (Vec<&'static str>, Vec<&'static str>) {
+    match goal {
+        "strength" | "one_rep_max" => (
+            vec!["Barbell", "Dumbbell", "Machine"],
+            vec!["%strength%", "%power%"],
+        ),
+        "endurance" | "hiit" => (
+            vec!["Bodyweight", "Cable", "Dumbbell"],
+            vec!["%plyometric%", "%conditioning%", "%cardio%"],
+        ),
+        _ => (
+            vec!["Dumbbell", "Cable", "Machine", "Barbell"],
+            vec!["%strength%"],
+        ),
+    }
+}
+
+/// The library ids the coach may suggest from, at most [`LIBRARY_IDS_CAP`], chosen for this person
+/// and message rather than the first ids by name. In this order:
+/// 1. exercises the person picked in a workout in the last 90 days (newest first, up to 100), then
+///    their starred ones (up to 50);
+/// 2. the exercise the message is about, then up to [`ABOUT_GROUP_CAP`] of its muscle group;
+/// 3. the rest, spread over every muscle group in turn, best fit first: equipment the person has
+///    used, equipment and types that suit their goal (workout settings, muscle size when unset),
+///    rows with a difficulty (curated), and "Other" equipment last.
+///
+/// Removed exercises never appear. Plan ids are still checked against the whole library after the
+/// reply ([`keep_library_exercises`]).
+pub async fn library_ids(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    about_exercise: Option<&str>,
+) -> Result<Vec<String>, sqlx::Error> {
+    let goal: Option<String> =
+        sqlx::query_scalar("select goal from public.workout_settings where user_id = $1")
+            .bind(user_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let (equipment, types) = goal_preferences(goal.as_deref().unwrap_or("muscle_size"));
+    sqlx::query_scalar(
+        "with picked as (
+           select se.exercise_id as id, max(se.created_at) as at
+             from public.session_exercises se
+            where se.user_id = $1 and se.deleted_at is null and se.created_at > now() - interval '90 days'
+            group by se.exercise_id order by max(se.created_at) desc limit 100
+         ), starred as (
+           select f.exercise_id as id from public.favorites f
+            where f.user_id = $1 and f.deleted_at is null order by f.created_at desc limit 50
+         ), used_equipment as (
+           select distinct x.equipment from public.exercises x
+            where x.equipment <> 'Other' and x.id in (select id from picked union select id from starred)
+         ), about as (
+           select x.id, x.muscle_group from public.exercises x where x.id = $2 and x.removed_at is null
+         ), scored as (
+           select l.id, l.muscle_group,
+                  case when l.id in (select id from picked) then 0
+                       when l.id in (select id from starred) then 1
+                       when l.id in (select id from about) then 2
+                       when l.muscle_group in (select muscle_group from about) then 3
+                       else 4 end as tier,
+                  coalesce((select p.at from picked p where p.id = l.id), '-infinity') as picked_at,
+                  (case when l.equipment in (select equipment from used_equipment) then 3 else 0 end
+                   + case when l.equipment = any($3) then 2 else 0 end
+                   + case when coalesce(l.type, '') ilike any($4) then 1 else 0 end
+                   + case when l.difficulty is not null then 1 else 0 end
+                   - case when l.equipment = 'Other' then 3 else 0 end) as fit
+             from public.exercises l
+            where l.removed_at is null
+         ), ranked as (
+           select s.*, row_number() over (partition by s.tier, s.muscle_group order by s.fit desc, s.id) as rn
+             from scored s
+         )
+         select id from ranked
+          where tier <> 3 or rn <= $5
+          order by tier, picked_at desc, case when tier = 4 then rn end, fit desc, id
+          limit $6",
+    )
+    .bind(user_id)
+    .bind(about_exercise.map(str::trim).unwrap_or(""))
+    .bind(&equipment)
+    .bind(&types)
+    .bind(ABOUT_GROUP_CAP)
+    .bind(LIBRARY_IDS_CAP)
+    .fetch_all(conn)
+    .await
 }
 
 /// Splits the `<plan>...</plan>` line from the reply text.

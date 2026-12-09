@@ -192,6 +192,26 @@ async def run(size, reps):
             ok(await checked_count(pg) == 1 and not await shown(pg, 'set-editor-1', 200), f'{size} Set done did not check and close')
             ok(await shown(pg, 'set-up-next-2') and not await shown(pg, 'set-up-next-1', 200), f'{size} up next did not move')
             ok((await text(pg, 'sets-summary') or '').startswith('1 of'), f'{size} summary after a set {await text(pg,"sets-summary")!r}')
+            # GYM-226: with the switch off a checked set asks nothing and shows no record message (as before).
+            ok(not await shown(pg, 'record-message', 600), f'{size} a record message showed with the switch off')
+            # The message itself (shown through the test build hook): biggest first, Plus N more opens the rest, tap closes.
+            await pg.evaluate("""()=>window.__gymShowRecords('x', 1, [
+              {kind:'most_volume',scope:'90_days',value:1350,previousBest:1200,unit:'lb'},
+              {kind:'heaviest',scope:'best_ever',value:135,previousBest:130,unit:'lb'},
+              {kind:'heaviest_for_reps',scope:'best_ever',value:135,previousBest:125,unit:'lb'}])""")
+            ok(await shown(pg, 'record-message'), f'{size} record message did not show')
+            ok(await text(pg, 'record-message-text') == 'New record for you: heaviest weight, 135 lb (was 130 lb).', f'{size} record headline {await text(pg, "record-message-text")!r}')
+            ok((await text_any(pg, 'record-message-more') or '').startswith('Plus 2 more records'), f'{size} record more line {await text_any(pg, "record-message-more")!r}')
+            ok(not await shown(pg, 'record-message-list', 200), f'{size} record list open at first')
+            await tap(pg, 'record-message-more')
+            listed = await text(pg, 'record-message-list') or ''
+            ok('heaviest weight for these reps' in listed and listed.index('heaviest weight for these reps') < listed.index('New 90 day record'), f'{size} record list order {listed!r}')
+            ok(await attr(pg, 'record-message-more', 'aria-expanded') == 'true', f'{size} record more not expanded')
+            box = await pg.evaluate("""()=>{const b=[...document.querySelectorAll('[data-testid="screen-5"] [data-testid="record-message"]')].find(e=>e.getBoundingClientRect().height>0);if(!b)return null;const r=b.getBoundingClientRect();return {w:r.width,right:r.right,vw:innerWidth}}""")
+            ok(box and box['right'] <= box['vw'] + 1, f'{size} record message overflows {box}')
+            ok(await shown(pg, 'set-up-next-2'), f'{size} the record message hid the next set')
+            await tap(pg, 'record-message-close')
+            ok(not await shown(pg, 'record-message', 300), f'{size} record message did not close on tap')
             await tap(pg, 'set-1'); ok(not await shown(pg, 'set-done-1', 200), f'{size} a checked set can be checked again')
             await tap(pg, 'set-weight-more-1'); ok((await rows_text(pg))[0].startswith('140 lb') and await checked_count(pg) == 1, f'{size} correcting a checked set')
             await tap(pg, 'set-close-1')

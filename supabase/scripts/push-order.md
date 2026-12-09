@@ -72,6 +72,10 @@ Server wave 2 (2026-12-08), after 9990. Blocks: s1 10000 to 10090, s3 10100 to 1
 46. `migrations/10020_avatars_bucket.sql` (avatars bucket and file rules; account_storage_files returns every file in the person's folders)
 47. `migrations/10030_saved_exercises_soft_delete.sql` (saved_workout_exercises.deleted_at)
 
+Wave 3 fixes (2026-12-08), block 10600 to 10690:
+
+- `migrations/10600_dev_ticket_creates.sql` (developer ticket create reservations, service only; no functions)
+
 Every function made at 10000 or later revokes EXECUTE from `public` and `anon` itself (and from `authenticated` when it is for the service only), because 9990 is no longer last. Test 9990 still checks every function.
 
 ### How to push: supabase/scripts/push.sh

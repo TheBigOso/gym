@@ -147,22 +147,34 @@ pub async fn delete_account(tx: &mut UserTx) -> Result<DeleteReport, DbError> {
 
 /// Deletes the user's login (`auth.users`), which also ends every session on every device.
 /// Runs in the same transaction as [`delete_account`] so the rows and the login go together:
-/// it leaves the `authenticated` role for the service's own login (`reset role`), which may
-/// delete from `auth.users`, and deletes exactly `user_id` (taken from the verified token).
+/// it leaves the `authenticated` role for the service's own login (`reset role`) and calls
+/// `private.delete_login(user_id)` (migration 10400), which deletes only the login of the person
+/// the transaction acts for.
+///
+/// A direct `delete from auth.users` matched no row on a real stack: Supabase Auth turns row
+/// level security on for `auth.users`, and the service's role bypasses none (found by the
+/// switch-on end to end run, GYM-222). Anything but exactly one deleted login is an error, so the
+/// caller never commits an account whose rows are gone but whose login is still there.
 pub async fn delete_login(tx: &mut UserTx, user_id: Uuid) -> Result<u64, DbError> {
     sqlx::query("reset role").execute(&mut **tx).await?;
-    let n = sqlx::query("delete from auth.users where id = $1")
+    let n: i32 = sqlx::query_scalar("select private.delete_login($1)")
         .bind(user_id)
-        .execute(&mut **tx)
+        .fetch_one(&mut **tx)
         .await
-        .map_err(map_error("auth.users"))?
-        .rows_affected();
-    Ok(n)
+        .map_err(map_error("private.delete_login()"))?;
+    if n != 1 {
+        return Err(DbError::BadAnswer(format!(
+            "delete_login deleted {n} logins, expected 1"
+        )));
+    }
+    Ok(1)
 }
 
 fn map_error(function: &'static str) -> impl Fn(sqlx::Error) -> DbError {
     move |e| match &e {
-        sqlx::Error::Database(d) if d.code().as_deref() == Some("42883") => {
+        // 42883: no such function; 3F000: its schema is not there either (private.delete_login
+        // before migration 10400 on a database without the private schema).
+        sqlx::Error::Database(d) if matches!(d.code().as_deref(), Some("42883" | "3F000")) => {
             DbError::MissingFunction(function)
         }
         sqlx::Error::Database(d) if d.code().as_deref() == Some("42501") => DbError::NotAllowed,

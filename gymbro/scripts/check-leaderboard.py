@@ -246,6 +246,8 @@ async def run(size, reps):
             await tap(pg, 'class-box'); ok(await has(pg, 'class-chooser'), f'{size} chooser did not open')
             ok(await attr(pg, 'class-box', 'aria-expanded') == 'true', f'{size} class box not expanded')
             ok('yours' in (await text(pg, 'class-200') or ''), f'{size} own class not marked')
+            # GYM-225: switch off keeps the stand-in body weight; the log body weight line is for the server build only.
+            ok(not await has(pg, 'class-log-weight', wait=0), f'{size} log body weight line showed with the switch off')
             n = len(await rows(pg))
             await tap(pg, 'class-200'); rc = await rows(pg)
             ok(await text(pg, 'class-box-text') == '200 lb', f'{size} box after one class {await text(pg, "class-box-text")!r}')

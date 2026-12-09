@@ -44,6 +44,7 @@ import {
   workoutInProgress,
 } from './domain';
 import { PENDING, SyncEngine } from './engine';
+import { Outbox } from './outbox';
 import { isId, newId } from './ids';
 import { TABLES, forServer, merge } from './rules';
 import { KeyValueStore } from './store/kv-store';
@@ -60,6 +61,8 @@ class FakeDb {
   calls = 0;
   /** Seeded random faults: chance 0 to 1 that a call fails, and which way. */
   random: { chance: number; next: () => number } | null = null;
+  /** When set, the fake stamps updated_at itself on every insert and update, as the real training_touch trigger does. */
+  serverStamp: (() => string) | null = null;
 
   table(name: string) {
     let t = this.tables.get(name);
@@ -124,6 +127,10 @@ class FakeQuery implements PromiseLike<Answer> {
     this.filters.push((r) => String(r[column] ?? '') < value);
     return this;
   }
+  lte(column: string, value: string) {
+    this.filters.push((r) => String(r[column] ?? '') <= value);
+    return this;
+  }
   gt(column: string, value: string) {
     this.filters.push((r) => String(r[column] ?? '') > value);
     return this;
@@ -151,12 +158,19 @@ class FakeQuery implements PromiseLike<Answer> {
         if (!this.ignoreDuplicates) t.set(key, { ...t.get(key), ...row });
         answer = { data: this.wantRows ? [] : null, error: null, status: 201 };
       } else {
-        t.set(key, { ...row });
-        answer = { data: this.wantRows ? [{ [this.conflict[0]]: row[this.conflict[0]] }] : null, error: null, status: 201 };
+        const saved = this.db.serverStamp ? { ...row, updated_at: this.db.serverStamp() } : { ...row };
+        t.set(key, saved);
+        answer = { data: this.wantRows ? [{ [this.conflict[0]]: row[this.conflict[0]], updated_at: saved.updated_at }] : null, error: null, status: 201 };
       }
     } else if (this.op === 'update') {
-      for (const [key, row] of t) if (this.filters.every((f) => f(row))) t.set(key, { ...row, ...this.values });
-      answer = { data: null, error: null, status: 204 };
+      const changed: Row[] = [];
+      for (const [key, row] of t)
+        if (this.filters.every((f) => f(row))) {
+          const next = { ...row, ...this.values, ...(this.db.serverStamp ? { updated_at: this.db.serverStamp() } : {}) };
+          t.set(key, next);
+          changed.push(next);
+        }
+      answer = { data: this.wantRows ? changed : null, error: null, status: this.wantRows ? 200 : 204 };
     } else if (this.op === 'delete') {
       for (const [key, row] of [...t]) if (this.filters.every((f) => f(row))) t.delete(key);
       answer = { data: null, error: null, status: 204 };
@@ -814,4 +828,121 @@ test('integrate: a set_logs pull brings down only the signed-in person\'s rows, 
   const friendView = await new SupabaseTransport(withSession as never).pull('set_logs', '');
   assert.ok(friendView.ok);
   assert.deepEqual(friendView.rows.map((r) => r.id), ['b']);
+});
+
+test('GYM-222: a quick second edit wins although the server stamped the first one later than the device clock', async () => {
+  // The server stamps updated_at with its own clock (training_touch), here 200 ms ahead of the device. Save the
+  // sets, then Finish 20 ms later: the Finish carries a device time earlier than the server's stamp of the save.
+  const db = new FakeDb();
+  let server = Date.parse('2026-12-08T10:00:00.200Z');
+  db.serverStamp = () => new Date((server += 1)).toISOString().replace('Z', '123+00:00');
+  // The device clock reads 10:03:59 when it pulls below (behind the server's 10:05 stamp of another device).
+  const transport = new SupabaseTransport(db as never, () => USER, () => Date.parse('2026-12-08T10:03:59.000Z'));
+  const base = { id: 's1', user_id: USER, status: 'in_progress', finished_at: null };
+  assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, updated_at: '2026-12-08T10:00:00.000Z' } } as never), { ok: true });
+  assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, current_exercise: 'fly', updated_at: '2026-12-08T10:00:00.010Z' } } as never), { ok: true });
+  assert.deepEqual(
+    await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', finished_at: '2026-12-08T10:00:00.020Z', updated_at: '2026-12-08T10:00:00.020Z' } } as never),
+    { ok: true }
+  );
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+  // Another device writes after this one: an old resend from this device must still lose.
+  db.table('workout_sessions').set('s1', { ...(db.table('workout_sessions').get('s1') as Row), status: 'stopped', updated_at: '2026-12-08T10:05:00.000123+00:00' });
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'in_progress', updated_at: '2026-12-08T10:00:00.030Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped');
+  // A row this device last saw in a pull counts too (a device clock behind the server's).
+  await transport.pull('workout_sessions', '');
+  // An older edit still waiting in the outbox (made offline before that pull) must not replace the newer row.
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'in_progress', updated_at: '2026-12-08T10:00:00.040Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped', 'an edit made before the pull keeps the plain time rule');
+  // An edit made after the pull (device time 10:04, still behind the server's stamp) was made on top of it and wins.
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', updated_at: '2026-12-08T10:04:00.000Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+});
+
+test('GYM-222: sync() called while a send runs returns only after a change queued meanwhile was sent', async () => {
+  // Finish queues the finished session while the sets are still being sent, then awaits sync() and reads the
+  // history. The joined sync used to return with the old send, before the Finish had been tried.
+  const sent: string[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const transport = {
+    async send(change: { rowId: string }) {
+      if (sent.length === 0) await gate;
+      sent.push(change.rowId);
+      return { ok: true as const };
+    },
+    async pull() {
+      return { ok: true as const, rows: [] };
+    },
+  };
+  const clock = new Clock();
+  const engine = new SyncEngine({ store: new MemoryStore(), transport: transport as never, now: clock.now, spread: () => 0.5, timers: noTimers, online: true });
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'in_progress' });
+  const running = engine.sync();
+  await engine.write('workout_sessions', { id: 's2', user_id: USER, status: 'finished' });
+  const joined = engine.sync();
+  let joinedDone = false;
+  void joined.then(() => (joinedDone = true));
+  release();
+  await running;
+  await joined;
+  assert.ok(joinedDone);
+  assert.deepEqual(sent, ['s1', 's2']);
+});
+
+test('GYM-222: a new edit folded into a change waiting out a retry time is sent at once', async () => {
+  const { db, clock, engine } = setup();
+  db.faults = ['offline', 'offline'];
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'in_progress' });
+  await engine.sync();
+  const [waiting] = await engine.outbox.all();
+  assert.ok(waiting.nextTryAt > clock.now(), 'the failed send waits for a retry time');
+  // Finish while it waits (the gateway is back, the device never saw the signal go).
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'finished' });
+  await engine.sync(); // the second fault: still not there, and the wait grows from the attempts so far
+  const [again] = await engine.outbox.all();
+  assert.equal(again.attempts, 2);
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'finished', note: 'good' });
+  await engine.sync();
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+  assert.equal((await engine.outbox.all()).length, 0);
+});
+
+test('GYM-222: a send that failed with a storage error never leaves later joined sends answered without sending', async () => {
+  const store = new MemoryStore();
+  let breakNext = false;
+  const real = store.outboxAll.bind(store);
+  store.outboxAll = async () => {
+    if (breakNext) {
+      breakNext = false;
+      throw new Error('storage error');
+    }
+    return real();
+  };
+  const sent: string[] = [];
+  const transport = {
+    async send(change: { rowId: string }) {
+      sent.push(change.rowId);
+      return { ok: true as const };
+    },
+    async pull() {
+      return { ok: true as const, rows: [] };
+    },
+  };
+  const outbox = new Outbox(store);
+  await outbox.add('workout_sessions', 'upsert', 's1', { id: 's1', user_id: USER, status: 'in_progress' });
+  breakNext = true;
+  const failing = outbox.flush(transport as never);
+  const joined = outbox.flush(transport as never);
+  await assert.rejects(failing);
+  await joined; // the extra send after the failed one
+  assert.deepEqual(sent, ['s1']);
+  await outbox.add('workout_sessions', 'upsert', 's2', { id: 's2', user_id: USER, status: 'in_progress' });
+  breakNext = true;
+  const second = outbox.flush(transport as never);
+  const joinedAgain = outbox.flush(transport as never);
+  await assert.rejects(second);
+  await joinedAgain;
+  assert.deepEqual(sent, ['s1', 's2']);
 });

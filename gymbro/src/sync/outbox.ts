@@ -26,6 +26,8 @@ function sameChange(a: Change, b: Change): boolean {
 export class Outbox {
   private inFlight = new Set<string>();
   private running: Promise<FlushResult> | null = null;
+  /** The one extra send that calls made during a running send wait for (see flush). */
+  private again: Promise<FlushResult> | null = null;
 
   constructor(
     private store: LocalStore,
@@ -59,6 +61,10 @@ export class Outbox {
       } else {
         folded = { ...last, kind: last.kind === 'delete' ? 'upsert' : last.kind, row: { ...(last.row ?? {}), ...body } as Row };
       }
+      // A new edit is tried at once, like a new change, even when the older one was waiting out a retry time after
+      // a failed send; if it fails again the wait grows from the attempts so far. (Folded into a waiting change, a
+      // Finish waited for the old retry time, so Home read its history before the Finish was sent; GYM-222.)
+      folded = { ...folded, nextTryAt: 0 };
       await this.store.outboxPut(folded);
       return folded;
     }
@@ -88,13 +94,31 @@ export class Outbox {
     return times.length ? Math.min(...times) : undefined;
   }
 
-  /** Sends every change that is due, oldest first. Only one send runs at a time; a second call joins it. */
+  /**
+   * Sends every change that is due, oldest first. Only one send runs at a time. A call made while one runs waits
+   * for it and then sends once more, so a change queued meanwhile has been tried when the call returns. (Joining
+   * the running send was not enough: it had already listed what to send, so Finish followed by "sync, then read
+   * the history" read the history before the Finish was sent; found by the switch-on end to end run, GYM-222.)
+   * Calls that arrive during the same running send share that one extra send.
+   */
   flush(transport: Transport): Promise<FlushResult> {
-    if (!this.running) {
-      this.running = this.run(transport).finally(() => {
-        this.running = null;
-      });
+    if (this.running) {
+      if (!this.again) {
+        // Also after a failed send (a storage error), or the stale promise would answer every later join.
+        const settled = this.running.then(
+          () => undefined,
+          () => undefined
+        );
+        this.again = settled.then(() => {
+          this.again = null;
+          return this.flush(transport);
+        });
+      }
+      return this.again;
     }
+    this.running = this.run(transport).finally(() => {
+      this.running = null;
+    });
     return this.running;
   }
 

@@ -894,3 +894,351 @@ async fn costs_sum_every_persons_coach_usage_by_day() {
     let (status, _) = send(&a.dev, req("GET", "/v1/dev/costs?days=lots", &token, None)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
+
+// ---------- create survives a timeout at GitHub (wave 3 fixes) ----------
+
+fn marked_issue(number: u64, title: &str, client_id: &str) -> Value {
+    let mut i = issue_body(number, title);
+    i["body"] = json!(format!(
+        "{title}\n\n{}\n",
+        gymbro_clients::github::client_marker(client_id)
+    ));
+    i
+}
+
+async fn count(url: &str, sql: &str) -> i64 {
+    let admin = gymbro_db::connect(url, 1).await.unwrap();
+    let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
+        .fetch_one(&admin)
+        .await
+        .unwrap();
+    admin.close().await;
+    n
+}
+
+async fn backdate_reservation(url: &str, client_id: &str) {
+    let admin = gymbro_db::connect(url, 1).await.unwrap();
+    exec(
+        &admin,
+        format!(
+            "update public.dev_ticket_creates set reserved_at = now() - interval '10 minutes' where client_id = '{client_id}'"
+        ),
+    )
+    .await;
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn a_timeout_after_github_made_the_issue_never_opens_a_second_one() {
+    if skip_db() {
+        return;
+    }
+    let url = fresh_db("create_timeout").await;
+    let gh = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(file_body("GYM-700\n", "sha-1")))
+        .mount(&gh)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .expect(1)
+        .mount(&gh)
+        .await;
+    // GitHub makes the issue but answers after the route has given up.
+    Mock::given(method("POST"))
+        .and(path(ISSUES_PATH))
+        .respond_with(
+            ResponseTemplate::new(201)
+                .set_body_json(marked_issue(95, "GYM-701: Blue start button", CLIENT_ID))
+                .set_delay(Duration::from_millis(2500)),
+        )
+        .expect(1)
+        .mount(&gh)
+        .await;
+    // The lookup a stale resend makes: the newest panel issues, with their bodies.
+    Mock::given(method("GET"))
+        .and(path(ISSUES_PATH))
+        .and(wiremock::matchers::query_param("labels", "developer-panel"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            marked_issue(
+                96,
+                "GYM-702: Someone else",
+                "c5000000-0000-4000-8000-0000000000ff"
+            ),
+            marked_issue(95, "GYM-701: Blue start button", CLIENT_ID),
+        ])))
+        .expect(1)
+        .mount(&gh)
+        .await;
+    let a = api(
+        &url,
+        Outside {
+            github: Some(gh.uri()),
+            ..Default::default()
+        },
+    )
+    .await;
+    let token = a.token(DEV, "aal2");
+    let timed = a
+        .dev
+        .clone()
+        .layer(tower_http::timeout::TimeoutLayer::with_status_code(
+            StatusCode::SERVICE_UNAVAILABLE,
+            Duration::from_secs(1),
+        ));
+
+    // 1. The first send times out while GitHub is still answering.
+    let (status, _) = send(
+        &timed,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let pending = "select count(*) from public.dev_ticket_creates where github_issue is null";
+    assert_eq!(count(&url, pending).await, 1, "the reservation was kept");
+    assert_eq!(
+        count(&url, "select count(*) from public.dev_tickets").await,
+        0
+    );
+    // Let GitHub finish making the issue.
+    tokio::time::sleep(Duration::from_millis(2000)).await;
+
+    // 2. A resend at once: the reservation is fresh, so it waits, then says try again (no
+    //    second issue).
+    let (status, b) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{b}");
+    assert_eq!(b["error"]["code"], "unavailable");
+
+    // 3. A resend after the takeover time finds the issue by its marker and saves the row.
+    backdate_reservation(&url, CLIENT_ID).await;
+    let want =
+        json!({"number": 701, "github_issue": 95, "url": "https://github.com/o/r/issues/95"});
+    let (status, b) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!((status, b), (StatusCode::OK, want.clone()));
+    assert_eq!(
+        count(
+            &url,
+            &format!("select count(*) from public.dev_tickets where number = 'GYM-701' and github_issue = 95 and client_id = '{CLIENT_ID}'")
+        )
+        .await,
+        1
+    );
+    // 4. Any later resend is answered from the row, without GitHub.
+    let (status, b) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!((status, b), (StatusCode::OK, want));
+    // The issue was posted once, and the marker was in its body and in the file entry.
+    let reqs = gh.received_requests().await.unwrap();
+    let marker = gymbro_clients::github::client_marker(CLIENT_ID);
+    let posts: Vec<Value> = reqs
+        .iter()
+        .filter(|r| r.method.as_str() == "POST")
+        .map(|r| serde_json::from_slice(&r.body).unwrap())
+        .collect();
+    assert_eq!(posts.len(), 1);
+    assert!(posts[0]["body"].as_str().unwrap().contains(&marker));
+    let put: Value = reqs
+        .iter()
+        .find(|r| r.method.as_str() == "PUT")
+        .map(|r| serde_json::from_slice(&r.body).unwrap())
+        .unwrap();
+    let written =
+        String::from_utf8(gymbro_clients::b64::decode(put["content"].as_str().unwrap()).unwrap())
+            .unwrap();
+    assert!(written.contains(&format!("### GYM-701: Blue start button\n{marker}")));
+}
+
+#[tokio::test]
+async fn a_stale_reservation_with_no_issue_reuses_its_file_entry() {
+    if skip_db() {
+        return;
+    }
+    let url = fresh_db("create_stale").await;
+    let marker = gymbro_clients::github::client_marker(CLIENT_ID);
+    let gh = MockServer::start().await;
+    // An earlier try wrote the file entry (GYM-800) and then never reached the issue.
+    Mock::given(method("GET"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(file_body(
+            &format!("### GYM-799: a\n### GYM-800: Blue start button\n{marker}\n"),
+            "sha-1",
+        )))
+        .mount(&gh)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .expect(0)
+        .mount(&gh)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(ISSUES_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&gh)
+        .await;
+    Mock::given(method("POST"))
+        .and(path(ISSUES_PATH))
+        .and(body_partial_json(
+            json!({"title": "GYM-800: Blue start button"}),
+        ))
+        .respond_with(ResponseTemplate::new(201).set_body_json(marked_issue(
+            97,
+            "GYM-800: Blue start button",
+            CLIENT_ID,
+        )))
+        .expect(1)
+        .mount(&gh)
+        .await;
+    let admin = gymbro_db::connect(&url, 1).await.unwrap();
+    exec(
+        &admin,
+        format!(
+            "insert into public.dev_ticket_creates (client_id, created_by, reserved_at) values ('{CLIENT_ID}', '{DEV}', now() - interval '10 minutes')"
+        ),
+    )
+    .await;
+    admin.close().await;
+    let a = api(
+        &url,
+        Outside {
+            github: Some(gh.uri()),
+            ..Default::default()
+        },
+    )
+    .await;
+    let (status, b) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &a.token(DEV, "aal2"),
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{b}");
+    assert_eq!(
+        b,
+        json!({"number": 800, "github_issue": 97, "url": "https://github.com/o/r/issues/97"})
+    );
+    assert_eq!(
+        count(
+            &url,
+            &format!("select count(*) from public.dev_ticket_creates where client_id = '{CLIENT_ID}' and attempts = 2 and github_issue = 97 and finished_at is not null")
+        )
+        .await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_github_error_lets_the_next_resend_look_up_at_once() {
+    if skip_db() {
+        return;
+    }
+    let url = fresh_db("create_err").await;
+    let gh = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(file_body("GYM-900\n", "sha-1")))
+        .mount(&gh)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(FILE_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .mount(&gh)
+        .await;
+    Mock::given(method("POST"))
+        .and(path(ISSUES_PATH))
+        .respond_with(ResponseTemplate::new(502))
+        .up_to_n_times(1)
+        .with_priority(1)
+        .mount(&gh)
+        .await;
+    Mock::given(method("POST"))
+        .and(path(ISSUES_PATH))
+        .respond_with(ResponseTemplate::new(201).set_body_json(marked_issue(
+            98,
+            "GYM-901: Blue start button",
+            CLIENT_ID,
+        )))
+        .mount(&gh)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(ISSUES_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&gh)
+        .await;
+    let a = api(
+        &url,
+        Outside {
+            github: Some(gh.uri()),
+            ..Default::default()
+        },
+    )
+    .await;
+    let token = a.token(DEV, "aal2");
+    let (status, _) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let started = std::time::Instant::now();
+    let (status, b) = send(
+        &a.dev,
+        req(
+            "POST",
+            "/v1/dev/tickets",
+            &token,
+            Some(create_body(CLIENT_ID)),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{b}");
+    assert_eq!(b["github_issue"], 98);
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "no wait for the takeover time"
+    );
+}

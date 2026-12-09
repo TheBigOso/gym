@@ -27,6 +27,8 @@ import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout
 
 import { ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
+import { RecordMessageBox } from './record-message';
+import { noteSetChecked } from './records';
 import { SetsCard } from './sets-card';
 import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
@@ -293,6 +295,7 @@ export function WorkoutScreen() {
   const nextId = index >= 0 && index < picks.length - 1 ? picks[index + 1] : undefined;
   const sets = (
     <View ref={setsRef}>
+      {viewing ? null : <RecordMessageBox />}
       {viewing ? (
         viewCard
       ) : (
@@ -313,6 +316,7 @@ export function WorkoutScreen() {
           onGear={() => setGear(true)}
           // The coach's message box starts with "About (exercise name): " (GYM-133).
           onAskCoach={() => openCoach({ about: name })}
+          onChecked={(setNumber) => noteSetChecked(current, setNumber)}
         />
       )}
     </View>

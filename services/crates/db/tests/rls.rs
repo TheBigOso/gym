@@ -68,6 +68,21 @@ async fn fresh_db(name: &str) -> PgPool {
     pool
 }
 
+/// The body of migration 10400's private.delete_login, for these databases (the auth stand-in has
+/// no `private` schema and no gymbro_service grants).
+const DELETE_LOGIN_STAND_IN: &str = "create schema if not exists private;
+  create or replace function private.delete_login(target uuid) returns integer
+  language plpgsql security definer set search_path = '' as $$
+  declare n integer;
+  begin
+    if target is null or target is distinct from auth.uid() then
+      raise exception 'not yours' using errcode = '42501';
+    end if;
+    delete from auth.users where id = target;
+    get diagnostics n = row_count;
+    return n;
+  end $$;";
+
 fn claims(sub: &str) -> serde_json::Value {
     json!({"sub": sub, "role": "authenticated", "aud": "authenticated", "email": "x@example.com"})
 }
@@ -251,7 +266,19 @@ async fn delete_account_reports_a_missing_function_then_deletes_only_the_caller(
             path: format!("{ALICE}/a.jpg"),
         }]
     );
-    // The function leaves the login; delete_login removes exactly the caller's.
+    // The function leaves the login; delete_login removes exactly the caller's, through
+    // private.delete_login (migration 10400; a stand-in with the same body here).
+    assert!(matches!(
+        delete_login(&mut tx, ALICE.parse().unwrap()).await,
+        Err(DbError::MissingFunction(_))
+    ));
+    drop(tx);
+    sqlx::raw_sql(DELETE_LOGIN_STAND_IN)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut tx = begin_as_user(&pool, &claims(ALICE)).await.unwrap();
+    delete_account(&mut tx).await.unwrap();
     assert_eq!(
         delete_login(&mut tx, ALICE.parse().unwrap()).await.unwrap(),
         1
@@ -268,4 +295,51 @@ async fn delete_account_reports_a_missing_function_then_deletes_only_the_caller(
         .await
         .unwrap();
     assert_eq!(notes, vec!["bob private".to_string()]);
+}
+
+#[tokio::test]
+async fn delete_login_that_removes_no_login_is_an_error_and_nothing_is_kept() {
+    if skip() {
+        return;
+    }
+    // GYM-222: on a real stack the login delete matched no row (row level security on auth.users)
+    // and the account was reported deleted with its login still there. Anything but one deleted
+    // login must now be an error, and the transaction is never committed.
+    let pool = fresh_db("nologin").await;
+    sqlx::raw_sql(
+        "create schema if not exists private;
+         create function private.delete_login(target uuid) returns integer language sql as $$ select 0 $$;",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let mut tx = begin_as_user(&pool, &claims(ALICE)).await.unwrap();
+    sqlx::query("delete from public.notes where user_id = auth.uid()")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert!(matches!(
+        delete_login(&mut tx, ALICE.parse().unwrap()).await,
+        Err(DbError::BadAnswer(_))
+    ));
+    drop(tx);
+    let notes: i64 = sqlx::query_scalar("select count(*) from public.notes")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        notes, 2,
+        "the rows must stay when the login could not be deleted"
+    );
+
+    // Someone else's login is refused by the real function's rule.
+    sqlx::raw_sql(DELETE_LOGIN_STAND_IN)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut tx = begin_as_user(&pool, &claims(ALICE)).await.unwrap();
+    assert!(matches!(
+        delete_login(&mut tx, BOB.parse().unwrap()).await,
+        Err(DbError::NotAllowed)
+    ));
 }

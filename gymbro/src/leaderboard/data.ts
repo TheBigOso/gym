@@ -8,6 +8,8 @@
 
 import { exerciseById, type Exercise } from '@/pick/library';
 
+import { classFor } from './my-class';
+
 /** The eleven time range stops, the same as Stats and the Exercise page (GYM-65). No All time stop. */
 export const ranges = [
   { key: '1d', short: '1d', label: '1 day', days: 1 },
@@ -29,10 +31,7 @@ export const openingRange = 3;
 /** Weight classes, 100 lb to 500 lb in 10 lb steps, each named by its top weight (GYM-68, GYM-71). */
 export const weightClasses: number[] = Array.from({ length: 41 }, (_, index) => 100 + index * 10);
 
-/** The class a body weight falls in: 181 to 190 lb is the 190 lb class. */
-export function classFor(bodyWeight: number): number {
-  return Math.min(500, Math.max(100, Math.ceil(bodyWeight / 10) * 10));
-}
+export { classFor } from './my-class';
 
 /** Ten age groups by decade, under 20 up to 100 and over (GYM-148). */
 export const ageGroups = [

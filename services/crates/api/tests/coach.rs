@@ -321,7 +321,8 @@ async fn pro_user_gets_a_reply_with_cost_saved_and_only_library_exercises() {
         .and(path("/v1/messages"))
         .and(body_string_contains(format!("Starred exercises: {ROW}")))
         .and(body_string_contains("Goal: muscle size. Style: straight."))
-        .and(body_string_contains("Library ids: "))
+        // No workouts yet, so the starred exercise leads the library ids.
+        .and(body_string_contains(format!("Library ids: {ROW}, ")))
         .and(body_string_contains("What should I do today?"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture_reply()))
         .expect(1)
@@ -822,4 +823,174 @@ async fn no_coach_settings_is_503_not_configured() {
     let (status, body) = send(&app, &token, message("hi")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(body["error"]["code"], "not_configured");
+}
+
+// ---------- which library ids the prompt lists (wave 3 fixes) ----------
+
+async fn library(pool: &PgPool, user: Uuid, about: Option<&str>) -> Vec<String> {
+    let mut conn = pool.acquire().await.unwrap();
+    gymbro_clients::coach::library_ids(&mut conn, user, about)
+        .await
+        .unwrap()
+}
+
+async fn facts(pool: &PgPool, ids: &[String]) -> Vec<(String, String, String)> {
+    sqlx::query_as(
+        "select x.id, x.muscle_group, x.equipment from unnest($1::text[]) with ordinality as u(id, n)
+           join public.exercises x on x.id = u.id order by u.n",
+    )
+    .bind(ids)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn library_ids_put_recent_picks_and_the_about_exercise_first_then_fit_the_goal() {
+    if skip_db() {
+        return;
+    }
+    let a = api("library").await;
+    let u = user(&a.pool, "Library Lifter").await;
+    // Exercises far down the alphabet, so the old "first 400 by id" never listed them.
+    let late: Vec<String> = sqlx::query_scalar(
+        "select id from public.exercises where removed_at is null and equipment <> 'Other' order by id desc limit 3",
+    )
+    .fetch_all(&a.pool)
+    .await
+    .unwrap();
+    let (picked_old, picked_new, starred) = (&late[0], &late[1], &late[2]);
+    let session: Uuid = sqlx::query_scalar(
+        "insert into public.workout_sessions (user_id, status, day, started_at) values ($1, 'in_progress', current_date, now()) returning id",
+    )
+    .bind(u)
+    .fetch_one(&a.pool)
+    .await
+    .unwrap();
+    for (pos, (id, ago)) in [(picked_old, "2 days"), (picked_new, "1 hour")]
+        .into_iter()
+        .enumerate()
+    {
+        sqlx::query(
+            "insert into public.session_exercises (session_id, exercise_id, user_id, position, created_at)
+             values ($1, $2, $3, $4, now() - $5::interval)",
+        )
+        .bind(session)
+        .bind(id)
+        .bind(u)
+        .bind(pos as i32)
+        .bind(ago)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query("insert into public.favorites (user_id, exercise_id) values ($1, $2)")
+        .bind(u)
+        .bind(starred)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    // A removed exercise never appears, even when it was picked.
+    let removed: String = sqlx::query_scalar(
+        "update public.exercises set removed_at = now()
+          where id = (select id from public.exercises where removed_at is null and id <> all($1) order by id desc limit 1)
+          returning id",
+    )
+    .bind(&late)
+    .fetch_one(&a.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into public.session_exercises (session_id, exercise_id, user_id, position) values ($1, $2, $3, 5)",
+    )
+    .bind(session)
+    .bind(&removed)
+    .bind(u)
+    .execute(&a.pool)
+    .await
+    .unwrap();
+    let about_group: String =
+        sqlx::query_scalar("select muscle_group from public.exercises where id = $1")
+            .bind(BENCH)
+            .fetch_one(&a.pool)
+            .await
+            .unwrap();
+
+    let ids = library(&a.pool, u, Some(BENCH)).await;
+    assert_eq!(
+        ids.len() as i64,
+        gymbro_clients::coach::LIBRARY_IDS_CAP,
+        "still capped"
+    );
+    assert_eq!(
+        &ids[..4],
+        [
+            picked_new.clone(),
+            picked_old.clone(),
+            starred.clone(),
+            BENCH.to_string()
+        ],
+        "newest pick, older pick, starred, then the about exercise"
+    );
+    assert!(!ids.contains(&removed), "removed exercises are left out");
+    let mut unique = ids.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), ids.len(), "no id twice");
+    let rows = facts(&a.pool, &ids).await;
+    let group_cap = gymbro_clients::coach::ABOUT_GROUP_CAP as usize;
+    assert!(
+        rows[4..4 + group_cap].iter().all(|r| r.1 == about_group),
+        "the about exercise's muscle group comes next"
+    );
+    let groups: std::collections::BTreeSet<&str> = rows.iter().map(|r| r.1.as_str()).collect();
+    assert_eq!(
+        groups.len(),
+        7,
+        "the rest covers every muscle group: {groups:?}"
+    );
+
+    // The goal changes the fill: strength leans on barbells, endurance on body weight.
+    let share =
+        |rows: &[(String, String, String)], eq: &str| rows.iter().filter(|r| r.2 == eq).count();
+    let fresh = user(&a.pool, "Goal Lifter").await;
+    sqlx::query("update public.workout_settings set goal = 'strength' where user_id = $1")
+        .bind(fresh)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    let strength_ids = library(&a.pool, fresh, None).await;
+    // Another person's picks and stars never shape this list: it is the same without them.
+    for delete in [
+        "delete from public.session_exercises where user_id = $1",
+        "delete from public.favorites where user_id = $1",
+    ] {
+        sqlx::query(delete).bind(u).execute(&a.pool).await.unwrap();
+    }
+    assert_eq!(
+        library(&a.pool, fresh, None).await,
+        strength_ids,
+        "no other user's data in the list"
+    );
+    let strength = facts(&a.pool, &strength_ids).await;
+    sqlx::query("update public.workout_settings set goal = 'endurance' where user_id = $1")
+        .bind(fresh)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    let endurance = facts(&a.pool, &library(&a.pool, fresh, None).await).await;
+    assert!(share(&strength, "Barbell") > share(&endurance, "Barbell"));
+    assert!(share(&endurance, "Bodyweight") > share(&strength, "Bodyweight"));
+    assert_eq!(
+        share(&strength, "Other"),
+        0,
+        "Other equipment only fills last"
+    );
+    // No picks, stars or about exercise: still capped, still every group.
+    assert_eq!(
+        strength.len() as i64,
+        gymbro_clients::coach::LIBRARY_IDS_CAP
+    );
+    let g: std::collections::BTreeSet<&str> = strength.iter().map(|r| r.1.as_str()).collect();
+    assert_eq!(g.len(), 7);
 }

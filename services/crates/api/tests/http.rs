@@ -335,7 +335,17 @@ begin
   return jsonb_build_object('account', auth.uid(), 'deleted', jsonb_build_object('public.notes.user_id', 1), 'storage_files', files);
 end $$;
 revoke execute on function public.delete_account() from public;
-grant execute on function public.delete_account() to authenticated;";
+grant execute on function public.delete_account() to authenticated;
+-- Migration 10400: the service deletes the login through this function (same body).
+create schema if not exists private;
+create function private.delete_login(target uuid) returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if target is null or target is distinct from auth.uid() then raise exception 'not yours' using errcode = '42501'; end if;
+  delete from auth.users where id = target;
+  get diagnostics n = row_count;
+  return n;
+end $$;";
 
 async fn emails(pool: &sqlx::PgPool) -> Vec<String> {
     sqlx::query_scalar("select email from auth.users order by email")
