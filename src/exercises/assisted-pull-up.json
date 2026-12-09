@@ -146,8 +146,8 @@
       },
       {
         "measure": "Assistance",
-        "setup": "Knee pad on a lever from a pivot 142.9 cm behind the knees",
-        "peak": "Lever swings 20.6°; pad within 3.6 cm of the shins",
+        "setup": "Knee pad on a 50 cm lever from an axle 30.2 cm in front of the knees",
+        "peak": "Lever swings 60.6°; shins on the pad (gap 0.1 to 0.7 cm)",
         "norm": "The counterweight under the knees takes part of body weight, so the pull is lighter than a free pull-up (clinical opinion)",
         "sources": []
       },
@@ -248,18 +248,21 @@
   },
   "props": [
     {
-      "id": "pullup",
-      "kind": "pullup_bar",
+      "id": "grip_helper",
+      "kind": "rings",
       "center": [
         0,
         0,
         0
       ],
       "size": [
-        90,
-        218,
-        120
-      ]
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "role": "grip"
+      }
     },
     {
       "id": "machine",
@@ -271,17 +274,18 @@
       ],
       "params": {
         "type": "leg_press",
+        "arms": "single",
         "pivot": [
-          -143.1,
-          92.9,
+          30,
+          80,
           0
         ],
         "end": [
-          -6.3,
-          61.5,
+          -16.3,
+          61.2,
           0
         ],
-        "armZ": 30,
+        "armZ": 28,
         "endKind": "pad",
         "endSize": [
           22,
@@ -302,29 +306,43 @@
           "off": 8.3
         },
         "range": [
-          -4,
-          24.6
+          -90,
+          90
         ],
         "seat": null,
         "back": null,
-        "load": "stack",
-        "stack": {
-          "x": -161.1,
-          "z": 0,
-          "h": 130
-        },
         "pads": [],
-        "columns": [
-          [
-            -147.1,
-            32
-          ]
-        ]
+        "load": "stack",
+        "style": "assist_tower",
+        "at": {
+          "bar": [
+            0,
+            218
+          ],
+          "half": 45,
+          "front": 52,
+          "stack": {
+            "h": 125,
+            "w": 26,
+            "d": 16
+          },
+          "armZ": 28,
+          "pad": [
+            22,
+            6,
+            46
+          ],
+          "off": 8.3,
+          "step": {
+            "y": 42,
+            "x": 18
+          }
+        }
       },
       "size": [
-        332.2,
-        135,
-        90
+        140,
+        230,
+        102
       ]
     }
   ],
