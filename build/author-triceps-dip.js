@@ -1,6 +1,6 @@
 // Triceps Dip (GymVisual #081413; page not readable here, movement from the name and standard coaching): supported on
-// parallel bars (gear pack dip_station, bars 52 cm apart at 125 cm), neutral grip with the palms down and in on top of
-// the bars (hand contacts: constant wrist targets from gear-benches.dipHands, world-locked hand orientation). Arms
+// parallel bars (gear pack dip_station, bars 52 cm apart at 125 cm), neutral grip with the palms down on top of the
+// bars and the hands closed round them (GYM-242) (hand contacts: constant wrist targets from gear-benches.dipHands, world-locked hand orientation). Arms
 // straight, trunk nearly upright (a few degrees forward, the triceps version), knees bent with the feet behind. The
 // elbows bend straight back and the body lowers until the upper arms are about parallel to the floor, then presses back
 // up. Each key solves the root (x, height, lean) for a shoulder height; the shoulders drift a little forward of the hands
@@ -14,7 +14,7 @@ const meta = require('./meta/triceps-dip.json');
 
 const ENV = (k, d) => +(process.env[k] ?? d);
 const ds = GB.dipStation({ x: 0, params: { barH: ENV('BAR_H', 125), gap: ENV('GAP', 52) } });
-const hands = GB.dipHands(ds, { x: 0, tilt: ENV('TILT', 35), pole: ENV('POLE', 0.5) });
+const hands = GB.dipHands(ds, { x: 0, tilt: ENV('TILT', 65), pole: ENV('POLE', 0.5) });
 const HAND = { r: hands.r.wrist, l: hands.l.wrist };
 const contacts = [hands.r.contact, hands.l.contact];
 const LEAN0 = ENV('LEAN0', 4), LEAN1 = ENV('LEAN1', 12), DX1 = ENV('DX1', 20), TOP_FLEX = ENV('TOP_FLEX', 6);
@@ -33,7 +33,7 @@ function rootFor(shY, u) {
     (W) => [(W.shoulder_r.p[0] - (HAND.r[0] + DX1 * u)) * 3], (W) => [(trunkLean(W) - (LEAN0 + (LEAN1 - LEAN0) * u)) * 0.5], (W) => [(W.shoulder_r.p[1] - shY) * 3],
   ], { iters: 300 }).pose;
 }
-const GUESS = (s) => [{ [`shoulder_${s}`]: { plane: 0, elev: 5, axial: 0 }, [`elbow_${s}`]: { flex: 6 }, [`wrist_${s}`]: { pron: 90, flex: -30, dev: 0 } }, { [`shoulder_${s}`]: { plane: -40, elev: 50, axial: 30 }, [`elbow_${s}`]: { flex: 90 }, [`wrist_${s}`]: { pron: 90, flex: -40, dev: 0 } }];
+const GUESS = (s) => [{ [`shoulder_${s}`]: { plane: 0, elev: 5, axial: 0 }, [`elbow_${s}`]: { flex: 6 }, [`wrist_${s}`]: { pron: 90, flex: -65, dev: 0 } }, { [`shoulder_${s}`]: { plane: -40, elev: 50, axial: 30 }, [`elbow_${s}`]: { flex: 90 }, [`wrist_${s}`]: { pron: 90, flex: -70, dev: 0 } }];
 function poseFor(shY, u) {
   let p = rootFor(shY, u);
   p.ik = { arm_r: { target: HAND.r.slice(), weight: 1 }, arm_l: { target: HAND.l.slice(), weight: 1 } };
@@ -56,7 +56,7 @@ const costs = Object.values(poses).map((p) => Math.max(p.__cost_r, p.__cost_l));
 const keyframes = [{ t: 0, pose: 'top' }, { t: 0.6, pose: 'top' }, { t: 1.1, pose: 'd1' }, { t: 1.6, pose: 'd2' }, { t: 2.1, pose: 'd3' }, { t: 2.6, pose: 'bottom' }, { t: 2.75, pose: 'bottomHold' }, { t: 2.9, pose: 'bottom' },
   { t: 3.225, pose: 'u1' }, { t: 3.55, pose: 'u2' }, { t: 3.875, pose: 'u3' }, { t: 4.2, pose: 'top' }, { t: 5.0, pose: 'top' }];
 const ex = H.module_(meta, contacts, poses, keyframes);
-ex.props = [ds.prop];
+ex.props = [ds.prop, hands.grip]; // hands closed round the bars (GYM-242)
 
 // checks: planted hands, floor (feet hang clear), body vs the station (hands and forearms rest on the bars)
 const pr = { body: { d: 1e9 }, feet: 1e9 };
