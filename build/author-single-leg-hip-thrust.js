@@ -1,5 +1,5 @@
 // Single Leg Hip Thrust (GymVisual #207112): shoulder blades on the edge of a 42 cm bench, right foot flat (planted leg
-// contact), left knee lifted and held. The trunk pivots on the bench edge: hips drop toward the floor, then drive up until
+// contact), left knee lifted and held up for the whole set (setup and reset included). The trunk pivots on the bench edge: hips drop toward the floor, then drive up until
 // the trunk is level and the right shin vertical; 0.8 s squeeze, 2 s down. Hands on hips. Authored on the right leg.
 const L = require('./lib');
 const { R, V, Q, rig, r1, clone } = L;
@@ -50,16 +50,10 @@ const FREE = { hip_l: { flex: 88, abd: 4, rot: 0 }, knee_l: { flex: 100 }, ankle
 function poseAt(f) { // f: 0 = bottom, 1 = top
   let p = trunk(P_BOT + (P_TOP - P_BOT) * f);
   Object.assign(p.ch, clone(FREE));
-  // lower in the rep the knee folds a little more so the lifted foot stays clear of the floor
-  if (H.bottomOf(L.fk(p), 'foot_l') < 4) {
-    let best = null;
-    for (let hf = 88; hf <= 120; hf += 2) for (let kf = 50; kf <= 130; kf += 2) {
-      const q = clone(p); q.ch.hip_l.flex = hf; q.ch.knee_l.flex = kf;
-      const c = (hf - 88) ** 2 + (kf - 100) ** 2 * 0.5;
-      if (H.bottomOf(L.fk(q), 'foot_l') >= 4 && (!best || c < best.c)) best = { c, hf, kf };
-    }
-    if (best) { p.ch.hip_l.flex = best.hf; p.ch.knee_l.flex = best.kf; }
-  }
+  // the free knee stays up for the whole set: as the hips drop, the hip flexes further so the thigh keeps pointing up and
+  // the lifted foot stays well clear of the floor (never a two-leg start)
+  p.ch.hip_l.flex = r1(88 + 0.6 * (P_TOP - p.root.rot.pitch));
+  while (H.bottomOf(L.fk(p), 'foot_l') < 15 && p.ch.hip_l.flex < 130) p.ch.hip_l.flex += 1;
   p.ik = { leg_r: { target: FOOT.slice(), weight: 1 } };
   p.ch.sc_r = { protract: 0, elevate: 4 }; p.ch.sc_l = { protract: 0, elevate: 4 };
   p = H.fitLeg(p, 'r', contacts[0], FOOT);

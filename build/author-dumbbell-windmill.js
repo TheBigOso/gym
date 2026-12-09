@@ -25,8 +25,8 @@ delete st.ik;
 function key(k) {
   let p = clone(st);
   p.root.rot = { yaw: k.yaw, pitch: k.pitch, roll: 0 };
-  const sp = { spine_l5: 0.2, spine_t12: 0.4, spine_t6: 0.4 };
-  for (const j in sp) p.ch[j] = { rot: r1(k.rot * sp[j]), latFlex: r1(k.lat * sp[j]), flex: r1((k.flex || 0) * sp[j]) };
+  const sp = { spine_l5: 0.2, spine_t12: 0.4, spine_t6: 0.4 }, spr = { spine_l5: 0.1, spine_t12: 0.45, spine_t6: 0.45 }; // the turn comes from the thoracic spine (L5 turns little)
+  for (const j in sp) p.ch[j] = { rot: r1(k.rot * spr[j]), latFlex: r1(k.lat * sp[j]), flex: r1((k.flex || 0) * sp[j]) };
   // pelvis position from the two planted legs (right knee nearly straight, left knee kneeL); roll free, x pulled back
   p = L.solvePose(p, ['root.pos.0', 'root.pos.1', 'root.pos.2', 'root.rot.roll'], [
     (W) => [(V.len(V.sub(W.hip_r.p, FEET.r)) - legD(KNEE_R)) * 3, (V.len(V.sub(W.hip_l.p, FEET.l)) - legD(k.kneeL)) * 3],
@@ -43,15 +43,15 @@ function key(k) {
   const ml = L.armToTarget(m, hm, { wrist: { pron: 0, flex: 0, dev: 0 }, axial: 0, guess: k.lGuess || [30, 40, 0], extra: (W) => [Math.max(0, W.elbow_r.p[2] - W.shoulder_r.p[2] - 6) * 0.5] });
   for (const j of ['shoulder', 'elbow', 'wrist', 'sc']) p.ch[`${j}_l`] = clone(ml.ch[`${j}_r`]);
   // eyes on the dumbbell (capped neck rotation and extension)
-  p = L.gaze(p, 'wrist_r', 10, [k.headRot ?? 0, k.headFlex ?? 0], { rot: 60, ext: 30 });
+  p = L.gaze(p, 'wrist_r', 10, [k.headRot ?? 0, k.headFlex ?? 0], { rot: 72, ext: 45 });
   return p;
 }
 const KEYS = {
   top: { yaw: 25, pitch: 0, lat: 0, rot: -15, kneeL: 6, x: 0, z: 0, hand: [4, 72, -24], headRot: 0, headFlex: 0 },
   d1: { yaw: 30, pitch: -20, lat: -9, rot: 3, kneeL: 10, x: -3, z: 1.5, hand: [9, 62, -22], headRot: 15, headFlex: -10 },
-  d2: { yaw: 34, pitch: -40, lat: -17, rot: 16, kneeL: 15, x: -7, z: 3, hand: [12, 50, -20], headRot: 30, headFlex: -20 },
-  bottom: { yaw: 38, pitch: -66, lat: -26, rot: 28, kneeL: 22, x: -10, z: 4, hand: [14, 36, -19], headRot: 40, headFlex: -25 },
-  bottomHold: { yaw: 38.5, pitch: -67.5, lat: -26.5, rot: 29, kneeL: 22.5, x: -10.2, z: 4.1, hand: [14, 34.5, -19], headRot: 40, headFlex: -25 },
+  d2: { yaw: 34, pitch: -40, lat: -17, rot: 30, kneeL: 15, x: -7, z: 3, hand: [12, 50, -20], headRot: 45, headFlex: -30 },
+  bottom: { yaw: 38, pitch: -66, lat: -26, rot: 50, kneeL: 22, x: -10, z: 4, hand: [14, 36, -19], headRot: 65, headFlex: -40 },
+  bottomHold: { yaw: 38.5, pitch: -67.5, lat: -26.5, rot: 51, kneeL: 22.5, x: -10.2, z: 4.1, hand: [14, 34.5, -19], headRot: 65, headFlex: -40 },
 };
 const poses = {};
 let prevArm = null, prevL = null;
