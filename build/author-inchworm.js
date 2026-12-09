@@ -107,10 +107,13 @@ let hr = X0, hl = X0;
 steps.push({ r: hr, l: hl });
 for (let i = 0; i < NSTEP; i++) { hr = r1(X0 + DX * (i + 1)); steps.push({ r: hr, l: hl, moved: 'r' }); hl = r1(X0 + DX * (i + 1)); steps.push({ r: hr, l: hl, moved: 'l' }); }
 // per hand-position key: knee, spine and foot pitch blend from the fold to the plank with the reach fraction
-const keyFor = (st, i) => {
-  const f = ((st.r + st.l) / 2 - X0) / (XP - X0);
+// GYM-242: the last hand plant keeps the hips high (body blend capped near the previous plant's) and the hips then lower
+// into the plank over about 0.6 s (plankHold), instead of dropping 21 cm on the last hand step.
+const FCAP = 0.9;
+const keyFor = (st, i, plank = false) => {
+  const f = plank ? 1 : Math.min(FCAP, ((st.r + st.l) / 2 - X0) / (XP - X0));
   return { pitch0: lerp(-125, -72, f), spine: { l5: r1(lerp(24, 0, f)), t12: r1(lerp(18, 0, f)), t6: r1(lerp(12, 2, f)) }, knee: r1(lerp(32, 6, f)), footPitch: r1(f < 0.15 ? 0 : Math.min(BALL, lerp(0, BALL, (f - 0.15) / 0.75))),
-    hands: { r: [st.r, HZ], l: [st.l, -HZ] }, over: i === steps.length - 1, neck: lerp(-6, -14, f), x0: lerp(20, 60, f), y0: lerp(75, 55, f), hipX: lerp(HX0, HXP, f), hipW: 0.1 + 0.5 * (1 - f) };
+    hands: { r: [st.r, HZ], l: [st.l, -HZ] }, over: plank, neck: lerp(-6, -14, f), x0: lerp(20, 60, f), y0: lerp(75, 55, f), hipX: lerp(HX0, HXP, f), hipW: 0.1 + 0.5 * (1 - f) };
 };
 const poses = { stand, hinge }, plantNames = [], info = {};
 let prevBody = null;
@@ -133,15 +136,15 @@ steps.forEach((st, i) => {
   prevBody = s.p;
 });
 const last = plantNames[plantNames.length - 1];
-poses.plankHold = clone(poses[last]);
+{ const i = steps.length - 1, k = keyFor(steps[i], i, true); k.guess = sols[i].x; const s = solveKey(k); poses.plankHold = arms(s.p, k); info.plankHold = { cost: s.cost, pitch: s.spec.pitch }; }
 /* ---------------- Timeline: out, hold, back (reverse), rise ---------------- */
 const keyframes = [{ t: 0, pose: 'stand' }, { t: 0.6, pose: 'stand' }, { t: 1.2, pose: 'hinge' }, { t: 1.8, pose: 'h0' }];
 const outSeq = []; for (let i = 1; i < steps.length; i++) outSeq.push(`m${i}`, `h${i}`);
-const DT = (4.2 - 1.8) / outSeq.length;
+const DT = 0.14, DTB = 0.14; // walk out and back 2.24 s each
 outSeq.forEach((nm, j) => keyframes.push({ t: +(1.8 + DT * (j + 1)).toFixed(3), pose: nm }));
-keyframes.push({ t: 5.0, pose: 'plankHold' });
+keyframes.push({ t: 4.6, pose: 'plankHold' }, { t: 5.0, pose: 'plankHold' }, { t: 5.4, pose: last }); // hips lower, hold, hips rise
 const backSeq = outSeq.slice().reverse().slice(1).concat(['h0']).map((n) => n.replace(/^m/, 'b'));   // b8, h7, b7, ... h0
-backSeq.forEach((nm, j) => keyframes.push({ t: +(5.0 + DT * (j + 1)).toFixed(3), pose: nm }));
+backSeq.forEach((nm, j) => keyframes.push({ t: +(5.4 + DTB * (j + 1)).toFixed(3), pose: nm }));
 keyframes.push({ t: 8.0, pose: 'hinge' }, { t: 8.6, pose: 'stand' }, { t: 9.2, pose: 'stand' });
 const ex = H.module_(meta, contacts, poses, keyframes);
 const trunkAt = (p) => { const W = L.fk(p, contacts); return V.angle(V.sub(W.neck_c7.p, W.pelvis.p), [0, 1, 0]); };
@@ -162,7 +165,7 @@ F.setKin(ex, 'Fold', 'Standing', `Hands ${Math.round(X0 - BALLX)} cm ahead of th
 F.setKin(ex, 'Plank', '–', `Hands under the shoulders, ${Math.round(XP - BALLX)} cm ahead of the balls of the feet; hips within ${F.deg(line(Wp))} of the shoulder-ankle line, knees ${F.deg(kneeOf(Wp, 'r'))}`);
 F.setKin(ex, 'Hand steps', '–', `${NSTEP} steps per hand of ${Math.round(DX)} cm, alternating (right first), hands lifting about 6 cm`);
 F.setKin(ex, 'Feet', 'Flat', `Stay put; heels rise to a ${BALL}° foot pitch on the balls in the plank (ankle ${Math.round(rep.dorsi[0])}° to ${Math.round(rep.dorsi[1])}°)`);
-F.setKin(ex, 'Tempo', 'Stand 0.6 s', '1.2 s fold, 2.4 s walk out, 0.8 s plank, 2.4 s walk back, 1.2 s rise');
+F.setKin(ex, 'Tempo', 'Stand 0.6 s', '1.2 s fold, 2.2 s walk out, 0.55 s hips lower, 0.4 s plank, 0.4 s hips rise, 2.2 s walk back, 0.35 s to the hinge, 0.6 s rise');
 console.log(`Inchworm: wrote ${L.write(ex)}\n  ${JSON.stringify(rep)}\n  sweep ${JSON.stringify({ slide: sw.slide, slideAt: sw.slideAt, floor: sw.floor, floorAt: sw.floorAt })} XP ${XP}\n  ${JSON.stringify(info)}`);
 rep.slide = 0;
 F.CA.guard('inchworm', rep, [sw.slide > 0.05 && `planted hand slides ${sw.slide} (${sw.slideAt})`, rep.dorsi[1] > 35.5 && `ankle past dorsiflexion (${rep.dorsi[1]})`]);

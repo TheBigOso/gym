@@ -119,18 +119,24 @@ add('squat', { root: [START - +(process.env.SX || 10)], freeY: true, knee: { r: 
 // high plank with the hands on the same spots (POSES.plank shifted)
 const pk = POSES.plank(); { const W = L.fk(pk.pose); const dx = HX - W.wrist_r.p[0]; pk.pose.root.pos[0] = r1(pk.pose.root.pos[0] + dx); }
 P.plank = clone(pk.pose); P.plank.ch.ankle_r = { dorsi: 30.5 }; P.plank.ch.ankle_l = { dorsi: 30.5 }; P.plank.ch.neck_c7 = { rot: 0, flex: 14 }; P.plank.ch.head_c1 = { rot: 0, flex: 16 }; P.plank.ik = { leg_r: { target: T0r.slice(), weight: 0 }, leg_l: { target: T0l.slice(), weight: 0 } };
-// tuck: halfway, hips high, knees pulled in, feet off the floor
+// tuck: halfway, knees pulled in, feet just off the floor. GYM-242: the hips rise only 6 cm (was 24) so the planted hands stay
+// on the floor; the kick key below carries the feet back clear of the floor before they land on the balls of the feet.
 { const a = P.squat, b = P.plank, t = clone(a);
-  t.root.pos = [r1((a.root.pos[0] + b.root.pos[0]) / 2), r1(Math.max(a.root.pos[1], b.root.pos[1]) + +(process.env.TU || 24)), 0]; t.root.rot = { pitch: r1((a.root.rot.pitch + b.root.rot.pitch) / 2 - 5), roll: 0 };
-  for (const s of ['r', 'l']) { t.ch[`hip_${s}`] = { flex: 100, abd: 0, rot: 0 }; t.ch[`knee_${s}`] = { flex: 120 }; t.ch[`ankle_${s}`] = { dorsi: -30 }; }
+  t.root.pos = [r1((a.root.pos[0] + b.root.pos[0]) / 2), r1(Math.max(a.root.pos[1], b.root.pos[1]) + +(process.env.TU || 6)), 0]; t.root.rot = { pitch: r1((a.root.rot.pitch + b.root.rot.pitch) / 2 - 5), roll: 0 };
+  for (const s of ['r', 'l']) { t.ch[`hip_${s}`] = { flex: 110, abd: 0, rot: 0 }; t.ch[`knee_${s}`] = { flex: 125 }; t.ch[`ankle_${s}`] = { dorsi: 5 }; }
   t.ik = { leg_r: { target: T0r.slice(), weight: 0 }, leg_l: { target: T0l.slice(), weight: 0 } }; P.tuck = t; }
+// kick: legs almost straight, hips 10 cm above the plank line, so the feet land on the balls of the feet from just above
+{ const a = P.tuck, b = P.plank, k = clone(a), mix = (x, y) => r1((x + y) / 2);
+  k.root.pos = [mix(a.root.pos[0], b.root.pos[0]), r1(mix(a.root.pos[1], b.root.pos[1]) + 10), 0]; k.root.rot = { pitch: mix(a.root.rot.pitch, b.root.rot.pitch), roll: 0 };
+  for (const s of ['r', 'l']) { k.ch[`hip_${s}`] = { flex: 15, abd: 0, rot: 0 }; k.ch[`knee_${s}`] = { flex: 20 }; k.ch[`ankle_${s}`] = { dorsi: 10 }; }
+  P.kick = k; }
 for (const [n, p] of Object.entries(P)) { const W = L.fk(p); rep.push(`${n.padEnd(9)} root ${p.root.pos.map((v) => v.toFixed(1)).join(',')} kneeR ${p.ch.knee_r.flex} hipR ${p.ch.hip_r.flex} dorsiR ${p.ch.ankle_r.dorsi} err ${(p._err || []).join(' ')} minY ${L.shapeMinY(W).y.toFixed(2)}`); delete p._cost; delete p._err; }
 // hands: planted from the squat through the plank, free otherwise
-for (const n of Object.keys(P)) P[n] = handsAt(P[n], ['squat', 'tuck', 'plank'].includes(n) ? 1 : 0);
+for (const n of Object.keys(P)) P[n] = handsAt(P[n], ['squat', 'tuck', 'kick', 'plank'].includes(n) ? 1 : 0);
 
 /* ---------- Keyframes ---------- */
 const keyframes = [
-  { t: 0, pose: 'stand' }, { t: 0.5, pose: 'stand' }, { t: 0.78, pose: 'dip' }, { t: 1.0, pose: 'squat' }, { t: 1.2, pose: 'tuck' }, { t: 1.4, pose: 'plank' }, { t: 1.6, pose: 'plank' }, { t: 1.8, pose: 'tuck' }, { t: 2.0, pose: 'squat' },
+  { t: 0, pose: 'stand' }, { t: 0.5, pose: 'stand' }, { t: 0.78, pose: 'dip' }, { t: 1.0, pose: 'squat' }, { t: 1.15, pose: 'tuck' }, { t: 1.28, pose: 'kick' }, { t: 1.4, pose: 'plank' }, { t: 1.6, pose: 'plank' }, { t: 1.72, pose: 'kick' }, { t: 1.85, pose: 'tuck' }, { t: 2.0, pose: 'squat' },
   { t: 2.3, pose: 'dip' }, { t: 2.7, pose: 'stand' }, { t: 3.0, pose: 'stand' },
 ];
 const Wp = L.fk(P.plank, contacts), Ws = L.fk(P.squat, contacts);
