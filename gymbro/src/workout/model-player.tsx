@@ -62,8 +62,8 @@ function loadModel(source: number): Promise<Loaded> {
 }
 
 /**
- * A wall the body leans on (standing calf raise) would hide the body from the front, so it is drawn see-through.
- * scripts/thumbs/render.html does the same.
+ * A wall the body leans on (standing calf raise) would hide the body from the front, so it is always drawn see-through.
+ * scripts/thumbs/render.html does the same. Other parts turn see-through only in the angles they block (showSeeThrough).
  */
 function seeThroughWalls(scene: object) {
   const wall = (scene as { getObjectByName: (name: string) => { traverse: (visit: (o: never) => void) => void } | undefined }).getObjectByName('wall');
@@ -74,6 +74,58 @@ function seeThroughWalls(scene: object) {
     material.opacity = 0.25;
     material.depthWrite = false;
     part.material = material;
+  });
+}
+
+/** A three.js mesh as the see-through rule needs it (typed loosely, like the rest of the scene graph here). */
+type Part = {
+  isMesh?: boolean;
+  isSkinnedMesh?: boolean;
+  name: string;
+  parent: Part | null;
+  material?: { clone: () => object };
+  userData: { solid?: object; ghost?: object };
+  traverse: (visit: (o: Part) => void) => void;
+};
+
+/**
+ * The id scripts/thumbs/render.html gives a part (meshIds there): its own name, or the nearest named group and its
+ * place among that group's unnamed meshes.
+ */
+function seeThroughId(part: Part): string {
+  if (part.name) return part.name;
+  let group = part.parent;
+  while (group && !group.name) group = group.parent;
+  if (!group) return '';
+  const list: Part[] = [];
+  group.traverse((m) => {
+    if (m.isMesh && !m.isSkinnedMesh && !m.name) list.push(m);
+  });
+  return `${group.name}.${list.indexOf(part)}`;
+}
+
+/**
+ * Draws the parts that stand between the camera and the body in this angle see-through (frame.seeThrough, worked out
+ * by scripts/render-thumbs.py: a cable tower in front, a pull-up upright or a barbell plate in the Side view) and every
+ * other part solid again.
+ */
+function showSeeThrough(scene: object, ids: readonly string[]) {
+  (scene as Part).traverse((part) => {
+    if (!part.isMesh || part.isSkinnedMesh || !part.material) return;
+    const data = part.userData;
+    data.solid ??= part.material;
+    if (ids.includes(seeThroughId(part))) {
+      if (!data.ghost) {
+        const ghost = (data.solid as { clone: () => object }).clone() as { transparent: boolean; opacity: number; depthWrite: boolean };
+        ghost.transparent = true;
+        ghost.opacity = 0.25;
+        ghost.depthWrite = false;
+        data.ghost = ghost;
+      }
+      part.material = data.ghost as Part['material'];
+    } else {
+      part.material = data.solid as Part['material'];
+    }
   });
 }
 
@@ -131,12 +183,14 @@ function Scene({
     invalidate();
   }, [seek, loaded, invalidate]);
 
-  // Front, Side or Back, refitted whenever the box changes size.
+  // Front, Side or Back, refitted whenever the box changes size, with the parts that hide the body in that angle see-through.
   useEffect(() => {
-    const view = model.angle === 'Front' ? frame.views.front : model.angle === 'Side' ? frame.views.side : frame.views.back;
+    const key = model.angle === 'Front' ? 'front' : model.angle === 'Side' ? 'side' : 'back';
+    const view = frame.views[key];
+    showSeeThrough(loaded.scene, frame.seeThrough?.[key] ?? []);
     placeCamera(camera as Parameters<typeof placeCamera>[0], frame, view, size.width / Math.max(1, size.height));
     invalidate();
-  }, [camera, frame, model.angle, size.width, size.height, invalidate]);
+  }, [camera, frame, loaded, model.angle, size.width, size.height, invalidate]);
 
   useFrame((_state: unknown, delta: number) => {
     const current = mixer.current;
