@@ -10,7 +10,7 @@ import { Button, TextLink } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { colors, fonts, spacing, type } from '@/constants/theme';
 
-import { passwordRuleProblem } from './rules';
+import { messages, passwordRuleProblem } from './rules';
 import type { Outcome } from './server';
 
 export function NewPasswordStep({
@@ -42,7 +42,7 @@ export function NewPasswordStep({
       <Text accessibilityRole="header" style={styles.title}>
         Set a new password
       </Text>
-      <Text style={type.small}>At least 12 characters, with a letter, a number and a symbol.</Text>
+      <Text style={type.small}>{messages.passwordRuleHint}</Text>
       <TextField
         label="New password"
         testID="new-password"

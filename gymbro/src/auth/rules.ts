@@ -11,6 +11,8 @@ export const messages = {
   passwordLinkSent: 'Check your email for a link to set a new password.',
   signInLinkSent: 'Check your email for a sign-in link.',
   standInNote: ' (Stand-in: no email is sent in this build.)',
+  /** The password rule in one line, under the password box on Create account and Set a new password (GYM-101). */
+  passwordRuleHint: 'At least 12 characters, with a letter, a number and a symbol.',
 } as const;
 
 /** Something, an at sign, something, a dot, something, and no spaces. */
