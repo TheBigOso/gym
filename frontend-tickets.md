@@ -5068,6 +5068,64 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-227 Create account opens its own screen
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 1 Sign in
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, while testing on his Pixel): "When I press Create account, a screen should pop up asking me to put in my email address and my password. And when I press Forgot password, it should ask me to type in the email address, the exact same way as Create account. Can we create that right now?" The Forgot password half is GYM-228.
+- Until now Create account worked from the sign-in form itself (the email and password boxes there, and the 13 or older box under Sign in). Where GYM-97 or GYM-101 say the button sits on the sign-in form, this ticket wins.
+- The sign-in form keeps the email and password boxes, Sign in, the email link, and Apple, Google and Facebook. The 13 or older box moves to the Create account step.
+- Pressing Create account opens a Create account step on the same screen, with the same look as the sign-in form: the Email box (filled with whatever was typed on the sign-in form), the Password box with the password rule under it (GYM-101), the "I am 13 or older" box, the Create account button, and Back to sign in. The phone's back button also returns to the sign-in form. The email typed on the step is carried back.
+- Server on: auth.signUp. When no session comes back (email confirm on), the step says "Check your email to confirm your account." When Supabase answers with a user that has no identities (the email already has an account), the step says plainly that an account with that email already exists and offers Sign in and Forgot password beside it. Ryan asked for this plain message; it means the Create account step tells whether an email has an account, which the sign-in form itself still never does (GYM-97).
+- Switch off: the existing stand-in, which goes on to pick a profile name.
+- Supabase's email limit (over_email_send_rate_limit, 429) reads "Too many emails just now. Try again in a few minutes." on every call that sends an email: Create account, the email link and Forgot password.
+- Phone, tablet and desktop layouts; keyboard focus and screen reader labels as on the sign-in form.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: open the step, the email carried both ways, every password rule message, the 13 or older box (also with Space), Create account going on to pick a profile name (switch off), Back.
+- Edge cases: an email that already has an account (server on, unit test), the email limit (unit test), no email typed (the cursor starts in the Email box), a good email typed (the cursor starts in the Password box).
+- Formatting checked 10 times at phone, tablet and desktop: `scripts/check-sign-in.py`.
+**Function review** (each is checked before release, per GYM-80)
+- Create account asks for the email and password on its own step, and an email that already has an account is told so plainly with Sign in and Forgot password offered.
+**Acceptance**
+- [ ] Pressing Create account opens a step asking for the email and the password. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-227.1 has passed.
+**Skill tasks**
+- [x] GYM-227.0 skill:expo-app: Built on branch gym227-signup-screens (change note `docs/changes/GYM-227-signup-screens.md`).
+- [ ] GYM-227.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above, including on Ryan's Pixel with the server on.
+- [ ] GYM-227.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-228 Forgot password opens its own screen
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 1 Sign in
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, while testing on his Pixel): "When I press Create account, a screen should pop up asking me to put in my email address and my password. And when I press Forgot password, it should ask me to type in the email address, the exact same way as Create account. Can we create that right now?" The Create account half is GYM-227.
+- Until now Forgot password sent the link straight from the email typed on the sign-in form.
+- Pressing Forgot password opens its own step on the same screen, with the same look as Create account: a line saying what happens, the Email box (filled with whatever was typed on the sign-in form), the Send reset link button, and Back to sign in. The phone's back button also returns to the sign-in form. The email typed on the step is carried back.
+- Server on: resetPasswordForEmail with the same redirect as before, then "Check your email for a link to set a new password." The email limit (over_email_send_rate_limit, 429) reads "Too many emails just now. Try again in a few minutes."
+- Switch off: a stand-in confirmation that says no email is sent in this build.
+- Phone, tablet and desktop layouts; keyboard focus and screen reader labels as on the sign-in form.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: open the step, the email carried both ways, Send reset link with no email, a wrong email and a good one, Enter in the Email box, Back.
+- Edge cases: the email limit (unit test), the redirect address (unit test).
+- Formatting checked 10 times at phone, tablet and desktop: `scripts/check-sign-in.py`.
+**Function review** (each is checked before release, per GYM-80)
+- Forgot password asks for the email on its own step and sends the reset link with the right redirect.
+**Acceptance**
+- [ ] Pressing Forgot password opens a step asking for the email. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-228.1 has passed.
+**Skill tasks**
+- [x] GYM-228.0 skill:expo-app: Built on branch gym227-signup-screens (change note `docs/changes/GYM-227-signup-screens.md`).
+- [ ] GYM-228.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above, including on Ryan's Pixel with the server on.
+- [ ] GYM-228.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

@@ -1,5 +1,10 @@
 /**
- * Screen 1, Sign in (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-148).
+ * Screen 1, Sign in (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-148, GYM-227, GYM-228).
+ *
+ * Create account and Forgot password each open their own step on this screen (GYM-227, GYM-228, Ryan 2026-12-08):
+ * Create account asks for the email, the password, and the 13 or older box; Forgot password asks for the email
+ * and sends the reset link. The email typed on one step is carried to the next. Back (the link, or the phone's
+ * back button) returns to the sign-in form.
  *
  * Switch off (the default): everything that needs the server is a stand-in. Pressing Sign in or Create account
  * lets the person in as a test user, and Apple, Google and Facebook only say they are not connected yet.
@@ -15,6 +20,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -93,7 +99,10 @@ function goOnward(session: Session, toDeveloper: boolean) {
   router.replace(href(session.plan === 'pro' || session.noAdsToday ? screens.home.path : screens.ad.path));
 }
 
-type Step = 'sign-in' | 'profile-name' | 'mfa' | 'new-password';
+type Step = 'sign-in' | 'create-account' | 'forgot-password' | 'profile-name' | 'mfa' | 'new-password';
+
+/** The steps the person moves between by themselves (the rest come from the server, or from the stand-in). */
+type FormStep = 'sign-in' | 'create-account' | 'forgot-password';
 
 /** The step the server says this person is on, or null for the sign-in form. */
 function serverStep(snap: AuthSnapshot | null): Step | null {
@@ -116,8 +125,31 @@ export default function SignInScreen() {
   const [linkMessage, setLinkMessage] = useState<string | null>(
     auth && typeof params.error_description === 'string' ? params.error_description : null
   );
-  const step: Step = auth ? (serverStep(snap) ?? 'sign-in') : localStep;
+  // One email for every step, so what was typed on one is there on the next (GYM-227, GYM-228).
+  const [email, setEmail] = useState('');
+  const fromServer = auth ? serverStep(snap) : null;
+  const step: Step = fromServer ?? (auth && localStep === 'profile-name' ? 'sign-in' : localStep);
   const ready = snap?.stage === 'ready' && !snap.recovering;
+  const goTo = (next: FormStep) => setStep(next);
+
+  // Server builds: once the server takes over (pick a profile name, two-factor), signing out later lands on the
+  // sign-in form, not on the step the person was on before.
+  // (Set while rendering, the React way to follow a changed value without an extra effect pass.)
+  const [lastFromServer, setLastFromServer] = useState<Step | null>(fromServer);
+  if (fromServer !== lastFromServer) {
+    setLastFromServer(fromServer);
+    if (fromServer) setStep('sign-in');
+  }
+
+  // Android: the phone's back button on Create account or Forgot password returns to the sign-in form.
+  useEffect(() => {
+    if (step !== 'create-account' && step !== 'forgot-password') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setStep('sign-in');
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
 
   // Server builds: once the person is through every step (and session.ts has their facts), send them on.
   useEffect(() => {
@@ -154,9 +186,24 @@ export default function SignInScreen() {
           // A new message from a returned link starts the form again with it showing.
           key={linkMessage ?? ''}
           wide={wide}
-          onNewAccount={() => setStep('profile-name')}
+          email={email}
+          setEmail={setEmail}
+          onCreateAccount={() => goTo('create-account')}
+          onForgotPassword={() => goTo('forgot-password')}
           startMessage={linkMessage}
         />
+      ) : null}
+      {step === 'create-account' ? (
+        <CreateAccountStep
+          email={email}
+          setEmail={setEmail}
+          onBack={() => goTo('sign-in')}
+          onForgotPassword={() => goTo('forgot-password')}
+          onNewAccount={() => setStep('profile-name')}
+        />
+      ) : null}
+      {step === 'forgot-password' ? (
+        <ForgotPasswordStep email={email} setEmail={setEmail} onBack={() => goTo('sign-in')} />
       ) : null}
       {step === 'profile-name' ? <ProfileNameStep onBack={() => setStep('sign-in')} /> : null}
       {step === 'mfa' && auth && MfaStep ? (
@@ -219,42 +266,75 @@ export default function SignInScreen() {
   );
 }
 
+type Said = { text: string; problem: boolean } | null;
+
+/**
+ * One call to the server at a time for a step; a refusal is shown, a note (for example "check your email") too.
+ * Gives back `busy` so the step can show it on its button.
+ */
+function useRunner(say: (text: string, problem?: boolean) => void) {
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = (
+    work: () => Promise<import('@/auth/server').Outcome>,
+    done?: () => void,
+    refused?: (answer: { message: string; code?: string }) => void,
+  ) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    void work()
+      .then((answer) => {
+        if (!answer.ok) {
+          say(answer.message);
+          refused?.(answer);
+        } else if (answer.note) say(answer.note, false);
+        else done?.();
+      })
+      .finally(() => {
+        busyRef.current = false;
+        setBusy(false);
+      });
+  };
+  return { run, busy };
+}
+
+/** The message line every step has: read out by screen readers as soon as it changes. */
+function MessageLine({ message, testID, inRow = false }: { message: Said; testID: string; inRow?: boolean }) {
+  return (
+    <Text
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      testID={testID}
+      style={[styles.message, inRow && styles.messageInRow, message && !message.problem && styles.messageNote]}>
+      {message?.text ?? ''}
+    </Text>
+  );
+}
+
 function SignInForm({
   wide,
-  onNewAccount,
+  email,
+  setEmail,
+  onCreateAccount,
+  onForgotPassword,
   startMessage,
 }: {
   wide: boolean;
-  onNewAccount: () => void;
+  email: string;
+  setEmail: (value: string) => void;
+  onCreateAccount: () => void;
+  onForgotPassword: () => void;
   startMessage?: string | null;
 }) {
   const { plan } = useSession();
   const emailRef = useRef<TextFieldHandle>(null);
   const passwordRef = useRef<TextFieldHandle>(null);
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [ageOk, setAgeOk] = useState(false);
-  const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(
-    startMessage ? { text: startMessage, problem: true } : null
-  );
-  const busy = useRef(false);
+  const [message, setMessage] = useState<Said>(startMessage ? { text: startMessage, problem: true } : null);
 
   const say = (text: string, problem = true) => setMessage({ text, problem });
-
-  /** Server builds: one call at a time; a refusal is shown, a note (for example "check your email") too. */
-  const run = (work: () => Promise<import('@/auth/server').Outcome>, done?: () => void) => {
-    if (busy.current) return;
-    busy.current = true;
-    void work()
-      .then((answer) => {
-        if (!answer.ok) say(answer.message);
-        else if (answer.note) say(answer.note, false);
-        else done?.();
-      })
-      .finally(() => {
-        busy.current = false;
-      });
-  };
+  const { run } = useRunner(say);
 
   const focusBox = (ref: { current: TextFieldHandle | null }) => ref.current?.focus();
 
@@ -289,27 +369,6 @@ function SignInForm({
     afterSignIn(); // Stand-in: the real check against the server comes with GYM-97.1.
   };
 
-  const createAccount = () => {
-    if (!checkEmailAndPassword()) return;
-    const rule = passwordRuleProblem(password);
-    if (rule) {
-      say(rule);
-      focusBox(passwordRef);
-      return;
-    }
-    if (!ageOk) {
-      say(messages.tickAge);
-      return;
-    }
-    setMessage(null);
-    if (auth) {
-      // With a session back, the server's step (pick a profile name) shows by itself.
-      run(() => auth.signUp(email, password));
-      return;
-    }
-    onNewAccount(); // Stand-in: no confirm email yet. A new account goes on to pick a profile name.
-  };
-
   const emailLink = () => {
     const problem = emailProblem(email);
     if (problem) {
@@ -322,20 +381,6 @@ function SignInForm({
       return;
     }
     say(messages.signInLinkSent + messages.standInNote, false);
-  };
-
-  const forgotPassword = () => {
-    const problem = emailProblem(email);
-    if (problem) {
-      say(problem);
-      focusBox(emailRef);
-      return;
-    }
-    if (auth) {
-      run(() => auth.sendPasswordReset(email), () => say(messages.passwordLinkSent, false));
-      return;
-    }
-    say(messages.passwordLinkSent + messages.standInNote, false);
   };
 
   const notConnected = (which: string) =>
@@ -356,7 +401,7 @@ function SignInForm({
   };
 
   return (
-    <View style={styles.form}>
+    <View style={styles.form} testID="sign-in-step">
       {wide ? (
         <Text accessibilityRole="header" style={styles.formTitle}>
           Sign in
@@ -405,24 +450,216 @@ function SignInForm({
         onSubmitEditing={signIn}
       />
       <View style={styles.messageRow}>
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole="alert"
-          testID="sign-in-message"
-          style={[styles.message, message && !message.problem && styles.messageNote]}>
-          {message?.text ?? ''}
-        </Text>
-        <TextLink label="Forgot password?" testID="forgot-password" onPress={forgotPassword} />
+        <MessageLine message={message} testID="sign-in-message" inRow />
+        {/* Opens its own step with the email carried over (GYM-228). */}
+        <TextLink label="Forgot password?" testID="forgot-password" onPress={onForgotPassword} />
       </View>
       <Button label="Sign in" variant="primary" testID="sign-in" onPress={signIn} />
-      <CheckBox label="I am 13 or older" testID="age-ok" checked={ageOk} onChange={setAgeOk} />
       <View style={styles.linkRow}>
-        <TextLink label="Create account" testID="create-account" onPress={createAccount} />
+        {/* Opens its own step with the email carried over (GYM-227). */}
+        <TextLink label="Create account" testID="create-account" onPress={onCreateAccount} />
         <TextLink label="Email me a sign-in link" testID="email-link" onPress={emailLink} />
       </View>
       {TestBox && !auth ? (
         <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * Create account, its own step (GYM-227, GYM-101). Email, password with the rule under it, the 13 or older box and
+ * the Create account button. Switch on: auth.signUp; with email confirm on no session comes back, so the step
+ * says to check the email; an email that already has an account is told so plainly, with Sign in and Forgot
+ * password beside it. Switch off: the stand-in goes on to pick a profile name.
+ */
+function CreateAccountStep({
+  email,
+  setEmail,
+  onBack,
+  onForgotPassword,
+  onNewAccount,
+}: {
+  email: string;
+  setEmail: (value: string) => void;
+  onBack: () => void;
+  onForgotPassword: () => void;
+  onNewAccount: () => void;
+}) {
+  const emailRef = useRef<TextFieldHandle>(null);
+  const passwordRef = useRef<TextFieldHandle>(null);
+  const [password, setPassword] = useState('');
+  const [ageOk, setAgeOk] = useState(false);
+  const [message, setMessage] = useState<Said>(null);
+  const [exists, setExists] = useState(false);
+  const say = (text: string, problem = true) => setMessage({ text, problem });
+  const { run, busy } = useRunner(say);
+  // A good email carried over from the sign-in form: the cursor starts in the password box instead.
+  const [startInPassword] = useState(() => emailProblem(email) === null);
+
+  const create = () => {
+    setExists(false);
+    const emailMessage = emailProblem(email);
+    if (emailMessage) {
+      say(emailMessage);
+      emailRef.current?.focus();
+      return;
+    }
+    if (!password) {
+      say(messages.passwordFirst);
+      passwordRef.current?.focus();
+      return;
+    }
+    const rule = passwordRuleProblem(password);
+    if (rule) {
+      say(rule);
+      passwordRef.current?.focus();
+      return;
+    }
+    if (!ageOk) {
+      say(messages.tickAge);
+      return;
+    }
+    setMessage(null);
+    if (auth) {
+      // With a session back, the server's step (pick a profile name) shows by itself.
+      run(
+        () => auth.signUp(email, password),
+        undefined,
+        (answer) => setExists(answer.code === 'user_already_exists' || answer.code === 'email_exists'),
+      );
+      return;
+    }
+    onNewAccount(); // Stand-in: no confirm email yet. A new account goes on to pick a profile name.
+  };
+
+  return (
+    <View style={styles.form} testID="create-account-step">
+      <Text accessibilityRole="header" style={styles.formTitle}>
+        Create account
+      </Text>
+      <TextField
+        ref={emailRef}
+        label="Email"
+        testID="signup-email"
+        value={email}
+        onChangeText={(text) => {
+          setEmail(text);
+          setExists(false);
+        }}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
+        autoFocus={!startInPassword}
+        returnKeyType="next"
+        blurOnSubmit={false}
+        onSubmitEditing={() => passwordRef.current?.focus()}
+      />
+      <TextField
+        ref={passwordRef}
+        label="Password"
+        testID="signup-password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Pick a password"
+        secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        autoFocus={startInPassword}
+        returnKeyType="go"
+        blurOnSubmit={false}
+        onSubmitEditing={create}
+      />
+      <Text style={type.small} testID="signup-password-rule">
+        {messages.passwordRuleHint}
+      </Text>
+      <CheckBox label="I am 13 or older" testID="age-ok" checked={ageOk} onChange={setAgeOk} />
+      <MessageLine message={message} testID="create-account-message" />
+      {exists ? (
+        <View style={styles.linkRow} testID="signup-exists">
+          <TextLink label="Sign in" testID="signup-exists-sign-in" onPress={onBack} />
+          <TextLink label="Forgot password?" testID="signup-exists-forgot" onPress={onForgotPassword} />
+        </View>
+      ) : null}
+      <Button
+        label={busy ? 'Creating account...' : 'Create account'}
+        variant="primary"
+        testID="create-account-submit"
+        onPress={create}
+      />
+      <View style={styles.linkRow}>
+        <TextLink label="Back to sign in" testID="create-account-back" onPress={onBack} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Forgot password, its own step (GYM-228). The email box and Send reset link. Switch on: resetPasswordForEmail with
+ * the same redirect as before, then a plain confirmation; the email limit reads "Too many emails just now".
+ * Switch off: a stand-in confirmation.
+ */
+function ForgotPasswordStep({
+  email,
+  setEmail,
+  onBack,
+}: {
+  email: string;
+  setEmail: (value: string) => void;
+  onBack: () => void;
+}) {
+  const emailRef = useRef<TextFieldHandle>(null);
+  const [message, setMessage] = useState<Said>(null);
+  const say = (text: string, problem = true) => setMessage({ text, problem });
+  const { run, busy } = useRunner(say);
+
+  const send = () => {
+    const problem = emailProblem(email);
+    if (problem) {
+      say(problem);
+      emailRef.current?.focus();
+      return;
+    }
+    if (auth) {
+      run(() => auth.sendPasswordReset(email), () => say(messages.passwordLinkSent, false));
+      return;
+    }
+    say(messages.passwordLinkSent + messages.standInNote, false);
+  };
+
+  return (
+    <View style={styles.form} testID="forgot-password-step">
+      <Text accessibilityRole="header" style={styles.formTitle}>
+        Forgot password
+      </Text>
+      <Text style={type.small}>Type your email and we will send you a link to set a new password.</Text>
+      <TextField
+        ref={emailRef}
+        label="Email"
+        testID="forgot-email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
+        autoFocus
+        returnKeyType="send"
+        blurOnSubmit={false}
+        onSubmitEditing={send}
+      />
+      <MessageLine message={message} testID="forgot-password-message" />
+      <Button label={busy ? 'Sending...' : 'Send reset link'} variant="primary" testID="forgot-send" onPress={send} />
+      <View style={styles.linkRow}>
+        <TextLink label="Back to sign in" testID="forgot-back" onPress={onBack} />
+      </View>
     </View>
   );
 }
@@ -549,7 +786,8 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.xs },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
   messageRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: spacing.md },
-  message: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 18, color: '#FFA35C' },
+  message: { minWidth: 0, minHeight: 18, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 18, color: '#FFA35C' },
+  messageInRow: { flex: 1 },
   messageNote: { color: colors.textMuted },
   linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
 });

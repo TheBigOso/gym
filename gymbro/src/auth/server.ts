@@ -50,10 +50,12 @@ export type TwoFactorStart =
 export const authMessages = {
   wrongLogin: 'Wrong email or password.',
   offline: 'No connection. Check your signal and try again.',
-  confirmEmail: 'Check your email and tap the link to confirm your account.',
+  confirmEmail: 'Check your email to confirm your account.',
   notConfirmed: 'Confirm your email first: tap the link we sent you.',
-  exists: 'An account with this email already exists. Sign in instead.',
+  exists: 'An account with this email already exists. Sign in, or reset your password if you forgot it.',
   tooMany: 'Too many tries. Wait a minute and try again.',
+  /** Supabase's over_email_send_rate_limit (429) on anything that sends an email (GYM-227, GYM-228). */
+  emailRateLimit: 'Too many emails just now. Try again in a few minutes.',
   wrongCode: 'That code is not right. Check your authenticator app and try again.',
   codeFirst: 'Enter the 6 digit code from your authenticator app.',
   nameFull: 'Every number for that name is taken. Pick another name.',
@@ -79,7 +81,7 @@ export type AuthClient = {
     onAuthStateChange(cb: (event: string, session: SessionLike | null) => void): { data: { subscription: { unsubscribe(): void } } };
     signInWithPassword(c: { email: string; password: string }): Promise<{ data: { session: SessionLike | null }; error: AuthError }>;
     signUp(c: { email: string; password: string; options?: { emailRedirectTo?: string } }): Promise<{
-      data: { session: SessionLike | null; user: unknown };
+      data: { session: SessionLike | null; user: { identities?: unknown[] | null } | null };
       error: AuthError;
     }>;
     signInWithOtp(c: { email: string; options?: { emailRedirectTo?: string; shouldCreateUser?: boolean } }): Promise<{ error: AuthError }>;
@@ -143,14 +145,18 @@ function offlineLike(error: { message?: string; status?: number; name?: string }
   );
 }
 
-/** A Supabase auth error in plain words. */
-export function authErrorMessage(error: NonNullable<AuthError>): string {
+/**
+ * A Supabase auth error in plain words. `sendsEmail` is set by the calls that send an email (Create account, the
+ * email link, Forgot password): there any 429 is the email limit, so the person hears to wait a few minutes.
+ */
+export function authErrorMessage(error: NonNullable<AuthError>, sendsEmail = false): string {
   if (offlineLike(error)) return authMessages.offline;
   const code = error.code ?? '';
+  if (code === 'over_email_send_rate_limit' || (sendsEmail && error.status === 429)) return authMessages.emailRateLimit;
   if (code === 'invalid_credentials' || /invalid login credentials/i.test(error.message ?? '')) return authMessages.wrongLogin;
   if (code === 'email_not_confirmed') return authMessages.notConfirmed;
   if (code === 'user_already_exists' || code === 'email_exists') return authMessages.exists;
-  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || error.status === 429) return authMessages.tooMany;
+  if (code === 'over_request_rate_limit' || error.status === 429) return authMessages.tooMany;
   if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired') return authMessages.wrongCode;
   if (code === 'provider_disabled' || code === 'oauth_provider_not_supported') return authMessages.generic;
   if (code === 'weak_password') return 'That password is too easy to guess. Pick a longer one.';
@@ -377,7 +383,12 @@ export function createAuthServer(parts: AuthParts) {
         return { ok: true };
       }),
 
-    /** New account (GYM-101). With email confirm on, no session comes back until the link is tapped. */
+    /**
+     * New account (GYM-101, GYM-227). With email confirm on, no session comes back until the link is tapped.
+     * With email confirm on, Supabase answers an email that already has an account with no error and a user with
+     * no identities (it sends no email): the Create account step says plainly that the account exists and offers
+     * Sign in or Forgot password, as Ryan asked (GYM-227).
+     */
     signUp: (email: string, password: string) =>
       guard(async (client) => {
         const { data, error } = await client.auth.signUp({
@@ -385,7 +396,11 @@ export function createAuthServer(parts: AuthParts) {
           password,
           options: { emailRedirectTo: parts.redirectUrl() },
         });
-        if (error) return fail(authErrorMessage(error), error.code);
+        if (error) return fail(authErrorMessage(error, true), error.code);
+        const identities = data.user?.identities;
+        if (!data.session && Array.isArray(identities) && identities.length === 0) {
+          return fail(authMessages.exists, 'user_already_exists');
+        }
         if (!data.session) return { ok: true, note: authMessages.confirmEmail };
         await refresh();
         return { ok: true };
@@ -398,7 +413,7 @@ export function createAuthServer(parts: AuthParts) {
           email: email.trim(),
           options: { emailRedirectTo: parts.redirectUrl(), shouldCreateUser: true },
         });
-        if (error) return fail(authErrorMessage(error), error.code);
+        if (error) return fail(authErrorMessage(error, true), error.code);
         return { ok: true };
       }),
 
@@ -406,7 +421,7 @@ export function createAuthServer(parts: AuthParts) {
     sendPasswordReset: (email: string) =>
       guard(async (client) => {
         const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: parts.redirectUrl() });
-        if (error) return fail(authErrorMessage(error), error.code);
+        if (error) return fail(authErrorMessage(error, true), error.code);
         return { ok: true };
       }),
 

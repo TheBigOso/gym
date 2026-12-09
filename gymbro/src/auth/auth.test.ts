@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  authErrorMessage,
   authMessages,
   createAuthServer,
   dbErrorMessage,
@@ -30,6 +31,8 @@ class FakeSupabase {
   aal: 'aal1' | 'aal2' = 'aal1';
   confirmEmails = false;
   offline = false;
+  /** Supabase's email limit: every call that sends an email answers 429 over_email_send_rate_limit. */
+  emailLimited = false;
   tables: Record<string, Map<string, Row>> = { profiles: new Map(), entitlements: new Map(), account_roles: new Map() };
   adStatus: Row = { show_video_ad: true, show_banners: true, is_pro: false };
   factors: { id: string; factor_type: string; status: string }[] = [];
@@ -46,6 +49,12 @@ class FakeSupabase {
   private net<T>(value: T): Promise<T> {
     if (this.offline) return Promise.reject(Object.assign(new TypeError('Failed to fetch'), { name: 'AuthRetryableFetchError' }));
     return Promise.resolve(value);
+  }
+
+  private limit() {
+    return this.emailLimited
+      ? { message: 'email rate limit exceeded', code: 'over_email_send_rate_limit', status: 429 }
+      : null;
   }
 
   private emit(event: string) {
@@ -82,24 +91,29 @@ class FakeSupabase {
         async signUp({ email, password }: { email: string; password: string }) {
           self.calls.push('signUp');
           await self.net(null);
-          if (self.users.has(email)) return { data: { session: null, user: null }, error: { message: 'User already registered', code: 'user_already_exists', status: 422 } };
+          if (self.users.has(email)) {
+            // With email confirm on, Supabase hides that the email is taken: no error, a user with no identities.
+            if (self.confirmEmails) return { data: { session: null, user: { identities: [] } }, error: null };
+            return { data: { session: null, user: null }, error: { message: 'User already registered', code: 'user_already_exists', status: 422 } };
+          }
+          if (self.limit()) return { data: { session: null, user: null }, error: self.limit() };
           self.addUser(email, password);
           if (self.confirmEmails) {
             self.users.get(email)!.confirmed = false;
-            return { data: { session: null, user: {} }, error: null };
+            return { data: { session: null, user: { identities: [{ provider: 'email' }] } }, error: null };
           }
           self.start(email);
-          return { data: { session: self.session, user: {} }, error: null };
+          return { data: { session: self.session, user: { identities: [{ provider: 'email' }] } }, error: null };
         },
         async signInWithOtp({ email, options }: { email: string; options?: { emailRedirectTo?: string } }) {
           self.calls.push(`signInWithOtp ${email} ${options?.emailRedirectTo}`);
           await self.net(null);
-          return { error: null };
+          return { error: self.limit() };
         },
         async resetPasswordForEmail(email: string, options?: { redirectTo?: string }) {
           self.calls.push(`resetPasswordForEmail ${email} ${options?.redirectTo}`);
           await self.net(null);
-          return { error: null };
+          return { error: self.limit() };
         },
         async signInWithOAuth({ provider, options }: { provider: string; options?: { redirectTo?: string; skipBrowserRedirect?: boolean } }) {
           self.calls.push(`signInWithOAuth ${provider} ${options?.redirectTo} ${options?.skipBrowserRedirect}`);
@@ -294,6 +308,46 @@ test('create account with email confirm on: tells the person to check their emai
   assert.equal(!early.ok && early.message, authMessages.notConfirmed);
   const again = await auth.signUp('new@example.com', 'a long password 1!');
   assert.equal(!again.ok && again.message, authMessages.exists);
+});
+
+test('create account for an email that already has an account (email confirm on): says so plainly, signs nobody in', async () => {
+  const { fake, auth } = harness();
+  fake.confirmEmails = true;
+  fake.account('pat@example.com', 'right password 1!');
+  auth.start();
+  const answer = await auth.signUp(' pat@example.com ', 'a long password 1!');
+  assert.deepEqual(answer, { ok: false, message: authMessages.exists, code: 'user_already_exists' });
+  assert.match(authMessages.exists, /already exists/);
+  await settle();
+  assert.equal(auth.getSnapshot().auth.status, 'signed-out');
+  // A new email still gets the confirm note, not the exists message.
+  assert.deepEqual(await auth.signUp('fresh@example.com', 'a long password 1!'), { ok: true, note: 'Check your email to confirm your account.' });
+});
+
+test('create account for a taken email with confirm off: the error code gives the same plain message', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  const answer = await auth.signUp('pat@example.com', 'a long password 1!');
+  assert.deepEqual(answer, { ok: false, message: authMessages.exists, code: 'user_already_exists' });
+});
+
+test('the email limit (429 over_email_send_rate_limit) reads the same plain message on every call that sends an email', async () => {
+  const { fake, auth } = harness();
+  fake.emailLimited = true;
+  const plain = 'Too many emails just now. Try again in a few minutes.';
+  assert.equal(authMessages.emailRateLimit, plain);
+  const link = await auth.sendSignInLink('a@example.com');
+  const reset = await auth.sendPasswordReset('a@example.com');
+  const signUp = await auth.signUp('new@example.com', 'a long password 1!');
+  for (const answer of [link, reset, signUp]) {
+    assert.deepEqual(answer, { ok: false, message: plain, code: 'over_email_send_rate_limit' });
+  }
+  // A 429 with no code on an email call is the email limit too; elsewhere a 429 is the general one.
+  assert.equal(authErrorMessage({ status: 429 }, true), plain);
+  assert.equal(authErrorMessage({ status: 429 }), authMessages.tooMany);
+  assert.equal(authErrorMessage({ code: 'over_email_send_rate_limit', status: 429 }), plain);
+  fake.emailLimited = false;
+  assert.deepEqual(await auth.sendPasswordReset('a@example.com'), { ok: true });
 });
 
 test('a new account goes to the profile name step, then create_profile makes it ready with no ads today', async () => {

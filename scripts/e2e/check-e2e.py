@@ -183,9 +183,12 @@ async def create(p):
     """Create account, the profile name step, and the rows it must leave on the server."""
     await p.goto('/sign-in')
     await p.pg.fill(T('email'), p.email)
-    await p.pg.fill(T('password'), PASSWORD)
-    await p.tap('age-ok')
+    # Create account opens its own step with the email carried over (GYM-227).
     await p.tap('create-account')
+    ok(await p.seen('create-account-step', 10), f'{p.label}: Create account did not open its step')
+    await p.pg.fill(T('signup-password'), PASSWORD)
+    await p.tap('age-ok')
+    await p.tap('create-account-submit')
     ok(await p.seen('profile-name', 10), f'{p.label}: no profile name step after Create account')
     await p.pg.fill(T('profile-name'), p.name)
     await p.tap('profile-name-continue')
