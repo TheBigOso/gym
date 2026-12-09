@@ -21,6 +21,16 @@ ticket audit; nothing was committed under GYM-NEW-e2e.
 4. Sync: an edit folded into a change waiting out a retry time kept that wait (9a9a8bc), the same symptom after a
    failed send. Node test.
 
+## Fixes after validation
+
+- 49f1b35: the copy a device last pulled counted for any waiting edit, so an older offline edit still in the
+  outbox replaced another device's newer row that the pull had just brought down (and the device showed the other
+  row). The transport now also keeps the device time each seen copy was known from, and only an edit made at or
+  after that time may replace it; older edits keep the plain time rule. Node test.
+- 805a5e5: after a send that failed with a storage error, the shared extra send was never cleared, so later
+  joined calls got the old failure back without sending. Node test.
+- 46713c0: removed a committed Python cache file (scripts/e2e/__pycache__).
+
 ## How to test
 
 See `scripts/e2e/README.md`. `check-e2e.py` at phone, tablet and desktop: 58 checks each, 0 failed, five runs in a
