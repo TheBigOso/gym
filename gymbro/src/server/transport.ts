@@ -3,7 +3,11 @@
  * - added only: insert with "ignore if this id is already there". A resend of a row the server already has is
  *   a quiet success, never a second copy.
  * - newest wins: insert if new; otherwise update only when the server's copy is older than this change
- *   (updated_at). A late resend of an old edit can therefore never overwrite a newer one.
+ *   (updated_at), or is still the very copy this device last wrote or read. A late resend of an old edit can
+ *   therefore never overwrite a newer one. The second half matters because the server stamps updated_at with its
+ *   own clock on every write (training_touch): a quick second edit of the same row (save the sets, then Finish,
+ *   a few milliseconds later) carries a device time earlier than the server's stamp of the first edit, and was
+ *   dropped without a word (found by the switch-on end to end run, GYM-222).
  * - server facts: never sent (the outbox refuses them, and forServer() strips server-only columns).
  * - remove: delete by id. Removing a row that is already gone is a success.
  *
@@ -51,6 +55,12 @@ const OWN_ROWS_ONLY: ReadonlySet<string> = new Set([
 ]);
 
 export class SupabaseTransport implements Transport {
+  /**
+   * The server's updated_at of each row as this device last saw it (from its own write or a pull), exactly as the
+   * server wrote it (microseconds kept). In memory only: after a restart the plain time comparison applies.
+   */
+  private seen = new Map<string, string>();
+
   /** whoAmI: the signed-in user id; by default read from the client's own session. */
   constructor(
     private client: Client,
@@ -81,9 +91,15 @@ export class SupabaseTransport implements Transport {
         if (shape.columns && !shape.columns.includes('updated_at')) delete out.updated_at;
         return out;
       };
+      const stamped = shape.stamp === 'updated_at';
+      const keyOf = (r: Row) => `${change.table}:${shape.key.map((k) => String(r[k] ?? (k === 'id' ? r.id : ''))).join('/')}`;
+      const remember = (data: unknown) => {
+        if (!stamped || !Array.isArray(data)) return;
+        for (const r of data as Row[]) if (typeof r.updated_at === 'string') this.seen.set(keyOf({ ...row, ...r }), r.updated_at);
+      };
       const inserted = await table
         .upsert(writable(row), { onConflict: shape.key.join(','), ignoreDuplicates: true })
-        .select(shape.key[0]);
+        .select(stamped ? `${shape.key.join(',')},updated_at` : shape.key[0]);
       const first = classify(inserted);
       if (!first.ok) {
         // Another unique rule (not the id) says this row is already there: for added-only rows that is a success.
@@ -92,15 +108,26 @@ export class SupabaseTransport implements Transport {
       }
       if (ruleFor(change.table) === 'added-only') return { ok: true };
       const wasNew = Array.isArray(inserted.data) && inserted.data.length > 0;
-      if (wasNew) return { ok: true };
+      if (wasNew) {
+        remember(inserted.data);
+        return { ok: true };
+      }
       // The row was already there: change it only if the server's copy is older than this change.
       const values = writable(row);
       for (const k of shape.key) delete values[k];
       delete (values as { id?: string }).id;
       let update = table.update(values);
       for (const k of shape.key) update = update.eq(k, row[k] ?? row.id);
-      if (row.updated_at && shape.stamp === 'updated_at') update = update.lt('updated_at', row.updated_at);
-      return classify(await update);
+      if (row.updated_at && stamped) {
+        const last = this.seen.get(keyOf(row));
+        const lastIsLater = !!last && Date.parse(last) >= Date.parse(String(row.updated_at));
+        // Either the server's copy is older than this change, or nobody has written it since this device did.
+        update = lastIsLater ? update.lte('updated_at', last as string) : update.lt('updated_at', String(row.updated_at));
+      }
+      const answer = await (stamped ? update.select(`${shape.key.join(',')},updated_at`) : update);
+      const result = classify(answer);
+      if (result.ok) remember(answer.data);
+      return result;
     } catch (error) {
       return { ok: false, retry: true, error: String(error) };
     }
@@ -119,7 +146,12 @@ export class SupabaseTransport implements Transport {
       const answer = await query.order(stamp, { ascending: true }).limit(1000);
       const result = classify(answer);
       if (!result.ok) return { ok: false as const, error: result.error };
-      return { ok: true as const, rows: ((answer.data ?? []) as Row[]).map((row) => fromServer(tableName, row)) };
+      const rows = (answer.data ?? []) as Row[];
+      if (stamp === 'updated_at') {
+        const { key } = shapeOf(tableName);
+        for (const r of rows) if (typeof r.updated_at === 'string') this.seen.set(`${tableName}:${key.map((k) => String(r[k] ?? '')).join('/')}`, r.updated_at);
+      }
+      return { ok: true as const, rows: rows.map((row) => fromServer(tableName, row)) };
     } catch (error) {
       return { ok: false as const, error: String(error) };
     }

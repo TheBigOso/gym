@@ -60,6 +60,8 @@ class FakeDb {
   calls = 0;
   /** Seeded random faults: chance 0 to 1 that a call fails, and which way. */
   random: { chance: number; next: () => number } | null = null;
+  /** When set, the fake stamps updated_at itself on every insert and update, as the real training_touch trigger does. */
+  serverStamp: (() => string) | null = null;
 
   table(name: string) {
     let t = this.tables.get(name);
@@ -124,6 +126,10 @@ class FakeQuery implements PromiseLike<Answer> {
     this.filters.push((r) => String(r[column] ?? '') < value);
     return this;
   }
+  lte(column: string, value: string) {
+    this.filters.push((r) => String(r[column] ?? '') <= value);
+    return this;
+  }
   gt(column: string, value: string) {
     this.filters.push((r) => String(r[column] ?? '') > value);
     return this;
@@ -151,12 +157,19 @@ class FakeQuery implements PromiseLike<Answer> {
         if (!this.ignoreDuplicates) t.set(key, { ...t.get(key), ...row });
         answer = { data: this.wantRows ? [] : null, error: null, status: 201 };
       } else {
-        t.set(key, { ...row });
-        answer = { data: this.wantRows ? [{ [this.conflict[0]]: row[this.conflict[0]] }] : null, error: null, status: 201 };
+        const saved = this.db.serverStamp ? { ...row, updated_at: this.db.serverStamp() } : { ...row };
+        t.set(key, saved);
+        answer = { data: this.wantRows ? [{ [this.conflict[0]]: row[this.conflict[0]], updated_at: saved.updated_at }] : null, error: null, status: 201 };
       }
     } else if (this.op === 'update') {
-      for (const [key, row] of t) if (this.filters.every((f) => f(row))) t.set(key, { ...row, ...this.values });
-      answer = { data: null, error: null, status: 204 };
+      const changed: Row[] = [];
+      for (const [key, row] of t)
+        if (this.filters.every((f) => f(row))) {
+          const next = { ...row, ...this.values, ...(this.db.serverStamp ? { updated_at: this.db.serverStamp() } : {}) };
+          t.set(key, next);
+          changed.push(next);
+        }
+      answer = { data: this.wantRows ? changed : null, error: null, status: this.wantRows ? 200 : 204 };
     } else if (this.op === 'delete') {
       for (const [key, row] of [...t]) if (this.filters.every((f) => f(row))) t.delete(key);
       answer = { data: null, error: null, status: 204 };
@@ -814,4 +827,29 @@ test('integrate: a set_logs pull brings down only the signed-in person\'s rows, 
   const friendView = await new SupabaseTransport(withSession as never).pull('set_logs', '');
   assert.ok(friendView.ok);
   assert.deepEqual(friendView.rows.map((r) => r.id), ['b']);
+});
+
+test('GYM-222: a quick second edit wins although the server stamped the first one later than the device clock', async () => {
+  // The server stamps updated_at with its own clock (training_touch), here 200 ms ahead of the device. Save the
+  // sets, then Finish 20 ms later: the Finish carries a device time earlier than the server's stamp of the save.
+  const db = new FakeDb();
+  let server = Date.parse('2026-12-08T10:00:00.200Z');
+  db.serverStamp = () => new Date((server += 1)).toISOString().replace('Z', '123+00:00');
+  const transport = new SupabaseTransport(db as never, () => USER);
+  const base = { id: 's1', user_id: USER, status: 'in_progress', finished_at: null };
+  assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, updated_at: '2026-12-08T10:00:00.000Z' } } as never), { ok: true });
+  assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, current_exercise: 'fly', updated_at: '2026-12-08T10:00:00.010Z' } } as never), { ok: true });
+  assert.deepEqual(
+    await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', finished_at: '2026-12-08T10:00:00.020Z', updated_at: '2026-12-08T10:00:00.020Z' } } as never),
+    { ok: true }
+  );
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+  // Another device writes after this one: an old resend from this device must still lose.
+  db.table('workout_sessions').set('s1', { ...db.table('workout_sessions').get('s1'), status: 'stopped', updated_at: '2026-12-08T10:05:00.000123+00:00' });
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'in_progress', updated_at: '2026-12-08T10:00:00.030Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped');
+  // A row this device last saw in a pull counts too (a device clock behind the server's).
+  await transport.pull('workout_sessions', '');
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', updated_at: '2026-12-08T10:04:00.000Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
 });
