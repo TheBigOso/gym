@@ -104,7 +104,12 @@ export class Outbox {
   flush(transport: Transport): Promise<FlushResult> {
     if (this.running) {
       if (!this.again) {
-        this.again = this.running.then(() => {
+        // Also after a failed send (a storage error), or the stale promise would answer every later join.
+        const settled = this.running.then(
+          () => undefined,
+          () => undefined
+        );
+        this.again = settled.then(() => {
           this.again = null;
           return this.flush(transport);
         });

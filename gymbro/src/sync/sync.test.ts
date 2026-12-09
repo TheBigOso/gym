@@ -44,6 +44,7 @@ import {
   workoutInProgress,
 } from './domain';
 import { PENDING, SyncEngine } from './engine';
+import { Outbox } from './outbox';
 import { isId, newId } from './ids';
 import { TABLES, forServer, merge } from './rules';
 import { KeyValueStore } from './store/kv-store';
@@ -906,4 +907,42 @@ test('GYM-222: a new edit folded into a change waiting out a retry time is sent 
   await engine.sync();
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
   assert.equal((await engine.outbox.all()).length, 0);
+});
+
+test('GYM-222: a send that failed with a storage error never leaves later joined sends answered without sending', async () => {
+  const store = new MemoryStore();
+  let breakNext = false;
+  const real = store.outboxAll.bind(store);
+  store.outboxAll = async () => {
+    if (breakNext) {
+      breakNext = false;
+      throw new Error('storage error');
+    }
+    return real();
+  };
+  const sent: string[] = [];
+  const transport = {
+    async send(change: { rowId: string }) {
+      sent.push(change.rowId);
+      return { ok: true as const };
+    },
+    async pull() {
+      return { ok: true as const, rows: [] };
+    },
+  };
+  const outbox = new Outbox(store);
+  await outbox.add('workout_sessions', 'upsert', 's1', { id: 's1', user_id: USER, status: 'in_progress' });
+  breakNext = true;
+  const failing = outbox.flush(transport as never);
+  const joined = outbox.flush(transport as never);
+  await assert.rejects(failing);
+  await joined; // the extra send after the failed one
+  assert.deepEqual(sent, ['s1']);
+  await outbox.add('workout_sessions', 'upsert', 's2', { id: 's2', user_id: USER, status: 'in_progress' });
+  breakNext = true;
+  const second = outbox.flush(transport as never);
+  const joinedAgain = outbox.flush(transport as never);
+  await assert.rejects(second);
+  await joinedAgain;
+  assert.deepEqual(sent, ['s1', 's2']);
 });
