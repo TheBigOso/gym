@@ -5432,6 +5432,26 @@ Third goal: keep the library correct and hear from users.
 - [ ] GYM-185.1 skill:qa: Follow-up validation: on phone, tablet and web, sign in as a developer who is not the owner 10 times and confirm the names show with no Remove and no Give, and that give and remove are refused on the server.
 - [ ] GYM-185.2 Function review: go through each function review line above and record the result.
 ---
+## GYM-223 Developer panel: creating a ticket is safe to send twice and never holds the database while GitHub works
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:rust-service`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 12 Developer panel
+**Build**
+- Found at the server wave 2 merge on 2026-12-08 (follow-up in the decision log): `create_ticket` holds a database transaction open over the GitHub call, so a timeout can leave a GitHub issue with no ticket row and a resend can open a second issue. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-43.3 and GYM-77.3 (`docs/changes/GYM-43.3-server2-dev-api.md`).
+- `POST /v1/dev/tickets` in three steps with no transaction open while GitHub works: reserve the client_id in a new table (migration 10600 `dev_ticket_creates`, short transaction); GitHub (the tickets file entry, then the issue, both carrying a hidden client_id marker); then fill in the reservation and write the `dev_tickets` row (short transaction).
+- A resend answers the first ticket. A reservation still pending is waited on briefly, then 503 (try again). One pending for too long is taken over and looks for the issue by its marker before creating again, so two issues are never opened for one client_id.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: create, resend after success, resend while the first is at GitHub, resend after a GitHub timeout, takeover of a stale reservation.
+- Edge cases: GitHub down (nothing half-written that blocks a later try), two different client_ids at the same moment (two numbers, never the same one).
+**Function review** (each is checked before release, per GYM-80)
+- One client_id makes at most one GitHub issue and one ticket row, whatever is resent.
+**Acceptance**
+- [ ] Sending Approve twice, or after a timeout, never makes a second issue. Right?
+- [ ] Nothing in this ticket ships to production until GYM-223.1 has passed.
+**Skill tasks**
+- [ ] GYM-223.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-223.2 Function review: go through each function review line and record the result.
+---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
 
@@ -6674,6 +6694,53 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-207.1 skill:qa: on phone, tablet and web, run Delete all my photos 10 times with a friend account watching a posted comparison, confirm storage is empty, and check the layout at all three sizes.
 - [ ] GYM-207.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-224 AI coach: suggestions can come from the whole exercise library, not only the first 400
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:ai`, `skill:rust-service`, `skill:qa`
+**Storyboard step:** 10 AI coach
+**Build**
+- Found by server wave 2 (stream s4 and the integration note, 2026-12-08): the coach prompt lists only the first 400 library ids, so the coach can never suggest most of the 2,871 exercises. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-19.1 (`docs/changes/GYM-19.1-server2-coach-api.md`), which says the coach suggests library exercises only.
+- The coach route chooses which library exercises go into the prompt from what fits the question and the person: today's muscle groups, their equipment, their starred and recent exercises, then other exercises for the same muscles, within a fixed size so cost stays near 0.9 cents a message.
+- A suggested exercise that is not in the library is still refused, as now.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: questions about muscle groups whose exercises sit past the first 400 ids get suggestions from those groups; the prompt size stays within its limit.
+- Edge cases: a person with no history, no equipment set, a question about cardio or stretching ("Coming soon" groups).
+**Function review** (each is checked before release, per GYM-80)
+- The coach can suggest any library exercise that fits, and never one outside the library.
+**Acceptance**
+- [ ] The coach suggests exercises from the whole library. Right?
+- [ ] Nothing in this ticket ships to production until GYM-224.1 has passed.
+**Skill tasks**
+- [ ] GYM-224.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-224.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-225 Leaderboard weight class from the person's logged body weight
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 7 Leaderboard, 7a Weight class
+**Build**
+- Found by server wave 2 (stream s10 and the integration note, 2026-12-08): with the server on, the Leaderboard weight class still uses the stand-in body weight. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-71, GYM-191 and GYM-68 (`docs/changes/GYM-20-server2-social-app.md`).
+- With the server on, the person's weight class and the weight ratio come from their newest weigh-in in `body_weight_logs` (migration 9120), the same number the ranks job copies.
+- With no weigh-in, the open question from the wave 2 note applies (0.00 ratio, or a prompt to log one): ask Ryan, do not guess.
+- With the switch off, the stand-in stays.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: weigh-ins in lb and kg, a new weigh-in that moves the person to another class, the ratio after each.
+- Edge cases: no weigh-in, a weigh-in hidden from friends by the Body weight switch, offline.
+- Formatting checked 10 times at phone, tablet and desktop.
+**Function review** (each is checked before release, per GYM-80)
+- The weight class and ratio on the Leaderboard match the person's newest weigh-in.
+**Acceptance**
+- [ ] The weight class follows the logged body weight with the server on. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-225.1 has passed.
+**Skill tasks**
+- [ ] GYM-225.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-225.2 Function review: go through each function review line and record the result.
 
 ---
 
