@@ -1,5 +1,5 @@
 // Dumbbell Shrug (GymVisual #040612): standing tall, feet hip width, a dumbbell in each hand at the sides (neutral grip).
-// The shoulder girdles elevate straight up (sc elevate about 25 degrees, about 7 cm), hold 1 s, lower slowly to a slight
+// The shoulder girdles elevate straight up (sc elevate 18 degrees, about 6.5 cm; higher tears the shoulder skin), hold 1 s, lower slowly to a slight
 // stretch. Arms stay long and hang straight down; both feet planted. Bilateral.
 // Rig note: elevating the clavicle tilts the hanging arm outward; the shoulder re-solves each key so the hands stay under
 // the shoulders (the rig's shoulder plane limit leaves about 4 cm of outward drift and a slight elbow bend at the top).
@@ -17,18 +17,22 @@ const S0 = L.fk(p0).shoulder_r.p, HANG = L.reach(6), FX = 6, ZOUT = 9;
 // dumbbells hang just in front of the shoulders and beside the thighs; the hand target follows the shoulder straight up
 const base = [S0[0] + FX, S0[1] - Math.sqrt(HANG * HANG - FX * FX - ZOUT * ZOUT), S0[2] + ZOUT];
 let guess = [30, 12, 0, 6, 60];
+// Near elev 0 a large shoulder plane swing is a twist of the upper arm about its own axis, which tears the deltoid skin.
+// Keep plane + axial (the arm's net turn about its long axis) at the hanging value so the shoulder only swings.
+const TWIST0 = 16;
+const NOTWIST = (W, q) => [(q.ch.shoulder_r.plane + q.ch.shoulder_r.axial - TWIST0) * 0.5];
 function at(elev) {
   const p = clone(p0);
   p.ch.sc_r = { protract: 0, elevate: r1(elev) }; p.ch.sc_l = { ...p.ch.sc_r };
   p.ch.neck_c7 = { rot: 0, flex: 0 }; p.ch.head_c1 = { rot: 0, flex: 0 };
   const S = L.fk(p).shoulder_r.p;
-  const q = B.holdArm(p, [base[0], base[1] + (S[1] - S0[1]), base[2]], { palm: [0, 0, -1], axis: [1, 0, 0], tw: [3, 3, 0.4], axialW: 0.05,
-    guesses: [guess], extra: [L.obj.reg('ch.elbow_r.flex', 6, 0.5)] });
+  const q = B.holdArm(p, [base[0], base[1] + (S[1] - S0[1]), base[2]], { palm: [0, 0, -1], axis: [1, 0, 0], tw: [3, 3, 0.4], axialW: 0,
+    guesses: [guess], extra: [L.obj.reg('ch.elbow_r.flex', 6, 0.5), NOTWIST] });
   guess = [q.ch.shoulder_r.plane, q.ch.shoulder_r.elev, q.ch.shoulder_r.axial, q.ch.elbow_r.flex, q.ch.wrist_r.pron]; // continuous branch
   return B.mirrorArm(q);
 }
 // The shoulder plane turns from abduction toward flexion as the clavicle rises: keys every ~3.6 degrees follow the path.
-const LOW = -3, HIGH = 28, N = 8;
+const LOW = -3, HIGH = 18, N = 8;
 const poses = {}, names = [];
 for (let i = 0; i <= N; i++) { const n = `e${i}`; poses[n] = at(LOW + (HIGH - LOW) * i / N); names.push(n); }
 const ease = (u) => u * u * (3 - 2 * u);

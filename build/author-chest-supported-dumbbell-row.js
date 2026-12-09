@@ -43,7 +43,10 @@ for (let it = 0; it < 40; it++) { const g = frontGap(L.fk(base(pos))) - CHEST_OF
 let body = base(pos.map((v) => +v.toFixed(2)));
 body = P.fitLeg(body, 'r', contacts, 'leg_r'); body = P.fitLeg(body, 'l', contacts, 'leg_l'); B.wrapPose(body);
 // rowing arms: hang straight outside the pad, row to the lower ribs
-const ROW = { top: { du: +(process.env.TDU ?? -12), dz: +(process.env.TDZ ?? 10), wz: 2, flex: +(process.env.TFL ?? 100), tilt: 10 }, sc: [{ protract: 8, elevate: 0 }, { protract: -16, elevate: -1 }], hang: [3, 6] };
+// Top of the row (GYM-242 review): the old top (du -12, dz 10) put the upper arms square to the trunk, elbows far above the
+// back and flared, reading as a rear-delt row with a shrug. Now the elbows travel back toward the hips (du -20), close to
+// the body (dz 6), forearms a little out (wz 7) so the dumbbells clear the thighs, and the clavicle drops slightly.
+const ROW = { top: { du: +(process.env.TDU ?? -20), dz: +(process.env.TDZ ?? 6), wz: 7, flex: +(process.env.TFL ?? 105), tilt: 10 }, sc: [{ protract: 8, elevate: 0 }, { protract: -16, elevate: -3 }], hang: [3, 6] };
 const state = {};
 function at(f) { const q = B.rowArm(body, f, ROW, state); B.mirrorArm(q); return B.wrapPose(q); }
 const FS = [0, 0.2, 0.4, 0.6, 0.8, 1];

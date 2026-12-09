@@ -13,7 +13,12 @@ const meta = require('./meta/dumbbell-upright-row.json');
 
 const st = F.standing({ stance: 12, knee: 6 });
 const base = st.pose;
-const ELBOW_TOP = +(process.env.ELBOW_TOP ?? -2); // elbow height vs the shoulder joint at the top (cm)
+// Top (GYM-242 review): the old top searched the wrist height that put the elbow 2 cm under the shoulder joint, which left
+// the wrists about 21 cm under the shoulder joints and the hands drawn at navel height with the forearms hanging down (a
+// "chicken wing", dumbbells rising only about 30 cm). Now the wrists rise to TOP_D cm under the shoulder joints (the hands
+// at the lower to mid chest); the elbows come out at about the top of the shoulder (about 3 cm above the joint, upper arm
+// at about 90 degrees) and well above the wrists, forearms slanting up and in.
+const TOP_D = 12;
 // Wrist target at fraction f: x in front of the body (thigh -> lower chest), z about shoulder width, y rising; elbow on its
 // circle closest to "out to the side and up". Scapulae elevate / upwardly rotate a little near the top.
 const CLR = +(process.env.CLR ?? 2.5); // cm between the plates and the body at the keys (rig v2's wider pelvis: the in-between frames pass about 2 cm closer)
@@ -38,18 +43,13 @@ function solveAt1(f, guess, y, x, dev) {
 // distance in front of the body is the smallest that keeps the plates CLR cm off the thighs, belly and chest.
 function poseAt(f, guess, wy) {
   const Sh = L.fk(base).shoulder_r.p, k = f * f * (3 - 2 * f);
-  const yBot = Sh[1] - L.reach(10) + 2, y = wy ?? (yBot + (Sh[1] - 22 - yBot) * k);
+  const yBot = Sh[1] - L.reach(10) + 2, y = wy ?? (yBot + (Sh[1] - TOP_D - yBot) * k);
   let a = Sh[0] + 4, b = Sh[0] + 30, q = null;
   for (let i = 0; i < 12; i++) { const m = (a + b) / 2; q = solveAt(f, guess, y, m); const W = L.fk(mirror(q)); if (S.clearance(W, { sides: ['r'] }).d < CLR) a = m; else b = m; }
   return solveAt(f, guess, y, b);
 }
 const mirror = (q) => F.mirrorArm(clone(q));
-// top: wrist height for the elbow at ELBOW_TOP cm vs the shoulder joint
-function topPose(guess) {
-  let a = 105, b = 140, q = null;
-  for (let i = 0; i < 12; i++) { const m = (a + b) / 2; q = poseAt(1, guess, m); const W = L.fk(q); if (W.elbow_r.p[1] - W.shoulder_r.p[1] < ELBOW_TOP) a = m; else b = m; }
-  return q;
-}
+const topPose = (guess) => poseAt(1, guess);
 const poses = {}, err = {};
 let g = { plane: 60, elev: 18, axial: 40, flex: 12, pron: 160 };
 const order = { bottom: 0, r25: 0.25, r50: 0.5, r75: 0.75, top: 1 };
