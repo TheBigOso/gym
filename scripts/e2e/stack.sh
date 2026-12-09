@@ -7,7 +7,7 @@
 #   scripts/e2e/stack.sh up      new signing key, then start Auth, PostgREST, gateway and api (database must exist)
 #   scripts/e2e/stack.sh down    stop everything this script started (keeps the run folder's keys)
 #   scripts/e2e/stack.sh down --forget   also delete the run folder (keys, passwords, logs) and clear the
-#                                gym_e2e_service password
+#                                e2e login roles' passwords
 #   scripts/e2e/stack.sh env     print the app build settings (EXPO_PUBLIC_*) for the running stack
 #
 # Settings (environment): E2E_BIN (folder with auth/ and postgrest/ from their GitHub releases, default
@@ -138,7 +138,9 @@ cmd_down() {
   done
   rm -f "$run/block"
   if [ "${1:-}" = "--forget" ]; then
-    psql -X -q -d postgres -c "alter role gym_e2e_service with password null" >/dev/null 2>/dev/null || true
+    for r in gym_e2e_service authenticator supabase_auth_admin; do
+      psql -X -q -d postgres -c "alter role $r with password null" >/dev/null 2>&1 || true
+    done
     rm -rf "$run"
   fi
   echo "stack down"
