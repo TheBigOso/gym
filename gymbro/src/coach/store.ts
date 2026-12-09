@@ -73,8 +73,8 @@ export type CoachState = {
   sending: boolean;
   /** Server builds: the next workout the coach proposed last (null: none yet). */
   liveProposal: CoachExercise[] | null;
-  /** Server builds: the saved conversation has been loaded once. */
-  liveLoaded: boolean;
+  /** Server builds: the user id whose saved conversation is loaded (null: not loaded yet). */
+  liveLoadedFor: string | null;
 };
 
 // Server builds only. The flag is read here as written, not through serverBuild from @/server/gate: the build
@@ -119,7 +119,7 @@ function startingState(): CoachState {
     messagesLeft: null,
     sending: false,
     liveProposal: null,
-    liveLoaded: false,
+    liveLoadedFor: null,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -142,6 +142,12 @@ const listeners = new Set<() => void>();
 
 export function setCoach(change: Partial<CoachState>) {
   current = { ...current, ...change };
+  listeners.forEach((listener) => listener());
+}
+
+/** Starts over from an empty coach, for example when another person signs in on this device. */
+export function resetCoach(change: Partial<CoachState> = {}) {
+  current = { ...startingState(), ...change };
   listeners.forEach((listener) => listener());
 }
 

@@ -13,6 +13,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { exerciseById } from '@/pick/library';
+import { currentUserId } from '@/server/auth';
 import { getTodayWorkout, setTodayWorkout, type FinishedWorkout } from '@/state/today-workout';
 
 import type { LiveExercise, LiveTotal } from './adapter';
@@ -125,8 +126,13 @@ function subscribeAnswers(listener: () => void) {
   };
 }
 
-/** One server answer per key, asked once and kept while the app is open. Null until it comes (or with no key). */
-function useAnswer<T>(key: string | null, ask: () => Promise<T | null>): T | null {
+/**
+ * One server answer per key, asked once and kept while the app is open. Null until it comes (or with no key).
+ * The key carries the signed-in user id, so after a sign out another person on the same device never sees the
+ * first person's numbers.
+ */
+function useAnswer<T>(rawKey: string | null, ask: () => Promise<T | null>): T | null {
+  const key = rawKey ? `${currentUserId() ?? ''}/${rawKey}` : null;
   useEffect(() => {
     if (!key || answers.has(key) || asking.has(key)) return;
     asking.add(key);

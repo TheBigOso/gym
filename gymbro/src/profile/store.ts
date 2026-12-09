@@ -15,6 +15,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { currentUserId } from '@/server/auth';
 import { setSession } from '@/state/session';
 
 import { dayNumber, type Height, type Weight } from './units';
@@ -285,11 +286,18 @@ let loadedFor: string | null = null;
 export async function refreshProfile(): Promise<boolean> {
   const server = liveProfile();
   if (!server) return false;
+  // A different person (or nobody yet) on this device: start blank at once, so the first person's details are
+  // never on screen while this one's load, or after it fails.
+  const me = currentUserId() ?? '';
+  if (loadedFor !== me) {
+    loadedFor = me;
+    current = blank();
+    listeners.forEach((listener) => listener());
+  }
   const result = await server.loadProfile();
   if (!result || !result.ok) return false;
+  if (loadedFor !== me) return false;
   const { profileName, ...rest } = result.profile;
-  if (loadedFor === null) current = blank();
-  loadedFor = 'server';
   setProfile(rest);
   if (profileName) setSession({ profileName });
   return true;

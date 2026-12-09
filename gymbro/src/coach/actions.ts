@@ -5,6 +5,7 @@
  */
 
 import { exerciseById, exerciseByName } from '@/pick/library';
+import { currentUserId } from '@/server/auth';
 import { setPicked } from '@/pick/picks';
 import { dayKeyOf, setCoachWorkout } from '@/pick/saved/saved-store';
 import { goTo, open } from '@/shell/navigate';
@@ -15,7 +16,7 @@ import { formCheck, heardWords, proposalVersions, replyTo, type CoachExercise } 
 import type { CoachReply, SuggestedPlan } from '@/server/contracts';
 
 import type { CoachServer, HistoryMessage } from './server';
-import { getCoach, liveCoach, newMessage, proposal, setCoach, type CoachMessage } from './store';
+import { getCoach, liveCoach, newMessage, proposal, resetCoach, setCoach, type CoachMessage } from './store';
 
 export const changePrefix = 'Change my next workout: ';
 
@@ -170,11 +171,17 @@ function historyMessage(item: HistoryMessage): CoachMessage {
   return entry;
 }
 
-/** Server builds: loads the saved conversation and the messages left today, once per app start. */
+/**
+ * Server builds: loads the saved conversation and the messages left today, once per signed-in person. When another
+ * person signed in on this device since the last load, the first person's conversation is dropped before anything
+ * is drawn.
+ */
 export async function loadLiveCoach() {
   const server = liveCoach();
-  if (!server || getCoach().liveLoaded) return;
-  setCoach({ liveLoaded: true });
+  const me = currentUserId();
+  if (!server || !me || getCoach().liveLoadedFor === me) return;
+  if (getCoach().liveLoadedFor !== null) resetCoach({ liveLoadedFor: me });
+  else setCoach({ liveLoadedFor: me });
   const [history, left] = await Promise.all([server.history(), server.messagesLeft()]);
   const state = getCoach();
   const lastPlan = [...history].reverse().find((item) => item.suggestedPlan)?.suggestedPlan ?? null;

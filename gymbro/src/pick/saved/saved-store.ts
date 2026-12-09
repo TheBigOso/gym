@@ -180,6 +180,12 @@ export function refreshSaved(userId: string, force = false): Promise<void> {
   if (!live) return Promise.resolve();
   if (refreshing) return refreshing;
   if (!force && refreshedFor === userId && Date.now() - refreshedAt < 10_000) return Promise.resolve();
+  // Another person signed in on this device: never show the first person's list while this one loads.
+  if (refreshedFor && refreshedFor !== userId) {
+    refreshedFor = '';
+    coachServerId = null;
+    update({ saved: [], coachWorkout: null, removed: [] });
+  }
   const server = live;
   refreshing = (async () => {
     try {
