@@ -4783,6 +4783,60 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-208 Delete account: a button in Profile that asks twice, removes everything and signs out
+**Layer:** 2 (Train and track)
+**Skills:** `skill:postgres`, `skill:rust-service`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 9 Profile
+**Build**
+- Asked for by Ryan on 2026-12-08 (chat, server decisions): "add a Delete account ticket", then "add ticket GYM-208 Delete account (Profile button, asks twice, removes data, signs out, with check task)". The text below is the proposal in `docs/plans/server-plan.md` (part 4) that he approved with that answer. This heading was written by the ticket audit (GYM-211) on 2026-12-08: the number was approved and used in commits and change documents, but the ticket itself was never added to this file.
+- Screen 9 Profile, settings: a Delete account button. It asks twice ("Delete your account?" then "Are you sure? This is the last question.") and cannot be undone. A Pro person is told first to cancel the subscription in the store where it was bought; deleting the account cancels nothing in the store.
+- The service deletes progress photos and avatars from Storage, removes every row of the person from every table, takes down posts, frees the name#tag at once (GYM-197) and signs out every device. All or nothing: if one step fails, nothing is deleted. The owner account cannot be deleted from the app.
+- Data side (built, PR 834): `private.account_data` lists every table that holds a person's rows, and `public.delete_account()` removes them; a guard test fails if a table could keep a person's rows (`docs/changes/GYM-01-accounts-schema.md`, `docs/changes/server-wave-1-database.md`).
+- Server side (built, PR 834): `DELETE /v1/account` in the Rust api deletes the rows, the login and the Storage files in one transaction; the owner gets 403 (`docs/changes/GYM-100-rust-core.md`, commit 935c961; `supabase/scripts/push-order.md`, commit 263b0e5).
+- App side (built behind the server switch, PR 835): `gymbro/src/profile/delete-account-card.tsx` and the Profile adapter (`docs/changes/GYM-208-server2-profile-app.md`, server wave 2 stream s9). With the switch off, the stand-in stays.
+- Still to do: turn it on for real users with the server switch (server plan, wave 3), and run the check task below.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: delete a test account with workouts, photos, an avatar, friends and posts; confirm no row and no file of that person is left in any table or bucket, the name#tag can be taken at once, and every signed-in device is signed out.
+- Edge cases: the first question answered No, the second answered No, a Pro account (told to cancel first), the owner account (refused), no signal (nothing deleted, a plain message), a failure halfway (nothing deleted).
+- Formatting checked 10 times at phone, tablet and desktop: both questions fit, nothing cut off.
+**Function review** (each is checked before release, per GYM-80)
+- Delete account asks twice, then removes every row and file of the person and signs out every device; the owner cannot be deleted.
+**Acceptance**
+- [ ] Delete account asks twice and cannot be undone. Right?
+- [ ] Nothing of the person is left in any table or bucket afterwards.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-208.1 has passed.
+**Skill tasks**
+- [ ] GYM-208.1 skill:qa: Follow-up validation, run separately with fresh context: delete 10 test accounts on phone, tablet and web and confirm nothing of theirs is left in any table or bucket.
+- [ ] GYM-208.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-226 Records and the comparison with last time show on screen when the server is on
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 5 Workout, 6 Stats
+**Build**
+- Found by the server wave 2 integration on 2026-12-08: the database functions `set_records` and `compare_with_last` (migration 2040, PR 834, `docs/changes/GYM-83-training-schema.md`) are wired into the training adapter as `recordsForSet` and `compareWithLast` (PR 835, `docs/changes/GYM-92-server2-training-app.md`), but no screen shows a record or the comparison yet. Wave 3 work, ticket number given by the ticket audit (GYM-211).
+- Workout screen: when a checked set beats a record, show the record message from GYM-203 using `recordsForSet` (best ever and 90 days from the server; world records stay with the Leaderboard).
+- Workout and Stats: the "compared with last time" line (GYM-61, GYM-10) reads `compareWithLast` when the server is on, and keeps the stand-in when it is off.
+- With no signal, the screens use the copy on the device and match the server after the next sync.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: a set that beats best ever, one that beats only the 90 day best, one that ties (no message); the comparison line after a heavier, lighter and equal workout.
+- Edge cases: first time doing an exercise (no record, no comparison), kg and lb users, offline, switch off (stand-in unchanged).
+- Formatting checked 10 times at phone, tablet and desktop.
+**Function review** (each is checked before release, per GYM-80)
+- With the server on, records and the comparison with last time come from the server and match the logged sets.
+**Acceptance**
+- [ ] A record set shows its message and the comparison line is right, with the server on. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-226.1 has passed.
+**Skill tasks**
+- [ ] GYM-226.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-226.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 
