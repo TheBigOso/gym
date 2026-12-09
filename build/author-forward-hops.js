@@ -1,7 +1,7 @@
 // Forward Hops (GymVisual #3667; page not readable here, movement from the name and standard coaching): small quick
-// two-foot hops on the balls of the feet, facing forward: two hops forward (about 30 cm each), then two hops back to the
-// start so the loop repeats on the spot; arms bent in front of the chest, soft landings with a quick rebound, about two
-// hops per second. Bilateral. Same hop engine as author-three-point-standing-hops.js (floor markers in the meta, flight
+// two-foot hops on the balls of the feet, facing forward: three hops forward (about 30 cm each), a short stick of the last
+// landing, then the clip starts again from the start mark (a cut back to the start, twice per loop; no frame hops
+// backward, GYM-242); arms bent in front of the chest, soft landings with a quick rebound, about two hops per second. Bilateral. Same hop engine as author-three-point-standing-hops.js (floor markers in the meta, flight
 // keys with the feet released, contact keys planted on the balls of the feet), on a straight forward line.
 const L = require('./lib');
 const { R, V, Q, rig, r1, clone } = L;
@@ -11,12 +11,12 @@ const meta = require('./meta/forward-hops.json');
 const mark = (id) => meta.props.find((p) => p.id === id).center;
 const MID_FOOT = 6;                                // markers sit between the feet at mid-foot, about 6 cm ahead of the ankles
 const pt = (id) => V.sub(mark(id), [MID_FOOT, 0, 0]);
-const PTS = { C: pt('markCenter'), F: pt('markForward'), G: pt('markForward2') }; // stance centers [x, 0, z]
+const PTS = { C: pt('markCenter'), F: pt('markForward'), G: pt('markForward2'), H: pt('markForward3') }; // stance centers [x, 0, z]
 const HOP = V.len(V.sub(PTS.F, PTS.C));            // 30 cm from center to each point
 const HALF = rig.byId.hip_r.offset[2];             // feet hip-width: ankles under the hip joints (17.2 cm apart)
 const FOOT_X = 0;                                  // ankle straight under the hip joint (fore-aft)
-const ROUND = ['C', 'F', 'G', 'F'];
-const SEQ = [...ROUND, ...ROUND, 'C'];             // forward, forward, back, back; twice
+const SEQ = ['C', 'F', 'G', 'H'];                  // three hops forward, then stick the landing and cut back to the start
+const SET = 2.0, SETS = 2;                         // each set: 3 hops (1.5 s) and a 0.5 s stick; two sets per loop
 const PERIOD = 0.5;                                // one hop every 0.5 s (about 2 per second)
 
 /* ---------------- Feet ---------------- */
@@ -193,23 +193,33 @@ function hop(a, b, tag) {
 const poses = {}, keyframes = [];
 const add = (t, name, pose) => { if (!(name in poses)) poses[name] = pose; keyframes.push({ t: +t.toFixed(3), pose: name }); };
 const mids = {}; for (const k of Object.keys(PTS)) mids[k] = midPose(PTS[k]);
-add(0, 'mid_C', mids.C);
-const hopCache = {};
-for (let i = 0; i < SEQ.length - 1; i++) {
-  const a = SEQ[i], b = SEQ[i + 1], t0 = i * PERIOD, tag = `hop${i % 4 + 1}_${a}${b}`;
-  hopCache[tag] = hopCache[tag] || hop(a, b, tag);
-  for (const k of hopCache[tag]) add(t0 + k.dt, k.name, k.pose);
-  add(t0 + PERIOD, `mid_${b}`, mids[b]);
+const last = SEQ[SEQ.length - 1], stick = clone(mids[last]), rel = clone(mids[last]);
+stick.root.pos[1] = r1(stick.root.pos[1] + 2); // stand up a little out of the last landing
+for (const s of ['r', 'l']) rel.ik[`leg_${s}`].weight = 0; Object.assign(rel.root, clone(stick.root));
+poses[`stick_${last}`] = stick; poses[`release_${last}`] = rel; // release: feet let go (weight 0) just before the cut
+const hopCache = {}, HOP_T = [];
+for (let k = 0; k < SETS; k++) {
+  const s0 = k * SET;
+  add(s0, 'mid_C', mids.C);
+  for (let i = 0; i < SEQ.length - 1; i++) {
+    const a = SEQ[i], b = SEQ[i + 1], t0 = s0 + i * PERIOD, tag = `hop${i + 1}_${a}${b}`;
+    hopCache[tag] = hopCache[tag] || hop(a, b, tag); HOP_T.push(t0);
+    for (const h of hopCache[tag]) add(t0 + h.dt, h.name, h.pose);
+    add(t0 + PERIOD, `mid_${b}`, mids[b]);
+  }
+  const te = s0 + (SEQ.length - 1) * PERIOD;
+  add(te + 0.2, `stick_${last}`, stick); add(s0 + SET - 0.1, `stick_${last}`, stick); add(s0 + SET - 0.005, `release_${last}`, rel);
 }
-const DUR = (SEQ.length - 1) * PERIOD;
+add(SETS * SET, 'mid_C', mids.C);
+const DUR = SETS * SET;
 if (DUR !== meta.timeline.duration) throw new Error(`duration ${DUR} != meta ${meta.timeline.duration}`);
 
 /* ---------------- Activation: contact-synced pulses for the prime movers (illustrative) ---------------- */
 const activation = clone(meta.activation);
 const pulse = (vals) => {                          // vals: value at mid, push, toe, lift, apex, reach, touch, land
   const pts = [[0, vals.mid]];
-  for (let i = 0; i < SEQ.length - 1; i++) {
-    const t0 = i * PERIOD, lateral = false;
+  for (const t0 of HOP_T) {
+    const lateral = false;
     const boost = vals.lateral && lateral ? vals.lateral : 0;
     for (const k of ['push', 'toe', 'apex', 'touch', 'land']) pts.push([+(t0 + T[k]).toFixed(3), Math.min(1, +(vals[k] + (k === 'apex' ? 0 : boost)).toFixed(2))]);
     pts.push([+(t0 + PERIOD).toFixed(3), Math.min(1, +(vals.mid + boost).toFixed(2))]);
@@ -264,8 +274,8 @@ kin[0].setup = 'Soft, not locked'; kin[0].peak = d0(kTouch);
 kin[1].setup = d0(kTouch) + ' at touchdown'; kin[1].peak = `${d0(kMid)} (about ${Math.round(kMid - kTouch)}° bend after contact)`;
 const ank = (v) => (v < 0 ? `about ${Math.round(-v)}° plantarflexion` : `about ${Math.round(v)}° dorsiflexion`);
 kin[2].setup = `Ball of the foot, heel up ${FOOT_PITCH.touch}° (ankle ${ank(dTouch)})`; kin[2].peak = `Heel lowers to ${HEEL_UP}° off the floor (ankle ${ank(dMid)}), ${Math.round(dMid - dTouch)}° ankle excursion`;
-kin[3].setup = 'Start marker'; kin[3].peak = `${HOP} cm per hop, two hops forward then two back (${2 * HOP} cm out)`;
-kin[4].setup = 'Continuous'; kin[4].peak = `${1 / PERIOD} hops per second (8 hops per loop, 4 s)`;
+kin[3].setup = 'Start marker'; kin[3].peak = `${HOP} cm per hop, three hops forward (${3 * HOP} cm), then back to the start mark`;
+kin[4].setup = 'Continuous'; kin[4].peak = `${1 / PERIOD} hops per second (3 hops and a 0.5 s stick per set, two sets per 4 s loop)`;
 kin[5].setup = `Touchdown at ${T.touch} s, toe-off at ${T.toe} s of each hop`; kin[5].peak = `${Math.round((PERIOD - FLIGHT) * 1000)} ms contact, ${Math.round(FLIGHT * 1000)} ms in the air`;
 const flightRise = poses.hop1_CF_apex.root.pos[1] - poses.hop1_CF_toe.root.pos[1];
 kin[6].setup = `Hip lowest at mid-contact, ${Math.round(stats.rise)} cm below the top of the flight`; kin[6].peak = `Hip about ${Math.round(flightRise)} cm above its take-off height; feet about ${Math.round(stats.apexClear)} cm off the floor at the top`;

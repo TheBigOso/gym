@@ -38,7 +38,7 @@ const meta = G.meta({
   checks: { stillJoints: ['pelvis', 'ankle_r', 'ankle_l'], plantedContacts: ['leg_r', 'leg_l'] },
 });
 
-const HALF = 36, TOE = 15, HINGE = +(process.env.HINGE || 55);
+const HALF = 36, TOE = 15, HINGE = +(process.env.HINGE || 70); // GYM-242: was 55; deeper so the lower hand reaches the opposite shin
 const contacts = ['r', 'l'].map((s) => H.legC(s, { rot: H.footQ(0, s === 'r' ? -TOE : TOE), pole: [1, 0.1, s === 'r' ? 0.5 : -0.5] }));
 const st = L.POSES.standing({ stance: HALF, toeOut: TOE }).pose;
 const FOOT = { r: [0, L.ANKLE_H, HALF], l: [0, L.ANKLE_H, -HALF] };
@@ -49,16 +49,17 @@ function body(rot) {
   p.ch.neck_c7 = { rot: r1(rot * 0.25), flex: -12 }; p.ch.head_c1 = { rot: r1(rot * 0.25), flex: -10 };
   p.ik = { leg_r: { target: FOOT.r.slice(), weight: 1 }, leg_l: { target: FOOT.l.slice(), weight: 1 } };
   let q = H.fitLeg(p, 'r', contacts[0], FOOT.r, { rot: -TOE }); q = H.fitLeg(q, 'l', contacts[1], FOOT.l, { rot: -TOE });
+  for (const j of ['hip_r', 'hip_l', 'knee_r', 'knee_l', 'ankle_r', 'ankle_l']) for (const c in q.ch[j]) q.ch[j][c] = r1(L.wrap(q.ch[j][c]));
   q.ch.sc_r = { protract: 4, elevate: 4 }; q.ch.sc_l = { protract: 4, elevate: 4 };
   return q;
 }
 // f = 0 (centre, arms hanging) .. 1 (rotated right: right arm up, left hand toward the right ankle)
 function key(f, ref) {
-  const rot = -48 * f; // spine channel rot < 0 turns the chest to the right (left shoulder forward / down)
+  const rot = 54 * f; // GYM-242: spine channel rot > 0 turns the chest to the right (left shoulder forward, so down in the hinge)
   let p = body(rot);
   const W = L.fk(p, contacts);
   const down = [0, -1, 0], up = V.norm([-0.1, 1, 0.1]);
-  const ankleR = V.add(FOOT.r, [6, 12, -6]);
+  const ankleR = V.add(FOOT.r, [-10, 20, -4]); // aim point just behind the shin, so the hand ends beside the lower shin
   const dirR = V.norm(V.add(V.scale(down, 1 - f), V.scale(up, f)));
   const dirL = V.norm(V.add(V.scale(down, 1 - f), V.scale(V.norm(V.sub(ankleR, W.shoulder_l.p)), f)));
   const tR = V.add(W.shoulder_r.p, V.scale(dirR, L.reach(5))), tL = V.add(W.shoulder_l.p, V.scale(dirL, L.reach(5)));
