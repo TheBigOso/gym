@@ -959,7 +959,20 @@ async fn library_ids_put_recent_picks_and_the_about_exercise_first_then_fit_the_
         .execute(&a.pool)
         .await
         .unwrap();
-    let strength = facts(&a.pool, &library(&a.pool, fresh, None).await).await;
+    let strength_ids = library(&a.pool, fresh, None).await;
+    // Another person's picks and stars never shape this list: it is the same without them.
+    for delete in [
+        "delete from public.session_exercises where user_id = $1",
+        "delete from public.favorites where user_id = $1",
+    ] {
+        sqlx::query(delete).bind(u).execute(&a.pool).await.unwrap();
+    }
+    assert_eq!(
+        library(&a.pool, fresh, None).await,
+        strength_ids,
+        "no other user's data in the list"
+    );
+    let strength = facts(&a.pool, &strength_ids).await;
     sqlx::query("update public.workout_settings set goal = 'endurance' where user_id = $1")
         .bind(fresh)
         .execute(&a.pool)
