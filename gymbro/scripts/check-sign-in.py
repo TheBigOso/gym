@@ -141,6 +141,7 @@ async def run(size,reps,mode):
             # Back returns to the sign-in form with the email typed on the step
             await click(pg,'forgot-back'); ok(await seen(pg,'sign-in'), f'{size} forgot Back did not show Sign in')
             ok(not await pg.is_visible(T('forgot-password-step')), f'{size} forgot step still showing after Back')
+            await pg.wait_for_timeout(150); ok(await focused(pg)=='email', f'{size} focus after forgot Back on {await focused(pg)}')
             ok(await pg.input_value(T('email'))=='other@example.com', f'{size} email not carried back from forgot: {await pg.input_value(T("email"))!r}')
             # the email typed on the sign-in form is there on Forgot password
             await fresh(pg,base); await fill(pg,'carry@example.com'); await click(pg,'forgot-password'); await seen(pg,'forgot-email')
@@ -190,6 +191,7 @@ async def run(size,reps,mode):
             # Back returns with the email typed on the step; the rule is not checked on Sign in
             await click(pg,'create-account-back'); ok(await seen(pg,'sign-in'), f'{size} create Back did not show Sign in')
             ok(not await pg.is_visible(T('create-account-step')), f'{size} create step still showing after Back')
+            await pg.wait_for_timeout(150); ok(await focused(pg)=='email', f'{size} focus after create Back on {await focused(pg)}')
             ok(await pg.input_value(T('email'))=='new2@example.com', f'{size} email not carried back from create: {await pg.input_value(T("email"))!r}')
             await fill(pg,None,'x'); await click(pg,'sign-in'); ok(await on(pg,'/ad'), f'{size} short password refused on Sign in')
             # a fresh Create account with no email: the cursor starts in the email box

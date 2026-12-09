@@ -11,7 +11,7 @@ Ryan asked on 2026-12-08, by voice while testing on his Pixel: "When I press Cre
   - Forgot password? opens a Forgot password step: one line saying what happens, Email, Send reset link and Back to sign in.
   - The email is shared by every step, so what was typed on one is there on the next, both ways. The password typed on the sign-in form is not carried into Create account.
   - Back to sign in, and the Android back button, return to the sign-in form.
-  - Focus: Forgot password starts in the Email box. Create account starts in the Password box when a good email was carried over, otherwise in the Email box. Enter in the Create account Email box moves to Password; Enter in Password presses Create account; Enter in the Forgot password Email box sends. A failed check puts the cursor back in the box at fault. Every box has its label as its screen reader name; each step has a heading and a message line that is read out when it changes.
+  - Focus: Forgot password starts in the Email box. Create account starts in the Password box when a good email was carried over, otherwise in the Email box. Enter in the Create account Email box moves to Password; Enter in Password presses Create account; Enter in the Forgot password Email box sends. A failed check puts the cursor back in the box at fault. Back to sign in (or Android back) puts the cursor in the sign-in Email box on the web, so keyboard and screen reader users are not dropped at the top of the page (validation fix). Every box has its label as its screen reader name; each step has a heading and a message line that is read out when it changes.
   - Server on: Create account calls auth.signUp. With no session back it shows "Check your email to confirm your account." An email that already has an account shows "An account with this email already exists. Sign in, or reset your password if you forgot it." with Sign in and Forgot password? links beside it. Forgot password calls resetPasswordForEmail with the same redirect as before and shows "Check your email for a link to set a new password." Buttons read "Creating account..." and "Sending..." while waiting.
   - Switch off: Create account goes on to pick a profile name (the existing stand-in). Forgot password shows the confirmation with the stand-in note.
 - `gymbro/src/auth/server.ts`
@@ -39,7 +39,7 @@ Server on (not done here): on the dev project, Create account with a new email s
 | `npx eslint . --max-warnings 0` | clean |
 | `check-auth-server.py` | 31 checks, 23 unit tests (3 new: already registered with confirm on, taken email with confirm off, the email limit on all three email calls) |
 | `check-sync.py 3 --bundle dist` (fresh switch-off export) | 657 checks, bundle checked |
-| `check-sign-in.py` phone / tablet / desktop | 163 / 164 / 164 checks |
+| `check-sign-in.py` phone / tablet / desktop | 165 / 166 / 166 checks (after the validation fix: focus after Back) |
 | `check-shell.py phone 1` | 402 checks |
 | `scripts/release/release-check.sh` | passed, 51 files scanned, 0 hits |
 

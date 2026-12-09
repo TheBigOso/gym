@@ -130,7 +130,13 @@ export default function SignInScreen() {
   const fromServer = auth ? serverStep(snap) : null;
   const step: Step = fromServer ?? (auth && localStep === 'profile-name' ? 'sign-in' : localStep);
   const ready = snap?.stage === 'ready' && !snap.recovering;
-  const goTo = (next: FormStep) => setStep(next);
+  // Set once the person comes back from Create account or Forgot password, so the cursor returns to the Email box
+  // instead of being lost (web keyboard and screen reader users).
+  const [cameBack, setCameBack] = useState(false);
+  const goTo = (next: FormStep) => {
+    if (next === 'sign-in') setCameBack(true);
+    setStep(next);
+  };
 
   // Server builds: once the server takes over (pick a profile name, two-factor), signing out later lands on the
   // sign-in form, not on the step the person was on before.
@@ -145,7 +151,7 @@ export default function SignInScreen() {
   useEffect(() => {
     if (step !== 'create-account' && step !== 'forgot-password') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep('sign-in');
+      goTo('sign-in');
       return true;
     });
     return () => sub.remove();
@@ -188,6 +194,7 @@ export default function SignInScreen() {
           wide={wide}
           email={email}
           setEmail={setEmail}
+          focusEmail={cameBack}
           onCreateAccount={() => goTo('create-account')}
           onForgotPassword={() => goTo('forgot-password')}
           startMessage={linkMessage}
@@ -316,6 +323,7 @@ function SignInForm({
   wide,
   email,
   setEmail,
+  focusEmail = false,
   onCreateAccount,
   onForgotPassword,
   startMessage,
@@ -323,6 +331,7 @@ function SignInForm({
   wide: boolean;
   email: string;
   setEmail: (value: string) => void;
+  focusEmail?: boolean;
   onCreateAccount: () => void;
   onForgotPassword: () => void;
   startMessage?: string | null;
@@ -427,6 +436,8 @@ function SignInForm({
         autoCorrect={false}
         autoComplete="email"
         textContentType="emailAddress"
+        // Back from Create account or Forgot password: the cursor lands here on the web (no keyboard pop on phones).
+        autoFocus={focusEmail && Platform.OS === 'web'}
         returnKeyType="next"
         // Enter in either box does the same as Sign in (GYM-97). With the Password box empty it asks for it.
         blurOnSubmit={false} // keeps the cursor in the box when Enter finds a problem
