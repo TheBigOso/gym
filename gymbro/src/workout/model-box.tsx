@@ -1,13 +1,15 @@
 /**
- * The 3D model panel and Working muscles (GYM-52, GYM-07). The exercise animation player is not
- * in the app yet, so a clearly labelled stand-in box shows where it goes. Play, the camera angle,
- * the speed and the time stamps already change its state, so the controls can be used and checked;
- * the state carries over when the exercise changes, as GYM-52 asks.
+ * The 3D model panel and Working muscles (GYM-52, GYM-07, GYM-238). Exercises with a model (the top 50, GYM-235)
+ * play it in the 3D player (model-player.tsx, loaded only when needed); every other exercise keeps the clearly
+ * labelled stand-in box. Play, the camera angle, the speed and the time stamps work on both; the state carries over
+ * when the exercise changes, as GYM-52 asks.
  */
 
-import { StyleSheet, Text, View } from 'react-native';
+import { lazy, Suspense } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { modelFor, pictureFor } from '@/exercises/top50';
 
 import { timeText, workingMuscles } from './stand-in';
 import { Chip, LinkButton, Section } from './ui';
@@ -15,24 +17,56 @@ import { Chip, LinkButton, Section } from './ui';
 export type ModelState = { playing: boolean; angle: 'Front' | 'Side' | 'Back'; speed: '0.5x' | '1x'; at: number };
 export const startingModel: ModelState = { playing: false, angle: 'Front', speed: '1x', at: 0 };
 /** The stand-in clip length in seconds. */
-const clipLength = 6;
+export const clipLength = 6;
+
+/** The three.js player is big, so it loads only when an exercise with a model is opened. */
+const ModelPlayer = lazy(() => import('./model-player').then((module) => ({ default: module.ModelPlayer })));
+
+/** True when the exercise plays a real model (the stand-in clock in workout-screen.tsx then stays off). */
+export function hasModel(slug: string | undefined): boolean {
+  return Boolean(slug && modelFor(slug));
+}
 
 export function ModelBox({
+  slug,
   name,
   group,
   model,
   onModel,
   onChangeGroups,
 }: {
+  slug?: string;
   name: string;
   group?: string;
   model: ModelState;
   onModel: (change: Partial<ModelState>) => void;
   onChangeGroups?: () => void;
 }) {
-  const muscles = workingMuscles(group);
+  const real = slug ? modelFor(slug) : undefined;
+  // The top 50 list their own muscles; the rest keep the stand-in list by group until GYM-07.
+  const muscles = real ? { main: real.exercise.main, helping: real.exercise.helpers } : workingMuscles(group);
+  const length = real ? real.frame.clipSeconds : clipLength;
   return (
     <View style={styles.wrap}>
+      {real && slug ? (
+        <Suspense
+          fallback={
+            <View style={styles.waiting} testID="model-loading">
+              <ActivityIndicator color={colors.accent} />
+            </View>
+          }>
+          <ModelPlayer
+            key={slug}
+            slug={slug}
+            name={name}
+            source={real.source}
+            picture={pictureFor(slug)}
+            frame={real.frame}
+            model={model}
+            onTime={(at) => onModel({ at })}
+          />
+        </Suspense>
+      ) : (
       <View
         style={styles.box}
         testID="model-stand-in"
@@ -48,6 +82,10 @@ export function ModelBox({
           <View style={[styles.progressFill, { width: `${(model.at / clipLength) * 100}%` }]} />
         </View>
       </View>
+      )}
+      <Text style={type.small} testID="model-status" accessibilityLiveRegion="none">
+        {model.angle} view, {model.speed === '0.5x' ? 'half speed' : 'normal speed'}, {model.playing ? 'playing' : 'paused'} at {timeText(model.at)} of {timeText(length)}
+      </Text>
       <View style={styles.controls}>
         <Chip
           label={model.playing ? 'Pause' : 'Play'}
@@ -74,7 +112,7 @@ export function ModelBox({
             {muscles.helping.join(', ')}
           </Text>
         ) : null}
-        <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>
+        {real ? null : <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>}
         {onChangeGroups ? <LinkButton label="Change today's muscle groups" testID="change-groups" onPress={onChangeGroups} /> : null}
       </Section>
     </View>
@@ -95,6 +133,7 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     backgroundColor: '#161616',
   },
+  waiting: { height: 300, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: colors.surface },
   tag: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 8, paddingVertical: 2 },
   tagText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
   boxTitle: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.text, textAlign: 'center' },

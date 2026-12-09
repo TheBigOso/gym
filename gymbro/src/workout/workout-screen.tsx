@@ -6,6 +6,7 @@
  * the first set) starts one. Finish saves the workout for Stats and opens Stats.
  */
 
+import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +14,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { pictureFor } from '@/exercises/top50';
 import { BannerAd } from '@/home/banner-ad';
 import { openCoach } from '@/coach/actions';
 import { useScreenSize } from '@/hooks/use-screen-size';
@@ -25,7 +27,7 @@ import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
 import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 
-import { ModelBox, startingModel, type ModelState } from './model-box';
+import { clipLength, hasModel, ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
 import { RecordMessageBox } from './record-message';
 import { noteSetChecked } from './records';
@@ -93,15 +95,16 @@ export function WorkoutScreen() {
       []
     )
   );
-  // The stand-in clip moves while Play is on, so the controls visibly do something.
-  useEffect(() => {
-    if (!model.playing) return;
-    const timer = setInterval(() => setModel((m) => ({ ...m, at: (m.at + (m.speed === '1x' ? 0.5 : 0.25)) % 6 })), 500);
-    return () => clearInterval(timer);
-  }, [model.playing]);
 
   const viewing = opened && !picks.includes(opened) ? opened : '';
   const current = viewing || (picks.includes(today.currentExercise) ? today.currentExercise : picks[0] ?? '');
+  // The stand-in clip moves while Play is on, so the controls visibly do something. A real model keeps its own time (GYM-238).
+  const standIn = !hasModel(current);
+  useEffect(() => {
+    if (!model.playing || !standIn) return;
+    const timer = setInterval(() => setModel((m) => ({ ...m, at: (m.at + (m.speed === '1x' ? 0.5 : 0.25)) % clipLength })), 500);
+    return () => clearInterval(timer);
+  }, [model.playing, standIn]);
   const index = picks.indexOf(current);
   const exercise = current ? exerciseById(current) : undefined;
   const name = current ? exerciseName(current) : '';
@@ -214,8 +217,15 @@ export function WorkoutScreen() {
     </View>
   );
 
+  const picture = pictureFor(current);
   const heading = (
     <View style={styles.heading}>
+      {picture !== undefined ? (
+        // The still picture of a top 50 exercise (GYM-237); decoration, the name beside it says what it is.
+        <View aria-hidden style={styles.headerPicture} testID="exercise-picture">
+          <Image source={picture} style={styles.headerPictureImage} contentFit="cover" accessible={false} />
+        </View>
+      ) : null}
       <Text accessibilityRole="header" style={styles.name} testID="exercise-name">
         {name}
       </Text>
@@ -277,6 +287,7 @@ export function WorkoutScreen() {
 
   const modelBox = (
     <ModelBox
+      slug={current}
       name={name}
       group={exercise?.group}
       model={model}
@@ -468,6 +479,8 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
   dotOn: { backgroundColor: colors.accent, width: 18 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerPicture: { width: 56, height: 56, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
+  headerPictureImage: { width: '100%', height: '100%' },
   name: { ...type.title, flex: 1, minWidth: 0 },
   star: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },

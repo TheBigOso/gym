@@ -1,9 +1,10 @@
 /**
  * The nine muscle group tiles on Home (GYM-86, GYM-87, GYM-123, GYM-92):
  * tap to select, tap again to unselect, star to move a group to the top. Nothing opens until Next.
- * The tile pictures come with the exercise catalog (GYM-18, GYM-54), so a tile shows only its name for now.
+ * Each tile shows its group's picture (GYM-236): an original body outline with the group's area in orange.
  */
 
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { setSession, useSession } from '@/state/session';
 
+import { groupPictures } from './group-pictures';
 import { orderedGroups, toggled } from './groups';
 
 /** A tile is a tick box: on the web, Space toggles it. */
@@ -65,6 +67,10 @@ export function MuscleGroups({ maxColumns }: { maxColumns: number }) {
                 onPress={toggle}
                 {...keyboardToggle(toggle)}
                 style={({ pressed }) => [styles.tile, on && styles.tileOn, pressed && styles.pressed]}>
+                {/* Decoration only: the tile's name is its accessible name. */}
+                <View aria-hidden style={styles.picture} testID={`muscle-picture-${group}`}>
+                  <Image source={groupPictures[group]} style={styles.pictureImage} contentFit="contain" accessible={false} />
+                </View>
                 <Text style={styles.tileName}>{group}</Text>
                 {on ? (
                   <View style={styles.tick}>
@@ -97,6 +103,7 @@ const styles = StyleSheet.create({
   tile: {
     minHeight: 104,
     justifyContent: 'flex-end',
+    gap: spacing.xs,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -104,6 +111,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     ...Platform.select({ web: { cursor: 'pointer' as const }, default: {} }),
   },
+  // Between the tick (top left) and the star (top right), so neither covers it.
+  picture: { alignSelf: 'center', width: 52, height: 84 },
+  pictureImage: { width: '100%', height: '100%' },
   tileOn: { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
   pressed: { opacity: 0.8 },
   tileName: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.text },

@@ -52,5 +52,19 @@ Screenshots at 390x844 (phone), 1024x768 (tablet) and 1440x900 (desktop), switch
 
 ## Left and open questions
 - The "already exists" message tells anyone who types an email whether it has an account. Ryan asked for this plainly; the sign-in form itself still gives one message for a wrong email or password (GYM-97).
-- The steps are on the same screen (no new route), so the web browser's own back button leaves the Sign in screen rather than closing a step. The in-screen Back link and the Android back button close the step.
-- Not tried with the server on or on a phone in this run (GYM-227.1, GYM-228.1).
+- Fixed on 2026-12-09 (see below): the web browser's own back button used to leave Sign in instead of closing a step.
+- Not tried on a phone (GYM-227.1, GYM-228.1). With the server on, the local stack now drives it (GYM-222 step 10).
+
+## 2026-12-09: browser back closes the step (branch overnight-dec9)
+- 4a31869 `gymbro/src/app/sign-in.tsx`: on the web the open step is in the address, `/sign-in?step=create` or
+  `/sign-in?step=forgot`. Opening a step from the sign-in form adds one browser entry, so the browser's back button
+  returns to the sign-in form (email carried, cursor in the Email box) and forward opens the step again. The Back
+  link goes back over that entry, or only takes the step out of the address when it was there from the start (a
+  reload or a link, which opens the step). Create account to Forgot password (the "already exists" link) keeps the
+  same entry. When a new account goes on to pick a profile name, or the server takes over, the step leaves the
+  address, so browser back from Home does not reopen Create account. Phones keep local state; Android back
+  (BackHandler) and the Back link work as before. The look is unchanged, so the screenshots are unchanged.
+- `check-sign-in.py`: browser back and forward on both steps, the address, the focus, one history entry for the
+  step, `?step=` links, and the address on the name step (182 / 183 / 183 checks, 0 failed).
+- 4440d34 `scripts/e2e/check-e2e.py`: the same with the server on (the name step, and browser back from the
+  Forgot password step reached through the "already exists" link).

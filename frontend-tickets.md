@@ -5162,6 +5162,128 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-235 The top 50 exercises go into the app first
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:gym-domain`, `skill:qa`
+**Storyboard step:** 4 Muscle group list
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, 22:20): "Work the top exercises into the app, so it shows the images like chest, back, and also shows the image of the workout, and then does the 3D modeling on the workout." He chose the top 50 for tonight. The pictures are GYM-236 and GYM-237, the 3D player GYM-238, and the research and test of each of the 50 GYM-239.
+- Pick the 50 most common gym exercises that are in the library, spread over the seven groups with exercise lists (Chest, Back, Shoulders, Arms, Legs, Glutes, Core), using the exact library slugs and names (library exercises are never renamed).
+- `gymbro/src/data/top50.json` holds each one's slug, name, group (the same group the exercise list uses), rank in its group, main and helping muscles in plain words, equipment, clip length and the moment its still picture shows. It is made by `gymbro/scripts/make-top50.py`; the reasons for each pick are in `docs/plans/top50.md`.
+- In the exercise list the top 50 come first in their group (after starred ones), most common first, then the rest A to Z.
+- The Working muscles card on the exercise page shows the exercise's own main and helping muscles for these 50 (the group stand-in stays for the rest, GYM-07).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Unit test `gymbro/src/exercises/top50.test.ts`: 50 different slugs, every slug in the library index, a model, a picture and a meta file for each, groups valid and matching the list, muscles not empty.
+- The exercise list order checked with `scripts/check-top50.py`.
+**Function review** (each is checked before release, per GYM-80)
+- The 50 are common gym exercises, each in the right group, listed first in that group.
+**Acceptance**
+- [ ] The 50 are the exercises Ryan expects to see first. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-235.1 has passed.
+**Skill tasks**
+- [x] GYM-235.0 skill:gym-domain: Built on branch top50-exercises (change note `docs/changes/GYM-235-top50.md`).
+- [ ] GYM-235.1 skill:qa: Follow-up validation, run separately with fresh context: GYM-239 covers each of the 50.
+- [ ] GYM-235.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-236 Muscle group pictures on the group tiles
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 3 Home, 4 Muscle group list
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, 22:20): "Work the top exercises into the app, so it shows the images like chest, back, and also shows the image of the workout, and then does the 3D modeling on the workout."
+- One original, simple body outline picture per muscle group (front or back view, whichever shows the group), drawn for this app, with the group's area in the app's orange on the black theme. Nothing is copied from other artwork.
+- Shown on the nine muscle group tiles, which are the same tiles on Home and on Pick exercises (Muscle groups step). Cardio and Stretching get a picture too (a running and a stretching outline).
+- The picture is decoration: the tile keeps its name as its accessible name, and the tick, star and selected look stay as they are.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- `scripts/check-home.py`, `scripts/check-pick.py` and `scripts/check-top50.py` (each tile shows its picture, at phone, tablet and desktop).
+**Function review** (each is checked before release, per GYM-80)
+- Each tile shows a clear picture of its group, readable at phone size.
+**Acceptance**
+- [ ] Each muscle group tile shows a picture of that group. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-236.1 has passed.
+**Skill tasks**
+- [x] GYM-236.0 skill:expo-app: Built on branch top50-exercises (change note `docs/changes/GYM-235-top50.md`).
+- [ ] GYM-236.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-236.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-237 A still picture of each top 50 exercise
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-player`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Muscle group list, 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, 22:20): "Work the top exercises into the app, so it shows the images like chest, back, and also shows the image of the workout, and then does the 3D modeling on the workout."
+- A still frame of each of the 50 models, drawn with three.js in headless Chrome on the app's surface colour at the moment the main muscles work hardest, saved as a small WebP in `gymbro/assets/exercises/<slug>.webp` by `gymbro/scripts/render-thumbs.py`.
+- Shown with expo-image in the exercise list rows and in the exercise page header. Exercises without a picture keep their rows as before.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- `scripts/check-top50.py`: each of the 50 shows its picture in its list row and on its exercise page.
+**Function review** (each is checked before release, per GYM-80)
+- Every picture shows the right exercise and the body is not hidden behind a machine.
+**Acceptance**
+- [ ] Each of the 50 shows a picture of the exercise in the list and on its page. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-237.1 has passed.
+**Skill tasks**
+- [x] GYM-237.0 skill:3d-player: Built on branch top50-exercises (change note `docs/changes/GYM-235-top50.md`).
+- [ ] GYM-237.1 skill:qa: Follow-up validation, run separately with fresh context: GYM-239 looks at each picture.
+- [ ] GYM-237.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-238 The 3D model player in the app
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-player`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, 22:20): "Work the top exercises into the app, so it shows the images like chest, back, and also shows the image of the workout, and then does the 3D modeling on the workout." He approved the packages expo-gl, three and @react-three/fiber the same night.
+- The stand-in box in the exercise page's 3D model panel becomes a real player for exercises with a model (the 50): it loads the exercise's glb, plays its animation on a loop, and keeps the existing controls working: Play and Pause, Front, Side and Back, 0.5x and 1x, and the How to do it time stamps (which jump the animation).
+- Loading and error states; low power: it draws only while playing and on screen, pauses when the screen is left or the app goes to the background, and caps the pixel ratio.
+- Exercises without a model keep the stand-in.
+- The 50 models are bundled with the app for now (about 70 MB, over the 50 MB install budget: fine for testing, not for release). Later they move to server storage with download ahead of time for offline use (Ryan's plan).
+- Web (served by Metro or the export) and phones through Expo Go.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- `scripts/check-top50.py`: each of the 50 at phone size draws a picture that is not blank, Play changes the frame, the angles change the view, no console errors; 10 of them at tablet and desktop. `scripts/check-workout.py` for the controls.
+- On a phone through Expo Go: an exercise opens, plays, pauses, changes angle and speed.
+**Function review** (each is checked before release, per GYM-80)
+- The player plays each model smoothly, the controls work, and it stops drawing when it is not seen.
+**Acceptance**
+- [ ] The exercise page plays the exercise's 3D animation. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-238.1 has passed.
+**Skill tasks**
+- [x] GYM-238.0 skill:3d-player: Built on branch top50-exercises (change note `docs/changes/GYM-235-top50.md`).
+- [ ] GYM-238.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above, including on Ryan's Pixel through Expo Go.
+- [ ] GYM-238.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-239 Research and test each of the top 50
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:research`, `skill:gym-domain`, `skill:qa`
+**Storyboard step:** 4 Muscle group list, 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-08 (by voice, 22:20): "Work the top exercises into the app, so it shows the images like chest, back, and also shows the image of the workout, and then does the 3D modeling on the workout." Separate agents research and test each of the 50 after the build.
+- To be filled by the testing pass: for each exercise, whether the name, group, muscles, equipment, still picture and animation are right, with sources (ACSM first), and anything to fix.
+- Each exercise is easy to check: its row in `gymbro/src/data/top50.json`, its picture `gymbro/assets/exercises/<slug>.webp`, its model `gymbro/assets/models/<slug>.glb`, and `scripts/check-top50.py <slug>` opens just that one.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- To be filled by the testing pass.
+**Function review** (each is checked before release, per GYM-80)
+- Each of the 50 has been looked at and its result recorded.
+**Acceptance**
+- [ ] Each of the 50 is right, or has a fix ticket. Right?
+- [ ] Nothing in this ticket ships to production until GYM-239.1 has passed.
+**Skill tasks**
+- [ ] GYM-239.0 skill:research: Research and test each of the 50 (one result line each).
+- [ ] GYM-239.1 skill:qa: Follow-up validation, run separately with fresh context.
+- [ ] GYM-239.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

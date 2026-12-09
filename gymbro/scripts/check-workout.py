@@ -148,20 +148,22 @@ async def run(size, reps):
             ok(before != after and await path(pg) == '/workout', f'{size} star did not toggle: {before} {after}')
             await tap(pg, 'exercise-star')
 
-            # 5 model stand-in controls
-            ok(await shown(pg, 'model-stand-in') and 'Stand-in' in (await text(pg, 'model-stand-in') or ''), f'{size} no labelled stand-in box')
+            # 5 model controls: the 3D player for a top 50 exercise (GYM-238), the labelled stand-in for the rest
+            has_player = await shown(pg, 'model-player', 1500)
+            ok(has_player or (await shown(pg, 'model-stand-in') and 'Stand-in' in (await text(pg, 'model-stand-in') or '')), f'{size} no 3D player and no labelled stand-in box')
             await tap(pg, 'model-angle-Side'); ok(await attr(pg, 'model-angle-Side', 'aria-pressed') == 'true', f'{size} Side not selected')
             await tap(pg, 'model-speed-0.5x'); ok(await attr(pg, 'model-speed-0.5x', 'aria-pressed') == 'true', f'{size} 0.5x not selected')
-            await tap(pg, 'model-play'); ok('playing' in (await text(pg, 'model-stand-in') or ''), f'{size} Play did nothing')
+            await tap(pg, 'model-play'); ok('playing' in (await text(pg, 'model-status') or ''), f'{size} Play did nothing')
             await tap(pg, 'strip-next')
-            ok('side view' in (await text(pg, 'model-stand-in') or '') and 'playing' in (await text(pg, 'model-stand-in') or ''), f'{size} model state not kept on Next')
+            status = (await text(pg, 'model-status') or '').lower()
+            ok('side view' in status and 'playing' in status, f'{size} model state not kept on Next: {status!r}')
             await tap(pg, 'model-play'); await tap(pg, 'strip-previous')
             ok(await shown(pg, 'muscles-main'), f'{size} no working muscles')
 
             # 6 How to do it: closed, opens, closes, time stamp jumps the model
             ok(not await shown(pg, 'how-to-steps', 300), f'{size} How to open at first')
             await tap(pg, 'how-to-bar'); ok(await shown(pg, 'how-to-steps'), f'{size} How to did not open')
-            await tap(pg, 'how-to-time-2'); ok('0:02' in (await text(pg, 'model-stand-in') or ''), f'{size} time stamp did not jump')
+            await tap(pg, 'how-to-time-2'); ok('0:02' in (await text(pg, 'model-status') or ''), f'{size} time stamp did not jump')
             await tap(pg, 'how-to-bar'); ok(not await shown(pg, 'how-to-steps', 300), f'{size} How to did not close')
             await tap(pg, 'jump-how'); await pg.wait_for_timeout(500)
             ok(await shown(pg, 'how-to-steps'), f'{size} How to chip did not open it')

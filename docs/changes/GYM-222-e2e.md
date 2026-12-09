@@ -53,8 +53,32 @@ cargo fmt, clippy and tests.
   whose hint speaks of phone number or email only. So nobody can be added by name#number until they turn it on.
   Intended?
 
+## Run on 2026-12-09 (branch overnight-dec9 from main eb1e025)
+
+The first run after GYM-227 (Create account in its own step; check-e2e.py had been changed but never run) passed
+as it was: 60 checks, 0 failed, at phone. Added in this run:
+
+- cce921c: step 10, from a fresh browser: Create account with an email that already has a login shows the plain
+  "already exists" message with Sign in and Forgot password beside it, and makes no second login; Forgot password
+  sends a reset request (`recovery_sent_at` moves in `auth.users`); a second request at once reads "Too many emails
+  just now. Try again in a few minutes."; so does the email link right after it. The 429 is real: Auth allows one
+  email a minute per address (`over_email_send_rate_limit`), shared by reset and sign-in links, so no setting had
+  to change. Auth's hourly limit for the whole project (`GOTRUE_RATE_LIMIT_EMAIL_SENT`, the same code) is not
+  driven. The gateway and web ports in the request filters now follow `E2E_PORT_BASE` and `GYM_BASE`.
+- 4440d34 (GYM-227): with the server on, `?step=` leaves the address once the profile name step shows, and the
+  browser's back button closes Forgot password.
+- 2d17150: a Storage stand-in (`storage.mjs`, see the README; Supabase ships Storage only as a Docker image).
+  Step 8b: a progress photo is stored and shown through its signed link; Change photo is locked on Free and
+  uploads once Pro (set in the database); the first person cannot link, delete or add files in the second
+  person's folder. Step 9 now also checks that Delete account removed the person's Storage rows and files.
+- Checked by hand once (not in the run): an Auth with email confirm on answers Create account for a taken email
+  with 200, no session and `identities: []`, the shape `auth/server.ts` treats as "already exists" (its unit test).
+
+No app bugs found. Result: 91 checks, 0 failed, at phone, tablet and desktop, twice (the second time from a fresh
+database).
+
 ## Not tested
 
-Storage (avatars, progress photos, Delete account with files), the coach's answers (no Claude key), billing,
-email links and reset mail, OAuth, two-step sign in, worker jobs, phones. The test build (`EXPO_PUBLIC_TEST_BUILD=1`)
-was driven, not the production build.
+Real Supabase Storage (the stand-in instead), the coach's answers (no Claude key), billing, following email links
+(no mail server), OAuth, two-step sign in, worker jobs, phones. The test build (`EXPO_PUBLIC_TEST_BUILD=1`) was
+driven, not the production build.

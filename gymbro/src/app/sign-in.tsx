@@ -3,8 +3,9 @@
  *
  * Create account and Forgot password each open their own step on this screen (GYM-227, GYM-228, Ryan 2026-12-08):
  * Create account asks for the email, the password, and the 13 or older box; Forgot password asks for the email
- * and sends the reset link. The email typed on one step is carried to the next. Back (the link, or the phone's
- * back button) returns to the sign-in form.
+ * and sends the reset link. The email typed on one step is carried to the next. Back (the link, the phone's back
+ * button, or on the web the browser's own back button) returns to the sign-in form. On the web the open step is part
+ * of the address (?step=create, ?step=forgot), so the browser's back button closes it instead of leaving Sign in.
  *
  * Switch off (the default): everything that needs the server is a stand-in. Pressing Sign in or Create account
  * lets the person in as a test user, and Apple, Google and Facebook only say they are not connected yet.
@@ -63,6 +64,16 @@ const TestBox: typeof import('@/auth/test-box').TestBox | null =
       require('@/auth/test-box').TestBox
     : null;
 
+// Quick sign in (test builds only, removed before release): signs in the shared test account named in the local,
+// git-ignored .env as EXPO_PUBLIC_QUICK_LOGIN_EMAIL and EXPO_PUBLIC_QUICK_LOGIN_PASSWORD, so testing with the server
+// on does not need typing every time. A production build has neither flag, so these fold away to undefined.
+const quickLogin: { email: string; password: string } | null =
+  (__DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1') &&
+  process.env.EXPO_PUBLIC_QUICK_LOGIN_EMAIL &&
+  process.env.EXPO_PUBLIC_QUICK_LOGIN_PASSWORD
+    ? { email: process.env.EXPO_PUBLIC_QUICK_LOGIN_EMAIL, password: process.env.EXPO_PUBLIC_QUICK_LOGIN_PASSWORD }
+    : null;
+
 // Server builds only: the auth adapter and the two server-only steps. With the switch off the minifier drops these
 // lines with everything behind them, so the bundle has no server code (check-sync.py step 4).
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -104,6 +115,33 @@ type Step = 'sign-in' | 'create-account' | 'forgot-password' | 'profile-name' | 
 /** The steps the person moves between by themselves (the rest come from the server, or from the stand-in). */
 type FormStep = 'sign-in' | 'create-account' | 'forgot-password';
 
+/**
+ * Web: the Create account and Forgot password steps live in the address (GYM-227), so the browser's own back button
+ * closes them. Opening one from the sign-in form adds a browser entry; Back (the link) goes back over it.
+ */
+const isWeb = Platform.OS === 'web';
+const stepParams = { 'create-account': 'create', 'forgot-password': 'forgot' } as const;
+
+/** The form step named in the address (?step=create or ?step=forgot), or null. */
+function formStepFromParam(value: unknown): 'create-account' | 'forgot-password' | null {
+  if (value === stepParams['create-account']) return 'create-account';
+  if (value === stepParams['forgot-password']) return 'forgot-password';
+  return null;
+}
+
+/** Set while the browser entry for the open step is one this screen added, so Back can go back over it. */
+let stepEntryAdded = false;
+
+/** Web: leaves the step in the address, going back over its entry when this screen added it. */
+function leaveStepEntry() {
+  if (stepEntryAdded) {
+    stepEntryAdded = false;
+    window.history.back();
+    return;
+  }
+  router.setParams({ step: undefined });
+}
+
 /** The step the server says this person is on, or null for the sign-in form. */
 function serverStep(snap: AuthSnapshot | null): Step | null {
   if (!snap || snap.auth.status !== 'signed-in') return null;
@@ -128,15 +166,55 @@ export default function SignInScreen() {
   // One email for every step, so what was typed on one is there on the next (GYM-227, GYM-228).
   const [email, setEmail] = useState('');
   const fromServer = auth ? serverStep(snap) : null;
-  const step: Step = fromServer ?? (auth && localStep === 'profile-name' ? 'sign-in' : localStep);
+  // Web: the form step comes from the address; the profile name step (switch off) stays local.
+  const urlStep = isWeb ? formStepFromParam(params.step) : null;
+  const shownLocal: Step = isWeb && localStep !== 'profile-name' ? (urlStep ?? 'sign-in') : localStep;
+  const step: Step = fromServer ?? (auth && shownLocal === 'profile-name' ? 'sign-in' : shownLocal);
   const ready = snap?.stage === 'ready' && !snap.recovering;
   // Set once the person comes back from Create account or Forgot password, so the cursor returns to the Email box
   // instead of being lost (web keyboard and screen reader users).
   const [cameBack, setCameBack] = useState(false);
   const goTo = (next: FormStep) => {
     if (next === 'sign-in') setCameBack(true);
-    setStep(next);
+    if (!isWeb) {
+      setStep(next);
+      return;
+    }
+    if (next === 'sign-in') {
+      leaveStepEntry();
+      return;
+    }
+    // From the sign-in form: a new browser entry for the step. From the other step: the same entry, so the
+    // browser's back button and the Back link both return to the sign-in form.
+    if (!urlStep) {
+      window.history.pushState(window.history.state, '', window.location.href);
+      stepEntryAdded = true;
+    }
+    router.setParams({ step: stepParams[next] });
   };
+
+  // Web: the browser's back (or forward) button changed the step in the address.
+  const [lastUrlStep, setLastUrlStep] = useState(urlStep);
+  if (urlStep !== lastUrlStep) {
+    setLastUrlStep(urlStep);
+    if (!urlStep) setCameBack(true);
+  }
+  // A step that appears after the screen opened (opened here, or the browser's forward button) has the sign-in form
+  // on the entry before it, so Back goes back over it; one in the address from the start (a reload or a link) does
+  // not, so Back only takes it out of the address.
+  const prevUrlStep = useRef<FormStep | null | undefined>(undefined);
+  useEffect(() => {
+    if (!urlStep) stepEntryAdded = false;
+    else if (prevUrlStep.current === null) stepEntryAdded = true;
+    else if (prevUrlStep.current === undefined) stepEntryAdded = false;
+    prevUrlStep.current = urlStep;
+  }, [urlStep]);
+
+  // Web: once the server takes over (pick a profile name), the step leaves the address, so the browser's back
+  // button from Home later does not land on Create account.
+  useEffect(() => {
+    if (isWeb && fromServer && formStepFromParam(params.step)) leaveStepEntry();
+  }, [fromServer, params.step]);
 
   // Server builds: once the server takes over (pick a profile name, two-factor), signing out later lands on the
   // sign-in form, not on the step the person was on before.
@@ -150,8 +228,10 @@ export default function SignInScreen() {
   // Android: the phone's back button on Create account or Forgot password returns to the sign-in form.
   useEffect(() => {
     if (step !== 'create-account' && step !== 'forgot-password') return;
+    // (Android only: on the web the step is in the address and the browser's own back button closes it.)
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      goTo('sign-in');
+      setCameBack(true);
+      setStep('sign-in');
       return true;
     });
     return () => sub.remove();
@@ -206,7 +286,12 @@ export default function SignInScreen() {
           setEmail={setEmail}
           onBack={() => goTo('sign-in')}
           onForgotPassword={() => goTo('forgot-password')}
-          onNewAccount={() => setStep('profile-name')}
+          onNewAccount={() => {
+            // Web: the step leaves the address first, so the browser's back button from Home later does not land
+            // on Create account.
+            if (isWeb) leaveStepEntry();
+            setStep('profile-name');
+          }}
         />
       ) : null}
       {step === 'forgot-password' ? (
@@ -473,6 +558,14 @@ function SignInForm({
       </View>
       {TestBox && !auth ? (
         <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
+      ) : null}
+      {quickLogin && auth ? (
+        <Button
+          label={`Quick sign in as ${quickLogin.email} (test only)`}
+          variant="test"
+          testID="quick-sign-in"
+          onPress={() => run(() => auth.signIn(quickLogin.email, quickLogin.password), () => setMessage(null))}
+        />
       ) : null}
     </View>
   );
