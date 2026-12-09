@@ -37,9 +37,8 @@ MUSCLES = {
 }
 
 
-# The still picture is drawn from three quarters (between Front and Side) unless a machine or wall would hide the body.
+# The still picture is drawn from three quarters (between Front and Side) unless a machine or cable tower would hide the body.
 STILL_VIEW = {
-    'standing-calf-raise': 'back',
     'cable-kneeling-glute-kickback': 'side',
     'sled-45-degrees-leg-press': 'side',
     'cable-low-seated-row': 'side',

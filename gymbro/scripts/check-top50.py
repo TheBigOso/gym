@@ -36,6 +36,7 @@ IGNORED = ('THREE.Clock', 'GL Driver Message', 'GPU stall')
 
 checks = 0
 fails = []
+TOP = json.load(open(os.path.join(ROOT, 'src/data/top50.json')))
 
 
 def ok(cond, msg):
@@ -107,8 +108,12 @@ async def check_one(pg, size, row, top_count, errs, shots):
     root = '[data-testid="screen-4"]'
     ids = await pg.evaluate("""r => [...document.querySelectorAll(r + ' [data-testid^="ex-pick-"]')].map(e => e.dataset.testid.slice(8))""", root)
     ok(slug in ids, f'{size} {slug}: no row in the {group} list')
-    if slug in ids:
-        ok(ids.index(slug) == row['rankInGroup'] - 1, f'{size} {slug}: row {ids.index(slug) + 1} in {group}, expected {row["rankInGroup"]} (top {top_count} first)')
+    # Starred exercises come first (the test build starts with a few stand-in favorites); after them, the top 50 in rank order.
+    starred = await pg.evaluate("""r => [...document.querySelectorAll(r + ' [data-testid^="ex-star-"]')].filter(e => (e.getAttribute('aria-label') || '').startsWith('Remove')).map(e => e.dataset.testid.slice(8))""", root)
+    plain = [i for i in ids if i not in starred]
+    if slug in plain:
+        ok(plain.index(slug) == row['rankInGroup'] - 1 - sum(1 for r in TOP if r['group'] == group and r['rankInGroup'] < row['rankInGroup'] and r['slug'] in starred),
+           f'{size} {slug}: row {plain.index(slug) + 1} after the starred ones in {group}, expected rank {row["rankInGroup"]} (top {top_count} first)')
     pic = f'{root} [data-testid="ex-picture-{slug}"]'
     await wait_for(pg, 's => { const b = document.querySelector(s); const i = b && b.querySelector("img"); return !!i && i.complete && i.naturalWidth > 0; }', pic, 5000)
     ok(await image_loaded(pg, pic), f'{size} {slug}: list row picture not loaded')

@@ -77,6 +77,12 @@ window.renderStill = async function ({ slug, size, stillAt, stillView, backgroun
   const key = new THREE.DirectionalLight(0xffffff, 2.4);
   key.position.set(1, 2, 1.5);
   scene.add(key);
+  // A wall the body leans on is drawn see-through, as in the app player (seeThroughWalls in src/workout/model-player.tsx).
+  gltf.scene.getObjectByName('wall')?.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    Object.assign(o.material, { transparent: true, opacity: 0.25, depthWrite: false });
+  });
   scene.add(gltf.scene);
   const mixer = new THREE.AnimationMixer(gltf.scene);
   const clip = gltf.animations[0];

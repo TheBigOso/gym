@@ -38,9 +38,13 @@ def crop(webp):
     return buf.getvalue()
 
 
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
 def serve():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
-    handler.log_message = lambda *a: None
+    handler = functools.partial(Quiet, directory=ROOT)
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd

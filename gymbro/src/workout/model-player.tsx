@@ -50,6 +50,7 @@ function loadModel(source: number): Promise<Loaded> {
     new GLTFLoader().load(
       url,
       (gltf: { scene: object; animations: { duration: number }[] }) => {
+        seeThroughWalls(gltf.scene);
         const clip = gltf.animations[0];
         if (!clip) reject(new Error('The model has no animation.'));
         else resolve({ scene: gltf.scene, clip, duration: clip.duration });
@@ -57,6 +58,22 @@ function loadModel(source: number): Promise<Loaded> {
       undefined,
       (error: unknown) => reject(error instanceof Error ? error : new Error('The model could not be loaded.'))
     );
+  });
+}
+
+/**
+ * A wall the body leans on (standing calf raise) would hide the body from the front, so it is drawn see-through.
+ * scripts/thumbs/render.html does the same.
+ */
+function seeThroughWalls(scene: object) {
+  const wall = (scene as { getObjectByName: (name: string) => { traverse: (visit: (o: never) => void) => void } | undefined }).getObjectByName('wall');
+  wall?.traverse((part: { isMesh?: boolean; material?: object }) => {
+    if (!part.isMesh || !part.material) return;
+    const material = (part.material as { clone: () => object }).clone() as { transparent: boolean; opacity: number; depthWrite: boolean };
+    material.transparent = true;
+    material.opacity = 0.25;
+    material.depthWrite = false;
+    part.material = material;
   });
 }
 
