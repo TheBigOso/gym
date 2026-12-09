@@ -36,8 +36,8 @@ const renamed: Record<string, string> = {
   'circles-arm': 'Arm Circles',
 };
 const regrouped: Record<string, string> = {};
-// Clips that do not match their meta length yet; their model fixes (GYM-242) set the clip to the timeline. Remove once re-rendered.
-const clipPending = new Set(['power-sled-push']);
+// Clips that do not match their meta length yet (none since the GYM-242 sled rebuild was re-rendered).
+const clipPending = new Set<string>([]);
 const counts: Record<string, number> = { Chest: 24, Back: 25, Shoulders: 22, Arms: 26, Legs: 31, Glutes: 22, Core: 26, Cardio: 12, Stretching: 12 };
 
 test('there are exactly 200 different exercises, none in the top 50', () => {
