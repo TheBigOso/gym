@@ -83,6 +83,17 @@ const SPECS = {
     mistakes: mis(['Bouncing instead of pausing', 'Count a full two seconds with the bar still.'], ['Relaxing in the pause', 'Keep the upper back, glutes and legs tight.'], ['Hips lifting to press', 'Keep the glutes on the seat.'], ['Elbows flaring out', 'Keep them about 45-60 degrees from the trunk.']),
     safety: { cautions: [...RACKED, STOP, ILLU], modify: ['Shoulder discomfort: lower the bench angle or shorten the pause.'], regressions: ['Barbell incline bench press without the pause.', 'Dumbbell incline press.'], progressions: ['Longer pause (3 s).', 'Heavier bar in small steps.'] },
     muscles: PRESS_MUS,
+    // the base is the reverse-grip incline press: reword its underhand-grip text for the overhand grip and the 2 s pause
+    post: (m) => {
+      const e = m.exercise;
+      e.breathing.cadence = 'About 2 s down, a 2 s pause on the chest, about 1.2 s up';
+      e.prescription.tempo = '2-2-1-0';
+      e.prescription.load = e.prescription.load.replace('the underhand grip is harder to control.', 'the pause removes the bounce.');
+      const fix = [['the incline and the underhand grip shift work', 'the incline shifts work'], ['Assist at the shoulder with the forearms supinated and help control the descent.', 'Steady the elbows and help control the descent.'], ['in the underhand grip', 'in the overhand grip']];
+      for (const k of Object.keys(e.muscleNotes)) for (const [a, b] of fix) e.muscleNotes[k] = e.muscleNotes[k].replace(a, b);
+      for (const k of e.kinematics) if (k.measure === 'Bar path') k.norm = k.norm.replace('From the lower chest', 'From the upper chest');
+      if (/underhand|supinat/i.test(JSON.stringify(e))) throw new Error('barbell-pause-incline-bench-press: underhand text left');
+    },
   }],
   'barbell-reverse-grip-decline-bench-press': ['smith-decline-bench-press', {
     url: 'https://gymvisual.com/videos/22798-barbell-reverse-grip-decline-bench-press.html', name: 'Barbell Reverse Grip Decline Bench Press',
