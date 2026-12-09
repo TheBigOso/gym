@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Still pictures for the top 50 exercises (GYM-237). Opened by scripts/render-thumbs.py, never part of the app. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#121212}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const DEG = Math.PI / 180;
+// The same light and framing rules as the app player (src/exercises/scene.ts): keep the two in step.
+/** Puts the camera on the yaw and pitch angle, as close as it can be with the whole box in view (src/exercises/scene.ts does the same). */
+function place(camera, box, yaw, pitch, aspect) {
+  const center = box.getCenter(new THREE.Vector3());
+  const back = new THREE.Vector3(Math.sin(yaw * DEG) * Math.cos(pitch * DEG), Math.sin(pitch * DEG), Math.cos(yaw * DEG) * Math.cos(pitch * DEG));
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize();
+  const up = new THREE.Vector3().crossVectors(back, right);
+  const tanV = Math.tan((camera.fov / 2) * DEG), tanH = tanV * aspect;
+  let dist = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(center);
+    const z = p.dot(back);
+    dist = Math.max(dist, z + Math.abs(p.dot(right)) / tanH, z + Math.abs(p.dot(up)) / tanV);
+  }
+  dist *= 1.06;
+  camera.aspect = aspect;
+  camera.position.copy(center).addScaledVector(back, dist);
+  camera.near = dist / 50; camera.far = dist * 4;
+  camera.lookAt(center);
+  camera.updateProjectionMatrix();
+}
+
+/**
+ * Front, Side and Back from the body itself, not from the library's camera presets (their names do not always match
+ * what they show). Right is the line from the left hip to the right hip, up is pelvis to neck, and the front of the body
+ * is up crossed with right. Front looks at the chest; for a body lying down it looks along the body (see below). Side looks at
+ * the body's right side. Back is opposite Front. Angles are yaw and pitch in degrees, as in the library.
+ */
+function bodyViews(root) {
+  const at = (name) => { const o = root.getObjectByName(name); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+  const hipR = at('thigh_r'), hipL = at('thigh_l'), pelvis = at('pelvis'), neck = at('neck_01');
+  if (!hipR || !hipL || !pelvis || !neck) return null;
+  const right = hipR.clone().sub(hipL).normalize();
+  const up = neck.clone().sub(pelvis).normalize();
+  const front = new THREE.Vector3().crossVectors(up, right).normalize();
+  const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
+  let f = flat(front);
+  const lying = f.length() < 0.5;
+  // Lying face up, Front looks from the feet (chest and face in view); lying face down, from the head.
+  if (lying) f = front.y > 0 ? flat(up).negate() : flat(up);
+  f.normalize();
+  let r = flat(right);
+  if (r.length() < 0.3) r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f);
+  r.normalize();
+  const yawOf = (v) => Math.round(Math.atan2(v.x, v.z) / DEG);
+  const q = r.clone().multiplyScalar(0.77).add(f.clone().multiplyScalar(0.64)).normalize(); // 40 degrees from Front toward Side
+  return {
+    lying,
+    front: { yaw: yawOf(f), pitch: lying ? 22 : 8 },
+    side: { yaw: yawOf(r), pitch: lying ? 14 : 6 },
+    back: { yaw: yawOf(f.clone().negate()), pitch: lying ? 26 : 14 },
+    threeQuarter: { yaw: yawOf(q), pitch: lying ? 26 : 18 },
+  };
+}
+
+window.renderStill = async function ({ slug, size, stillAt, stillView, background }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(size, size);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.innerHTML = '';
+  document.body.appendChild(renderer.domElement);
+  const gltf = await new GLTFLoader().loadAsync(`/assets/models/${slug}.glb`);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(background);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a3a, 2.2));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4);
+  key.position.set(1, 2, 1.5);
+  scene.add(key);
+  scene.add(gltf.scene);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const clip = gltf.animations[0];
+  mixer.clipAction(clip).play();
+  // The framing covers the whole movement, so the camera never needs to move while it plays.
+  const box = new THREE.Box3();
+  const meshes = [];
+  gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const samples = 16;
+  for (let i = 0; i <= samples; i++) {
+    mixer.setTime((clip.duration * i) / samples);
+    gltf.scene.updateMatrixWorld(true);
+    for (const m of meshes) {
+      if (m.isSkinnedMesh) { m.computeBoundingBox(); const b = m.boundingBox.clone().applyMatrix4(m.matrixWorld); box.union(b); }
+      else { box.expandByObject(m); }
+    }
+  }
+  mixer.setTime(stillAt);
+  gltf.scene.updateMatrixWorld(true);
+  const views = bodyViews(gltf.scene);
+  if (!views) throw new Error(`${slug}: the hip, pelvis or neck bone is missing`);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+  place(camera, box, views[stillView].yaw, views[stillView].pitch, 1);
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  const tris = meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3), 0);
+  renderer.dispose();
+  return {
+    url,
+    views,
+    clip: { name: clip.name, duration: clip.duration },
+    box: { min: box.min.toArray().map((v) => Math.round(v * 100) / 100), max: box.max.toArray().map((v) => Math.round(v * 100) / 100) },
+    triangles: Math.round(tris),
+  };
+};
+window.ready = true;
+</script></body></html>

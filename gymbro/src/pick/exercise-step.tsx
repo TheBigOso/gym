@@ -1,14 +1,17 @@
 /**
  * Step 2 of Pick exercises, the exercise list (GYM-06, GYM-44, GYM-51, GYM-83, GYM-123, GYM-206).
  * Tap a row to pick it for today, tap again to remove it. The star favorites it and never picks it.
+ * The top 50 exercises (GYM-235) come first in their group, after starred ones, each with its still picture (GYM-237).
  */
 
+import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { pictureFor, topRank } from '@/exercises/top50';
 import { BannerAd } from '@/home/banner-ad';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -17,6 +20,12 @@ import { setSession, useSession } from '@/state/session';
 import { Dropdown } from './dropdown';
 import { comingSoonNames, equipmentNames, exerciseById, exercisesIn, type Exercise } from './library';
 import { togglePick, toggleStarred } from './picks';
+
+/** Top 50 exercises sort by their rank; every other exercise after them. */
+function order(id: string): number {
+  const rank = topRank(id);
+  return rank < 0 ? Number.MAX_SAFE_INTEGER : rank;
+}
 
 /** How many rows show at first, and how many more each "Show more" adds. */
 const pageSize = 40;
@@ -28,6 +37,7 @@ function Row({ exercise, picked, starred }: { exercise: Exercise; picked: boolea
     open(screens.workout.path);
   };
   const toggle = () => togglePick(session.pickedExercises, exercise.id);
+  const picture = pictureFor(exercise.id);
   return (
     <View style={[styles.row, picked && styles.rowPicked]} testID={`ex-row-${exercise.id}`}>
       <Pressable
@@ -46,18 +56,25 @@ function Row({ exercise, picked, starred }: { exercise: Exercise; picked: boolea
             }
           },
         } as object)}
-        style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
-        {picked ? (
-          <View style={styles.band}>
-            <Text style={styles.bandText}>Picked for today</Text>
+        style={({ pressed }) => [styles.main, picture !== undefined && styles.mainWithPicture, pressed && styles.pressed]}>
+        {picture !== undefined ? (
+          <View aria-hidden style={styles.picture} testID={`ex-picture-${exercise.id}`}>
+            <Image source={picture} style={styles.pictureImage} contentFit="cover" accessible={false} />
           </View>
         ) : null}
-        <Text numberOfLines={2} style={styles.name}>
-          {exercise.name}
-        </Text>
-        <Text numberOfLines={1} style={type.small}>
-          {exercise.group} · {equipmentNames[exercise.equipment]}
-        </Text>
+        <View style={styles.words}>
+          {picked ? (
+            <View style={styles.band}>
+              <Text style={styles.bandText}>Picked for today</Text>
+            </View>
+          ) : null}
+          <Text numberOfLines={2} style={styles.name}>
+            {exercise.name}
+          </Text>
+          <Text numberOfLines={1} style={type.small}>
+            {exercise.group} · {equipmentNames[exercise.equipment]}
+          </Text>
+        </View>
       </Pressable>
       <View style={styles.side}>
         <Pressable
@@ -101,6 +118,8 @@ export function ExerciseStep() {
     if (equipment !== 'all') list = list.filter((exercise) => String(exercise.equipment) === equipment);
     if (starredOnly) list = list.filter((exercise) => session.starredExercises.includes(exercise.id));
     if (!pickedOnly) {
+      // The top 50 first, most common first (the sort keeps the A to Z order of the rest), then starred ones above all.
+      list = [...list].sort((a, b) => order(a.id) - order(b.id));
       const star = list.filter((exercise) => session.starredExercises.includes(exercise.id));
       list = [...star, ...list.filter((exercise) => !session.starredExercises.includes(exercise.id))];
     }
@@ -276,6 +295,10 @@ const styles = StyleSheet.create({
   },
   rowPicked: { borderColor: colors.accent, borderWidth: 2 },
   main: { flex: 1, minWidth: 0, minHeight: 72, justifyContent: 'center', gap: 2, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  mainWithPicture: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: spacing.md, paddingLeft: spacing.sm },
+  picture: { width: 64, height: 64, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.surface },
+  pictureImage: { width: '100%', height: '100%' },
+  words: { flex: 1, minWidth: 0, gap: 2 },
   band: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.accent, marginBottom: 2 },
   bandText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
