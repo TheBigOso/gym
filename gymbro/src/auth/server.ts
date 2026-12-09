@@ -112,7 +112,7 @@ export type AuthParts = {
   /** The client, or null while the switch is off or the address and key are missing. */
   client: () => AuthClient | null;
   native: boolean;
-  /** Where email links and OAuth come back to: gymbro://sign-in on phones, <site>/sign-in on the web. */
+  /** Where email links and OAuth come back to: gymbro://sign-in in phone builds, exp://<host>/--/sign-in in Expo Go, <site>/sign-in on the web. */
   redirectUrl: () => string;
   /** Phones: opens the provider's page and gives back the address it returned to (expo-web-browser). */
   openAuthSession: (url: string, redirect: string) => Promise<{ type: string; url?: string }>;
@@ -606,8 +606,14 @@ export function authServer(): AuthServer {
   instance = createAuthServer({
     client: () => getSupabase() as unknown as AuthClient | null,
     native,
-    redirectUrl: () =>
-      native || typeof window === 'undefined' ? 'gymbro://sign-in' : `${window.location.origin}/sign-in`,
+    redirectUrl: () => {
+      if (!native && typeof window !== 'undefined') return `${window.location.origin}/sign-in`;
+      // Phones: expo-linking gives gymbro://sign-in in a real build and exp://<host>/--/sign-in in Expo Go,
+      // so email links and Apple, Google or Facebook can come back to the app in both.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Linking = require('expo-linking') as typeof import('expo-linking');
+      return Linking.createURL('sign-in');
+    },
     openAuthSession: async (url, redirect) => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const WebBrowser = require('expo-web-browser') as typeof import('expo-web-browser');
