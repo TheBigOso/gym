@@ -193,6 +193,9 @@ async def create(p):
     await p.tap('age-ok')
     await p.tap('create-account-submit')
     ok(await p.seen('profile-name', 10), f'{p.label}: no profile name step after Create account')
+    # The step leaves the address once the server takes over, so browser back from Home cannot reopen it (GYM-227).
+    left = await until(lambda: p.pg.evaluate("!location.search.includes('step=')"), 5)
+    ok(left, f'{p.label}: step still in the address on the name step ({await p.pg.evaluate("location.search")})')
     await p.pg.fill(T('profile-name'), p.name)
     await p.tap('profile-name-continue')
     ok(await p.on('/', 10), f'{p.label}: not on Home after the name step ({await p.path()})')
@@ -393,6 +396,7 @@ async def later_steps(a, b, state, size):
         ok(sql("select count(*) from auth.users where email = :'a0'", c.email) == '1', 'a second login was made for an existing email')
         await c.tap('signup-exists-forgot')
         ok(await c.seen('forgot-password-step', 5), 'Forgot password link did not open its step')
+        ok(await c.pg.evaluate('location.search') == '?step=forgot', f"Forgot password address {await c.pg.evaluate('location.search')!r}")
         ok(await c.loc('forgot-email').input_value() == c.email, 'email not carried into Forgot password')
         before = sql("select coalesce(recovery_sent_at::text, '') from auth.users where email = :'a0'", c.email)
         await c.tap('forgot-send')
@@ -410,8 +414,10 @@ async def later_steps(a, b, state, size):
                 break
             await c.pg.wait_for_timeout(250)
         ok(said == limit, f'a second reset request at once said {said!r}')
-        await c.tap('forgot-back')
-        ok(await c.seen('sign-in-step', 5), 'Back did not return to the sign-in form')
+        # The browser's own back button closes the step (GYM-227); Create account then Forgot password is one entry.
+        await c.pg.go_back()
+        ok(await c.seen('sign-in-step', 5), 'browser back did not return to the sign-in form')
+        ok(await c.path() == '/sign-in' and await c.pg.evaluate('location.search') == '', f"address after browser back {await c.pg.evaluate('location.href')!r}")
         # Auth keeps one email a minute per address across reset and sign-in links, so the email link right after
         # the reset is refused the same way.
         await c.tap('email-link')
