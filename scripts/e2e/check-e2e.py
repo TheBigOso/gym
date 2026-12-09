@@ -7,7 +7,8 @@ database directly to prove each step reached the server:
   4 finish, history and stats, save as a workout   5 sign out, sign in again, the data is back
   6 a second person cannot see the first person's private rows (browser and REST with their own token)
   7 friend request between the two                 8 the coach on the Free plan shows Go Pro
-  9 Delete account removes the person         10 an existing email, Forgot password and the email limit
+  8b Storage: a progress photo and a Pro picture, nobody else can link, delete or add files
+  9 Delete account removes the person and their files   10 an existing email, Forgot password and the email limit
 Run (stack up, export served on GYM_BASE):
     GYM_BASE=http://127.0.0.1:8244 python3 scripts/e2e/check-e2e.py [phone|tablet|desktop]
 Prints JSON with the number of checks and every failure. Screenshots of failures go to $E2E_RUN/shots.
@@ -357,6 +358,45 @@ async def later_steps(a, b, state, size):
             ok(await b.on('/go-pro', 8), f'Go Pro went to {await b.path()}')
     await step('8 coach on Free shows Go Pro', s8, b)
 
+    async def s8b():
+        # Storage through the stand-in (storage.mjs): a progress photo and, once Pro, a profile picture; the first
+        # person can neither link, delete nor add files in the second person's folder.
+        await b.goto('/progress-photos')
+        await b.tap('take-photo')
+        row = await until(lambda: sql("select name from storage.objects where bucket_id = 'progress-photos' and owner = :'a0'", b.id), 10)
+        ok(row and row.startswith(b.id + '/'), f'progress photo file row {row!r}')
+        ok(row and os.path.exists(os.path.join(RUN, 'storage', 'progress-photos', row)), 'progress photo file not stored')
+        ok(await until(lambda: sql("select count(*) from progress_photos where user_id = :'a0' and storage_path = :'a1'", b.id, row or '-') == '1', 5), 'progress_photos row not on the server')
+        shown = await until(lambda: b.pg.evaluate("""() => [...document.querySelectorAll('[data-testid="today-photo"] img')].some(i => i.complete && i.naturalWidth > 0)"""), 10)
+        ok(shown, "today's photo did not load through its signed link")
+        ta = token_for(a.email)
+        st, body = http('POST', '/storage/v1/object/sign/progress-photos', ta, {'expiresIn': 60, 'paths': [row]})
+        ok(st == 200 and body and body[0].get('signedURL') is None, f'first person got a link to the second person\'s photo: {st} {str(body)[:160]}')
+        st, body = http('DELETE', '/storage/v1/object/progress-photos', ta, {'prefixes': [row]})
+        ok(st == 200 and body == [] and sql("select count(*) from storage.objects where name = :'a0'", row) == '1', f'first person deleted the second person\'s photo: {st} {str(body)[:160]}')
+        req = urllib.request.Request(f'{GATEWAY}/storage/v1/object/progress-photos/{b.id}/intruder.png', method='POST', data=b'\x89PNG',
+                                     headers={'apikey': anon_key(), 'authorization': 'Bearer ' + ta, 'content-type': 'image/png'})
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            ok(False, 'first person added a file to the second person\'s folder')
+        except urllib.error.HTTPError as e:
+            ok('row-level security' in e.read().decode(), 'upload into another folder refused for the wrong reason')
+        # Free: Change photo is locked and sends nothing. Pro (set in the database): the picture is uploaded.
+        await b.goto('/profile')
+        await b.tap('change-photo')
+        ok(await b.seen('locked-photo', 5), 'Free Change photo did not show the Go Pro card')
+        sql("update entitlements set plan = 'pro', billing_period = 'monthly', pro_since = now() where user_id = :'a0'", b.id)
+        ok(sql("select private.is_pro(:'a0')", b.id) == 't', 'could not make the second person Pro')
+        b.errors = []  # the reload below drops requests in flight
+        await b.goto('/profile')
+        await b.tap('change-photo')
+        avatar = await until(lambda: sql("select avatar_path from profiles where id = :'a0'", b.id), 10)
+        ok(avatar and avatar.startswith(b.id + '/'), f'avatar_path after Change photo: {avatar!r}')
+        ok(sql("select count(*) from storage.objects where bucket_id = 'avatars' and name = :'a0'", avatar or '-') == '1', 'avatar file row not in storage.objects')
+        ok(avatar and os.path.exists(os.path.join(RUN, 'storage', 'avatars', avatar)), 'avatar file not stored')
+        state['b_files'] = [('progress-photos', row), ('avatars', avatar)]
+    await step('8b storage: photo, picture, privacy', s8b, b)
+
     async def s9():
         await b.goto('/profile')
         await b.tap('delete-account')
@@ -368,6 +408,10 @@ async def later_steps(a, b, state, size):
         ok(sql("select count(*) from friendships where :'a0' in (requester_id, addressee_id)", b.id) == '0', 'friendship left after Delete account')
         ok(await b.on('/sign-in', 10), f'after Delete account the app is on {await b.path()}')
         ok(token_for(b.email) is None, 'deleted person can still sign in')
+        # Delete account with files: the api deleted them through Storage (rows and files gone).
+        ok(sql("select count(*) from storage.objects where owner = :'a0' or name like :'a0' || '/%'", b.id) == '0', 'storage.objects rows left after Delete account')
+        for bucket, name in state.get('b_files', []):
+            ok(name and not os.path.exists(os.path.join(RUN, 'storage', bucket, name)), f'{bucket} file left after Delete account')
         # After the login is gone the app's sign out asks Auth to end a session that no longer exists; Auth
         # answers 403 and supabase-js clears the device copy anyway. Expected, not an app error.
         b.errors = [e for e in b.errors if '/auth/v1/logout' not in e and 'status of 403' not in e]
