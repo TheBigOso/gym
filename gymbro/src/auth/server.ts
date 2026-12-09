@@ -547,17 +547,19 @@ export function createAuthServer(parts: AuthParts) {
       } catch {
         // Not sent: it is cleared below all the same, as asked.
       }
+      // Clear the local store before dropping the session, so a crash in between can never
+      // leave this person's unsent changes behind for the next person's token.
+      try {
+        await parts.clearLocal();
+      } catch {
+        // Nothing more to do.
+      }
       if (client) {
         try {
           await client.auth.signOut({ scope: 'local' });
         } catch {
           // Signed out on this device regardless: the stored session is removed by the client.
         }
-      }
-      try {
-        await parts.clearLocal();
-      } catch {
-        // Nothing more to do.
       }
       signingOut = false;
       refreshes++;
