@@ -482,6 +482,7 @@ Nothing works without these.
 **Skills:** `skill:research`, `skill:qa`
 **Storyboard step:** none (project upkeep)
 **Build**
+- Decided 2026-12-08: every piece of work must be attached to a ticket, and commit messages start with the ticket id.
 - Asked for by Ryan on 2026-12-08 (chat): "make sure everything we previously did was attached to a ticket."
 - List every merged pull request and every commit on main (origin/main 2e28978, pull requests 821 to 835 and the commits made straight on main), and find the ticket each one delivered: from the commit message, the change document's name or contents, or by matching what it changed against ticket text.
 - Write the result in `docs/reviews/ticket-audit-2026-12-08.md`: one row per pull request or commit with what it did, its tickets and a status (covered, partly covered, no ticket), with the counts.
@@ -553,6 +554,7 @@ Nothing works without these.
 **Skills:** `skill:postgres`, `skill:qa`
 **Storyboard step:** none (server)
 **Build**
+- Decided 2026-12-08: Supabase: a free dev project now (US West, gymbro-dev), a paid Pro production project before real users.
 - Asked for by Ryan on 2026-12-08: he approved server wave 1, creating the free dev project gymbro-dev and pushing the tables to it. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
 - Built (PR 834): the server base (commit b1bbb49: `supabase/` with migration ranges, the local test harness `supabase/scripts/db-test.sh` and auth stand-in, the Rust workspace, `docs/plans/server-plan.md`); the join of the four database streams with migrations 9000 to 9050 and tests (commits 736c403, 4391c8d: Delete account registration of training tables, foreign keys to exercises and set_logs, friend reads, friend search, library search on real tables); and migrations 9100 to 9120 (commits 7814b99, 75d3504, 1cc5133: search_path fix, coach message usage columns, `body_weight_logs`).
 - Change notes: `docs/changes/server-wave-1-database.md` and the 9100 to 9120 part of `docs/changes/server-wave-1.md`. Ryan pushed every migration to gymbro-dev from his PC on 2026-12-08 (catalog 2871 exercises, version 1).
@@ -594,6 +596,7 @@ Nothing works without these.
 **Skills:** `skill:rust-service`, `skill:qa`
 **Storyboard step:** none (server)
 **Build**
+- Decided 2026-12-08: Resend sends email from the app domain, once the app name is chosen (later).
 - Part of server wave 1, approved by Ryan on 2026-12-08. Each job serves an existing ticket (GYM-151 stamping, GYM-68.1 ranks, GYM-117 expiry, GYM-200 notices, GYM-102 unconfirmed accounts, GYM-201 removed workouts, GYM-43.3 and GYM-77.3 tickets, GYM-19.1 coach, GYM-42.3 webhook), but no ticket asked for the worker service and the clients crate themselves. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
 - Built (PR 834, commits 538f214, a1aa00d, 4314a05, validation fix bf4664e): `services/crates/worker` (stamp, ranks, expire, notices, hashes, cleanup on a schedule; one stamp run at a time) and `services/crates/clients` (Claude, GitHub, RevenueCat webhook parsing, Resend, Expo push), tested with recorded fixtures and on local Postgres. Change note: `docs/changes/GYM-151-rust-jobs.md`.
 **Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
@@ -717,6 +720,7 @@ Nothing works without these.
 **Skills:** `skill:devops`, `skill:qa`
 **Storyboard step:** all screens with the server switch on
 **Build**
+- Decided 2026-12-08: Ryan approved downloading the PostgREST and Supabase Auth binaries from GitHub releases for the local switch-on test.
 - Wave 3 work started on 2026-12-08 (called "GYM-NEW-e2e" until this number was given by the ticket audit, GYM-211). So far every server check has run with the switch off or against fakes; nobody has used the app with the switch on against a real api and database.
 - A local stack: Postgres with every migration and the catalog seed, a local auth stand-in that signs test people in with real signed tokens (ES256), the Rust api and worker, and a switch-on web export of the app pointed at them (`scripts/e2e/` and its own change note in `docs/changes/GYM-222-*.md`).
 - A browser run that signs in, picks exercises, logs sets, finishes, opens Stats and the Leaderboard, and signs out, then checks the rows in the database.
@@ -745,6 +749,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
 **Storyboard step:** every screen (the frame around screens 1 to 13)
 **Build**
+- Decided 2026-12-07: a tap outside or a swipe closes the Menu (swipe added, also with a mouse or pen on the web; commits ad9de44, df84e61). The desktop account chip pop-up stays. These answer the open points below.
 - Built on 2026-12-06: tasks GYM-02.1, GYM-02.2 and GYM-02.3 are done and merged to main (pull request 821). They were checked on the web 10 times at phone, tablet and computer sizes, passed a separate validation run on the web, and were tried by Ryan on his own Android phone, a Pixel 10 Fold, closed (bottom bar) and opened (rail). GYM-02.4 stays open until an iPhone has been checked, so the Acceptance boxes below are left unticked. The change note is docs/changes/GYM-02.md.
 - Decided by Ryan on 2026-12-06 (by tap, after the first build was checked): the Workout button stays as built. It opens Pick exercises unless a workout is in progress, and then it opens the Workout screen. It does not go back to whichever Workout screen was last showing. Asked "Keep it as it is, or change it so Workout returns to whatever Workout screen you were last on", he chose to keep it. Where this ticket said each main place remembers where the person was, this line wins.
 - Rewritten on 2026-12-06 in the three-part layout, as GYM-100 asks when an older ticket is picked up for building. Ryan asked for the rewrite by tap and approved it before any code was written. The text of 2026-11-30 (four tabs, a Workout tab page, a "This week's focus" switch, "the bar never hides") is replaced. It stays in the git history before this change.
@@ -804,6 +809,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:postgres`, `skill:qa`
 **Storyboard step:** every screen that shows an exercise (3 to 7)
 **Build**
+- Decided 2026-12-07: with no signal, settings that were not sent retry by themselves later, once the server exists.
 - Changed by Ryan on 2026-12-05, see GYM-124: The Download for offline button comes off Pick exercises and off the mockup, and picked exercises still download by themselves. Correct? Where this ticket says something different, GYM-124 wins.
 - **Keep the app small.** The install includes only the app code, icons, and the seven muscle group tile images. No exercise animations are bundled.
 - **Pull exercises from your server.**
@@ -844,6 +850,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Layer note:** in layer 1, Home shows the search bar and muscle group tiles. The recent workouts and stats sections switch on when layer 2 (sign-in and logging) lands.
 **Storyboard step:** 3
 **Build**
+- Decided 2026-12-07: with only Cardio or Stretching ticked and nothing picked, Home shows no Start workout button; fine for now (Ryan, after Home slice 1).
 - One vertical scroll, top to bottom:
   0. Search bar pinned at the top (built in GYM-13).
   1. Muscle group tiles: seven everyday groups, not scientific muscle names: **Chest, Back, Shoulders, Arms, Legs, Glutes, Core**.
@@ -1220,6 +1227,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:auth`, `skill:device`, `skill:qa`
 **Storyboard step:** Profile (from the menu)
 **Build**
+- Decided 2026-12-07: body weight has no limit, only a gentle warning outside 50 to 1000 lb. Kept as built: profile name 1 to 24 characters with no #, Free sees the last photo outline, Free has no Manage subscription but sees the Leaderboard sort setting, draft permission wording, the comparison switch turns on only from Progress photos, the posted line wording, notification switches start on (docs/changes/GYM-201-profile.md).
 - Changed by Ryan on 2026-12-05, see GYM-169: A Free user picks a new name, and that name with their number is taken, so the app gives them a new free number. Where this ticket says something different, GYM-169 wins.
 - Changed by Ryan on 2026-12-05, see GYM-172: Posting one comparison shares only that comparison. The Progress photos switch on Profile shares the photo list. The two are separate. Is that right? Where this ticket says something different, GYM-172 wins.
 - Asked for by Ryan on 2026-12-02 while reviewing the My profile page: he could not edit or use most of it. This ticket makes every control on the page work, and it requires a review of every function on the page before the page is called done. It builds on the profile tickets (GYM-12 and the privacy rules in GYM-46). Mockup board: "Profile and privacy".
@@ -1328,6 +1336,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided 2026-12-07: Search all exercises opened with no muscle group picked starts with every group checked (kept).
 - Changed by Ryan on 2026-12-05, see GYM-124: The Download for offline button comes off Pick exercises and off the mockup, and picked exercises still download by themselves. Correct? Where this ticket says something different, GYM-124 wins.
 - Changed by Ryan on 2026-12-05, see GYM-132: The Leaderboard exercise picker is only a search box and a list, with no chips and no muscle group drop-down. Correct? Where this ticket says something different, GYM-132 wins.
 - Asked for by Ryan on 2026-12-02 while reviewing Pick exercises and the old "Pick an exercise" board. That board was no longer reachable from the flow. Ryan does not want it deleted: it becomes part of the Pick exercises step. Mockup boards: "4 Pick exercises" and "4a Search all exercises" (3 and 3a before the ad became step 2).
@@ -1358,6 +1367,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2 Free plan ad (between 1 Sign in and 3 Home)
 **Build**
+- Decided 2026-12-07: the ad is skipped at sign in when a workout is in progress (kept).
 - Asked for by Ryan on 2026-12-02: the free plan ad should come right after sign-in, be shown just once a day, and be removed if the user pays. The ad becomes step 2 and Home becomes step 3, so every later screen moves down one number (see GYM-69). This changes the earlier rule in the ads and Pro tickets that the video played before picking the first workout of the day. Mockup board: "2 Free plan ad".
 - On the free plan, after signing in (or the first time the app is opened that day while already signed in), one short video ad plays before Home.
 - It is shown once per day per account. After it has been shown, no video ad plays again until the next day, however many times the user signs in or opens the app. The day changes at midnight in the user's own time zone.
@@ -1383,6 +1393,7 @@ First goal: show off your exercise library. Someone can open the app on any devi
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro (opens from 2 Free plan ad)
 **Build**
+- Decided 2026-12-07: the placeholder wording stays for now; Ryan will rewrite it himself (docs/changes/GYM-75-plan.md).
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): after a purchase the person lands back where they were. Buying from a locked card opens the thing that card locked: the full Leaderboard, the AI coach, Stats, or the Progress photos comparison. Buying from the menu, Home or the Free plan ad lands on Home. Where this ticket says every purchase opens Home, this line wins.
 - Changed by Ryan on the mockup walk of 2026-12-05: the Go Pro page opens with Monthly chosen, not Yearly. His words: "It should open on monthly." Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where this ticket says Yearly is chosen first, this line wins. Testing: open the Go Pro page 10 times at phone, tablet and desktop and confirm Monthly is the chosen plan each time.
 - Updated by GYM-94 (2026-12-04): the prices are 10 dollars a month and 100 dollars a year, and the Pro list is the one in GYM-94.
@@ -1654,6 +1665,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:auth`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** 1
 **Build**
+- Decided 2026-12-08: two-factor is kept for the owner and developer accounts, which must use it (this replaced "leave it out for now" the same day; see GYM-219). Two-factor for everyone else stays out of the first build (GYM-97).
 - Updated by GYM-94 (2026-12-04): a new user picks a profile name; the #tag number is assigned. Choosing the number needs Pro.
 - Sign up and log in with Supabase Auth:
   - Email + password, with an email magic link as an option.
@@ -1838,6 +1850,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:auth`, `skill:devops`, `skill:expo-app`, `skill:postgres`, `skill:qa`, `skill:research`
 **Storyboard step:** Go Pro screen, the video ad before a workout, banner spots on Home, the exercise list and the Exercise page
 **Build**
+- Decided 2026-12-08: RevenueCat for billing; AdMob on phones, non-personalized; web banners stay placeholders.
 - Updated by GYM-94 (2026-12-04): Pro is 10 dollars a month or 100 a year, and Pro unlocks stats, leaderboards, progress photo comparison, profile picture upload, the custom username number and the AI coach. Where this ticket differs, GYM-94 wins.
 - The app is close to free. **Free:** browse every muscle group and every exercise, create and save your own workouts, see how many sets and reps to do, and log sets. **Pro (paid):** statistics, leaderboards and the advanced features, with no ads at all. Which advanced features are Pro (for example AI coach, offline downloads, challenges) is Ryan's call before build.
 - **Two kinds of ad, free plan only:**
@@ -2043,6 +2056,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:charts`, `skill:postgres`, `skill:expo-app`, `skill:design`, `skill:qa`
 **Storyboard step:** 8 (Stats)
 **Build**
+- Decided 2026-12-07: the time slider for an older workout counts back from that day, its first stop reads "That day"; estimated one-rep max uses the Epley formula, with body weight from Profile later (docs/changes/GYM-144-stats.md).
 - Changed by Ryan on 2026-12-05, see GYM-144: When you open Stats from the menu on a day with no workout, it shows your last finished workout. Where this ticket says something different, GYM-144 wins.
 - Asked for by Ryan on 2026-12-02. This changes the top of the Stats page from GYM-10 and GYM-33; where they differ, this ticket is the newer decision. Mockup board: "8, Stats".
 - Total workout first: the Stats page opens on the total workout, for today. It shows the whole workout added together: weight moved, workouts, sets done and time training, a chart, and a table of the exercises chosen for today with sets, top set and how each compares with last time.
@@ -2073,6 +2087,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided 2026-12-08: the floating Finish offers Undo on Stats (see GYM-76) (commit f1b16e1).
 - Changed by Ryan later on 2026-12-02 (GYM-76): the Workout done screen is merged into Stats (step 6). Where this ticket says Workout done or workout summary, read Stats for that workout.
 - Asked for by Ryan on 2026-12-02: on the Workout screen he wants a big Finish workout button right above the bottom bar (Home, Social, Workout, Leaderboard, Coach) that always stays there, floating and ready to press, because he may finish a workout early and wants a quick way to end it. Mockup board: "5 Workout".
 - A large "Finish workout" button floats just above the bottom bar on the Workout screen. It stays in the same place while the page scrolls and on every exercise of the workout, so it never has to be looked for.
@@ -2120,6 +2135,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** 6 Stats for that workout (after 5 Workout, leading to 7 Leaderboard)
 **Build**
+- Decided 2026-12-08: every Finish lands on Stats with "Workout finished. Undo" for a few seconds, Free and Pro; Undo reopens the workout as it was (commits f1b16e1, de94afb; docs/changes/GYM-144-stats.md).
 - Asked for by Ryan on 2026-12-02: he asked what the difference was between "Stats for that workout" and "Workout done" because they look the same, then chose to keep number 6 and merge Workout done into it. There is no separate Workout done screen any more. This changes GYM-72 (Finish workout) and GYM-73 (floating Done), which were written for the Workout done screen, and the earlier Workout done ticket. Mockup board: "6 Stats for that workout".
 - Every Finish on the Workout screen (the floating Finish workout button, the one in the workout strip, and the one after the last exercise) opens Stats, showing the workout just finished.
 - When Stats is opened from Finish, it also shows a "Finish up this workout" card with: a note about the workout, the Share to friends' activity switch (off unless turned on), Back to the workout, and Save as a workout.
@@ -2220,6 +2236,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided 2026-12-07: kept as built: the eleven time ranges, checking the first set starts the workout, and an unpicked exercise opened from search is view only with Add it to today's workout. Changed: Swap it in counts the swapped out exercise's checked sets in the finished workout (docs/changes/GYM-88-workout.md).
 - Asked for by Ryan on 2026-12-03, looking at the Sets and reps card on the Workout screen: these buttons should be unchecked as you are first starting out. The mockup showed sets 1 and 2 already checked. Mockup board: "5 Workout".
 - When a workout starts, no set is checked on any exercise. A set is checked only when the user checks it off.
 - The first set of each exercise is marked "up next". After a set is checked, the next unchecked set is marked "up next".
@@ -2246,6 +2263,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:offline-sync`, `skill:qa`
 **Storyboard step:** 4 Pick exercises ("Your workout" step) and 5 Workout
 **Build**
+- Decided 2026-12-08: standard reps can be typed, whole numbers 1 to 100 (changed); max 10 sets (kept); a never done exercise with only "last time" on starts with the standard (kept, this wins over the older wording here) (commits f1b16e1, de94afb).
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): the standard starts at 4 sets of 10, from the starting style Straight sets (GYM-180, GYM-183).
 - Changed by Ryan on 2026-12-05, see GYM-138: Weight, reps and sets take one typed decimal; plus and minus move by whole numbers; 4.5 sets shows five rows, the last a half set. Where this ticket says something different, GYM-138 wins.
 - Asked for by Ryan on 2026-12-03 in four messages. (1) A settings gear in the right corner of "Your workout" to set the user's standard sets and reps, plus a setting to save the sets, reps and weights used the previous time; a first-time user might want the standard to be 10 sets and 12 reps. (2) Both options can be checked: the standard is for an exercise never done before, and if there is data from last time, that is used. (3) He selected 10 sets and the Workout screen showed only 5; selecting 10 must show all 10 and not cut them off. (4) It must remember the pounds used per set the previous round (for example 40, 45, 50, 50, 50), and another exercise may be different (for example 10, 15, 20, 25, 25, 25). Mockup boards: "4 Pick exercises" and "5 Workout".
@@ -2330,6 +2348,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:expo-app`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided 2026-12-07: typing a smaller count of sets forgets the removed sets; a bigger count adds fresh sets copied from the last one. Where this ticket says a removed set comes back with its lift, this line wins for a typed count (docs/changes/GYM-88-workout.md).
 - Asked for by Ryan on 2026-12-03: when he pressed add or remove a set, nothing happened. Then: if he accidentally removes a set, it removes his previous lift. Mockup board: "5 Workout".
 - The minus and plus next to the set count on the Sets and reps card add and remove sets for that exercise only. The count shows the new number at once.
 - Limits: at least 1 set and at most 10 sets per exercise (was 8, raised by GYM-89).
@@ -2356,6 +2375,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:offline-sync`, `skill:qa`
 **Storyboard step:** 3 Home
 **Build**
+- Decided 2026-12-08: Start workout while a workout is going asks "Add these to it, or start a new one?" with Add to my workout, Start new and Cancel (commits f1b16e1, de94afb; docs/changes/GYM-90-your-workout.md).
 - Asked for by Ryan on 2026-12-03: when he logs back into the app and a workout is in progress, Home needs a button that says Stop workout, and after that it should show the Start workout button. The muscle groups should already be selected, because he selected them for the current workout. He then added: the Resume button at the top and Stop workout are all Home needs, so the Resume bar at the bottom of Home is not needed; it is still needed on the following pages because the workout is still going. And if he presses "Next: pick your exercises", it should pop up asking whether to resume the workout or stop it. Mockup board: "3 Home".
 - When a workout is in progress, the card at the top of Home says "Workout in progress" and has two buttons: Resume workout and Stop workout. It does not show Start workout.
 - Home does not show the "Workout in progress, Resume" bar at the bottom. Every other screen keeps that bar while a workout is in progress.
@@ -2424,6 +2444,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:auth`, `skill:qa`
 **Storyboard step:** 2a Go Pro, 6 Stats, 7 Leaderboard, 9 Profile, 9a Progress photos, 10 AI coach
 **Build**
+- Decided 2026-12-08: PENDING Ryan's OK: deleting a profile picture is allowed on any plan, so someone no longer on Pro can still take it down; upload stays Pro only. Built that way in migration 10020 (docs/changes/GYM-94-server2-db.md); one line to change if Ryan wants delete only while Pro.
 - Changed by Ryan on the mockup walk of 2026-12-05: the Go Pro page opens with Monthly chosen, not Yearly. His words: "It should open on monthly." Words in quotation marks come from the notes of what he said aloud and may not be word for word. See the same note on GYM-75.
 - Changed by Ryan on 2026-12-05, see GYM-146: The Free summary shows sets done, Save as a workout, Done, and Back to the workout. No note and no Share switch. Where this ticket says something different, GYM-146 wins.
 - Changed by Ryan on 2026-12-05, see GYM-151: Lifts logged on Pro stay on the Leaderboard after you cancel. Lifts logged on Free stay hidden, then show once you pay for Pro again. Where this ticket says something different, GYM-151 wins.
@@ -2994,6 +3015,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro
 **Build**
+- Decided 2026-12-07: Restore purchases shows on the web too (kept).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "Restore purchases link on the Go Pro page."
 - This ticket records Ryan's final answer to open question 14 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 2a Go Pro, all three sizes: add a small text link "Restore purchases" under the "Go Pro with this plan" button. The spot under the button is the option Ryan was read; it is not on the mockup yet, so the design is added (GYM-98.18).
@@ -3051,6 +3073,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro
 **Build**
+- Decided 2026-12-07: the Pro view shows the plan and the Pro list, with no Free and Pro comparison (kept).
 - Decided by Ryan on 2026-12-05 (open points walk): a Pro user's Go Pro page has a "Switch to Yearly" or "Switch to Monthly" button that opens the App Store, Google Play or web billing, where the change is made. The app never handles the money itself.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "A Pro user sees their plan and renewal date."
 - This ticket records Ryan's final answer to open question 16 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -3080,6 +3103,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 2a Go Pro
 **Build**
+- Decided 2026-12-08: keep Pro until the end of the paid period on cancel (the decision of 2026-12-05, kept); built into the RevenueCat billing and its tests (GYM-42.3, docs/changes/GYM-42.3-server2-billing.md).
 - Decided by Ryan on 2026-12-05 (open points walk): the "Pro ends on ... days left" line shows on the Go Pro page Pro view, next to Manage subscription on Profile, and on a card on Home. The Home card is its own ticket, GYM-199, and shows only in the last 14 days. The Go Pro page and Profile show the line the whole time.
 - Decided by Ryan on 2026-12-05 (open points walk): before a cancelled Pro ends, the app sends an email and a phone notification 30, 14 and 3 days before the end. This is its own ticket, GYM-200.
 - Decided by Ryan on 2026-12-05 (open points walk): when a renewal payment fails, Pro turns off right away and comes back as soon as the payment goes through. Nothing is deleted. The app says why: "Your payment did not go through," with a button that opens the store. The builder must check the App Store and Google Play settings for failed payments so the store and the app agree.
@@ -3291,6 +3315,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided 2026-12-07: Cardio and Stretching checked in the Search all exercises drop-down show the same "coming soon" line as the exercise list (changed).
 - Decided by Ryan on 2026-12-05 (open points walk): stretch and cardio moves already in the library show in Search all exercises and the Home search while their tiles say Coming soon.
 - Asked for by Ryan: On 2026-12-04, by voice while driving: "Cardio and Stretching show Coming soon until their lists are built." Confirmed on 2026-12-05 at the read back with pictures. On 2026-12-04 he kept nine muscle groups, with Cardio and Stretching as tiles.
 - This ticket records Ryan's final answer to open question 24 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -3360,6 +3385,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4 Pick exercises
 **Build**
+- Decided 2026-12-07: the confirm wording stays: "Replace today's picks?" (Replace, Cancel) and "Remove (name)?" (Remove, Cancel) (docs/changes/GYM-70-saved-search.md).
 - Decided by Ryan on 2026-12-05 (open points walk): loading a saved workout is blocked while a workout is in progress. The app says "Finish or stop your workout first." Checked sets are never touched.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: a saved workout replaces today's picks after asking.
 - This ticket records Ryan's final answer to open question 26 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -3596,6 +3622,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 4a Search all exercises
 **Build**
+- Decided 2026-12-07: picker order: the current pick, then starred, then recent, then A to Z, with no headings.
 - Asked for by Ryan: "The Leaderboard exercise picker is a search box and a list only." (answered by voice, 2026-12-04 or 2026-12-05). One answer for question 33 and question 95. It matches the Leaderboard mockup.
 - This ticket records Ryan's final answer to open question 33, 95 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 7 Leaderboard, the "Pick an exercise" button under Compare on. It opens a sheet from the bottom on phone and a centered pop-up on tablet and desktop.
@@ -3768,6 +3795,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided 2026-12-08: the 9,999 lb and 999 rep limits apply on Your workout too (kept).
 - Decided by Ryan on 2026-12-05 (open points walk): the highest weight on kilograms is 4,500 kg. 9,999 lb is about 4,535 kg, so a weight entered in pounds near the limit must still show correctly after a switch to kilograms.
 - Decided by Ryan on 2026-12-05 (open points walk): plus from 9,995 lb goes to 9,999 lb and stops (default, told to Ryan).
 - Asked for by Ryan: On 2026-12-05 (spoken, at the read back): "reps should be 999. and weight should be 9999." Reps go up to 999 (three digits) and weight up to 9,999 lb (four digits). This replaces 3,000 lb and 100 reps.
@@ -3806,6 +3834,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 5 Workout
 **Build**
+- Decided 2026-12-08: the half set stays the last row on plus and minus (kept).
 - Decided by Ryan on 2026-12-05 (open points walk): on kilograms, plus and minus change the weight by 2.5 kg each tap, to match gym plates. This is the one exception to the whole number rule for plus and minus. Pounds stay at 5 lb.
 - Decided by Ryan on 2026-12-05 (open points walk): the half set row adds to weight moved exactly what is typed in it, weight times the reps typed. The app does not halve anything.
 - Decided by Ryan on 2026-12-05 (open points walk): the number of sets can only be a whole number or end in .5. Typing 4.3 shows "Sets can be a whole number or a half." The last row is always called "half set". Weight and reps keep any one digit decimal.
@@ -3942,6 +3971,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided 2026-12-07: Where you left off shows for today's workout only.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: "Where you left off shows only while sets are unchecked."
 - This ticket records Ryan's final answer to open question 43 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen: 6 Stats. Control: the "Where you left off" card and its "Pick up where you left off" link.
@@ -3999,6 +4029,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided 2026-12-07: a Free user with no workouts yet sees "No workouts yet" with Start workout, not the locked card (changed); Stats opened during a workout shows today's finished workout, or the last finished one (kept).
 - Decided by Ryan on 2026-12-05 (open points walk): a person who has never finished a workout sees a friendly empty Stats screen: "No workouts yet. Finish your first workout to see your stats here." with a Start workout button.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): "Stats from the menu opens on the last finished workout."
 - This ticket records Ryan's final answer to open question 45 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4033,6 +4064,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 6 Stats
 **Build**
+- Decided 2026-12-07: the Free Done button on the short summary reads "Done".
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): after paying from the locked Leaderboard card, the full Leaderboard opens (see GYM-75). The card heading is "Unlock with Pro to see the Leaderboard".
 - Decided by Ryan on 2026-12-05 (open points walk): a Free user's finish summary shows weight moved, sets done and time, with Save as a workout above Done. Done opens the Leaderboard, which shows its locked card, "Unlock with Pro to see the Leaderboard", with Go Pro. A Done button there goes to Home. No AI critique button. This keeps Ryan's earlier decision that Done on the Free summary goes to the Leaderboard.
 - Asked for by Ryan: On 2026-12-05 (spoken) he confirmed: Done on the Free summary goes to the Leaderboard with its locked card ("locked card"). He was told this means Free users end every workout on a locked screen, and he confirmed it. This replaces his first lean, Home.
@@ -4405,6 +4437,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 11 Settings
 **Build**
+- Decided 2026-12-07: saving the same style again keeps a standard changed by hand (kept).
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): in the gear line "Change your style in Workout settings", the words Workout settings are a link that opens screen 11 Workout settings, on Pick exercises and on the Workout screen. During a workout the workout keeps running and the Resume bar brings the person back.
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): the gear's standard starts at 4 sets of 10, from Straight sets (was 10 sets of 12). Claude's follow-on change, told to Ryan, confirmed with the Workout settings screen.
 - Decided by Ryan on 2026-12-05 (open points walk): the standard numbers for the six set styles are in GYM-180. When the AI coach's workout is added, the coach's numbers win over the standard for that workout (GYM-196).
@@ -4479,6 +4512,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 13 Menu
 **Build**
+- Decided 2026-12-07: the Pro plan line in the Menu reads "Pro, monthly" or "Pro, yearly" (commit ad9de44, GYM-02).
 - Decided by Ryan on 2026-12-05 (open points walk): the computer side menu gets the Go Pro (or plan) line first in the list under the gymbro name.
 - Asked for by Ryan: On 2026-12-05, about the Go Pro line (question 91, his last word on it): "No, actually, it should be a full line. It would be more definitive and easier for the user to see." Recorded with it: for a Pro user that line shows their plan and opens the Go Pro page. His earlier answer the same day, a small button in "the upper right hand corner" of the header, is replaced and must not be built.
 - This ticket records Ryan's final answer to open question 90 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -4714,6 +4748,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided 2026-12-07: standard rests: Muscle size 60 to 90 seconds, Strength 2 to 5 minutes, Endurance 30 to 60 seconds, Fat loss 30 to 60 seconds, General fitness 60 to 90 seconds, then (evening) HIIT 15 to 30 seconds and One-rep max 3 to 5 minutes. Both lines show after Save (kept). The notes under each goal card are removed (docs/changes/GYM-194-workout-settings.md).
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): the gear line on Pick exercises and on the Workout screen is one more way into Workout settings (see GYM-183).
 - Decided by Ryan on 2026-12-05 (open points walk): the menu lines "Workout settings" and "Settings" keep their names for now.
 - Asked for by Ryan: "One screen called Workout settings." Answered by voice on 2026-12-04 or 2026-12-05 (the notes of 2026-12-04 does not say which of the two days).
@@ -4782,6 +4817,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** From the ticket clean-up (older tickets that disagree)
 **Build**
+- Decided 2026-12-07: an answer that only suggests new numbers for an exercise already in today's workout shows "Update today's sets" instead of Add to today's workout.
 - Decided by Ryan on 2026-12-05 (open points walk): Add to today's workout brings the coach's sets, reps and starting weight with the exercises. The person can still change them.
 - Decided by Ryan on 2026-12-05 (open points walk): during a workout, Add to today's workout puts the coach's exercises at the end. Checked sets are not touched, and Undo takes the new ones out.
 - Asked for by Ryan: "One button." Confirmed by Ryan on 2026-12-05: the AI coach has one button, called Add to today's workout.
@@ -5311,6 +5347,7 @@ Third goal: keep the library correct and hear from users.
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:charts`, `skill:qa`
 **Storyboard step:** Leaderboard (from the bottom bar)
 **Build**
+- Decided 2026-12-07: you always see your own row and your own ratio, whatever your own switches say; the weight class filter never removes your row.
 - Changed by Ryan on 2026-12-05, see GYM-191: The Leaderboard sorts by either column and opens on weight moved. Which sort it opens on is a setting in Settings. Where this ticket says something different, GYM-191 wins.
 - Asked for by Ryan on 2026-12-02 while reviewing the Leaderboard page: the Compare on buttons, Pick an exercise, the time range, the ranks, changing the weight class and Clear weight class all need to work. This ticket makes every control on the page work and requires a review of every function before the page is called done. It builds on GYM-21 (leaderboard rules), GYM-46 (privacy switches), GYM-65 (the time slider) and GYM-67 (the Leaderboard page and button). Mockup board: "Leaderboard".
 - Friends and World: tapping one re-ranks the list against friends only, or against everyone who shares their lifts.
@@ -5371,6 +5408,7 @@ Third goal: keep the library correct and hear from users.
 **Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 12 Developer panel (after 11 Settings)
 **Build**
+- Decided 2026-12-07: the kind starts on Bug and the attach switch starts on (kept); the stand-in switches stay, in test builds only.
 - Changed by Ryan on 2026-12-05, see GYM-194: Screen 11 is one screen, and it is called Workout settings everywhere. Correct? Where this ticket says something different, GYM-194 wins.
 - Asked for by Ryan on 2026-12-02: after 11 should come the developer page, everything on the page should work, and each function should have a ticket to verify that it works when it goes into production. This builds on the earlier developer panel ticket. Mockup board: "12 Developer panel".
 - The panel is step 12 in the screen order (GYM-69), right after Settings.
@@ -5433,6 +5471,7 @@ Third goal: keep the library correct and hear from users.
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 12 Developer panel
 **Build**
+- Decided 2026-12-07: Edit first replaces text already typed in the form (kept) and also copies the draft's kind (changed).
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken answer to question 87): after Edit first, Claude's drafted description goes into the "What should happen?" box.
 - This ticket records Ryan's final answer to open question 87 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 12 Developer panel, the Edit first button on a draft in Talk to Claude, and the Add a ticket form below it.
@@ -5518,6 +5557,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:device`, `skill:expo-app`, `skill:postgres`
 **Storyboard step:** ☰ menu → Profile → Progress photos
 **Build**
+- Decided 2026-12-07: the X on a progress photo asks first (Remove, Cancel), then removes it. Add a progress photo on Profile asks which pose first (Front, Side, Back) (docs/changes/GYM-201-profile.md).
 - Changed by Ryan on 2026-12-05, see GYM-173: The first build compares last time with today only. Picking any two photos to compare is left out for now. Where this ticket says something different, GYM-173 wins.
 - Changed by Ryan on 2026-12-05, see GYM-174: A progress photo always keeps the date it was added. The date can never be edited. Where this ticket says something different, GYM-174 wins.
 - Changed by Ryan on 2026-12-05, see GYM-176: On Free, the side by side photos are locked too. Free sees only today's photo and the all photos list. Is that right? Where this ticket says something different, GYM-176 wins.
@@ -5546,6 +5586,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:auth`, `skill:device`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** ☰ menu → Friends & challenges, and Profile
 **Build**
+- Decided 2026-12-07: Remove friend and Block ask first (a sheet with the action and Cancel) (docs/changes/GYM-153-social.md).
+- Decided 2026-12-08: search by name#tag only finds people with "Let people find me" on (off by default); kept as is (see GYM-158).
 - Changed by Ryan on 2026-12-05, see GYM-157: Everyone sees From Facebook on Social, and tapping it lets them connect their Facebook account. Where this ticket says something different, GYM-157 wins.
 - Changed by Ryan on 2026-12-05, see GYM-163: The contacts consent screen ships with the mockup wording, three headings plus the Profile line, and the Facebook and Share screens get headings too. Where this ticket says something different, GYM-163 wins.
 - Changed by Ryan on 2026-12-05, see GYM-164: Profile gets a new card called Contacts, holding the contacts switch and the Delete my contact matches button. Where this ticket says something different, GYM-164 wins.
@@ -5680,6 +5722,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:ai`, `skill:device`, `skill:expo-app`
 **Storyboard step:** ☰ menu → AI coach (also a "Ask the coach" button in the player)
 **Build**
+- Decided 2026-12-08: the AI coach uses Claude Sonnet 5.5 (claude-sonnet-5-5) for everything, capped at 30 messages a day per Pro user.
 - Changed by Ryan on 2026-12-05, see GYM-179: For now the AI coach's replies are text only. Nothing is read out loud, even when you ask with Talk. Where this ticket says something different, GYM-179 wins.
 - Changed by Ryan on 2026-12-05, see GYM-195: There is one goal only. You pick it in Workout settings, and Home shows it as the focus tag. No separate weekly focus. Where this ticket says something different, GYM-195 wins.
 - Changed by Ryan on 2026-12-05, see GYM-196: The AI coach has one button, Add to today's workout. There is no separate Apply to workout button. Where this ticket says something different, GYM-196 wins.
@@ -5811,6 +5854,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:postgres`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** Social
 **Build**
+- Decided 2026-12-07: the Leaderboard opens on Friends, with all three privacy switches off.
 - By default only the user sees their own row on any leaderboard.
 - Three separate switches, all off by default, under the ranking and again in Profile under privacy: "Show me to the whole world" (name, tag and how much was lifted), "Show me in weight class rankings" (off means the user only appears in the everyone ranking, because a class reveals body weight to within 10 lb), and "Show my lift divided by body weight" (off means others see how much was lifted and a dash in the ratio column).
 - Hidden values are never sent to other users' devices; the server leaves them out.
@@ -5831,6 +5875,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:research`, `skill:ai`, `skill:expo-app`, `skill:qa`
 **Storyboard step:** Coach
 **Build**
+- Decided 2026-12-08: video form check is out of the first release.
 - Changed by Ryan on 2026-12-05, see GYM-179: For now the AI coach's replies are text only. Nothing is read out loud, even when you ask with Talk. Where this ticket says something different, GYM-179 wins.
 - Coach is a button in the bottom bar (GYM-02), so it is always one tap away.
 - Talk: a microphone button lets the user speak to the coach and hear the answer, as well as typing.
@@ -5881,6 +5926,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:expo-app`, `skill:ai`, `skill:device`, `skill:qa`
 **Storyboard step:** 10 AI coach
 **Build**
+- Decided 2026-12-07: Finish and go Home just goes Home; the "About (exercise name): " text goes in front of a typed draft (GYM-133); one short chat line after Change it; video limits 60 seconds and 100 MB stay as placeholders (GYM-47); Your next workout shows for every Pro person, the critique only when opened with Ask AI for a critique (GYM-78) (docs/changes/GYM-78-coach.md).
 - Asked for by Ryan on 2026-12-02 while using the AI coach page on his phone: call it AI coach, and make sure all the buttons work. It builds on the earlier AI coach tickets and on GYM-78 (critique and next workout). Mockup board: "10 AI coach".
 - The name is "AI coach" everywhere: the bottom bar tab (it said "Coach"), the side navigation on tablet and web, the page title, the message box ("Message the AI coach") and any button that leads there ("Ask the AI coach" on the Leaderboard).
 - Quick questions: "Plan my week", "Swap an exercise" and "How many sets?" each send that question and the AI coach answers it from the user's logs, routine and favorites.
@@ -6013,6 +6059,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 7 Leaderboard
 **Build**
+- Decided 2026-12-07: 7a Weight class on the Free plan shows the locked card.
 - Decided by Ryan on 2026-12-05 (night, by tap, questions raised by the wire diagram sweeps): the locked card heading is "Unlock with Pro to see the Leaderboard", not "Leaderboards are part of Pro". The sample card on 2a Go Pro uses the same words. After paying from this card the full Leaderboard opens (GYM-75). Where this ticket gives the older heading, this line wins.
 - Asked for by Ryan: 2026-12-04 or 2026-12-05, by voice: "A Free user sees only the locked card on the Leaderboard, with no numbers."
 - This ticket records Ryan's final answer to open question 51 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -6130,6 +6177,8 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Decided 2026-12-07: Add friends sits above My friends; long lists show 5 rows, then Show more; the empty list wording stays.
+- Decided 2026-12-08: search by exact name#tag finds only people who turned on "Let people find me" (off by default); kept as is.
 - Confirmed by Ryan on the mockup walk of 2026-12-05: each row in My friends keeps both buttons, Remove and Block. His words: "we want remove and blocked buttons." Words in quotation marks come from the notes of what he said aloud and may not be word for word.
 - Changed by Ryan on 2026-12-05: the menu line reads "Friends", not "Friends and challenges" (see GYM-188). Where this ticket names the menu line "Friends and challenges", read "Friends".
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): friend search, Friend requests and My friends live on the Social page. A search box sits at the top of the Find friends card, then the two lists sit below.
@@ -6228,6 +6277,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:qa`
 **Storyboard step:** 8 Social
 **Build**
+- Decided 2026-12-07: a friend's round picture on their post also opens their profile.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05 (spoken): tapping a friend's name in Friends' activity opens their profile.
 - This ticket records Ryan's final answer to open question 64 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
 - Screen 8 Social, Friends' activity list. The name and tag on each post (for example Jordan#0412) is a link.
@@ -6257,6 +6307,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8a Consent
 **Build**
+- Decided 2026-12-07: the web contacts note reads "Contacts can only be found in the phone app."
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): in a web browser on a computer, Find friends shows From Google and From Facebook, each with a short note that it only finds people who already use gymbro. No From Apple button. Ryan chose this after the platform check.
 - Decided by Ryan on 2026-12-05 (evening, mockup pass 2 and the two checks): platform check, 2026-12-05: Facebook's friends permission works from a browser but returns only friends who also use gymbro and granted the same permission, and Facebook reviews the app before it can use it. Google Contacts can be read from a browser with the person's consent; contacts are a sensitive scope and need Google's verification (about 3 to 5 business days). Apple gives a website no contacts access; Sign in with Apple shares only a name and email. Apple users use From your contacts in the phone app.
 - Asked for by Ryan: On 2026-12-04 (spoken, his own answer and not one of the two listed choices), confirmed as recorded when read back on 2026-12-05: in a web browser on a PC, friends and people already matched from phone contacts show the same as on the phone. From Google and From Facebook buttons work there. From your contacts stays, and opens a short note saying phone contacts are read in the phone or tablet app, with Copy an invite link. He also said people should be able to pull Facebook, Apple or Google friends lists from a PC.
@@ -6293,6 +6344,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:device`, `skill:qa`
 **Storyboard step:** 8a Consent
 **Build**
+- Decided 2026-12-07: the Facebook consent gets a fourth line, "You can turn this off any time in Profile."; the Google consent keeps the stand-in wording; Share with friends is built with simple headings, "What friends see" and "You can change this".
 - Decided by Ryan on 2026-12-06 (by tap): on a phone the consent screens (contacts, Facebook, Google) fill the screen with no bottom bar. The only ways forward are the two buttons, for example Allow contacts and Not now. On tablet and computer they are pop-ups and everything behind them is covered (GYM-130). The phone mockup of 8a is redrawn without the bar.
 - Asked for by Ryan: On 2026-12-04 Ryan said the contacts consent screen uses the mockup wording with headings and the Profile line, and the Facebook and Share screens get headings too.
 - This ticket records Ryan's final answer to open question 66 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -6548,6 +6600,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:ai`, `skill:qa`
 **Storyboard step:** 10 AI coach
 **Build**
+- Decided 2026-12-07: the coach row in Saved workouts is labelled "From your AI coach" and shows whenever a coach workout exists.
 - Decided by Ryan on 2026-12-05 (open points walk): there is only ever one coach row in Saved workouts. It stays until the person removes it. Accepting a new coach workout replaces it.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: an accepted coach workout is offered at the top of the Saved workouts list inside Pick exercises. Home is unchanged.
 - This ticket records Ryan's final answer to open question 80 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
@@ -6581,6 +6634,7 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skills:** `skill:design`, `skill:expo-app`, `skill:postgres`, `skill:ai`, `skill:qa`
 **Storyboard step:** 10 AI coach
 **Build**
+- Decided 2026-12-07: Change it stays visible after Use this next time; only Use this next time is replaced by the saved notice.
 - Decided by Ryan on 2026-12-05 (open points walk): if the coach changes a workout the person already accepted, the coach row updates to the changed version.
 - Asked for by Ryan: On 2026-12-04 or 2026-12-05, by voice: after Change it, the "Your next workout" card at the top updates to the new version.
 - This ticket records Ryan's final answer to open question 81 (docs/reviews/open-questions-2026-12-04.md), read back to him with pictures on 2026-12-05. Words in quotation marks come from the notes of what he said aloud and may not be word for word. Where an older ticket says something different, this ticket wins.
