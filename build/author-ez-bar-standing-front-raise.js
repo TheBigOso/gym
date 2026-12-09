@@ -20,7 +20,8 @@ const gAt = (phi, S = S0) => [S[0] + Math.sin(phi * R.DEG) * dd, S[1] - Math.cos
 const thighClear = (phi) => require('./families/equip').segmentClear(W0, [gAt(phi)[0], gAt(phi)[1], -GW / 2], gAt(phi), 1.25, { skip: /^(?!(thigh|quad|hip|pelvis|glute|abdomen))/ }).d;
 let pa = 20, pb = 120; for (let i = 0; i < 30; i++) { const m = (pa + pb) / 2; if (thighClear(m) < 2) pa = m; else pb = m; }
 const PHI0 = r1(pb), PHI1 = ENV('TOP', 98);
-F.ezPath(meta, {
+const OFF_F = ENV('OFF_F', 9.5), OFF_N = ENV('OFF_N', 3);
+const { ex } = F.ezPath(meta, {
   body: { pose: body, contacts }, GW, grip: 'outer', planted: ['leg_r', 'leg_l'],
   FS: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
   guesses: [[90, 30, 0, 8, 180], [60, 40, 0, 8, 90], [90, 50, 20, 10, 150]],
@@ -38,3 +39,7 @@ F.ezPath(meta, {
     set('Tempo', 'setup', `${o.t0} s set`); set('Tempo', 'peak', `${r1(o.t1 - o.t0)} s up, ${r1(o.t2 - o.t1)} s hold, ${r1(o.t3 - o.t2)} s down`);
   },
 });
+// the bar sits in the hollow of the closed fists (fingers round it, thumbs under it), not across the heel of the palm
+// (GYM-242 review): move the mesh grip point toward the fingers and write the module again
+ex.props.find((p) => p.kind === 'ez_bar').attach.offset = [OFF_F, OFF_N, 0];
+console.log(`  grip offset written: ${L.write(ex)}`);

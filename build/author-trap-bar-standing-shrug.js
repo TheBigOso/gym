@@ -16,6 +16,8 @@ const meta = require('./meta/trap-bar-standing-shrug.json');
 const F = makeFamily({ toe: 8, half: 11 });
 const feet = { r: { c: 'flat', x: 0 }, l: { c: 'flat', x: 0 } };
 const bar = G.trapProp({ width: G.TRAP.width, plates: 1, plateD: 45 });
+// the handle sits in the hollow of the closed fist (fingers round it), not across the heel of the palm (GYM-242 review)
+bar.attach = { ...bar.attach, offset: [10, 3, 0] };
 const HW = bar.params.width / 2, KG = 35;                 // 70 kg on the bar (35 kg per hand for balance)
 const KNEE_TOP = 4, KNEE_B = +(process.env.KB ?? 98), FLOOR = 0.3;
 // straight-arm reach from the shoulder to the handle point (neutral grip, elbow 4 degrees)

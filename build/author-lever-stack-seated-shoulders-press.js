@@ -18,8 +18,14 @@ const meta = F.meta({
   },
   cues: ['Set the seat so the handles sit about level with the chin; sit tall with the back on the pad and the feet flat, palms forward on the handles, then press to the start overhead.', null, null, null, null],
 });
+// Closed power grip (GYM-242 review): the handle sits in the hollow of the fist (fingers round it, thumb wrapped), not
+// across the heel of the palm. The arm is solved with the handle at the fist-hollow grip point ('end' in
+// build/families/dumbbell.js GRIP, [8, 4] cm along the fingers / out of the palm in the player's hand frame) and the
+// levers follow that same point (follow.grip 'end'), so the fingers close round the handle at every key.
+const DBF = require('./families/dumbbell');
+const GRIP_HANDLE = DBF.GRIP.handle.off; DBF.GRIP.handle.off = DBF.GRIP.end.off.slice();
 const R = G3.arcPress(meta, {
-  type: 'shoulder_press', seq: true, NK: 10, ease: (f) => f, params: { load: 'stack', stack: { x: -62, z: 0, h: 120 } },
+  type: 'shoulder_press', seq: true, NK: 14, ease: (f) => f, params: { load: 'stack', stack: { x: -62, z: 0, h: 120 }, follow: { grip: 'end' } },
   arc: (W0, S) => ({ G0: [r1(S[0] + 6), r1(S[1] + 19), r1(S[2] + 16)], G1: [r1(S[0] + 2), r1(S[1] + 49), r1(S[2] + 16)], radius: 85, side: 1 }),
   palm: () => [1, 0.15, 0], wPalm: 2, g0: { plane: 8, elev: 66, axial: -80, pron: 100, flex: 120 }, g1: { plane: 20, elev: 165, axial: 30, pron: 90, flex: 15 },
   elbow0: (W0, S) => V.add(S, V.scale(V.norm([0.2, -0.3, 1]), L.UA)),
@@ -27,3 +33,4 @@ const R = G3.arcPress(meta, {
 });
 G3.kinPress(R, { grip: 'Palms forward on horizontal handles', top: 'overhead', bottom: 'at the shoulders', rows: { 'Shoulder elevation': [`${G3.deg(R.poses.top.ch.shoulder_r.elev)} overhead`, `${G3.deg(R.poses.bottom.ch.shoulder_r.elev)} at the shoulders`] }, tempo: ['Pause 0.5 s overhead', '2 s down, 0.3 s pause, 1.3 s press'] });
 console.log(G3.summary('Lever Stack Seated Shoulders Press', R));
+DBF.GRIP.handle.off = GRIP_HANDLE;
