@@ -357,6 +357,7 @@ export function buildAthlete(sh, ch, posBuf, rig, look) {
   const PALM_RR = 2.6;
   const FINGERS = { index: [10, 20, 14], middle: [14, 24, 16], ring: [18, 28, 18], pinky: [22, 30, 20], thumb: [6, 10, 8] };
   const FIST = { index: [62, 80, 45], middle: [66, 84, 48], ring: [68, 84, 48], pinky: [70, 82, 46], thumb: [14, 22, 30] };
+  const THUMB_WRAP = [-8, -26, -30]; // extra thumb curl for a planted hand that grips a bar (pull-up bar)
   const PARTNER = (id) => (id.endsWith('_r') ? id.slice(0, -2) + '_l' : id.endsWith('_l') ? id.slice(0, -2) + '_r' : id);
   const Wq = new Array(B.length), Wp = new Array(B.length);
   const worldOf = (i) => Wq[i] || (Wq[i] = (par[i] ? worldOf(bi(par[i])) : [1, 0, 0, 0]));
@@ -417,11 +418,14 @@ export function buildAthlete(sh, ch, posBuf, rig, look) {
       const pr = dq[1] * ax[0] + dq[2] * ax[1] + dq[3] * ax[2];
       const tw = Q.norm([dq[0], ax[0] * pr, ax[1] * pr, ax[2] * pr]);
       Wq[bi('lowerarm_twist_' + s)] = Q.norm(Q.mul(Q.slerp([1, 0, 0, 0], tw, 0.9), Wq[iF]));
-      // fingers: relaxed curl when free, nearly flat when the palm is planted
+      // fingers: relaxed curl when free, nearly flat when the palm is planted on the floor or a pad; a planted hand that
+      // grips (a pull-up bar, a closeHands prop, a held item) keeps its fist so the fingers wrap the bar
+      const gS = Math.max(0, Math.min(1, grip[s] || 0));
       for (const fn in FINGERS) for (let k = 1; k <= 3; k++) {
         const i = bi(`${fn}_0${k}_${s}`); if (i < 0) continue;
         const dir = V.norm(V.sub(tail[i], head[i])), axr = V.norm(V.cross(dir, FR[s].n));
-        const fz = Math.max(fist, grip[s] || 0), ang = (FINGERS[fn][k - 1] * (1 - fz) + FIST[fn][k - 1] * fz) * (1 - 0.88 * wA);
+        const fz = Math.max(fist, gS), wrap = fn === 'thumb' ? THUMB_WRAP[k - 1] * wA * gS : 0; // thumb closes round a fixed bar
+        const ang = (FINGERS[fn][k - 1] * (1 - fz) + FIST[fn][k - 1] * fz) * (1 - 0.88 * wA * (1 - gS)) + wrap;
         Wq[i] = Q.norm(Q.mul(worldOf(bi(par[i])), axisQ(axr, ang)));
       }
       // toes: when the foot is up on its toes near the floor, let the toes lie flat instead of spearing the ground
