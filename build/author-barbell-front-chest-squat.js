@@ -17,7 +17,10 @@ const meta = require('./meta/barbell-front-chest-squat.json');
 
 const STANCE = 22, TOE = 25, KB = +(process.env.KB ?? 120);
 const st = L.POSES.standing({ stance: STANCE, toeOut: TOE });
-const RACK = X.frontRack(st.pose, { gw: 64, contacts: st.contacts });
+// GYM-242 review: elbows up to about shoulder height (upper arm about level, pointing forward), the bar a little higher on
+// the front delts and hands a little closer (handle points 58 cm apart instead of 64), so the forearms rise to the bar
+// instead of the elbows hanging 35 degrees below level
+const RACK = X.frontRack(st.pose, { gw: 58, bar: [21, 17.5, 0], elbow: [35, 16, 16], palm: [1, 0.6, 0], palmW: 2, contacts: st.contacts });
 const { ex, report: r, contacts, poses } = F.author({
   stance: STANCE, toe: TOE, kneeTop: 3, kneeBottom: KB, pitchBottom: +(process.env.PB ?? -18), backBottom: +(process.env.BK ?? -38), footX: -12, kneeOut: 1.5,
   spine: { l5: 6, t12: 2, t6: -2 }, arms: 'none', armsFn: (p) => RACK.apply(p), lead: 1.5, settle: 0.3,

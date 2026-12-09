@@ -21,6 +21,12 @@ const fromShoulder = (W, v, level = 0) => { const T = t6(W), F = rackFrame(W, le
 // Neutral grip (palms facing each other), the handles pointing forward, the rear plate resting on top of the front of the
 // shoulder, elbows forward and down. Targets ride in the upper-trunk frame so the rack follows the trunk lean.
 const RACK = { wrist: [12, -4, 1.5], elbow: [18, -24, 6], palm: [0, 0.2, -1], wristFlex: -50, wristDev: 0, sc: { protract: 6, elevate: 8 } };
+// RACK_FRONT (GYM-242 review of the dumbbell front squat and thruster): the rear plate rests on the front of the shoulder
+// instead of up by the jaw: lower (about 6 cm above the shoulder joint instead of 10), a little further forward and inside
+// the shoulder width, the handles about level (radial deviation 30, palms in and turned a little down), the elbows lifted
+// forward (upper arm about 30 degrees forward of the trunk standing instead of hanging straight down; wElbow weights the
+// elbow target). Pass it as rackArms' opt; RACK stays the default for the other batch 4 to 8 users.
+const RACK_FRONT = { wrist: [21, -2, 0], elbow: [16, -16, 10], palm: [0, -0.4, -1], wristFlex: -50, wristDev: 30, wElbow: 2, sc: { protract: 6, elevate: 8 } };
 // Arm solve with the wrist flexion free: wrist position, palm direction (trunk frame), handle axis (world: the thumb side of
 // the right fist points back, nearly level), elbow placement (soft), channel limits.
 const RACK_PATHS = ['ch.shoulder_r.plane', 'ch.shoulder_r.elev', 'ch.shoulder_r.axial', 'ch.elbow_r.flex', 'ch.wrist_r.pron', 'ch.wrist_r.flex', 'ch.wrist_r.dev'];
@@ -53,7 +59,7 @@ function rackArms(pose, opt = {}) {
   const k = Object.assign({}, RACK, opt);
   const p = clone(pose); p.ch.sc_r = clone(k.sc);
   const W = L.fk(p), F = rackFrame(W, k.level || 0);
-  const spec = { wrist: fromShoulder(W, k.wrist, k.level || 0), elbow: fromShoulder(W, k.elbow, k.level || 0), wElbow: 1, palm: Q.rot(F, k.palm), wPalm: 4, wristFlex: k.wristFlex, wristDev: k.wristDev };
+  const spec = { wrist: fromShoulder(W, k.wrist, k.level || 0), elbow: fromShoulder(W, k.elbow, k.level || 0), wElbow: k.wElbow ?? 1, palm: Q.rot(F, k.palm), wPalm: 4, wristFlex: k.wristFlex, wristDev: k.wristDev };
   let best = null;
   for (const g of opt.guess ? [opt.guess] : RACK_GUESSES) { const q = S.solveArm(p, Object.assign({ guess: g }, spec)); if (!best || q.__err.cost < best.__err.cost) best = q; }
   best.ch.elbow_r.flex = Math.min(best.ch.elbow_r.flex, 149.5); // the solver's soft limit can overshoot the rig's 150
@@ -165,4 +171,4 @@ function gate(name, rep, { minClear = -0.5, maxJump = 4 } = {}) {
   if (bad.length) { console.error(`FAIL ${name}: ${bad.join('; ')}`); process.exitCode = 1; }
 }
 const NOTE = 'Reference used only to identify the movement. No GymVisual media is stored here; this rig, model and animation are original.';
-module.exports = { qArr, fromShoulder, rackFrame, RACK, rackArms, armSolve, chOf, RACK_PATHS, pressArm, mirrorArms, SUMO_OFFSET, sumoArms, HEEL_PT, footQ, heelPivot, heelContact, mirrorPose, scan, gate, holdPoints, NOTE };
+module.exports = { qArr, fromShoulder, rackFrame, RACK, RACK_FRONT, rackArms, armSolve, chOf, RACK_PATHS, pressArm, mirrorArms, SUMO_OFFSET, sumoArms, HEEL_PT, footQ, heelPivot, heelContact, mirrorPose, scan, gate, holdPoints, NOTE };

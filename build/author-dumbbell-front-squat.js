@@ -1,5 +1,5 @@
 // Dumbbell Front Squat (GymVisual #296612): a dumbbell racked on each shoulder (neutral grip, the rear plate resting on the
-// front of the shoulder, elbows forward), feet about shoulder width with the toes out 15 degrees. 2 s down to thighs about
+// front of the shoulder, handles about level, elbows lifted forward: b4-squats2 RACK_FRONT, GYM-242), feet about shoulder width with the toes out 15 degrees. 2 s down to thighs about
 // parallel with the trunk fairly upright, short pause, 1.2 s up. Both feet planted (constant IK targets). Bilateral.
 const L = require('./lib');
 const { r1 } = L;
@@ -9,10 +9,10 @@ const K = require('./families/b4-squats2');
 const meta = require('./meta/dumbbell-front-squat.json');
 
 const STANCE = 19.5, TOE = 15;
-if (process.env.RW) K.RACK.wrist = JSON.parse(process.env.RW); if (process.env.RE) K.RACK.elbow = JSON.parse(process.env.RE);
+if (process.env.RW) K.RACK_FRONT.wrist = JSON.parse(process.env.RW); if (process.env.RE) K.RACK_FRONT.elbow = JSON.parse(process.env.RE);
 let armErr = 0;
 const WF = JSON.parse(process.env.WF || '[-50,-50]');
-const armsFn = (p, f) => { const q = K.rackArms(p, { wristFlex: WF[0] + (WF[1] - WF[0]) * f, level: +(process.env.LEVEL || 1) }); armErr = Math.max(armErr, q.__err.wrist); delete q.__err; return q; };
+const armsFn = (p, f) => { const q = K.rackArms(p, Object.assign({}, K.RACK_FRONT, { wristFlex: WF[0] + (WF[1] - WF[0]) * f, level: +(process.env.LEVEL || 1) })); armErr = Math.max(armErr, q.__err.wrist); delete q.__err; return q; };
 const { ex, report: r, contacts, poses } = F.author({
   stance: STANCE, toe: TOE, kneeTop: 3, kneeBottom: 116, pitchBottom: -31, backBottom: -16, kneeOut: 1.5,
   spine: { l5: -4, t12: -3, t6: 1 }, arms: 'none', armsFn, lead: 1.5, settle: 0.3,

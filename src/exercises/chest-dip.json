@@ -126,8 +126,8 @@
     "kinematics": [
       {
         "measure": "Elbow flexion",
-        "setup": "≈2° (straight, not locked)",
-        "peak": "≈94° at the bottom",
+        "setup": "≈1° (straight, not locked)",
+        "peak": "≈98° at the bottom",
         "norm": "Arms straight but not locked at the top; elbow flexion at the bottom of a bar dip was larger than in a bench dip (McKenzie 2022); upper arms about parallel is a common limit (clinical opinion)",
         "sources": [
           "mckenzie2022"
@@ -142,7 +142,7 @@
       },
       {
         "measure": "Upper arm angle to the floor",
-        "setup": "≈82° (arms straight down to the bars)",
+        "setup": "≈86° (arms straight down to the bars)",
         "peak": "≈0° at the bottom",
         "norm": "Stop with the upper arms about parallel to the floor (clinical opinion); bar dips reached about 95% of the maximal shoulder extension range in the study group (McKenzie 2022)",
         "sources": [
@@ -152,7 +152,7 @@
       {
         "measure": "Body travel",
         "setup": "Shoulders 50 cm above the wrists",
-        "peak": "23 cm down; feet stay 70 cm or more off the floor",
+        "peak": "24 cm down; feet stay 69.4 cm or more off the floor",
         "norm": "The body moves down and up between the bars; the feet stay off the floor (clinical opinion)",
         "sources": []
       }
@@ -242,6 +242,23 @@
         "barH": 125,
         "gap": 52
       }
+    },
+    {
+      "id": "grip_helper",
+      "kind": "rings",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "role": "grip"
+      }
     }
   ],
   "contacts": [
@@ -260,10 +277,10 @@
         0.8
       ],
       "handRot": [
-        0.67438,
-        -0.212631,
-        0.67438,
-        -0.212631
+        0.627211,
+        -0.326506,
+        0.627211,
+        -0.326506
       ]
     },
     {
@@ -281,10 +298,10 @@
         -0.8
       ],
       "handRot": [
-        0.67438,
-        0.212631,
-        -0.67438,
-        -0.212631
+        0.627211,
+        0.326506,
+        -0.627211,
+        -0.326506
       ]
     }
   ],
@@ -341,7 +358,7 @@
       "root": {
         "pos": [
           -11.3,
-          140.2,
+          140.8,
           0
         ],
         "rot": {
@@ -381,20 +398,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": 54.1,
-          "elev": 20.2,
-          "axial": -6.8
+          "plane": 62.3,
+          "elev": 18.3,
+          "axial": -7.8
         },
         "shoulder_l": {
-          "plane": 54.1,
-          "elev": 20.2,
-          "axial": -6.8
+          "plane": 62.3,
+          "elev": 18.3,
+          "axial": -7.8
         },
         "elbow_r": {
-          "flex": 2.1
+          "flex": 2
         },
         "elbow_l": {
-          "flex": 2.1
+          "flex": 2
         },
         "ankle_r": {
           "dorsi": -20
@@ -419,30 +436,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 48.9,
-          "flex": -28.8,
-          "dev": -0.8
+          "pron": 42.5,
+          "flex": -52.2,
+          "dev": -1
         },
         "wrist_l": {
-          "pron": 48.9,
-          "flex": -28.8,
-          "dev": -0.8
+          "pron": 42.5,
+          "flex": -52.2,
+          "dev": -1
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -452,7 +469,7 @@
       "root": {
         "pos": [
           -9.7,
-          136.7,
+          137.1,
           0
         ],
         "rot": {
@@ -492,20 +509,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": -5.1,
-          "elev": 27.9,
-          "axial": 45
+          "plane": -6.3,
+          "elev": 25,
+          "axial": 47.7
         },
         "shoulder_l": {
-          "plane": -5.1,
-          "elev": 27.9,
-          "axial": 45
+          "plane": -6.3,
+          "elev": 25,
+          "axial": 47.7
         },
         "elbow_r": {
-          "flex": 46.1
+          "flex": 47
         },
         "elbow_l": {
-          "flex": 46.1
+          "flex": 47
         },
         "ankle_r": {
           "dorsi": -20
@@ -530,30 +547,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 61.4,
-          "flex": -40.4,
-          "dev": -16.9
+          "pron": 66.5,
+          "flex": -63.7,
+          "dev": -18
         },
         "wrist_l": {
-          "pron": 61.4,
-          "flex": -40.4,
-          "dev": -16.9
+          "pron": 66.5,
+          "flex": -63.7,
+          "dev": -18
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -563,7 +580,7 @@
       "root": {
         "pos": [
           -6,
-          129.6,
+          129.4,
           0
         ],
         "rot": {
@@ -603,20 +620,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": -29,
-          "elev": 45.7,
-          "axial": 66.7
+          "plane": -30.9,
+          "elev": 44.2,
+          "axial": 71.3
         },
         "shoulder_l": {
-          "plane": -29,
-          "elev": 45.7,
-          "axial": 66.7
+          "plane": -30.9,
+          "elev": 44.2,
+          "axial": 71.3
         },
         "elbow_r": {
-          "flex": 78
+          "flex": 80.8
         },
         "elbow_l": {
-          "flex": 78
+          "flex": 80.8
         },
         "ankle_r": {
           "dorsi": -20
@@ -641,30 +658,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 63.7,
-          "flex": -48.5,
-          "dev": -17.3
+          "pron": 68.3,
+          "flex": -73.1,
+          "dev": -18
         },
         "wrist_l": {
-          "pron": 63.7,
-          "flex": -48.5,
-          "dev": -17.3
+          "pron": 68.3,
+          "flex": -73.1,
+          "dev": -18
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -674,7 +691,7 @@
       "root": {
         "pos": [
           -2,
-          123,
+          122.2,
           0
         ],
         "rot": {
@@ -714,20 +731,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": -37,
-          "elev": 61.4,
-          "axial": 79
+          "plane": -37.7,
+          "elev": 61.1,
+          "axial": 84.3
         },
         "shoulder_l": {
-          "plane": -37,
-          "elev": 61.4,
-          "axial": 79
+          "plane": -37.7,
+          "elev": 61.1,
+          "axial": 84.3
         },
         "elbow_r": {
-          "flex": 92.2
+          "flex": 96.2
         },
         "elbow_l": {
-          "flex": 92.2
+          "flex": 96.2
         },
         "ankle_r": {
           "dorsi": -20
@@ -752,30 +769,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 50.5,
-          "flex": -53.9,
-          "dev": 3.2
+          "pron": 45.7,
+          "flex": -80.2,
+          "dev": 8.8
         },
         "wrist_l": {
-          "pron": 50.5,
-          "flex": -53.9,
-          "dev": 3.2
+          "pron": 45.7,
+          "flex": -80.2,
+          "dev": 8.8
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -785,7 +802,7 @@
       "root": {
         "pos": [
           -0.1,
-          120.1,
+          119.1,
           0
         ],
         "rot": {
@@ -825,20 +842,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": -37.4,
-          "elev": 67.2,
-          "axial": 84.9
+          "plane": -37.6,
+          "elev": 67.1,
+          "axial": 90.6
         },
         "shoulder_l": {
-          "plane": -37.4,
-          "elev": 67.2,
-          "axial": 84.9
+          "plane": -37.6,
+          "elev": 67.1,
+          "axial": 90.6
         },
         "elbow_r": {
-          "flex": 94.4
+          "flex": 98.3
         },
         "elbow_l": {
-          "flex": 94.4
+          "flex": 98.3
         },
         "ankle_r": {
           "dorsi": -20
@@ -863,30 +880,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 37.9,
-          "flex": -54.9,
-          "dev": 19.8
+          "pron": 23.4,
+          "flex": -80.1,
+          "dev": 33
         },
         "wrist_l": {
-          "pron": 37.9,
-          "flex": -54.9,
-          "dev": 19.8
+          "pron": 23.4,
+          "flex": -80.1,
+          "dev": 33
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -896,7 +913,7 @@
       "root": {
         "pos": [
           -0.3,
-          120.4,
+          119.4,
           0
         ],
         "rot": {
@@ -936,20 +953,20 @@
           "elevate": -6
         },
         "shoulder_r": {
-          "plane": -37.4,
-          "elev": 66.7,
-          "axial": 84.3
+          "plane": -37.6,
+          "elev": 66.6,
+          "axial": 90
         },
         "shoulder_l": {
-          "plane": -37.4,
-          "elev": 66.7,
-          "axial": 84.3
+          "plane": -37.6,
+          "elev": 66.6,
+          "axial": 90
         },
         "elbow_r": {
-          "flex": 94.3
+          "flex": 98.3
         },
         "elbow_l": {
-          "flex": 94.3
+          "flex": 98.3
         },
         "ankle_r": {
           "dorsi": -20
@@ -974,30 +991,30 @@
           "flex": 85
         },
         "wrist_r": {
-          "pron": 39.4,
-          "flex": -54.9,
-          "dev": 17.9
+          "pron": 23.3,
+          "flex": -80.1,
+          "dev": 33
         },
         "wrist_l": {
-          "pron": 39.4,
-          "flex": -54.9,
-          "dev": 17.9
+          "pron": 23.3,
+          "flex": -80.1,
+          "dev": 33
         }
       },
       "ik": {
         "arm_r": {
           "target": [
             0,
-            129.9,
-            25.7
+            130.2,
+            22.8
           ],
           "weight": 1
         },
         "arm_l": {
           "target": [
             0,
-            129.9,
-            -25.7
+            130.2,
+            -22.8
           ],
           "weight": 1
         }
@@ -1774,8 +1791,8 @@
     ],
     "measure": {
       "name": "rootTravel",
-      "min": 21,
-      "max": 26
+      "min": 22,
+      "max": 27
     },
     "floorTolerance": 0.5
   }

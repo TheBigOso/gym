@@ -133,18 +133,27 @@ function hyperFeet(hb, { stance = 11, lift = 0 } = {}) {
 function dipStation(opt = {}) { return make('dip_station', Object.assign({ size: [80, 130, 70] }, opt)); }
 // Hands on the parallel bars at depth x: palms down and in on top of each bar (neutral grip), the palm turned `tilt`
 // degrees from facing straight in toward facing down; the bar sits in the heel of the palm (dumbbell.js GRIP.bar).
-// Returns per side { bar (bar axis point), wrist (IK target), handRot (world-locked), contact }.
-function dipHands(ds, { x = 0, tilt = 35, pole = 0.3 } = {}) {
+// wrap (GYM-242, on by default from tilt 50 up): the hand closes round the bar. The palm faces down on top of the bar
+// (tilt 55 to 65: wrist extended over the bar; past 55 the hand also pitches about the bar's cross axis, 1.2 degrees per
+// degree of tilt, so the wrist stays inside its deviation range as the forearm leans at the bottom), the bar lies
+// across the palm (WRAP_OFF, in the hand frame: out of the palm, toward the fingers) and the closed fingers wrap over
+// the outer side of the bar with the thumb round the inner side. The player only closes the hands when a prop asks for it, so a wrapping caller must add `grip` (a helper prop
+// that draws nothing, src/gear/g3-bars.js rings role 'grip') to ex.props.
+// Returns per side { bar (bar axis point), wrist (IK target), handRot (world-locked), contact }, plus grip (the helper
+// prop, or null when the hands stay open).
+const WRAP_OFF = [2.4, -5.6, 0];
+function dipHands(ds, { x = 0, tilt = 35, pole = 0.3, wrap = tilt >= 50, off, pitch = wrap ? r1(Math.max(0, (tilt - 55) * 1.2)) : 0 } = {}) {
   const out = {};
   for (const s of ['r', 'l']) {
     const bar = ds.points.bars[s], c = V.lerp(bar.a, bar.b, (x - bar.a[0]) / (bar.b[0] - bar.a[0]));
     const base = Q.fromBasis([0, 0, -1], [0, 1, 0], [1, 0, 0]); // right hand: palm -Z (medial), fingers -Y (down)
-    let q = Q.mul(Q.axis([1, 0, 0], -tilt), base);
+    let q = Q.mul(Q.axis([0, 0, 1], pitch), Q.mul(Q.axis([1, 0, 0], -tilt), base));
     if (s === 'l') q = Q.mirrorZ(q);
-    const off = D.GRIP.bar.off, wrist = V.sub(c, Q.rot(q, off));
+    const o = off || (wrap ? WRAP_OFF : D.GRIP.bar.off), wrist = V.sub(c, Q.rot(q, o));
     const contact = Object.assign(L.handContact(s), { label: `${s === 'r' ? 'Right' : 'Left'} hand (dip bar)`, pole: [-1, 0, s === 'r' ? pole : -pole], handRot: q.map((v) => +v.toFixed(6)) });
     out[s] = { bar: c, wrist: wrist.map(r1), handRot: q, contact };
   }
+  out.grip = wrap ? { id: 'grip_helper', kind: 'rings', center: [0, 0, 0], size: [1, 1, 1], params: { role: 'grip' } } : null;
   return out;
 }
 // Captain's chair: forearms on the rests, hands on the vertical handles (handle centre `up` cm above the rest)
