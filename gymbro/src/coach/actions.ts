@@ -1,17 +1,22 @@
 /**
  * What the buttons on screen 10 do (GYM-79, GYM-78, GYM-133, GYM-177, GYM-178, GYM-196).
- * Replies come from the stand-in (./stand-in.ts) until the coach service exists.
+ * Replies come from the stand-in (./stand-in.ts), or in a server build with the switch on from the coach
+ * service through ./server.ts (sendLive and loadLiveCoach below).
  */
 
-import { exerciseById } from '@/pick/library';
+import { exerciseById, exerciseByName } from '@/pick/library';
+import { currentUserId } from '@/server/auth';
 import { setPicked } from '@/pick/picks';
 import { dayKeyOf, setCoachWorkout } from '@/pick/saved/saved-store';
-import { open } from '@/shell/navigate';
-import { screens } from '@/shell/routes';
+import { goTo, open } from '@/shell/navigate';
+import { goProPath, screens } from '@/shell/routes';
 import { getTodayWorkout, setsFor, setTodayWorkout, type PlannedSet, type TodayWorkout } from '@/state/today-workout';
 
 import { formCheck, heardWords, proposalVersions, replyTo, type CoachExercise } from './stand-in';
-import { getCoach, newMessage, proposal, setCoach, type CoachMessage } from './store';
+import type { CoachReply, SuggestedPlan } from '@/server/contracts';
+
+import type { CoachServer, HistoryMessage } from './server';
+import { getCoach, liveCoach, newMessage, proposal, resetCoach, setCoach, type CoachMessage } from './store';
 
 export const changePrefix = 'Change my next workout: ';
 
@@ -48,8 +53,14 @@ export function send(text: string, options: { quick?: boolean } = {}): boolean {
     setCoach(quick ? { notice: limitNotice } : { draft: text, notice: limitNotice });
     return false;
   }
-  const mine = newMessage('me', { text: text.trim(), advice: false });
   const isChange = (state.changing && !quick) || text.trim().toLowerCase().startsWith(changePrefix.trim().toLowerCase());
+  const server = liveCoach();
+  if (server) {
+    if (state.sending) return false;
+    void sendLive(server, text, quick, isChange);
+    return true;
+  }
+  const mine = newMessage('me', { text: text.trim(), advice: false });
   if (isChange) {
     // Change it: the card at the top updates in place, and so does an accepted copy (GYM-178).
     const version = (state.proposalVersion + 1) % proposalVersions.length;
@@ -76,6 +87,114 @@ export function send(text: string, options: { quick?: boolean } = {}): boolean {
   return true;
 }
 
+const lbPerKg = 2.2046226218;
+
+/** The coach's suggested plan as cards: library names, weights in pounds like the stand-in. Unknown ids drop. */
+export function exercisesFromPlan(plan: SuggestedPlan | null): CoachExercise[] {
+  if (!plan) return [];
+  return plan.exercises
+    .map((item): CoachExercise | null => {
+      const exercise = exerciseById(item.exercise_id);
+      if (!exercise) return null;
+      const weightLb = item.unit === 'kg' ? Math.round(item.weight * lbPerKg * 2) / 2 : item.weight;
+      return { id: exercise.id, name: exercise.name, sets: item.sets, reps: item.reps, weightLb, reason: '' };
+    })
+    .filter((item): item is CoachExercise => item !== null);
+}
+
+/** "About Gorilla Row: ..." names the exercise; the server gets its library id. */
+function aboutFor(text: string, filledPrefix: string) {
+  const match = /^about (.+?):/i.exec(filledPrefix || text);
+  if (!match) return undefined;
+  const exercise = exerciseByName(match[1].trim());
+  return exercise ? { exercise_id: exercise.id } : { workout_name: match[1].trim() };
+}
+
+/** The coach's reply as a chat message, with the cost line for developers. */
+function replyMessage(reply: CoachReply, withCards: boolean): CoachMessage {
+  const cards = withCards ? exercisesFromPlan(reply.suggested_plan) : [];
+  const answer = newMessage('coach', { text: reply.reply, suggestions: cards.length ? cards : undefined, advice: true });
+  answer.cost = { model: reply.model, cents: reply.cost_cents };
+  return answer;
+}
+
+/**
+ * Server builds: sends one message to the coach service. Your words show at once; the answer follows. On a
+ * refusal your message comes back out of the chat, the box keeps what you typed and the line says why:
+ * needs_pro opens Go Pro with ?from= the coach, daily_limit shows the limit, coach_busy and no connection keep
+ * the draft (sending the same words again reuses the same client_id, so the server answers once).
+ */
+export async function sendLive(server: CoachServer, text: string, quick: boolean, isChange: boolean) {
+  const state = getCoach();
+  const mine = newMessage('me', { text: text.trim(), advice: false });
+  setCoach({ messages: [...state.messages, mine], sending: true, notice: '' });
+  const result = await server.send(text, { about: quick ? undefined : aboutFor(text, state.filledPrefix), critique: state.critique || undefined });
+  const now = getCoach();
+  if (!result.ok) {
+    setCoach({
+      messages: now.messages.filter((entry) => entry.id !== mine.id),
+      sending: false,
+      notice: result.line,
+      ...(quick ? {} : { draft: now.draft.trim() === '' ? text : now.draft }),
+      ...(result.limitReached ? { limitReached: true, messagesLeft: 0 } : {}),
+    });
+    if (result.openGoPro) goTo(goProPath(screens.coach.path), screens.coach.path);
+    return;
+  }
+  const reply = result.reply;
+  const plan = exercisesFromPlan(reply.suggested_plan);
+  const change: Partial<typeof now> = {
+    messages: [...now.messages, replyMessage(reply, !isChange)],
+    sending: false,
+    notice: '',
+    messagesLeft: reply.messages_left,
+    limitReached: reply.messages_left <= 0,
+  };
+  if (plan.length) {
+    change.liveProposal = plan;
+    // An accepted copy in Saved workouts changes with it (GYM-178).
+    if (now.saved) {
+      change.saved = { exercises: plan, acceptedAt: Date.now() };
+      setCoachWorkout(coachRowFrom(plan));
+    }
+  }
+  // The box clears only if it still holds what was sent (the person may have typed on meanwhile).
+  if (!quick && now.draft === text) Object.assign(change, { draft: '', filledPrefix: '', changing: false });
+  setCoach(change);
+}
+
+/** A saved line of the conversation as a chat message. */
+function historyMessage(item: HistoryMessage): CoachMessage {
+  const cards = item.from === 'coach' ? exercisesFromPlan(item.suggestedPlan) : [];
+  const entry = newMessage(item.from, { text: item.text, suggestions: cards.length ? cards : undefined, advice: item.from === 'coach' });
+  if (item.from === 'coach' && item.model && item.costCents !== null) entry.cost = { model: item.model, cents: item.costCents };
+  return entry;
+}
+
+/**
+ * Server builds: loads the saved conversation and the messages left today, once per signed-in person. When another
+ * person signed in on this device since the last load, the first person's conversation is dropped before anything
+ * is drawn.
+ */
+export async function loadLiveCoach() {
+  const server = liveCoach();
+  const me = currentUserId();
+  if (!server || !me || getCoach().liveLoadedFor === me) return;
+  if (getCoach().liveLoadedFor !== null) resetCoach({ liveLoadedFor: me });
+  else setCoach({ liveLoadedFor: me });
+  const [history, left] = await Promise.all([server.history(), server.messagesLeft()]);
+  const state = getCoach();
+  const lastPlan = [...history].reverse().find((item) => item.suggestedPlan)?.suggestedPlan ?? null;
+  const proposalNow = exercisesFromPlan(lastPlan);
+  setCoach({
+    // Anything sent while loading stays after the saved lines.
+    messages: [...history.map(historyMessage), ...state.messages],
+    messagesLeft: left,
+    limitReached: left !== null && left <= 0,
+    liveProposal: state.liveProposal ?? (proposalNow.length ? proposalNow : null),
+  });
+}
+
 /**
  * The accepted coach workout as the coach row at the top of Saved workouts (GYM-177), tagged
  * "From your AI coach" there. Null takes the row away. Weights are in pounds, like the proposal card.
@@ -99,6 +218,7 @@ export function coachRowFrom(exercises: CoachExercise[] | null) {
 /** Use this next time: one coach workout at most, so a new accept replaces the old one (GYM-177). */
 export function acceptProposal() {
   const exercises = proposal();
+  if (exercises.length === 0) return;
   setCoach({ saved: { exercises, acceptedAt: Date.now() } });
   setCoachWorkout(coachRowFrom(exercises));
 }
@@ -271,6 +391,11 @@ export function giveVideoConsent() {
 /** STAND-IN for the picker and the upload: a 14 second front squat clip, then the form check reply. */
 function sendVideo() {
   const state = getCoach();
+  if (liveCoach()) {
+    // Server builds: the form check service is not built yet, so no stand-in answer pretends to be one.
+    setCoach({ videoStep: 'none', notice: 'Form checks from a video are not ready yet.' });
+    return;
+  }
   if (state.offline) {
     setCoach({ videoStep: 'none', notice: 'No connection. Add the video when you are back online.' });
     return;

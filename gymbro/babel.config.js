@@ -1,6 +1,6 @@
 module.exports = function (api) {
-  // The test flag changes the output, so Babel's config cache must vary with it.
-  api.cache.using(() => process.env.EXPO_PUBLIC_TEST_BUILD ?? '');
+  // The test flag and the server switch change the output, so Babel's config cache must vary with them.
+  api.cache.using(() => `${process.env.EXPO_PUBLIC_TEST_BUILD ?? ''}|${process.env.EXPO_PUBLIC_USE_SERVER ?? ''}`);
   return {
     presets: ['babel-preset-expo'],
     plugins: ['./build-tools/inline-test-flag'],

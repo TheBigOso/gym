@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors } from '@/constants/theme';
+import { useAuthReady } from '@/server/auth';
 import { FrameCoverProvider } from '@/shell/frame-cover';
 import { Shell } from '@/shell/shell';
 
@@ -41,12 +42,16 @@ export default function RootLayout() {
   });
   // If a font fails to load the app still opens, in the phone's own typeface.
   const fontsSettled = fontsLoaded || fontError != null;
+  // Auth gate (server builds): the splash also waits for the stored sign-in to be read, so a signed-in person is
+  // never sent to Sign in for a moment at start. Always ready with the switch off.
+  const authReady = useAuthReady();
+  const settled = fontsSettled && authReady;
 
   useEffect(() => {
-    if (fontsSettled) SplashScreen.hideAsync();
-  }, [fontsSettled]);
+    if (settled) SplashScreen.hideAsync();
+  }, [settled]);
 
-  if (!fontsSettled) return null;
+  if (!settled) return null;
 
   return (
     <ThemeProvider value={navigationTheme}>

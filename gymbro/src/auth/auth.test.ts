@@ -1,0 +1,506 @@
+/// <reference types="node" />
+/**
+ * Node unit test for src/auth/server.ts (server wave 2, stream s6). Run with scripts/check-auth-server.py, which
+ * compiles it to plain JavaScript and runs it with `node --test`. A fake Supabase auth (FakeSupabase below) stands
+ * in for the real one: accounts with passwords, sessions with aal1 or aal2, the four account rows, the profile
+ * functions refusing with their hints, and TOTP factors. Nothing here talks to a real server.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  authMessages,
+  createAuthServer,
+  dbErrorMessage,
+  factsFrom,
+  proEndsInDays,
+  stageFor,
+  type AuthClient,
+  type AuthParts,
+  type AuthSnapshot,
+} from './server';
+
+type Row = Record<string, unknown>;
+type Session = { access_token: string; user: { id: string; email: string } };
+
+class FakeSupabase {
+  users = new Map<string, { id: string; password: string; confirmed: boolean }>();
+  session: Session | null = null;
+  aal: 'aal1' | 'aal2' = 'aal1';
+  confirmEmails = false;
+  offline = false;
+  tables: Record<string, Map<string, Row>> = { profiles: new Map(), entitlements: new Map(), account_roles: new Map() };
+  adStatus: Row = { show_video_ad: true, show_banners: true, is_pro: false };
+  factors: { id: string; factor_type: string; status: string }[] = [];
+  totpCode = '123456';
+  calls: string[] = [];
+  listener: ((event: string, session: Session | null) => void) | null = null;
+  nameTaken = new Set<string>();
+
+  addUser(email: string, password: string, id = `user-${this.users.size + 1}`) {
+    this.users.set(email, { id, password, confirmed: true });
+    return id;
+  }
+
+  private net<T>(value: T): Promise<T> {
+    if (this.offline) return Promise.reject(Object.assign(new TypeError('Failed to fetch'), { name: 'AuthRetryableFetchError' }));
+    return Promise.resolve(value);
+  }
+
+  private emit(event: string) {
+    this.listener?.(event, this.session);
+  }
+
+  private start(email: string) {
+    const user = this.users.get(email)!;
+    this.session = { access_token: `token-${user.id}`, user: { id: user.id, email } };
+    this.aal = 'aal1';
+    this.emit('SIGNED_IN');
+  }
+
+  client(): AuthClient {
+    const self = this;
+    const fake = {
+      auth: {
+        getSession: async () => ({ data: { session: self.session }, error: null }),
+        onAuthStateChange(cb: (event: string, session: Session | null) => void) {
+          self.listener = cb;
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+        async signInWithPassword({ email, password }: { email: string; password: string }) {
+          self.calls.push('signInWithPassword');
+          await self.net(null);
+          const user = self.users.get(email);
+          if (!user || user.password !== password) {
+            return { data: { session: null }, error: { message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 } };
+          }
+          if (!user.confirmed) return { data: { session: null }, error: { message: 'Email not confirmed', code: 'email_not_confirmed', status: 400 } };
+          self.start(email);
+          return { data: { session: self.session }, error: null };
+        },
+        async signUp({ email, password }: { email: string; password: string }) {
+          self.calls.push('signUp');
+          await self.net(null);
+          if (self.users.has(email)) return { data: { session: null, user: null }, error: { message: 'User already registered', code: 'user_already_exists', status: 422 } };
+          self.addUser(email, password);
+          if (self.confirmEmails) {
+            self.users.get(email)!.confirmed = false;
+            return { data: { session: null, user: {} }, error: null };
+          }
+          self.start(email);
+          return { data: { session: self.session, user: {} }, error: null };
+        },
+        async signInWithOtp({ email, options }: { email: string; options?: { emailRedirectTo?: string } }) {
+          self.calls.push(`signInWithOtp ${email} ${options?.emailRedirectTo}`);
+          await self.net(null);
+          return { error: null };
+        },
+        async resetPasswordForEmail(email: string, options?: { redirectTo?: string }) {
+          self.calls.push(`resetPasswordForEmail ${email} ${options?.redirectTo}`);
+          await self.net(null);
+          return { error: null };
+        },
+        async signInWithOAuth({ provider, options }: { provider: string; options?: { redirectTo?: string; skipBrowserRedirect?: boolean } }) {
+          self.calls.push(`signInWithOAuth ${provider} ${options?.redirectTo} ${options?.skipBrowserRedirect}`);
+          if (provider === 'facebook') return { data: { url: null }, error: { message: 'Unsupported provider: provider is not enabled', code: 'validation_failed', status: 400 } };
+          return { data: { url: `https://auth.example/authorize?provider=${provider}` }, error: null };
+        },
+        async exchangeCodeForSession(code: string) {
+          self.calls.push(`exchangeCodeForSession ${code}`);
+          if (code !== 'good-code') return { data: { session: null }, error: { message: 'invalid flow state', code: 'flow_state_not_found', status: 404 } };
+          if (!self.users.has('oauth@example.com')) self.addUser('oauth@example.com', 'x');
+          self.start('oauth@example.com');
+          return { data: { session: self.session }, error: null };
+        },
+        async updateUser({ password }: { password: string }) {
+          self.calls.push('updateUser');
+          if (!self.session) return { error: { message: 'Auth session missing!', code: 'session_not_found' } };
+          self.users.get(self.session.user.email)!.password = password;
+          return { error: null };
+        },
+        async signOut() {
+          self.calls.push('signOut');
+          self.session = null;
+          self.emit('SIGNED_OUT');
+          return { error: null };
+        },
+        mfa: {
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: self.session ? self.aal : null }, error: null }),
+          listFactors: async () => ({
+            data: { all: self.factors, totp: self.factors.filter((f) => f.status === 'verified') },
+            error: null,
+          }),
+          async enroll() {
+            self.calls.push('enroll');
+            const id = `factor-${self.factors.length + 1}`;
+            self.factors.push({ id, factor_type: 'totp', status: 'unverified' });
+            return { data: { id, totp: { qr_code: 'data:image/svg+xml;utf-8,<svg></svg>', secret: 'ABCDEFGH', uri: 'otpauth://totp/gymbro' } }, error: null };
+          },
+          async unenroll({ factorId }: { factorId: string }) {
+            self.calls.push(`unenroll ${factorId}`);
+            self.factors = self.factors.filter((f) => f.id !== factorId);
+            return { error: null };
+          },
+          async challengeAndVerify({ factorId, code }: { factorId: string; code: string }) {
+            self.calls.push(`challengeAndVerify ${factorId}`);
+            if (code !== self.totpCode) return { error: { message: 'Invalid TOTP code entered', code: 'mfa_verification_failed', status: 422 } };
+            const factor = self.factors.find((f) => f.id === factorId)!;
+            factor.status = 'verified';
+            self.aal = 'aal2';
+            self.emit('MFA_CHALLENGE_VERIFIED');
+            return { error: null };
+          },
+        },
+      },
+      from(table: string) {
+        return {
+          select: () => ({
+            eq: (_column: string, value: string) => ({
+              maybeSingle: () => self.net({ data: self.tables[table]?.get(value) ?? null, error: null }),
+            }),
+          }),
+        };
+      },
+      rpc(fn: string, args: Row = {}) {
+        self.calls.push(`rpc ${fn}`);
+        return self.net(self.rpc(fn, args));
+      },
+    };
+    return fake as unknown as AuthClient;
+  }
+
+  rpc(fn: string, args: Row): { data: unknown; error: { message: string; hint?: string; code?: string } | null } {
+    const uid = this.session?.user.id;
+    const refuse = (message: string, hint: string) => ({ data: null, error: { message, hint, code: 'P0001' } });
+    const name = String(args.name ?? '').trim();
+    switch (fn) {
+      case 'ad_status':
+        return { data: [this.adStatus], error: null };
+      case 'name_problem':
+        return { data: name.length < 2 ? 'Pick a name of at least 2 characters.' : null, error: null };
+      case 'create_profile': {
+        if (!uid) return refuse('Sign in first.', 'not_signed_in');
+        if (this.tables.profiles.has(uid)) return refuse('This account already has a profile name.', 'profile_exists');
+        if (/admin/i.test(name)) return refuse('That name is reserved. Pick another.', 'bad_name');
+        if (this.nameTaken.has(name.toLowerCase())) return refuse('Every number for that name is taken. Pick another name.', 'name_full');
+        this.tables.profiles.set(uid, { profile_name: name, tag_number: 42 });
+        this.tables.entitlements.set(uid, { plan: 'free', billing_period: null, will_renew: false, ends_at: null });
+        this.adStatus = { show_video_ad: false, show_banners: false, is_pro: false };
+        return { data: { id: uid }, error: null };
+      }
+      case 'change_profile_name':
+        return refuse('That name and number is taken. Pick a different number.', 'tag_taken');
+      case 'tag_available':
+        return { data: Number(args.tag) !== 7, error: null };
+      case 'suggest_tags':
+        return { data: [3, 9, 11], error: null };
+      default:
+        return { data: null, error: { message: `no function ${fn}` } };
+    }
+  }
+
+  /** A person with a profile, a plan and maybe a role. */
+  account(email: string, password: string, extra: { role?: 'owner' | 'developer'; plan?: 'free' | 'pro'; tag?: number; name?: string } = {}) {
+    const id = this.addUser(email, password);
+    this.tables.profiles.set(id, { profile_name: extra.name ?? 'Lifter', tag_number: extra.tag ?? 7 });
+    this.tables.entitlements.set(id, { plan: extra.plan ?? 'free', billing_period: extra.plan === 'pro' ? 'yearly' : null, will_renew: true, ends_at: null });
+    if (extra.role) this.tables.account_roles.set(id, { role: extra.role });
+    return id;
+  }
+}
+
+type Harness = { fake: FakeSupabase; auth: ReturnType<typeof createAuthServer>; local: { flushed: number; cleared: number; started: number }; seen: AuthSnapshot[] };
+
+function harness(options: Partial<AuthParts> = {}): Harness {
+  const fake = new FakeSupabase();
+  const local = { flushed: 0, cleared: 0, started: 0 };
+  const client = fake.client();
+  const auth = createAuthServer({
+    client: () => client,
+    native: false,
+    redirectUrl: () => 'https://gymbro.example/sign-in',
+    openAuthSession: async () => ({ type: 'cancel' }),
+    flushLocal: async () => {
+      local.flushed++;
+    },
+    clearLocal: async () => {
+      local.cleared++;
+    },
+    startLocal: () => {
+      local.started++;
+    },
+    timeZone: () => 'America/Los_Angeles',
+    now: () => Date.parse('2026-12-08T12:00:00Z'),
+    factsTimeoutMs: 200,
+    later: (run) => run(),
+    ...options,
+  });
+  const seen: AuthSnapshot[] = [];
+  auth.subscribe((snap) => seen.push(snap));
+  return { fake, auth, local, seen };
+}
+
+/** Lets the refreshes started from auth events finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('starts signed out with no stored session', async () => {
+  const { auth } = harness();
+  assert.equal(auth.getSnapshot().stage, 'loading');
+  auth.start();
+  await settle();
+  assert.equal(auth.getSnapshot().stage, 'signed-out');
+  assert.equal(auth.getSnapshot().auth.status, 'signed-out');
+});
+
+test('sign in ok: ready with the facts from the server', async () => {
+  const { fake, auth } = harness();
+  const id = fake.account('pat@example.com', 'right password 1!', { plan: 'pro', tag: 1234, name: 'Pat' });
+  auth.start();
+  const answer = await auth.signIn(' pat@example.com ', 'right password 1!');
+  assert.deepEqual(answer, { ok: true });
+  await settle();
+  const snap = auth.getSnapshot();
+  assert.equal(snap.stage, 'ready');
+  assert.deepEqual(snap.auth, { status: 'signed-in', userId: id, email: 'pat@example.com', aal: 'aal1' });
+  assert.deepEqual(snap.facts, { profileName: 'Pat#1234', plan: 'pro', proPeriod: 'yearly', isDeveloper: false, noAdsToday: false, proEndsInDays: null });
+});
+
+test('wrong password and unknown email get the same plain message', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  const wrongPassword = await auth.signIn('pat@example.com', 'nope');
+  const unknownEmail = await auth.signIn('nobody@example.com', 'right password 1!');
+  assert.deepEqual(wrongPassword, { ok: false, message: 'Wrong email or password.', code: 'invalid_credentials' });
+  assert.deepEqual(unknownEmail, wrongPassword);
+  assert.equal(auth.getSnapshot().auth.status, 'signed-out');
+});
+
+test('no signal: a plain message, not an error dump', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  fake.offline = true;
+  const answer = await auth.signIn('pat@example.com', 'right password 1!');
+  assert.equal(answer.ok, false);
+  assert.equal(!answer.ok && answer.message, authMessages.offline);
+});
+
+test('create account with email confirm on: tells the person to check their email', async () => {
+  const { fake, auth } = harness();
+  fake.confirmEmails = true;
+  const answer = await auth.signUp('new@example.com', 'a long password 1!');
+  assert.deepEqual(answer, { ok: true, note: authMessages.confirmEmail });
+  const early = await auth.signIn('new@example.com', 'a long password 1!');
+  assert.equal(!early.ok && early.message, authMessages.notConfirmed);
+  const again = await auth.signUp('new@example.com', 'a long password 1!');
+  assert.equal(!again.ok && again.message, authMessages.exists);
+});
+
+test('a new account goes to the profile name step, then create_profile makes it ready with no ads today', async () => {
+  const { fake, auth } = harness();
+  auth.start();
+  await auth.signUp('new@example.com', 'a long password 1!');
+  await settle();
+  assert.equal(auth.getSnapshot().stage, 'needs-profile');
+  const made = await auth.createProfile('  Sam  ');
+  assert.deepEqual(made, { ok: true });
+  await settle();
+  const snap = auth.getSnapshot();
+  assert.equal(snap.stage, 'ready');
+  assert.equal(snap.facts?.profileName, 'Sam#42');
+  assert.equal(snap.facts?.noAdsToday, true);
+  assert.ok(fake.calls.includes('rpc create_profile'));
+});
+
+test('profile name refusals in plain words: bad_name, name_full, tag_taken', async () => {
+  const { fake, auth } = harness();
+  await auth.signUp('new@example.com', 'a long password 1!');
+  const bad = await auth.createProfile('admin');
+  assert.deepEqual(bad, { ok: false, message: 'That name is reserved. Pick another.', code: 'bad_name' });
+  fake.nameTaken.add('busy');
+  const full = await auth.createProfile('Busy');
+  assert.deepEqual(full, { ok: false, message: 'Every number for that name is taken. Pick another name.', code: 'name_full' });
+  // tag_taken comes from the number functions; the same mapping gives its plain words.
+  assert.equal(dbErrorMessage({ message: 'x', hint: 'tag_taken' }), 'That name and number is taken. Pick a different number.');
+  assert.equal(await auth.nameProblem('a'), 'Pick a name of at least 2 characters.');
+  assert.equal(await auth.nameProblem('Sam'), null);
+  assert.equal(await auth.tagAvailable('Sam', 7), false);
+  assert.deepEqual(await auth.suggestTags('Sam'), [3, 9, 11]);
+  assert.equal(auth.getSnapshot().stage, 'needs-profile');
+});
+
+test('a profile that already exists counts as done', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  await auth.signIn('pat@example.com', 'right password 1!');
+  assert.deepEqual(await auth.createProfile('Pat'), { ok: true });
+});
+
+test('a developer at aal1 is sent to two-factor; enrolling and a right code make them ready with the panel', async () => {
+  const { fake, auth } = harness();
+  fake.account('dev@example.com', 'right password 1!', { role: 'developer' });
+  auth.start();
+  await auth.signIn('dev@example.com', 'right password 1!');
+  await settle();
+  let snap = auth.getSnapshot();
+  assert.equal(snap.stage, 'needs-two-factor');
+  assert.equal(snap.role, 'developer');
+  assert.equal(snap.facts?.isDeveloper, false, 'the panel stays hidden at aal1');
+
+  const setup = await auth.startTwoFactor();
+  assert.ok(setup.ok && setup.kind === 'enroll');
+  assert.equal(setup.ok && setup.kind === 'enroll' && setup.secret, 'ABCDEFGH');
+
+  const short = await auth.verifyTwoFactor(setup.factorId, '12');
+  assert.equal(!short.ok && short.message, authMessages.codeFirst);
+  const wrong = await auth.verifyTwoFactor(setup.factorId, '000000');
+  assert.equal(!wrong.ok && wrong.message, authMessages.wrongCode);
+  assert.equal(auth.getSnapshot().stage, 'needs-two-factor');
+
+  const right = await auth.verifyTwoFactor(setup.factorId, '123 456');
+  assert.deepEqual(right, { ok: true });
+  await settle();
+  snap = auth.getSnapshot();
+  assert.equal(snap.stage, 'ready');
+  assert.equal(snap.auth.status === 'signed-in' && snap.auth.aal, 'aal2');
+  assert.equal(snap.facts?.isDeveloper, true);
+});
+
+test('the owner with a verified authenticator gets a challenge; half-finished ones are replaced on enroll', async () => {
+  const { fake, auth } = harness();
+  fake.account('owner@example.com', 'right password 1!', { role: 'owner' });
+  fake.factors.push({ id: 'old', factor_type: 'totp', status: 'verified' });
+  await auth.signIn('owner@example.com', 'right password 1!');
+  assert.equal(auth.getSnapshot().stage, 'needs-two-factor');
+  const setup = await auth.startTwoFactor();
+  assert.deepEqual(setup, { ok: true, kind: 'challenge', factorId: 'old' });
+
+  fake.factors = [{ id: 'stale', factor_type: 'totp', status: 'unverified' }];
+  const fresh = await auth.startTwoFactor();
+  assert.ok(fresh.ok && fresh.kind === 'enroll');
+  assert.ok(fake.calls.includes('unenroll stale'));
+});
+
+test('a person with no role never sees two-factor', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  await auth.signIn('pat@example.com', 'right password 1!');
+  assert.equal(auth.getSnapshot().stage, 'ready');
+});
+
+test('sign out sends what is waiting, signs out of Supabase and clears the local store', async () => {
+  const { fake, auth, local } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  auth.start();
+  await auth.signIn('pat@example.com', 'right password 1!');
+  await settle();
+  assert.equal(local.started, 1, 'sync starts again on sign in');
+  await auth.signOut();
+  await settle();
+  assert.equal(local.flushed, 1);
+  assert.equal(local.cleared, 1);
+  assert.ok(fake.calls.includes('signOut'));
+  const snap = auth.getSnapshot();
+  assert.equal(snap.stage, 'signed-out');
+  assert.equal(snap.facts, null);
+  assert.equal(snap.auth.status, 'signed-out');
+});
+
+test('sign out still clears the store when sending fails', async () => {
+  const { fake, auth, local } = harness({
+    flushLocal: async () => {
+      throw new Error('offline');
+    },
+  });
+  fake.account('pat@example.com', 'right password 1!');
+  await auth.signIn('pat@example.com', 'right password 1!');
+  await auth.signOut();
+  assert.equal(local.cleared, 1);
+  assert.equal(auth.getSnapshot().stage, 'signed-out');
+});
+
+test('email link and forgot password send with the redirect address', async () => {
+  const { fake, auth } = harness();
+  assert.deepEqual(await auth.sendSignInLink(' a@example.com '), { ok: true });
+  assert.deepEqual(await auth.sendPasswordReset('a@example.com'), { ok: true });
+  assert.ok(fake.calls.includes('signInWithOtp a@example.com https://gymbro.example/sign-in'));
+  assert.ok(fake.calls.includes('resetPasswordForEmail a@example.com https://gymbro.example/sign-in'));
+});
+
+test('a reset link: recovering until the new password is saved', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'old password 1!');
+  auth.start();
+  await auth.signIn('pat@example.com', 'old password 1!');
+  fake.listener?.('PASSWORD_RECOVERY', fake.session);
+  await settle();
+  assert.equal(auth.getSnapshot().recovering, true);
+  assert.deepEqual(await auth.setNewPassword('new password 22!'), { ok: true });
+  assert.equal(auth.getSnapshot().recovering, false);
+  assert.equal(fake.users.get('pat@example.com')?.password, 'new password 22!');
+});
+
+test('OAuth on the web hands the page to Supabase; on phones the returned code is exchanged', async () => {
+  const web = harness();
+  assert.deepEqual(await web.auth.continueWith('google'), { ok: true });
+  assert.ok(web.fake.calls.includes('signInWithOAuth google https://gymbro.example/sign-in false'));
+
+  const opened: string[] = [];
+  const phone = harness({
+    native: true,
+    redirectUrl: () => 'gymbro://sign-in',
+    openAuthSession: async (url, redirect) => {
+      opened.push(`${url} ${redirect}`);
+      return { type: 'success', url: 'gymbro://sign-in?code=good-code' };
+    },
+  });
+  assert.deepEqual(await phone.auth.continueWith('apple'), { ok: true });
+  assert.deepEqual(opened, ['https://auth.example/authorize?provider=apple gymbro://sign-in']);
+  assert.ok(phone.fake.calls.includes('exchangeCodeForSession good-code'));
+  assert.equal(phone.auth.getSnapshot().stage, 'needs-profile');
+
+  const off = await phone.auth.continueWith('facebook');
+  assert.deepEqual(off, { ok: false, message: 'Continue with Facebook is not set up yet. Use your email for now.', code: 'validation_failed' });
+
+  const cancelled = harness({ native: true, openAuthSession: async () => ({ type: 'cancel' }) });
+  assert.deepEqual(await cancelled.auth.continueWith('google'), { ok: true, note: '' });
+});
+
+test('a stale or foreign link code says to open it on the same device', async () => {
+  const { auth } = harness({ native: true });
+  const answer = await auth.exchangeCode('other-device');
+  assert.equal(!answer.ok && answer.message, 'Open the link on the same phone or browser you asked for it on.');
+});
+
+test('facts cannot be reached at sign in: let the person in, never as a developer', async () => {
+  const { fake, auth } = harness();
+  fake.account('dev@example.com', 'right password 1!', { role: 'developer' });
+  await fake.client().auth.signInWithPassword({ email: 'dev@example.com', password: 'right password 1!' });
+  fake.offline = true;
+  const snap = await auth.refresh();
+  assert.equal(snap.stage, 'ready');
+  assert.equal(snap.role, null);
+  assert.equal(snap.facts, null);
+});
+
+test('the auth object stays the same while nothing about it changes', async () => {
+  const { fake, auth } = harness();
+  fake.account('pat@example.com', 'right password 1!');
+  await auth.signIn('pat@example.com', 'right password 1!');
+  const first = auth.getSnapshot().auth;
+  await auth.refresh();
+  assert.equal(auth.getSnapshot().auth, first);
+});
+
+test('helpers: stage, Pro ends days, facts', () => {
+  assert.equal(stageFor(false, 'owner', 'aal2'), 'needs-profile');
+  assert.equal(stageFor(true, 'owner', 'aal1'), 'needs-two-factor');
+  assert.equal(stageFor(true, null, 'aal1'), 'ready');
+  const now = Date.parse('2026-12-08T12:00:00Z');
+  assert.equal(proEndsInDays({ plan: 'pro', will_renew: false, ends_at: '2026-12-17T13:00:00Z' }, now), 9);
+  assert.equal(proEndsInDays({ plan: 'pro', will_renew: false, ends_at: '2026-12-08T20:00:00Z' }, now), 0);
+  assert.equal(proEndsInDays({ plan: 'pro', will_renew: true, ends_at: '2026-12-17T13:00:00Z' }, now), null);
+  assert.equal(proEndsInDays({ plan: 'pro', will_renew: false, ends_at: '2027-02-01T00:00:00Z' }, now), null);
+  const facts = factsFrom({ profile_name: 'Ry', tag_number: 7777 }, null, 'owner', { show_banners: true, is_pro: false }, 'aal1', now);
+  assert.deepEqual(facts, { profileName: 'Ry#7777', plan: 'free', proPeriod: 'monthly', isDeveloper: false, noAdsToday: false, proEndsInDays: null });
+});

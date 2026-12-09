@@ -6,7 +6,8 @@
  * when there is room for both.
  */
 
-import { useRef, useState, type ComponentRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -20,6 +21,7 @@ import { Activity } from './activity';
 import { FindFriends } from './find-friends';
 import { NoticeBar } from './notice';
 import { ContactsNoteSheet, FriendProfileSheet, QrSheet } from './sheets';
+import { refreshSocial } from './store';
 
 /** Test-only buttons show in development and in a test build. */
 const testButtons = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
@@ -38,6 +40,12 @@ export function SocialScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const activityTop = useRef(0);
   const twoColumns = !phone && width >= twoColumnWidth;
+  // Switch on: friends, requests and the feed are fetched each time Social opens. Switch off: does nothing.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshSocial();
+    }, [])
+  );
 
   const openFriend = (id: string) => setSheet({ kind: 'friend', id });
   const close = () => setSheet(null);

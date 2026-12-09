@@ -12,12 +12,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { proEndsLine } from '@/home/pro-ends-card';
+import { saveLeaderboardPrefs } from '@/leaderboard/store';
 import { daysLeft, restoreSaved, savedTitle, useSaved } from '@/pick/saved/saved-store';
 import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
-import { setProfile, useProfile, type NoticeKind } from './store';
+import { setNotices, setProfile, useProfile, type NoticeKind } from './store';
 import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
 
 const noticeSwitches: { key: NoticeKind; label: string }[] = [
@@ -65,7 +66,11 @@ export function SettingsCard() {
           label="Leaderboard opens sorted by"
           testID="leaderboard-sort"
           value={profile.leaderboardSort}
-          onChange={(next) => setProfile({ leaderboardSort: next })}
+          onChange={(next) => {
+            setProfile({ leaderboardSort: next });
+            // Server on: the opening sort lives in leaderboard_prefs (no-op with the switch off).
+            saveLeaderboardPrefs();
+          }}
           options={[
             { key: 'weight', label: 'Weight moved' },
             { key: 'ratio', label: 'Lift / body weight' },
@@ -131,7 +136,7 @@ export function NoticesCard() {
           key={item.key}
           label={item.label}
           on={profile.notices[item.key]}
-          onChange={(next) => setProfile({ notices: { ...profile.notices, [item.key]: next } })}
+          onChange={(next) => setNotices({ ...profile.notices, [item.key]: next })}
           testID={`notice-${item.key}`}
         />
       ))}

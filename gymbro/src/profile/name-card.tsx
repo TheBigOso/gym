@@ -6,13 +6,13 @@
  */
 
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/text-field';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { setSession, useSession } from '@/state/session';
 
-import { freeNumber, pairTaken, setProfile, splitProfileName, useProfile } from './store';
+import { freeNumber, liveProfile, pairTaken, setProfile, splitProfileName, useProfile } from './store';
 import { Card, LockedCard, Message, SmallButton, shared } from './ui';
 import { dayText, today } from './units';
 
@@ -31,7 +31,7 @@ export function cleanTag(text: string): string {
   return text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4);
 }
 
-export function BigAvatar({ name, picture }: { name: string; picture: boolean }) {
+export function BigAvatar({ name, picture, url }: { name: string; picture: boolean; url?: string | null }) {
   return (
     <View
       accessible
@@ -39,7 +39,9 @@ export function BigAvatar({ name, picture }: { name: string; picture: boolean })
       accessibilityLabel={picture ? 'Profile picture' : `Profile initial ${name.trim().charAt(0).toUpperCase() || 'none'}`}
       style={[styles.avatar, picture && styles.avatarPicture]}
       testID={picture ? 'profile-picture' : 'profile-initial'}>
-      {picture ? (
+      {picture && url ? (
+        <Image source={{ uri: url }} style={styles.pictureImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+      ) : picture ? (
         <Text style={styles.pictureText}>Photo</Text>
       ) : (
         <Text style={styles.initial}>{name.trim().charAt(0).toUpperCase() || '?'}</Text>
@@ -83,6 +85,23 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
         warn: true,
       });
     }
+    const server = liveProfile();
+    if (server) {
+      // The server checks the pair, gives a Free person a new number on a clash and refuses Pro (GYM-169, GYM-197).
+      setMessage({ text: 'Saving...', warn: false });
+      void server.changeName(name, pro ? Number(shownTag) : null).then((result) => {
+        if (!result) return setMessage({ text: 'Not saved. Sign in first.', warn: true });
+        if (!result.ok) return setMessage({ text: `Not saved. ${result.message}`, warn: true });
+        const now = splitProfileName(result.profileName);
+        setSession({ profileName: result.profileName });
+        setProfile({ nameChangedDay: today() });
+        setName(now.name);
+        setTag(now.tag);
+        const note = result.tagChanged && !pro ? ` Your number changed to #${now.tag} because #${shownTag} was taken for that name.` : '';
+        setMessage({ text: `Saved. You are now ${result.profileName}.${note}`, warn: false });
+      });
+      return;
+    }
     let number = shownTag;
     let note = '';
     if (taken) {
@@ -103,7 +122,7 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
   return (
     <Card title="Name and photo" testID="card-name">
       <View style={styles.identity}>
-        <BigAvatar name={nameProblem(name) ? saved.name : name} picture={pro && profile.hasPicture} />
+        <BigAvatar name={nameProblem(name) ? saved.name : name} picture={pro && profile.hasPicture} url={profile.avatarUrl} />
         <View style={shared.grow}>
           <Text style={styles.fullName} numberOfLines={2} testID="profile-full-name">
             {preview}
@@ -118,11 +137,38 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
           testID="change-photo"
           onPress={() => {
             if (!pro) return setLocked('photo');
+            const server = liveProfile();
+            if (server) {
+              // Uploads to avatars/<user id>/<uuid>.<ext>, then set_avatar (GYM-94).
+              void server.changeAvatar(pro).then((result) => {
+                if (!result) return setMessage({ text: 'Not saved. Sign in first.', warn: true });
+                if (!result.ok) return setMessage({ text: result.message, warn: true });
+                setProfile({ hasPicture: true, avatarUrl: 'url' in result ? result.url : null });
+                setMessage({ text: 'Profile picture saved.', warn: false });
+              });
+              return;
+            }
             setProfile({ hasPicture: true });
             setMessage({ text: 'Stand-in picture set. The camera and photo library come in a later ticket.', warn: false });
           }}
         />
       </View>
+      {liveProfile() && pro && profile.hasPicture ? (
+        <SmallButton
+          label="Remove photo"
+          accessibilityLabel="Remove profile picture"
+          testID="remove-photo"
+          onPress={() =>
+            void liveProfile()
+              ?.removeAvatar()
+              .then((result) => {
+                if (result && !result.ok) return setMessage({ text: `Not removed. ${result.message}`, warn: true });
+                setProfile({ hasPicture: false, avatarUrl: null });
+                setMessage({ text: 'Profile picture removed. Your initial shows instead.', warn: false });
+              })
+          }
+        />
+      ) : null}
       {locked === 'photo' ? <LockedCard testID="locked-photo" text="Go Pro to use your own profile picture. Free shows your initial." /> : null}
       <TextField
         label="Profile name"
@@ -181,6 +227,7 @@ const styles = StyleSheet.create({
   },
   avatarPicture: { borderColor: colors.accent, borderWidth: 2, backgroundColor: '#3A3A3A' },
   initial: { fontFamily: fonts.displayBold, fontSize: 30, color: colors.text },
+  pictureImage: { width: '100%', height: '100%', borderRadius: radius.full },
   pictureText: { fontFamily: fonts.bodySemiBold, fontSize: 12, color: colors.textMuted },
   fullName: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.text, overflowWrap: 'anywhere' } as never,
   field: { gap: spacing.xs + 2 },

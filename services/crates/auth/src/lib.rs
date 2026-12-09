@@ -14,7 +14,7 @@ mod verifier;
 #[cfg(feature = "test-util")]
 pub mod testing;
 
-pub use verifier::{AuthError, VerifiedUser, Verifier, VerifierConfig};
+pub use verifier::{AuthError, VerifiedUser, Verifier, VerifierConfig, NO_USABLE_KEYS};
 
 /// Takes the token out of an `Authorization` header value (`Bearer <token>`, any case of
 /// "bearer"). Returns `None` when the header is not a bearer token.

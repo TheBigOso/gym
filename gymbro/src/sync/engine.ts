@@ -50,6 +50,7 @@ export class SyncEngine {
   private started = false;
   private status: SyncStatus;
   private listeners = new Set<(status: SyncStatus) => void>();
+  private lastTick = 0;
 
   constructor(options: EngineOptions) {
     this.store = options.store;
@@ -59,7 +60,10 @@ export class SyncEngine {
       setTimeout: (fn, ms) => setTimeout(fn, ms),
       clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
     };
-    this.outbox = new Outbox(this.store, this.now, options.spread);
+    // The outbox sends oldest first by madeAt. Two writes in the same millisecond (a session row and then its
+    // first set, say) must keep the order they were made in, so the outbox gets a clock that never repeats.
+    const clock = options.now ?? Date.now;
+    this.outbox = new Outbox(this.store, () => (this.lastTick = Math.max(clock(), this.lastTick + 1)), options.spread);
     this.status = { online: options.online ?? true, pending: 0, stuck: 0, syncing: false };
   }
 
@@ -83,6 +87,8 @@ export class SyncEngine {
 
   private async countOutbox() {
     const all = await this.outbox.all();
+    // After a restart, new changes still go after the ones kept from before.
+    for (const change of all) if (change.madeAt > this.lastTick) this.lastTick = change.madeAt;
     this.setStatus({
       pending: all.filter((c) => c.state === 'waiting').length,
       stuck: all.filter((c) => c.state === 'stuck').length,

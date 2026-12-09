@@ -67,6 +67,96 @@ pub struct NewTicket {
     pub sent_by: String,
 }
 
+/// Heading before the build steps in a ticket description from the developer panel.
+pub const HOW_TO_BUILD_HEADING: &str = "How to build it";
+/// Heading before the checks in a ticket description from the developer panel.
+pub const HOW_IT_IS_TESTED_HEADING: &str = "How it is tested";
+/// What a description part says when the developer left it out.
+pub const NOT_WRITTEN_YET: &str = "Not written yet.";
+
+/// The one plain-text description the panel shows and edits (`POST /v1/dev/tickets/draft`): what
+/// was asked, then the build steps and the checks under their headings. [`NewTicket::from_description`]
+/// splits it back.
+pub fn draft_description(
+    what_ryan_said: &str,
+    how_to_build: &str,
+    how_it_is_tested: &str,
+) -> String {
+    format!(
+        "{}\n\n{HOW_TO_BUILD_HEADING}\n{}\n\n{HOW_IT_IS_TESTED_HEADING}\n{}",
+        what_ryan_said.trim(),
+        how_to_build.trim(),
+        how_it_is_tested.trim()
+    )
+}
+
+impl NewTicket {
+    /// A ticket from the panel's form: the description may hold the "How to build it" and "How it is
+    /// tested" parts (as [`draft_description`] writes them); a part that is missing or empty says
+    /// [`NOT_WRITTEN_YET`], so a hand-written description still makes a whole ticket.
+    pub fn from_description(
+        title: &str,
+        kind: &str,
+        description: &str,
+        screen: Option<String>,
+        sent_by: &str,
+    ) -> Self {
+        let text = description.replace("\r\n", "\n");
+        let (said, rest) = split_heading(&text, HOW_TO_BUILD_HEADING);
+        let (build, test) = match rest {
+            Some(rest) => {
+                let (build, test) = split_heading(rest, HOW_IT_IS_TESTED_HEADING);
+                (Some(build), test)
+            }
+            None => {
+                let (said_only, test) = split_heading(said, HOW_IT_IS_TESTED_HEADING);
+                return Self::from_parts(title, kind, said_only, None, test, screen, sent_by);
+            }
+        };
+        Self::from_parts(title, kind, said, build, test, screen, sent_by)
+    }
+
+    fn from_parts(
+        title: &str,
+        kind: &str,
+        said: &str,
+        build: Option<&str>,
+        test: Option<&str>,
+        screen: Option<String>,
+        sent_by: &str,
+    ) -> Self {
+        let part = |p: Option<&str>| {
+            let p = p.unwrap_or("").trim();
+            if p.is_empty() {
+                NOT_WRITTEN_YET.to_string()
+            } else {
+                p.to_string()
+            }
+        };
+        Self {
+            title: title.trim().to_string(),
+            kind: kind.to_string(),
+            what_ryan_said: part(Some(said)),
+            how_to_build: part(build),
+            how_it_is_tested: part(test),
+            screen,
+            sent_by: sent_by.to_string(),
+        }
+    }
+}
+
+/// Splits at the first line that is exactly `heading`: (before, Some(after)) or (all, None).
+fn split_heading<'a>(text: &'a str, heading: &str) -> (&'a str, Option<&'a str>) {
+    let mut offset = 0;
+    for line in text.split_inclusive('\n') {
+        if line.trim() == heading {
+            return (&text[..offset], Some(&text[offset + line.len()..]));
+        }
+        offset += line.len();
+    }
+    (text, None)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreatedTicket {
     pub number: u32,
@@ -209,6 +299,13 @@ impl GitHubClient {
         Ok(true)
     }
 
+    /// The number the next ticket would take now (highest GYM-N in the tickets file plus one), for
+    /// the panel's "next number". The real number is only taken by [`Self::create_ticket`].
+    pub async fn next_number(&self) -> Result<u32, ClientError> {
+        let (text, _) = self.read_file(&self.tickets_path).await?;
+        Ok(next_ticket_number(&text))
+    }
+
     /// Approve in the developer panel (GYM-77.3): next GYM number, tickets file entry, then the
     /// GitHub issue with the same number.
     pub async fn create_ticket(&self, ticket: &NewTicket) -> Result<CreatedTicket, ClientError> {
@@ -316,5 +413,46 @@ mod tests {
         );
         assert_eq!(next_ticket_number("nothing here"), 1);
         assert_eq!(next_ticket_number("GYM-"), 1);
+    }
+
+    #[test]
+    fn description_round_trips_through_the_form() {
+        let text = draft_description(
+            "The button is grey.",
+            "1. Make it blue.",
+            "Open the screen.",
+        );
+        let t = NewTicket::from_description(
+            " Blue button ",
+            "Bug",
+            &text,
+            Some("Home".into()),
+            "Ryan#0001",
+        );
+        assert_eq!(t.title, "Blue button");
+        assert_eq!(t.what_ryan_said, "The button is grey.");
+        assert_eq!(t.how_to_build, "1. Make it blue.");
+        assert_eq!(t.how_it_is_tested, "Open the screen.");
+        assert_eq!(t.screen.as_deref(), Some("Home"));
+    }
+
+    #[test]
+    fn hand_written_descriptions_still_make_a_whole_ticket() {
+        let t = NewTicket::from_description("x", "Change", "Just words.", None, "a#1");
+        assert_eq!(t.what_ryan_said, "Just words.");
+        assert_eq!(t.how_to_build, NOT_WRITTEN_YET);
+        assert_eq!(t.how_it_is_tested, NOT_WRITTEN_YET);
+        let t = NewTicket::from_description(
+            "x",
+            "Change",
+            "Words\r\nHow it is tested\r\nTap it.",
+            None,
+            "a#1",
+        );
+        assert_eq!(t.what_ryan_said, "Words");
+        assert_eq!(t.how_to_build, NOT_WRITTEN_YET);
+        assert_eq!(t.how_it_is_tested, "Tap it.");
+        let t = NewTicket::from_description("x", "Bug", "", None, "a#1");
+        assert_eq!(t.what_ryan_said, NOT_WRITTEN_YET);
     }
 }

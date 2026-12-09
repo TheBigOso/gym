@@ -1,7 +1,8 @@
 /**
  * Talk to Claude (GYM-77 functions 2 to 4, GYM-184): the developer describes a change, Claude answers
  * with a drafted ticket, and nothing is created until Approve. Edit first moves the draft into Add a ticket.
- * The drafts are a stand-in made in the app (see draft.ts) until the server relays the chat to Claude.
+ * The drafts are a stand-in made in the app (see draft.ts); in a server build with the switch on, the api asks
+ * Claude for the draft and Approve creates the GitHub issue (developer/server.ts).
  */
 
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -61,6 +62,22 @@ export function TalkToClaude({ onEditFirst }: { onEditFirst: () => void }) {
 
 function ChatItem({ entry, onEditFirst }: { entry: ChatEntry; onEditFirst: () => void }) {
   const { id, message, draft, state, created } = entry;
+  const { live } = useDeveloperPanel();
+  if (state === 'drafting' || state === 'failed') {
+    return (
+      <View style={styles.item} testID={`dev-chat-${id}`}>
+        <View style={styles.mine}>
+          <Text style={type.label}>You</Text>
+          <Text style={type.body} testID={`dev-chat-${id}-message`}>
+            {message}
+          </Text>
+        </View>
+        <Text style={type.small} accessibilityLiveRegion="polite" testID={`dev-chat-${id}-${state}`}>
+          {state === 'drafting' ? 'Claude is drafting a ticket.' : `No draft. ${entry.error ?? ''}`}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.item} testID={`dev-chat-${id}`}>
       <View style={styles.mine}>
@@ -70,16 +87,23 @@ function ChatItem({ entry, onEditFirst }: { entry: ChatEntry; onEditFirst: () =>
         </Text>
       </View>
       <View style={styles.draft} testID={`dev-chat-${id}-draft`}>
-        <Text style={type.label}>Claude drafted a ticket (stand-in draft)</Text>
+        <Text style={type.label}>{live ? 'Claude drafted a ticket' : 'Claude drafted a ticket (stand-in draft)'}</Text>
         <Text style={type.bodyBold} testID={`dev-chat-${id}-title`}>
           {draft.title}
         </Text>
-        <Text style={type.small} testID={`dev-chat-${id}-layer`}>
-          Layer {draft.layer}
-        </Text>
+        {draft.layer ? (
+          <Text style={type.small} testID={`dev-chat-${id}-layer`}>
+            Layer {draft.layer}
+          </Text>
+        ) : null}
         <Text style={type.body} testID={`dev-chat-${id}-description`}>
           {draft.description}
         </Text>
+        {entry.error && state === 'waiting' ? (
+          <Text style={type.small} accessibilityRole="alert" testID={`dev-chat-${id}-error`}>
+            {entry.error}
+          </Text>
+        ) : null}
         {state === 'waiting' ? (
           <View style={styles.buttons}>
             <SmallButton

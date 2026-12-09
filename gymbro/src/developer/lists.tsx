@@ -59,8 +59,10 @@ export function DeveloperList() {
                 {person.name}
               </Text>
               <Text style={type.small}>
-                {person.owner ? 'Owner' : 'Developer'}, {person.ticketsSent}{' '}
-                {person.ticketsSent === 1 ? 'ticket' : 'tickets'} sent
+                {person.owner ? 'Owner' : 'Developer'}
+                {person.ticketsSent === undefined
+                  ? ''
+                  : `, ${person.ticketsSent} ${person.ticketsSent === 1 ? 'ticket' : 'tickets'} sent`}
               </Text>
             </View>
             {ownerView && !person.owner ? (
@@ -103,6 +105,21 @@ export function DeveloperList() {
           ) : null}
         </View>
       ) : null}
+    </Section>
+  );
+}
+
+/** Server builds: what the AI coach cost over the last 30 days (GET /v1/dev/costs). */
+export function CoachCosts() {
+  const { costs } = useDeveloperPanel();
+  if (!costs) return null;
+  const messages = costs.days.reduce((sum, day) => sum + day.messages, 0);
+  return (
+    <Section title="AI coach cost" testID="dev-costs">
+      <Text style={type.bodyBold} testID="dev-costs-total">
+        {`$${(costs.total_cents / 100).toFixed(2)} in the last 30 days`}
+      </Text>
+      <Text style={type.small}>{messages === 1 ? '1 coach message' : `${messages} coach messages`}</Text>
     </Section>
   );
 }

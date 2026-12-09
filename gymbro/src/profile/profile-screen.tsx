@@ -22,7 +22,9 @@ import { NameCard } from './name-card';
 import { PhotosCard } from './photos-card';
 import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
+import { DeleteAccountCard } from './delete-account-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
+import { refreshProfile } from './store';
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
@@ -36,6 +38,12 @@ export function ProfileScreen() {
   // which starts with "What friends can see". On the web the card is scrolled to the top of the page.
   const { part } = useLocalSearchParams<{ part?: string }>();
   const privacyRef = useRef<ComponentRef<typeof View>>(null);
+  // Server on: the profile comes from the server each time the screen opens (no-op with the stand-in).
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile();
+    }, [])
+  );
   useFocusEffect(
     useCallback(() => {
       if (part !== 'privacy' || Platform.OS !== 'web') return;
@@ -65,6 +73,7 @@ export function ProfileScreen() {
       <NoticesCard />
       <SignInCard />
       <SuggestionsCard />
+      <DeleteAccountCard />
     </>
   );
 

@@ -22,9 +22,102 @@ pub enum AppError {
     Unavailable(String),
     #[error("internal error: {0}")]
     Internal(String),
+    /// An outside service this route needs (Claude, GitHub, RevenueCat) has no settings on this
+    /// server, so the route cannot work here. Answers 503 `not_configured`. The name is logged.
+    #[error("not configured: {0}")]
+    NotConfigured(&'static str),
+    /// A refusal the app shows in its own words: the status, one of the contract codes
+    /// (`needs_pro`, `daily_limit`, `coach_busy`, `needs_two_factor`, `not_developer`,
+    /// `not_owner`, `owner_protected`) and a plain public message. Build these with the helper
+    /// functions below so every route uses the same code and words.
+    #[error("{code}: {detail}")]
+    Refused {
+        status: u16,
+        code: &'static str,
+        message: &'static str,
+        detail: String,
+    },
 }
 
 impl AppError {
+    fn refused(status: u16, code: &'static str, message: &'static str) -> Self {
+        AppError::Refused {
+            status,
+            code,
+            message,
+            detail: String::new(),
+        }
+    }
+
+    /// 402: the feature is for Pro members.
+    pub fn needs_pro() -> Self {
+        Self::refused(402, "needs_pro", "This is part of Pro.")
+    }
+
+    /// 429: the daily allowance (coach messages) is used up.
+    pub fn daily_limit() -> Self {
+        Self::refused(
+            429,
+            "daily_limit",
+            "You have used today's messages. More tomorrow.",
+        )
+    }
+
+    /// 503: the coach could not answer this time; the message was not counted.
+    pub fn coach_busy() -> Self {
+        Self::refused(
+            503,
+            "coach_busy",
+            "The coach is busy. Try again in a moment.",
+        )
+    }
+
+    /// 403: signed in without the second sign-in step (aal2).
+    pub fn needs_two_factor() -> Self {
+        Self::refused(
+            403,
+            "needs_two_factor",
+            "Finish two-step sign in to continue.",
+        )
+    }
+
+    /// 403: only developers may do this.
+    pub fn not_developer() -> Self {
+        Self::refused(403, "not_developer", "Only developers can do that.")
+    }
+
+    /// 403: only the owner may do this.
+    pub fn not_owner() -> Self {
+        Self::refused(403, "not_owner", "Only the owner can do that.")
+    }
+
+    /// 403: the owner account cannot be deleted.
+    pub fn owner_protected() -> Self {
+        Self::refused(
+            403,
+            "owner_protected",
+            "The owner account cannot be deleted.",
+        )
+    }
+
+    /// Adds the detail that is logged (never sent) to a refusal; other kinds are unchanged.
+    pub fn with_detail(self, d: impl Into<String>) -> Self {
+        match self {
+            AppError::Refused {
+                status,
+                code,
+                message,
+                ..
+            } => AppError::Refused {
+                status,
+                code,
+                message,
+                detail: d.into(),
+            },
+            other => other,
+        }
+    }
+
     /// The HTTP status code for this error.
     pub fn status(&self) -> u16 {
         match self {
@@ -35,6 +128,8 @@ impl AppError {
             AppError::NotImplemented(_) => 501,
             AppError::Unavailable(_) => 503,
             AppError::Internal(_) => 500,
+            AppError::NotConfigured(_) => 503,
+            AppError::Refused { status, .. } => *status,
         }
     }
 
@@ -48,6 +143,8 @@ impl AppError {
             AppError::NotImplemented(_) => "not_implemented",
             AppError::Unavailable(_) => "unavailable",
             AppError::Internal(_) => "internal",
+            AppError::NotConfigured(_) => "not_configured",
+            AppError::Refused { code, .. } => code,
         }
     }
 
@@ -61,6 +158,8 @@ impl AppError {
             AppError::NotImplemented(_) => "This is not ready yet.",
             AppError::Unavailable(_) => "The service is busy. Try again in a moment.",
             AppError::Internal(_) => "Something went wrong on our side.",
+            AppError::NotConfigured(_) => "This is not set up on the server yet.",
+            AppError::Refused { message, .. } => message,
         }
     }
 }
@@ -78,5 +177,26 @@ mod tests {
             AppError::Internal("db password wrong".into()).public_message(),
             "Something went wrong on our side."
         );
+    }
+
+    #[test]
+    fn contract_codes_and_statuses() {
+        let cases = [
+            (AppError::needs_pro(), 402, "needs_pro"),
+            (AppError::daily_limit(), 429, "daily_limit"),
+            (AppError::coach_busy(), 503, "coach_busy"),
+            (AppError::needs_two_factor(), 403, "needs_two_factor"),
+            (AppError::not_developer(), 403, "not_developer"),
+            (AppError::not_owner(), 403, "not_owner"),
+            (AppError::owner_protected(), 403, "owner_protected"),
+            (AppError::NotConfigured("claude"), 503, "not_configured"),
+            (AppError::BadRequest("x".into()), 400, "bad_request"),
+            (AppError::Unauthorized("x".into()), 401, "unauthorized"),
+        ];
+        for (e, status, code) in cases {
+            assert_eq!((e.status(), e.code()), (status, code));
+        }
+        let e = AppError::not_developer().with_detail("user 123 has no role");
+        assert!(!e.public_message().contains("123"));
     }
 }

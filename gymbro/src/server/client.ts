@@ -2,6 +2,9 @@
  * The one Supabase client (GYM-18.6), made on first use and only when the server switch is on.
  * It is built from EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY and nothing else.
  *
+ * PKCE for email links and Apple, Google and Facebook (server wave 2, stream s6): the code verifier stays on the
+ * device that asked, so a link must be opened on the same phone or browser.
+ *
  * Sign-in session storage: AsyncStorage on phones; the browser's own storage on the web (supabase-js default),
  * with nothing kept during the static page render of the export, where there is no window.
  */
@@ -28,8 +31,10 @@ export function getSupabase(): SupabaseClient | null {
       storage: onWeb ? undefined : AsyncStorage,
       autoRefreshToken: !noWindow,
       persistSession: !(onWeb && noWindow),
-      // Magic links and OAuth come back to the web page with the session in the address.
+      // Email links and OAuth come back to the web page with a one-time code in the address (PKCE), which the
+      // client swaps for the session by itself. Phones swap it in src/auth/server.ts (exchangeCode).
       detectSessionInUrl: onWeb && !noWindow,
+      flowType: 'pkce',
       lock: processLock,
     },
   });
@@ -45,7 +50,10 @@ export function getSupabase(): SupabaseClient | null {
   return client;
 }
 
-/** The signed-in person's id, or null when signed out or the switch is off. */
+/**
+ * The signed-in person's id, or null when signed out or the switch is off. For src/sync and src/server only:
+ * stores and screens use currentUserId() from @/server/auth, which answers from the cached session.
+ */
 export async function currentUserId(): Promise<string | null> {
   const supabase = getSupabase();
   if (!supabase) return null;

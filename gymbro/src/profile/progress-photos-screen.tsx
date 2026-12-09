@@ -6,7 +6,8 @@
  * Nothing leaves the device, even after Allow.
  */
 
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -15,12 +16,13 @@ import { useInert } from '@/hooks/use-inert';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useCoverFrame } from '@/shell/frame-cover';
 import { screens } from '@/shell/routes';
+import { getSocial, postPhotoComparison, removePost } from '@/social/store';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
 import { PhotoTile, poseLabel } from './photo-tile';
-import { addTodayPhoto } from './photos-card';
-import { deletePhotos, poses, setProfile, useProfile, type Pose, type ProgressPhoto } from './store';
+import { addTodayPhoto, addTodayPhotoOnServer } from './photos-card';
+import { deletePhotos, getProfile, liveProfile, poses, refreshProfile, setPhotoPermission, setProfile, useProfile, type Pose, type PostedComparison, type ProgressPhoto } from './store';
 import { Card, Choice, LockedCard, Message, PrivateTag, SmallButton, SwitchRow, shared } from './ui';
 import { dayText, today, weightText, type Units } from './units';
 import { useDialogFocus } from './use-dialog-focus';
@@ -124,8 +126,17 @@ function AllPhotos({ onBack }: { onBack: () => void }) {
                 testID="delete-all-yes"
                 style={styles.equalButton}
                 onPress={() => {
-                  deletePhotos(profile.photos.map((p) => p.id));
                   setConfirm(false);
+                  const server = liveProfile();
+                  if (server) {
+                    // delete_all_my_photos removes every row, then the files go (GYM-207).
+                    return void server.deleteAllPhotos().then((result) => {
+                      if (result && !result.ok) return setMessage(`Not deleted. ${result.message}`);
+                      setProfile({ photos: [], posts: [] });
+                      setMessage('All your progress photos are deleted.');
+                    });
+                  }
+                  deletePhotos(profile.photos.map((p) => p.id));
                   setMessage('All your progress photos are deleted.');
                 }}
               />
@@ -151,6 +162,12 @@ export function ProgressPhotosScreen() {
   const [asking, setAsking] = useState<'' | 'compare' | 'post'>('');
   const [message, setMessage] = useState('');
   const behind = useInert(asking !== '');
+  // Server on: the photos and permission come from the server each time the screen opens (no-op otherwise).
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile();
+    }, [])
+  );
 
   const day = today();
   const ofPose = profile.photos.filter((photo) => photo.pose === pose);
@@ -161,12 +178,32 @@ export function ProgressPhotosScreen() {
 
   const postNow = () => {
     if (!todayPhoto || !lastPhoto) return;
-    setProfile({ posts: [...profile.posts.filter((p) => p.pose !== pose), { pose, photoIds: [lastPhoto.id, todayPhoto.id] }] });
+    const posted = () =>
+      setProfile({ posts: [...getProfile().posts.filter((p) => p.pose !== pose), { pose, photoIds: [lastPhoto.id, todayPhoto.id] }] });
+    if (liveProfile()) {
+      // Server on: post_photo_comparison through the social store (it replaces an older post for this pose).
+      void postPhotoComparison(lastPhoto.id, todayPhoto.id).then((ok) => {
+        if (ok) posted();
+        setMessage(ok ? `Your ${poseLabel(pose)} comparison is posted to friends. They see the two photos and dates only.` : 'Not posted. Try again.');
+      });
+      return;
+    }
+    posted();
     setMessage(`Your ${poseLabel(pose)} comparison is posted to friends. They see the two photos and dates only. (Stand-in: friends do not get it yet.)`);
   };
 
+  const removePosted = (old: PostedComparison) => {
+    setProfile({ posts: profile.posts.filter((p) => p !== old) });
+    setMessage('Post removed');
+    if (liveProfile()) {
+      // Server on: remove_photo_post on the person's own feed post for this pose (the social store has its id).
+      const feedPost = getSocial().posts.find((p) => p.author === 'me' && p.kind === 'photos' && p.pose.toLowerCase() === pose);
+      if (feedPost) removePost(feedPost.id);
+    }
+  };
+
   const allow = () => {
-    setProfile({ photoPermission: 'allowed' });
+    setPhotoPermission('allowed');
     if (asking === 'post') postNow();
     setAsking('');
   };
@@ -216,6 +253,8 @@ export function ProgressPhotosScreen() {
                   primary
                   testID="take-photo"
                   onPress={() => {
+                    const onServer = addTodayPhotoOnServer(pose);
+                    if (onServer) return void onServer.then(setMessage);
                     addTodayPhoto(pose);
                     setMessage(`Stand-in ${poseLabel(pose)} photo saved for ${dayText(day)}. The camera and photo library come in a later ticket.`);
                   }}
@@ -256,7 +295,7 @@ export function ProgressPhotosScreen() {
                   ) : profile.photoPermission === 'notNow' ? (
                     <View style={styles.group} testID="changed-not-now">
                       <Text style={type.small}>Photo comparison is off, so nothing was sent. Your photo is saved.</Text>
-                      <SmallButton label="Allow photo comparison" testID="allow-later" onPress={() => setProfile({ photoPermission: 'allowed' })} />
+                      <SmallButton label="Allow photo comparison" testID="allow-later" onPress={() => setPhotoPermission('allowed')} />
                     </View>
                   ) : (
                     <View style={styles.group} testID="changed-result">
@@ -293,10 +332,7 @@ export function ProgressPhotosScreen() {
                         label="Remove"
                         accessibilityLabel="Remove the posted comparison"
                         testID="remove-post"
-                        onPress={() => {
-                          setProfile({ posts: profile.posts.filter((p) => p !== post) });
-                          setMessage('Post removed');
-                        }}
+                        onPress={() => removePosted(post)}
                       />
                     </View>
                   ) : null}
@@ -312,7 +348,7 @@ export function ProgressPhotosScreen() {
         <PermissionSheet
           onAllow={allow}
           onNotNow={() => {
-            setProfile({ photoPermission: 'notNow' });
+            setPhotoPermission('notNow');
             setAsking('');
             setMessage('Your photo is saved. Nothing was sent.');
           }}

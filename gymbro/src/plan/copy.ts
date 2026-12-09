@@ -56,6 +56,12 @@ export const proCard = {
   standIn: 'Stand-in: payments are not connected yet. No card details are asked for and nothing is charged.',
   notConnected: 'Purchases are not connected yet. Nothing was charged and your account is still on Free.',
   failed: 'The purchase was cancelled or did not go through. Nothing was charged and your account is still on Free.',
+  // Server builds (server wave 2): no purchase module is installed yet (react-native-purchases waits for Ryan).
+  notSetUp: 'Purchases are not set up in this build. Nothing was charged and your account is still on Free.',
+  buying: 'Checking with the store',
+  // The store took the payment but the server has not confirmed it yet (never Pro on the receipt alone).
+  checking: 'We are checking your purchase. Pro turns on here as soon as the store confirms it.',
+  signedOut: 'Sign in first, then go Pro.',
   restore: 'Restore purchases',
   restoring: 'Looking for a purchase',
   // PLACEHOLDER: wording of both restore messages (GYM-114).

@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets: only Cargo.toml, Cargo.lock and crates/ are
+# copied into the image (see Dockerfile).
+target/
+**/target/
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+.git
+.github
+scripts/
+README.md
+fly.toml
+fly.worker.toml
+Dockerfile
+.dockerignore

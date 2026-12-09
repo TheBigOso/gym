@@ -31,10 +31,39 @@ export function classify(answer: PostgrestAnswer): SendResult {
 }
 
 /** Keeps the parts of a table this file uses, so tests can pass a small fake. */
-type Client = Pick<SupabaseClient, 'from'>;
+type Client = Pick<SupabaseClient, 'from'> & { auth?: Pick<SupabaseClient['auth'], 'getSession'> };
+
+/**
+ * Tables whose pull brings down only the signed-in person's own rows. The privacy rules let friends read some of
+ * these (set_logs for shared stats, progress photos, body weight), but those are for the friend screens, which read
+ * them through their own functions; they must never land in this person's device copy, where the training screens
+ * would count them as this person's sets.
+ */
+const OWN_ROWS_ONLY: ReadonlySet<string> = new Set([
+  'set_logs',
+  'session_exercises',
+  'workout_sessions',
+  'progress_photos',
+  'body_weight_logs',
+  'favorites',
+  'saved_workouts',
+  'saved_workout_exercises',
+]);
 
 export class SupabaseTransport implements Transport {
-  constructor(private client: Client) {}
+  /** whoAmI: the signed-in user id; by default read from the client's own session. */
+  constructor(
+    private client: Client,
+    private whoAmI?: () => Promise<string | null> | string | null
+  ) {}
+
+  private async userId(): Promise<string | null> {
+    if (this.whoAmI) return this.whoAmI();
+    const auth = this.client.auth;
+    if (!auth) return null;
+    const { data } = await auth.getSession();
+    return data.session?.user.id ?? null;
+  }
 
   async send(change: Change): Promise<SendResult> {
     try {
@@ -81,6 +110,11 @@ export class SupabaseTransport implements Transport {
     try {
       const { stamp } = shapeOf(tableName);
       let query = this.client.from(tableName).select('*');
+      // Signed out there is nothing private to read anyway (the privacy rules give no rows), so no filter is needed.
+      if (OWN_ROWS_ONLY.has(tableName)) {
+        const uid = await this.userId();
+        if (uid) query = query.eq('user_id', uid);
+      }
       if (since) query = query.gt(stamp, since);
       const answer = await query.order(stamp, { ascending: true }).limit(1000);
       const result = classify(answer);

@@ -1,10 +1,10 @@
 /**
- * One progress photo as a STAND-IN tile: no camera or upload exists yet, so a grey frame
- * shows the pose, the date and the words "Stand-in photo" in place of the picture.
+ * One progress photo. With the stand-in (no upload), a grey frame shows the pose, the date and the words
+ * "Stand-in photo" in place of the picture. With the server on, a photo that has a link shows the picture.
  */
 
 import { type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -36,11 +36,13 @@ export function PhotoTile({
     <View
       accessible={!children}
       accessibilityRole="image"
-      accessibilityLabel={photo ? `Stand-in ${poseLabel(photo.pose)} photo from ${dayText(photo.day)}` : emptyText}
+      accessibilityLabel={photo ? `${photo.url ? '' : 'Stand-in '}${poseLabel(photo.pose)} photo from ${dayText(photo.day)}` : emptyText}
       style={[styles.frame, tall && styles.tall, !photo && styles.empty]}
       testID={testID}>
       {outline ? <View style={styles.outline} testID={testID ? `${testID}-outline` : undefined} /> : null}
-      {photo ? (
+      {photo?.url ? (
+        <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+      ) : photo ? (
         <>
           <Icon name="user" size={tall ? 56 : 32} color="#6B6B6B" />
           <Text style={styles.pose}>{poseLabel(photo.pose)}</Text>

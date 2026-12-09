@@ -10,6 +10,10 @@
  * On the web a test can set the starting state in the address:
  * ?about=Gorilla%20Row (opened from Ask the coach), ?critique=1 (opened from Ask AI for a critique),
  * ?offline=1 (no connection), ?limit=1 (daily message limit reached), ?mic=denied (microphone refused).
+ *
+ * Server builds (server wave 2): with the switch on, the conversation, the messages left today and the proposed
+ * next workout come from the server through ./server.ts (loadLiveCoach in ./actions.ts), the stand-in saved
+ * conversation is not shown, and the ?offline and ?limit test overrides are ignored (the server owns those facts).
  */
 
 import { useSyncExternalStore } from 'react';
@@ -33,6 +37,8 @@ export type CoachMessage = {
   /** A sent video and its form check (GYM-47). */
   video?: { title: string; seconds: number; deleted: boolean };
   formCheck?: boolean;
+  /** Server builds, coach replies: the model and the cost of this answer (the cost line shows to developers only). */
+  cost?: { model: string; cents: number };
 };
 
 export type CoachState = {
@@ -61,7 +67,30 @@ export type CoachState = {
   limitReached: boolean;
   /** A short message at the composer, such as "Message not sent: no connection." */
   notice: string;
+  /** Server builds: messages left today, from the server (null: not known, or the stand-in). */
+  messagesLeft: number | null;
+  /** Server builds: a message is on its way to the coach. */
+  sending: boolean;
+  /** Server builds: the next workout the coach proposed last (null: none yet). */
+  liveProposal: CoachExercise[] | null;
+  /** Server builds: the user id whose saved conversation is loaded (null: not loaded yet). */
+  liveLoadedFor: string | null;
 };
+
+// Server builds only. The flag is read here as written, not through serverBuild from @/server/gate: the build
+// inlines process.env.EXPO_PUBLIC_USE_SERVER in this file, so with the switch off the condition is a constant and
+// the minifier drops the require (a serverBuild imported from another module is not folded, so the adapter and
+// supabase-js stayed in the switch-off bundle; check-sync.py step 4 caught it).
+const live: typeof import('./server') | null = process.env.EXPO_PUBLIC_USE_SERVER === '1'
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('./server')
+  : null;
+
+/** The coach's server adapter when the switch is on and set up, otherwise null (the stand-in answers). */
+export function liveCoach() {
+  const server = live?.coachServer() ?? null;
+  return server && server.isOn() ? server : null;
+}
 
 let nextId = 1;
 function message(from: 'me' | 'coach', reply: CannedReply): CoachMessage {
@@ -69,8 +98,9 @@ function message(from: 'me' | 'coach', reply: CannedReply): CoachMessage {
 }
 
 function startingState(): CoachState {
+  const onServer = liveCoach() !== null;
   const state: CoachState = {
-    messages: savedConversation.map((item) => message(item.from, item.reply)),
+    messages: onServer ? [] : savedConversation.map((item) => message(item.from, item.reply)),
     draft: '',
     filledPrefix: '',
     focusRequest: 0,
@@ -86,6 +116,10 @@ function startingState(): CoachState {
     offline: false,
     limitReached: false,
     notice: '',
+    messagesLeft: null,
+    sending: false,
+    liveProposal: null,
+    liveLoadedFor: null,
   };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -96,8 +130,8 @@ function startingState(): CoachState {
       state.focusRequest = 1;
     }
     if (query.get('critique') === '1') state.critique = true;
-    if (query.get('offline') === '1') state.offline = true;
-    if (query.get('limit') === '1') state.limitReached = true;
+    if (query.get('offline') === '1' && !onServer) state.offline = true;
+    if (query.get('limit') === '1' && !onServer) state.limitReached = true;
     if (query.get('mic') === 'denied') state.micDenied = true;
   }
   return state;
@@ -108,6 +142,12 @@ const listeners = new Set<() => void>();
 
 export function setCoach(change: Partial<CoachState>) {
   current = { ...current, ...change };
+  listeners.forEach((listener) => listener());
+}
+
+/** Starts over from an empty coach, for example when another person signs in on this device. */
+export function resetCoach(change: Partial<CoachState> = {}) {
+  current = { ...startingState(), ...change };
   listeners.forEach((listener) => listener());
 }
 
@@ -134,8 +174,9 @@ export function useCoach(): CoachState {
   );
 }
 
-/** The proposed next workout on the card. */
+/** The proposed next workout on the card. Server builds: the coach's last proposal, or none yet. */
 export function proposal(state: CoachState = current): CoachExercise[] {
+  if (liveCoach()) return state.liveProposal ?? [];
   return proposalVersions[state.proposalVersion % proposalVersions.length];
 }
 

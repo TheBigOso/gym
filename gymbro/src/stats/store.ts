@@ -3,12 +3,30 @@
  * the "Show stats for" choice, the time range stop, the note and Share switch being filled in,
  * what Done saved, and which workouts were saved with Save as a workout.
  * Reset on reload, like the rest of the stand-in. The server (GYM-73, GYM-139, GYM-140, GYM-141) replaces it.
+ *
+ * Server build (stream s8): useLiveTotal, useLiveExercise and useBodyWeight ask the server (./server.ts) for the
+ * numbers of the range shown and the newest weigh-in. Until an answer comes, or with the switch off (`live` is
+ * null), the screen adds up the workouts on the device and uses the stand-in body weight, exactly as before.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { exerciseById } from '@/pick/library';
+import { currentUserId } from '@/server/auth';
 import { getTodayWorkout, setTodayWorkout, type FinishedWorkout } from '@/state/today-workout';
+
+import type { LiveExercise, LiveTotal } from './adapter';
+import { convert, daysSince, shortDate, standInBodyWeightKg, type Units } from './data';
+
+// The switch is read here, not through serverBuild from @/server/gate: the build inlines this exact expression, so
+// with the switch off the condition is a constant and the require (with all the server code behind it) is dropped
+// from the bundle. An imported constant is not folded and would keep it (check-sync.py step 4).
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./server')
+    : null;
 
 export type FinishNote = { note: string; share: boolean };
 
@@ -93,4 +111,76 @@ if (testBuild && Platform.OS === 'web' && typeof window !== 'undefined') {
   if ((finished === 'some' || finished === 'all') && getTodayWorkout().finished.length === 0) {
     setTodayWorkout({ finished: [standInFinished(finished === 'all')] });
   }
+}
+
+// ---- server build: numbers from the server ------------------------------------------------------------------
+
+const answers = new Map<string, unknown>();
+const asking = new Set<string>();
+const answerListeners = new Set<() => void>();
+
+function subscribeAnswers(listener: () => void) {
+  answerListeners.add(listener);
+  return () => {
+    answerListeners.delete(listener);
+  };
+}
+
+/**
+ * One server answer per key, asked once and kept while the app is open. Null until it comes (or with no key).
+ * The key carries the signed-in user id, so after a sign out another person on the same device never sees the
+ * first person's numbers.
+ */
+function useAnswer<T>(rawKey: string | null, ask: () => Promise<T | null>): T | null {
+  const key = rawKey ? `${currentUserId() ?? ''}/${rawKey}` : null;
+  useEffect(() => {
+    if (!key || answers.has(key) || asking.has(key)) return;
+    asking.add(key);
+    ask()
+      .then((value) => {
+        if (value === null) return;
+        answers.set(key, value);
+        answerListeners.forEach((listener) => listener());
+      })
+      .catch((error: unknown) => console.warn('Stats could not be read from the server', error))
+      .finally(() => asking.delete(key));
+    // ask is made fresh each render; the key says everything it asks for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return useSyncExternalStore(
+    subscribeAnswers,
+    () => (key ? ((answers.get(key) as T | undefined) ?? null) : null),
+    () => null
+  );
+}
+
+/** The range shown: its day (counted back from), its length in days, the unit, and a mark that changes after a Finish. */
+export type LiveQuery = { today: string; days: number; unit: Units; version: string };
+
+const nameOf = (id: string) => exerciseById(id)?.name ?? id;
+const labelOf = (day: string) => shortDate(daysSince(new Date(`${day}T00:00:00`).getTime()));
+
+/** Total workout numbers from the server, or null (switch off, signed out, not answered yet: add up on the device). */
+export function useLiveTotal(query: LiveQuery | null): LiveTotal | null {
+  const on = !!query && !!live?.isLive();
+  const key = on && query ? `total/${query.today}/${query.days}/${query.unit}/${query.version}` : null;
+  return useAnswer(key, () => (live && query ? live.total(query, nameOf) : Promise.resolve(null)));
+}
+
+/** One exercise's numbers from the server, or null (see useLiveTotal). */
+export function useLiveExercise(query: LiveQuery | null, exerciseId: string | undefined): LiveExercise | null {
+  const on = !!query && !!exerciseId && !!live?.isLive();
+  const key = on && query ? `exercise/${exerciseId}/${query.today}/${query.days}/${query.unit}/${query.version}` : null;
+  return useAnswer(key, () => (live && query && exerciseId ? live.exercise({ ...query, exerciseId }, labelOf) : Promise.resolve(null)));
+}
+
+/**
+ * Body weight in `units` for best lift divided by body weight: the newest weigh-in from the server in a server
+ * build (0 when none is logged yet), else the stand-in.
+ */
+export function useBodyWeight(units: Units, version = ''): number {
+  const on = !!live?.isLive();
+  const latest = useAnswer(on ? `body-weight/${version}` : null, () => (live ? live.bodyWeight() : Promise.resolve(null)));
+  if (!on) return convert(standInBodyWeightKg, 'kg', units);
+  return latest ? convert(latest.weight, latest.unit, units) : 0;
 }

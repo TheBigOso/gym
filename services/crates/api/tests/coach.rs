@@ -1,0 +1,825 @@
+//! POST /v1/coach/messages end to end (stream s4): the router with a wiremock Claude, stand-in
+//! signing keys, and a local PostgreSQL 16 database built from the REAL migrations (auth stand-in,
+//! every file in supabase/migrations in version order, then the catalog seed), as
+//! supabase/scripts/db-test.sh does. The database is built once per run as a template
+//! (`gym_w2s4_api_tpl`) and each test gets its own copy. GYMBRO_SKIP_DB_TESTS=1 skips them.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::body::Body;
+use axum::http::{header, Request, StatusCode};
+use axum::Router;
+use gymbro_api::{router, AppState, StorageCleaner};
+use gymbro_auth::testing::{jwks_json, supabase_claims, TestKey};
+use gymbro_auth::{Verifier, VerifierConfig};
+use gymbro_clients::claude::{ClaudeClient, ModelConfig};
+use gymbro_clients::coach::Coach;
+use serde_json::{json, Value};
+use sqlx::types::Uuid;
+use sqlx::PgPool;
+use tower::ServiceExt;
+use wiremock::matchers::{body_string_contains, method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+const JWKS_PATH: &str = "/auth/v1/.well-known/jwks.json";
+const TEMPLATE: &str = "gym_w2s4_api_tpl";
+const BENCH: &str = "barbell-bench-press";
+const ROW: &str = "barbell-bent-over-wide-grip-row";
+
+static TEMPLATE_READY: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
+fn skip_db() -> bool {
+    std::env::var("GYMBRO_SKIP_DB_TESTS").is_ok_and(|v| v == "1")
+}
+
+fn server_url() -> String {
+    std::env::var("GYMBRO_TEST_SERVER_URL")
+        .unwrap_or_else(|_| "postgres://claude:claude@localhost:5432".into())
+}
+
+fn repo_file(rel: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .join(rel)
+}
+
+async fn admin() -> PgPool {
+    gymbro_db::connect(&format!("{}/postgres", server_url()), 1)
+        .await
+        .expect("local Postgres must run (or set GYMBRO_SKIP_DB_TESTS=1)")
+}
+
+async fn run(pool: &PgPool, sql: String) {
+    sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+/// The template: auth stand-in, every migration in version order, the catalog seed.
+async fn build_template() {
+    let a = admin().await;
+    run(
+        &a,
+        format!("drop database if exists {TEMPLATE} with (force)"),
+    )
+    .await;
+    run(&a, format!("create database {TEMPLATE}")).await;
+    a.close().await;
+    let pool = gymbro_db::connect(&format!("{}/{TEMPLATE}", server_url()), 1)
+        .await
+        .unwrap();
+    run(
+        &pool,
+        std::fs::read_to_string(repo_file("supabase/tests/auth-stub.sql")).unwrap(),
+    )
+    .await;
+    let mut files: Vec<(u64, std::path::PathBuf)> =
+        std::fs::read_dir(repo_file("supabase/migrations"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|x| x == "sql"))
+            .map(|p| {
+                let name = p.file_name().unwrap().to_string_lossy().to_string();
+                let version: u64 = name.split('_').next().unwrap().parse().unwrap();
+                (version, p)
+            })
+            .collect();
+    files.sort();
+    for (_, f) in files {
+        let sql = std::fs::read_to_string(&f).unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+            .execute(&pool)
+            .await
+            .unwrap_or_else(|e| panic!("migration {}: {e}", f.display()));
+    }
+    run(
+        &pool,
+        std::fs::read_to_string(repo_file("supabase/scripts/catalog/seed.sql")).unwrap(),
+    )
+    .await;
+    pool.close().await;
+}
+
+/// A fresh copy of the template named `gym_w2s4_api_<name>`.
+async fn fresh_db(name: &str) -> String {
+    TEMPLATE_READY.get_or_init(build_template).await;
+    let db = format!("gym_w2s4_api_{name}");
+    let a = admin().await;
+    run(&a, format!("drop database if exists {db} with (force)")).await;
+    // Copies run one at a time: Postgres refuses a template that another copy is reading.
+    let mut tries = 0;
+    loop {
+        let r = sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "create database {db} template {TEMPLATE}"
+        )))
+        .execute(&a)
+        .await;
+        match r {
+            Ok(_) => break,
+            Err(e) if tries < 50 => {
+                tries += 1;
+                let _ = e;
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            Err(e) => panic!("copy template: {e}"),
+        }
+    }
+    a.close().await;
+    format!("{}/{db}", server_url())
+}
+
+struct Api {
+    app: Router,
+    key: TestKey,
+    issuer: String,
+    pool: PgPool,
+    claude: MockServer,
+    _keys: MockServer,
+}
+
+impl Api {
+    fn token(&self, user: Uuid) -> String {
+        self.key
+            .sign(&supabase_claims(&self.issuer, &user.to_string()))
+    }
+
+    async fn send(&self, user: Uuid, body: Value) -> (StatusCode, Value) {
+        send(&self.app, &self.token(user), body).await
+    }
+}
+
+async fn send(app: &Router, token: &str, body: Value) -> (StatusCode, Value) {
+    let req = Request::post("/v1/coach/messages")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    send_raw(app, req).await
+}
+
+async fn send_raw(app: &Router, req: Request<Body>) -> (StatusCode, Value) {
+    let resp = app.clone().oneshot(req).await.unwrap();
+    let status = resp.status();
+    let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
+        .await
+        .unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+async fn api(name: &str) -> Api {
+    let url = fresh_db(name).await;
+    let keys = MockServer::start().await;
+    let key = TestKey::es256("test-es256");
+    Mock::given(method("GET"))
+        .and(path(JWKS_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(jwks_json(&[&key])))
+        .mount(&keys)
+        .await;
+    let issuer = format!("{}/auth/v1", keys.uri());
+    let verifier = Verifier::new(VerifierConfig::new(
+        format!("{}{JWKS_PATH}", keys.uri()),
+        &issuer,
+        "authenticated",
+    ))
+    .unwrap();
+    let claude = MockServer::start().await;
+    let coach = Coach::new(
+        ClaudeClient::new(claude.uri(), "test-key", ModelConfig::default())
+            .with_retry_waits(vec![]),
+    );
+    let db = gymbro_db::connect_lazy(&url, 12).unwrap();
+    let state = AppState {
+        coach: Some(Arc::new(coach)),
+        ..AppState::new(
+            Arc::new(verifier),
+            db,
+            StorageCleaner::new(&keys.uri(), None),
+        )
+    };
+    Api {
+        app: router(state, &[]),
+        key,
+        issuer,
+        pool: gymbro_db::connect(&url, 2).await.unwrap(),
+        claude,
+        _keys: keys,
+    }
+}
+
+/// An account with a profile (made the way the app does, with create_profile).
+async fn user(pool: &PgPool, name: &str) -> Uuid {
+    let id = Uuid::new_v4();
+    sqlx::query("insert into auth.users (id, email) values ($1, $2)")
+        .bind(id)
+        .bind(format!("{id}@example.com"))
+        .execute(pool)
+        .await
+        .unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("select public.test_as($1)")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("select public.create_profile($1)")
+        .bind(name)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    id
+}
+
+async fn go_pro(pool: &PgPool, user: Uuid) {
+    sqlx::query("select public.service_set_entitlement($1, 'pro', 'monthly', 'app_store', true, now() + interval '30 days')")
+        .bind(user)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+async fn pro_user(pool: &PgPool, name: &str) -> Uuid {
+    let u = user(pool, name).await;
+    go_pro(pool, u).await;
+    u
+}
+
+fn fixture_reply() -> Value {
+    let text = std::fs::read_to_string(repo_file(
+        "services/crates/clients/tests/fixtures/claude_coach_reply.json",
+    ))
+    .unwrap();
+    let mut v: Value = serde_json::from_str(&text).unwrap();
+    // The fixture's second library id is not in the real catalog; use one that is.
+    let t = v["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .replace("barbell-row", ROW);
+    v["content"][0]["text"] = json!(t);
+    v
+}
+
+fn text_reply(text: &str) -> Value {
+    json!({
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5",
+        "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
+        "usage": {"input_tokens": 100, "output_tokens": 10}
+    })
+}
+
+async fn claude_ok(server: &MockServer, times: u64) {
+    Mock::given(method("POST"))
+        .and(path("/v1/messages"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Rest today.")))
+        .expect(times)
+        .mount(server)
+        .await;
+}
+
+fn message(text: &str) -> Value {
+    json!({"client_id": Uuid::new_v4(), "message": text})
+}
+
+async fn count(pool: &PgPool, sql: &str, user: Uuid) -> i64 {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
+        .bind(user)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn used_today(pool: &PgPool, user: Uuid) -> i32 {
+    sqlx::query_scalar(
+        "select coalesce((select messages from public.coach_usage where user_id = $1 and day = private.today_for($1)), 0)",
+    )
+    .bind(user)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn pro_user_gets_a_reply_with_cost_saved_and_only_library_exercises() {
+    if skip_db() {
+        return;
+    }
+    let a = api("reply").await;
+    let u = pro_user(&a.pool, "Coach Reply").await;
+    sqlx::query("insert into public.favorites (user_id, exercise_id) values ($1, $2)")
+        .bind(u)
+        .bind(ROW)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    // The person's own data goes into the prompt: settings, starred exercise, library ids.
+    Mock::given(method("POST"))
+        .and(path("/v1/messages"))
+        .and(body_string_contains(format!("Starred exercises: {ROW}")))
+        .and(body_string_contains("Goal: muscle size. Style: straight."))
+        .and(body_string_contains("Library ids: "))
+        .and(body_string_contains("What should I do today?"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture_reply()))
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let client_id = Uuid::new_v4();
+    let (status, body) = a
+        .send(
+            u,
+            json!({"client_id": client_id, "message": "  What should I do today?  "}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["reply"]
+        .as_str()
+        .unwrap()
+        .starts_with("You hit 8 x 135"));
+    assert!(!body["reply"].as_str().unwrap().contains("<plan>"));
+    assert_eq!(body["messages_left"], 29);
+    assert_eq!(body["model"], "claude-sonnet-5-5");
+    assert_eq!(body["cost_cents"], 0.9);
+    let plan = &body["suggested_plan"];
+    assert_eq!(plan["name"], "Your next workout");
+    let ids: Vec<&str> = plan["exercises"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["exercise_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [BENCH, ROW], "made-up-exercise is dropped");
+    assert_eq!(plan["exercises"][0]["weight"], 140.0);
+    assert_eq!(plan["exercises"][0]["unit"], "lb");
+
+    // Both turns saved: the person's with its client_id, the reply linked to it with its cost.
+    type Row = (
+        String,
+        Option<Uuid>,
+        bool,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<f64>,
+        String,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "select role, client_id, reply_to is not null, model, tokens_in, tokens_out, cost_cents::float8, id::text
+           from public.coach_messages where user_id = $1 order by created_at",
+    )
+    .bind(u)
+    .fetch_all(&a.pool)
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!((rows[0].0.as_str(), rows[0].1), ("user", Some(client_id)));
+    assert_eq!(
+        (
+            rows[1].0.as_str(),
+            rows[1].2,
+            rows[1].3.as_deref(),
+            rows[1].4,
+            rows[1].5,
+            rows[1].6
+        ),
+        (
+            "coach",
+            true,
+            Some("claude-sonnet-5-5"),
+            Some(3000),
+            Some(300),
+            Some(0.9)
+        )
+    );
+    assert_eq!(body["id"], rows[1].7.as_str());
+    let usage: (i32, i64, i64, f64) = sqlx::query_as(
+        "select messages, tokens_in, tokens_out, cost_cents::float8 from public.coach_usage where user_id = $1",
+    )
+    .bind(u)
+    .fetch_one(&a.pool)
+    .await
+    .unwrap();
+    assert_eq!(usage, (1, 3000, 300, 0.9), "cost cents saved for the day");
+}
+
+#[tokio::test]
+async fn free_and_lapsed_users_get_402_with_no_claude_call_and_nothing_saved() {
+    if skip_db() {
+        return;
+    }
+    let a = api("free").await;
+    claude_ok(&a.claude, 0).await;
+    let free = user(&a.pool, "Free Lifter").await;
+    let (status, body) = a.send(free, message("hi")).await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{body}");
+    assert_eq!(body["error"]["code"], "needs_pro");
+
+    let lapsed = pro_user(&a.pool, "Lapsed Lifter").await;
+    sqlx::query("select public.service_set_entitlement($1, 'free')")
+        .bind(lapsed)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    let (status, body) = a.send(lapsed, message("hi")).await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{body}");
+    assert_eq!(body["error"]["code"], "needs_pro");
+
+    for u in [free, lapsed] {
+        assert_eq!(
+            count(
+                &a.pool,
+                "select count(*) from public.coach_messages where user_id = $1",
+                u
+            )
+            .await,
+            0
+        );
+        assert_eq!(used_today(&a.pool, u).await, 0);
+    }
+}
+
+#[tokio::test]
+async fn the_31st_message_is_429_with_no_claude_call() {
+    if skip_db() {
+        return;
+    }
+    let a = api("cap").await;
+    let u = pro_user(&a.pool, "Cap Lifter").await;
+    claude_ok(&a.claude, 2).await;
+    for left in [29, 28] {
+        let (status, body) = a.send(u, message("go")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["messages_left"], left);
+    }
+    // Messages 3 to 30 used (set directly, as 28 more answers would).
+    sqlx::query("update public.coach_usage set messages = 30 where user_id = $1")
+        .bind(u)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    let (status, body) = a.send(u, message("one more")).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
+    assert_eq!(body["error"]["code"], "daily_limit");
+    assert_eq!(used_today(&a.pool, u).await, 30);
+    assert_eq!(
+        count(
+            &a.pool,
+            "select count(*) from public.coach_messages where user_id = $1",
+            u
+        )
+        .await,
+        4,
+        "the refused message is not saved"
+    );
+    // wiremock checks on drop that Claude was called exactly twice.
+}
+
+#[tokio::test]
+async fn the_cap_holds_when_messages_arrive_at_once() {
+    if skip_db() {
+        return;
+    }
+    let a = api("race").await;
+    let u = pro_user(&a.pool, "Race Lifter").await;
+    sqlx::query("insert into public.coach_usage (user_id, day, messages) values ($1, private.today_for($1), 24)")
+        .bind(u)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    claude_ok(&a.claude, 6).await;
+    let token = a.token(u);
+    let mut tasks = Vec::new();
+    for n in 0..10 {
+        let (app, token) = (a.app.clone(), token.clone());
+        tasks.push(tokio::spawn(async move {
+            send(&app, &token, message(&format!("m{n}"))).await
+        }));
+    }
+    let mut codes = Vec::new();
+    for t in tasks {
+        codes.push(t.await.unwrap().0);
+    }
+    let ok = codes.iter().filter(|s| **s == StatusCode::OK).count();
+    let limited = codes
+        .iter()
+        .filter(|s| **s == StatusCode::TOO_MANY_REQUESTS)
+        .count();
+    assert_eq!((ok, limited), (6, 4), "{codes:?}");
+    assert_eq!(used_today(&a.pool, u).await, 30);
+}
+
+#[tokio::test]
+async fn claude_down_is_503_coach_busy_and_the_count_is_given_back() {
+    if skip_db() {
+        return;
+    }
+    let a = api("down").await;
+    let u = pro_user(&a.pool, "Down Lifter").await;
+    let down = Mock::given(method("POST"))
+        .and(path("/v1/messages"))
+        .respond_with(ResponseTemplate::new(529).set_body_json(json!({
+            "type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}
+        })))
+        .expect(1)
+        .mount_as_scoped(&a.claude)
+        .await;
+    let client_id = Uuid::new_v4();
+    let body = json!({"client_id": client_id, "message": "Legs today?"});
+    let (status, resp) = a.send(u, body.clone()).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{resp}");
+    assert_eq!(resp["error"]["code"], "coach_busy");
+    assert_eq!(
+        resp["error"]["message"],
+        "The coach is busy. Try again in a moment."
+    );
+    assert!(
+        !resp.to_string().contains("Overloaded"),
+        "detail never sent"
+    );
+    assert_eq!(used_today(&a.pool, u).await, 0, "count given back");
+    assert_eq!(
+        count(
+            &a.pool,
+            "select count(*) from public.coach_messages where user_id = $1",
+            u
+        )
+        .await,
+        0,
+        "the message is not kept"
+    );
+    drop(down);
+
+    // Claude is back: the app sends the same message again and it is answered once.
+    claude_ok(&a.claude, 1).await;
+    let (status, resp) = a.send(u, body).await;
+    assert_eq!(status, StatusCode::OK, "{resp}");
+    assert_eq!(resp["messages_left"], 29);
+}
+
+#[tokio::test]
+async fn the_same_client_id_twice_asks_claude_once() {
+    if skip_db() {
+        return;
+    }
+    let a = api("twice").await;
+    let u = pro_user(&a.pool, "Twice Lifter").await;
+    let once = Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Rest today.")))
+        .expect(1)
+        .mount_as_scoped(&a.claude)
+        .await;
+    let body = json!({"client_id": Uuid::new_v4(), "message": "Arms?"});
+    let (s1, first) = a.send(u, body.clone()).await;
+    let (s2, second) = a.send(u, body).await;
+    assert_eq!(
+        (s1, s2),
+        (StatusCode::OK, StatusCode::OK),
+        "{first} {second}"
+    );
+    assert_eq!(first, second, "the saved reply comes back the same");
+    assert_eq!(used_today(&a.pool, u).await, 1);
+    assert_eq!(
+        count(
+            &a.pool,
+            "select count(*) from public.coach_messages where user_id = $1",
+            u
+        )
+        .await,
+        2
+    );
+
+    drop(once);
+
+    // Another person using the same id is a different message.
+    let other = pro_user(&a.pool, "Other Lifter").await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Squat.")))
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let (status, theirs) = a
+        .send(
+            other,
+            json!({"client_id": first_client_id(&a.pool, u).await, "message": "Legs?"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{theirs}");
+    assert_ne!(theirs["id"], first["id"]);
+}
+
+async fn first_client_id(pool: &PgPool, u: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "select client_id from public.coach_messages where user_id = $1 and client_id is not null",
+    )
+    .bind(u)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_resend_while_answering_is_busy_then_gets_the_saved_reply() {
+    if skip_db() {
+        return;
+    }
+    let a = api("inflight").await;
+    let u = pro_user(&a.pool, "Slow Lifter").await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(text_reply("Slow answer."))
+                .set_delay(Duration::from_millis(800)),
+        )
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let body = json!({"client_id": Uuid::new_v4(), "message": "Back?"});
+    let token = a.token(u);
+    let (app, t, b) = (a.app.clone(), token.clone(), body.clone());
+    let first = tokio::spawn(async move { send(&app, &t, b).await });
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let (status, busy) = send(&a.app, &token, body.clone()).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{busy}");
+    assert_eq!(busy["error"]["code"], "coach_busy");
+    let (status, answered) = first.await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let (status, again) = send(&a.app, &token, body).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(again["id"], answered["id"]);
+    assert_eq!(
+        used_today(&a.pool, u).await,
+        1,
+        "the busy resend was not counted"
+    );
+}
+
+#[tokio::test]
+async fn a_message_left_by_a_stopped_server_is_taken_over_without_a_second_count() {
+    if skip_db() {
+        return;
+    }
+    let a = api("abandoned").await;
+    let u = pro_user(&a.pool, "Left Lifter").await;
+    let client_id = Uuid::new_v4();
+    // The server stopped mid-call: the message was saved and counted, no reply.
+    sqlx::query("insert into public.coach_usage (user_id, day, messages) values ($1, private.today_for($1), 1)")
+        .bind(u)
+        .execute(&a.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into public.coach_messages (user_id, role, body, client_id, created_at)
+         values ($1, 'user', 'Push day?', $2, now() - interval '10 minutes')",
+    )
+    .bind(u)
+    .bind(client_id)
+    .execute(&a.pool)
+    .await
+    .unwrap();
+    claude_ok(&a.claude, 1).await;
+    let (status, body) = a
+        .send(u, json!({"client_id": client_id, "message": "Push day?"}))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["messages_left"], 29, "not counted a second time");
+    assert_eq!(used_today(&a.pool, u).await, 1);
+    assert_eq!(
+        count(&a.pool, "select count(*) from public.coach_messages where user_id = $1 and reply_to is not null", u).await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn about_and_critique_go_into_the_prompt_and_unknown_ids_are_dropped() {
+    if skip_db() {
+        return;
+    }
+    let a = api("about").await;
+    let u = pro_user(&a.pool, "About Lifter").await;
+    Mock::given(method("POST"))
+        .and(body_string_contains(format!(
+            "This message is about the exercise {BENCH} ("
+        )))
+        .and(body_string_contains(
+            "This message is about the user's workout named \\\"Push 'A'\\\".",
+        ))
+        .and(body_string_contains("asked for a critique"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Good bench.")))
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let (status, body) = a
+        .send(
+            u,
+            json!({
+                "client_id": Uuid::new_v4(),
+                "message": "How did I do?",
+                "about": {"exercise_id": BENCH, "workout_name": "Push \"A\"\n"},
+                "critique": true
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["suggested_plan"].is_null());
+
+    // An id that is not in the library never reaches the prompt.
+    Mock::given(method("POST"))
+        .and(body_string_contains("not-a-real-exercise"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&a.claude)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Ok.")))
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let (status, body) = a
+        .send(
+            u,
+            json!({"client_id": Uuid::new_v4(), "message": "And this?", "about": {"exercise_id": "not-a-real-exercise"}}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn bad_bodies_are_400_and_never_counted() {
+    if skip_db() {
+        return;
+    }
+    let a = api("bad").await;
+    // Exactly one Claude call in this test: the 2,000 character message at the end.
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(text_reply("Long one.")))
+        .expect(1)
+        .mount(&a.claude)
+        .await;
+    let u = pro_user(&a.pool, "Bad Lifter").await;
+    let cases = [
+        json!({"client_id": Uuid::new_v4(), "message": ""}),
+        json!({"client_id": Uuid::new_v4(), "message": "   "}),
+        json!({"client_id": Uuid::new_v4(), "message": "a".repeat(2001)}),
+        json!({"message": "no id"}),
+        json!({"client_id": "not-a-uuid", "message": "hi"}),
+        json!({"client_id": Uuid::new_v4()}),
+    ];
+    for c in cases {
+        let (status, body) = a.send(u, c.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{c} {body}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+    let req = Request::post("/v1/coach/messages")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {}", a.token(u)))
+        .body(Body::from("not json"))
+        .unwrap();
+    let (status, body) = send_raw(&a.app, req).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    // 2,000 characters exactly is fine.
+    let (status, _) = a
+        .send(
+            u,
+            json!({"client_id": Uuid::new_v4(), "message": "é".repeat(2000)}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(used_today(&a.pool, u).await, 1);
+}
+
+#[tokio::test]
+async fn no_coach_settings_is_503_not_configured() {
+    let keys = MockServer::start().await;
+    let key = TestKey::es256("k");
+    Mock::given(method("GET"))
+        .and(path(JWKS_PATH))
+        .respond_with(ResponseTemplate::new(200).set_body_json(jwks_json(&[&key])))
+        .mount(&keys)
+        .await;
+    let issuer = format!("{}/auth/v1", keys.uri());
+    let verifier = Verifier::new(VerifierConfig::new(
+        format!("{}{JWKS_PATH}", keys.uri()),
+        &issuer,
+        "authenticated",
+    ))
+    .unwrap();
+    let app = router(
+        AppState::new(
+            Arc::new(verifier),
+            gymbro_db::connect_lazy("postgres://nobody:nothing@127.0.0.1:1/none", 1).unwrap(),
+            StorageCleaner::new(&keys.uri(), None),
+        ),
+        &[],
+    );
+    let token = key.sign(&supabase_claims(
+        &issuer,
+        "33333333-3333-4333-8333-333333333333",
+    ));
+    let (status, body) = send(&app, &token, message("hi")).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(body["error"]["code"], "not_configured");
+}

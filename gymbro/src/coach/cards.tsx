@@ -13,9 +13,9 @@ import { screens } from '@/shell/routes';
 import { useTodayWorkout } from '@/state/today-workout';
 import { useSession } from '@/state/session';
 
-import { acceptProposal, numbersText, startChange, undoAccept } from './actions';
+import { acceptProposal, numbersText, send, startChange, undoAccept } from './actions';
 import { critique, notMedicalAdvice } from './stand-in';
-import { proposal, useCoach } from './store';
+import { liveCoach, proposal, useCoach } from './store';
 
 export function LockedCard() {
   const openGoPro = useOpenGoPro();
@@ -36,7 +36,33 @@ export function LockedCard() {
   );
 }
 
+/** Server builds: the critique comes from the coach, asked for with one tap (critique goes into the prompt). */
+function LiveCritiqueCard() {
+  const coach = useCoach();
+  return (
+    <View style={styles.card} testID="coach-critique">
+      <Text accessibilityRole="header" style={styles.cardTitle}>
+        Critique of today&apos;s workout
+      </Text>
+      <Text style={type.body}>The AI coach looks at the workout you just finished: what went well and what to change.</Text>
+      <Button
+        label="Get the critique"
+        variant="primary"
+        testID="coach-critique-ask"
+        onPress={() => {
+          if (!coach.sending) send('Critique the workout I just finished.', { quick: true });
+        }}
+      />
+    </View>
+  );
+}
+
 export function CritiqueCard() {
+  if (liveCoach()) return <LiveCritiqueCard />;
+  return <StandInCritiqueCard />;
+}
+
+function StandInCritiqueCard() {
   const today = useTodayWorkout();
   const session = useSession();
   const last = today.finished[0];
@@ -61,6 +87,8 @@ export function NextWorkoutCard() {
   const today = useTodayWorkout();
   const goTo = useGoTo();
   const items = proposal(coach);
+  // Server builds: no card until the coach has proposed a next workout.
+  if (items.length === 0) return null;
   return (
     <View style={styles.card} testID="coach-next">
       <Text accessibilityRole="header" style={styles.cardTitle}>

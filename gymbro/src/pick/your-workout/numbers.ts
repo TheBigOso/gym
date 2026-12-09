@@ -4,7 +4,7 @@
  * Decimals are typed only: one digit after the point.
  */
 
-import type { HistoryEntry } from '@/home/history';
+import { entryWeight, type HistoryEntry } from '@/home/history';
 import type { PlannedSet, TodayWorkout } from '@/state/today-workout';
 
 export type Units = TodayWorkout['units'];
@@ -170,7 +170,8 @@ export function summary(rows: PlannedSet[]): string {
 export function lastTimeFor(history: HistoryEntry[], id: string, units: Units): { sets: number; reps: number; weight: number } | undefined {
   const entry = history.find((item) => item.id === id);
   if (!entry) return undefined;
-  const weight = units === 'kg' ? entry.kg : Math.round((entry.kg * 2.20462) / 5) * 5;
+  // Stand-in kg values stay as they were in kg; the server's exact weight is used when it is in the person's unit.
+  const weight = units === 'kg' && entry.unit === undefined ? entry.kg : entryWeight(entry, units);
   return { sets: entry.sets, reps: entry.reps, weight };
 }
 

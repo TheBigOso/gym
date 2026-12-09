@@ -45,11 +45,11 @@ async fn api_with_db(db_url: &str) -> Api {
     .unwrap();
     let db = gymbro_db::connect_lazy(db_url, 2).unwrap();
     let app = router(
-        AppState {
-            verifier: Arc::new(verifier),
+        AppState::new(
+            Arc::new(verifier),
             db,
-            storage: StorageCleaner::new(&server.uri(), Some("sb_secret_test".into())),
-        },
+            StorageCleaner::new(&server.uri(), Some("sb_secret_test".into())),
+        ),
         &["https://app.example.com".to_string()],
     );
     Api {
@@ -181,11 +181,11 @@ async fn keys_unavailable_is_503_not_401() {
     ))
     .unwrap();
     let app = router(
-        AppState {
-            verifier: Arc::new(verifier),
-            db: gymbro_db::connect_lazy(NO_DB, 1).unwrap(),
-            storage: StorageCleaner::new(&server.uri(), None),
-        },
+        AppState::new(
+            Arc::new(verifier),
+            gymbro_db::connect_lazy(NO_DB, 1).unwrap(),
+            StorageCleaner::new(&server.uri(), None),
+        ),
         &[],
     );
     let key = TestKey::es256("k");
@@ -451,7 +451,95 @@ async fn delete_account_refuses_the_owner_with_403() {
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
-    assert_eq!(body["error"]["code"], "forbidden");
+    assert_eq!(body["error"]["code"], "owner_protected");
     assert_eq!(emails(&pool).await.len(), 2);
     assert_eq!(note_bodies(&pool).await.len(), 2);
+}
+
+fn post(uri: &str, token: Option<&str>, body: Value) -> Request<Body> {
+    let mut b = Request::post(uri).header(header::CONTENT_TYPE, "application/json");
+    if let Some(t) = token {
+        b = b.header(header::AUTHORIZATION, format!("Bearer {t}"));
+    }
+    b.body(Body::from(body.to_string())).unwrap()
+}
+
+// Phase 0 contracts: every wave 2 path is routed, the signed-in ones need a token, and the
+// developer ones need two-step sign in. Written so it still holds once the streams fill them.
+#[tokio::test]
+async fn wave_two_routes_exist_and_are_guarded() {
+    let a = api().await;
+    let aal1 = a.key.sign(&supabase_claims(&a.issuer, USER));
+    let mut claims = supabase_claims(&a.issuer, USER);
+    claims["aal"] = json!("aal2");
+    let aal2 = a.key.sign(&claims);
+
+    for uri in ["/v1/billing/refresh", "/v1/coach/messages"] {
+        let (status, _, body) = send(&a.app, post(uri, None, json!({}))).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        let (status, _, body) = send(&a.app, post(uri, Some(&aal1), json!({}))).await;
+        assert!(
+            status != StatusCode::NOT_FOUND && status != StatusCode::METHOD_NOT_ALLOWED,
+            "{uri} not routed: {status}"
+        );
+        assert!(body["error"]["code"].is_string(), "{uri} {status} {body}");
+    }
+
+    let (status, _, body) = send(
+        &a.app,
+        post("/v1/webhooks/revenuecat", None, json!({"event": {}})),
+    )
+    .await;
+    assert!(
+        status.is_client_error() || status.is_server_error(),
+        "webhook without auth gave {status}"
+    );
+    assert!(status != StatusCode::NOT_FOUND && status != StatusCode::METHOD_NOT_ALLOWED);
+    assert!(body["error"]["code"].is_string(), "{body}");
+
+    let dev: [(&str, &str); 4] = [
+        ("GET", "/v1/dev/tickets?limit=20"),
+        ("POST", "/v1/dev/tickets/draft"),
+        ("POST", "/v1/dev/tickets"),
+        ("GET", "/v1/dev/costs?days=30"),
+    ];
+    for (m, uri) in dev {
+        let req = |token: Option<&str>| {
+            if m == "GET" {
+                get(uri, token)
+            } else {
+                post(uri, token, json!({}))
+            }
+        };
+        assert_eq!(send(&a.app, req(None)).await.0, StatusCode::UNAUTHORIZED);
+        let (status, _, body) = send(&a.app, req(Some(&aal1))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{m} {uri} {body}");
+        assert_eq!(body["error"]["code"], "needs_two_factor");
+        // aal2 goes on to the developer check in the database (tests/two_factor.rs); with no
+        // database reachable here it is refused with 503, never let through.
+        let (status, _, body) = send(&a.app, req(Some(&aal2))).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{m} {uri} {body}");
+    }
+}
+
+#[tokio::test]
+async fn cors_allows_the_client_id_header() {
+    let a = api().await;
+    let req = Request::builder()
+        .method("OPTIONS")
+        .uri("/v1/coach/messages")
+        .header(header::ORIGIN, "https://app.example.com")
+        .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
+        .header(
+            header::ACCESS_CONTROL_REQUEST_HEADERS,
+            "authorization,content-type,x-client-id",
+        )
+        .body(Body::empty())
+        .unwrap();
+    let (_, h, _) = send(&a.app, req).await;
+    let allowed = h
+        .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
+        .map(|v| v.to_str().unwrap().to_ascii_lowercase())
+        .unwrap_or_default();
+    assert!(allowed.contains("x-client-id"), "{allowed}");
 }

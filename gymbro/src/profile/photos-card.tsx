@@ -15,7 +15,7 @@ import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { PhotoTile, poseLabel } from './photo-tile';
-import { deletePhotos, getProfile, newId, setProfile, useProfile, type Pose } from './store';
+import { deletePhotos, getProfile, liveProfile, newId, setPhotoPermission, setProfile, useProfile, type Pose } from './store';
 import { Card, LockedCard, Message, PrivateTag, SmallButton, SwitchRow } from './ui';
 import { dayText, today } from './units';
 
@@ -28,6 +28,27 @@ export function addTodayPhoto(pose: Pose) {
   const latest = profile.weighIns[profile.weighIns.length - 1];
   setProfile({
     photos: [...getProfile().photos, { id: newId('p'), pose, day, weight: latest ? latest.weight : null }],
+  });
+}
+
+/**
+ * Server on: picks a picture (picker.ts), uploads it as today's photo for the pose and puts it in the list,
+ * replacing today's photo of that pose. Answers the line to show, or null when the server is not in use
+ * (the caller then keeps the stand-in).
+ */
+export function addTodayPhotoOnServer(pose: Pose): Promise<string> | null {
+  const server = liveProfile();
+  if (!server) return null;
+  const profile = getProfile();
+  const day = today();
+  const old = profile.photos.find((photo) => photo.pose === pose && photo.day === day) ?? null;
+  const latest = profile.weighIns[profile.weighIns.length - 1];
+  return server.addPhoto(pose, latest ? latest.weight : null, old).then((result) => {
+    if (!result) return 'Not saved. Sign in first.';
+    if (!result.ok) return `Not saved. ${result.message}`;
+    const now = getProfile();
+    setProfile({ photos: [...now.photos.filter((photo) => photo.id !== old?.id), result.photo] });
+    return `${poseLabel(pose)} photo saved for ${dayText(day)}.`;
   });
 }
 
@@ -76,8 +97,10 @@ export function PhotosCard() {
                 testID={`add-photo-${pose}`}
                 style={styles.askButton}
                 onPress={() => {
-                  addTodayPhoto(pose);
                   setAskPose(false);
+                  const onServer = addTodayPhotoOnServer(pose);
+                  if (onServer) return void onServer.then(setMessage);
+                  addTodayPhoto(pose);
                   setMessage(`Stand-in ${poseLabel(pose)} photo added for ${dayText(today())}. The camera and photo library come in a later ticket.`);
                 }}
               />
@@ -158,7 +181,7 @@ export function PhotosCard() {
           on={profile.photoPermission === 'allowed'}
           disabled={profile.photoPermission !== 'allowed'}
           onChange={() => {
-            setProfile({ photoPermission: 'unasked' });
+            setPhotoPermission('unasked');
             setMessage('Permission taken back. No comparison runs until you allow it again.');
           }}
           testID="photo-permission"

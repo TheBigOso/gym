@@ -15,7 +15,28 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { currentUserId } from '@/server/auth';
+import { setSession } from '@/state/session';
+
 import { dayNumber, type Height, type Weight } from './units';
+
+/**
+ * Server wave 2 (stream s9): with the server switch on, profile/server.ts reads and writes the real rows. With the
+ * switch off `live` is null and everything below stays the stand-in.
+ * The test is written out here, not imported as `serverBuild` from @/server/gate: Metro collects require() calls
+ * per file before minifying, so only a condition that build-tools/inline-test-flag.js turns into a constant in THIS
+ * file ('' === '1') lets Metro drop the require and keep server code out of a switch-off bundle (check-sync.py step 4).
+ */
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('./server')
+  : null;
+
+/** The server adapter while it can be used right now (switch on, configured, signed in), else null: keep the stand-in. */
+export function liveProfile(): typeof import('./server') | null {
+  return live && live.isLive() ? live : null;
+}
 
 export type Pose = 'front' | 'side' | 'back' | 'flexed';
 export const poses: { key: Pose; label: string }[] = [
@@ -32,6 +53,9 @@ export type ProgressPhoto = {
   day: number;
   /** The latest body weight when the photo was added, if any. */
   weight: Weight | null;
+  /** Server only: the file in the progress-photos bucket, and a short-lived link to show it. */
+  path?: string | null;
+  url?: string | null;
 };
 
 /** A comparison posted to friends for one pose (GYM-171, GYM-205). */
@@ -53,6 +77,8 @@ export type Profile = {
   nameChangedDay: number | null;
   /** Pro only: a stand-in profile picture has been set (no camera yet). Free always shows the initial. */
   hasPicture: boolean;
+  /** Server only: a short-lived link to the uploaded picture. */
+  avatarUrl?: string | null;
   /** Each Make a new code stops the old one (GYM-160). */
   qrVersion: number;
   firstName: string;
@@ -174,10 +200,114 @@ export function newId(prefix: string): string {
 /** Deletes photos and takes down any posted comparison that uses one of them (GYM-171). */
 export function deletePhotos(ids: string[]) {
   const gone = new Set(ids);
+  const server = liveProfile();
+  if (server) {
+    // Shown gone at once; if the server refuses, the next load brings them back.
+    const photos = current.photos.filter((photo) => gone.has(photo.id));
+    void server.deletePhotos(photos).then((result) => {
+      if (result && !result.ok) void refreshProfile();
+    });
+  }
   setProfile({
     photos: current.photos.filter((photo) => !gone.has(photo.id)),
     posts: current.posts.filter((post) => !post.photoIds.some((id) => gone.has(id))),
   });
+}
+
+/** Photo comparison permission (GYM-175), saved on the server when it is on. */
+export function setPhotoPermission(permission: Profile['photoPermission']) {
+  setProfile({ photoPermission: permission });
+  void liveProfile()?.setPhotoPermission(permission);
+}
+
+/** If a server save fails, load the server's copy again so the screen never shows something that was not saved. */
+function reloadIfRefused(result: Promise<{ ok: boolean } | null> | undefined) {
+  void result?.then((answer) => {
+    if (answer && !answer.ok) void refreshProfile();
+  });
+}
+
+/** What friends can see and Let people find me (GYM-20, GYM-201): saved at once, queued offline with the server on. */
+export function setSharing(change: Partial<Pick<Profile, 'friends' | 'letPeopleFindMe'>>) {
+  setProfile(change);
+  reloadIfRefused(liveProfile()?.saveSharing(current.friends, current.letPeopleFindMe));
+}
+
+/** The Notices switches (GYM-136). */
+export function setNotices(notices: Record<NoticeKind, boolean>) {
+  setProfile({ notices });
+  reloadIfRefused(liveProfile()?.saveNotices(notices));
+}
+
+/** Height as typed (GYM-165, GYM-166). */
+export function setHeight(height: Height | null) {
+  setProfile({ height });
+  reloadIfRefused(liveProfile()?.saveHeight(height));
+}
+
+/** A weigh-in for today (GYM-11): body_weight_logs, queued offline with the server on. */
+export function addWeighIn(day: number, weight: Weight) {
+  setProfile({ weighIns: [...current.weighIns, { day, weight }] });
+  reloadIfRefused(liveProfile()?.logWeight(weight));
+}
+
+/** A profile with nothing in it: what a signed-in person starts from before the server answers, and after sign out. */
+function blank(): Profile {
+  return {
+    ...start(),
+    takenPairs: [],
+    nameChangedDay: null,
+    hasPicture: false,
+    avatarUrl: null,
+    firstName: '',
+    lastName: '',
+    email: '',
+    pendingEmail: '',
+    phone: '',
+    birthYear: '',
+    height: null,
+    weighIns: [],
+    photos: [],
+    posts: [],
+    photoPermission: 'unasked',
+    friends: { workouts: false, stats: false, bodyWeight: false, photos: false, leaderboards: false },
+    letPeopleFindMe: false,
+    signInWays: [],
+    suggestions: [],
+  };
+}
+
+let loadedFor: string | null = null;
+
+/**
+ * Server on: loads the person's profile from the server into this store (Profile and Progress photos call it when
+ * they open). Answers false when the server is not in use (the stand-in stays) or the load failed.
+ */
+export async function refreshProfile(): Promise<boolean> {
+  const server = liveProfile();
+  if (!server) return false;
+  // A different person (or nobody yet) on this device: start blank at once, so the first person's details are
+  // never on screen while this one's load, or after it fails.
+  const me = currentUserId() ?? '';
+  if (loadedFor !== me) {
+    loadedFor = me;
+    current = blank();
+    listeners.forEach((listener) => listener());
+  }
+  const result = await server.loadProfile();
+  if (!result || !result.ok) return false;
+  if (loadedFor !== me) return false;
+  const { profileName, ...rest } = result.profile;
+  setProfile(rest);
+  if (profileName) setSession({ profileName });
+  return true;
+}
+
+/** Forgets everything on this device (after Delete account or sign out with the server on). */
+export function resetProfile() {
+  loadedFor = null;
+  current = blank();
+  listeners.forEach((listener) => listener());
 }
 
 /** Splits "TheBigOso#7777" into the name and the number. */

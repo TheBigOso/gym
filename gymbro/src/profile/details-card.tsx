@@ -11,7 +11,7 @@ import { TextField } from '@/components/text-field';
 import { spacing, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 
-import { setProfile, useProfile } from './store';
+import { liveProfile, setProfile, useProfile } from './store';
 import { Card, Message, PrivateTag, SmallButton } from './ui';
 
 export function detailsProblem(d: { email: string; phone: string; birthYear: string }, year = new Date().getFullYear()): string {
@@ -42,6 +42,22 @@ export function DetailsCard() {
     if (problem) return setMessage({ text: `Not saved. ${problem}`, warn: true });
     const newEmail = email.trim();
     const emailChanged = newEmail.toLowerCase() !== profile.email.toLowerCase();
+    const server = liveProfile();
+    if (server) {
+      const details = { firstName: first.trim(), lastName: last.trim(), phone: phone.trim(), birthYear: year.trim() };
+      void server.saveDetails({ ...details, newEmail: emailChanged ? newEmail : undefined }).then((result) => {
+        if (!result) return setMessage({ text: 'Not saved. Sign in first.', warn: true });
+        if (!result.ok) return setMessage({ text: `Not saved. ${result.message}`, warn: true });
+        setProfile({ ...details, pendingEmail: emailChanged ? newEmail : '' });
+        setMessage({
+          text: emailChanged
+            ? `Saved. To finish changing your email, open the link we sent to ${newEmail}. Until then you sign in with ${profile.email}.`
+            : 'Saved. Only you can see these details.',
+          warn: false,
+        });
+      });
+      return;
+    }
     setProfile({
       firstName: first.trim(),
       lastName: last.trim(),

@@ -4,12 +4,18 @@
  * saved_workout_exercises, GYM-192) replaces this store; its shape follows what Save as a workout stores.
  * On the web a test can set the starting values in the address:
  * ?saved=0 is a person with nothing saved, ?coach=1 fills the AI coach row with a stand-in.
+ *
+ * Server build (stream s8): with the switch on the stand-ins and the address overrides are not used. The list
+ * comes from saved_workouts through the sync engine (./server.ts, src/sync/domain-saved.ts), every change here is
+ * also written there, and Recently removed and Restore are server calls. With the switch off `live` is null and
+ * everything below works as the stand-in.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { setPicked } from '@/pick/picks';
+import { useAuth } from '@/server/auth';
 import { setSession, type Session } from '@/state/session';
 import { getTodayWorkout, setTodayWorkout, type PlannedSet } from '@/state/today-workout';
 
@@ -27,7 +33,24 @@ export type SavedWorkout = {
   exercises: SavedExercise[];
 };
 
-export type RemovedSaved = { workout: SavedWorkout; removedAt: number };
+export type RemovedSaved = {
+  workout: SavedWorkout;
+  removedAt: number;
+  /** Server build: it was the coach workout (its id is then the server id, not 'coach'). */
+  coach?: boolean;
+};
+
+// The switch is read here, not through serverBuild from @/server/gate: the build inlines this exact expression, so
+// with the switch off the condition is a constant and the require (with all the server code behind it) is dropped
+// from the bundle. An imported constant is not folded and would keep it (check-sync.py step 4).
+const live: typeof import('./server') | null =
+  process.env.EXPO_PUBLIC_USE_SERVER === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./server')
+    : null;
+
+/** Server build: the server id of the coach row (the store calls it 'coach'). */
+let coachServerId: string | null = null;
 
 export type SavedStore = {
   saved: SavedWorkout[];
@@ -119,6 +142,7 @@ export function daysLeft(entry: RemovedSaved, now = Date.now()): number {
 }
 
 function starting(): SavedStore {
+  if (live?.serverOn()) return { saved: [], coachWorkout: null, asking: false, removed: [] };
   const store: SavedStore = { saved: standInSaved, coachWorkout: null, asking: false, removed: standInRemoved() };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
@@ -144,7 +168,48 @@ function subscribe(listener: () => void) {
   };
 }
 
+let refreshing: Promise<void> | null = null;
+let refreshedFor = '';
+let refreshedAt = 0;
+
+/**
+ * Server build: reads the saved list and Recently removed from the server (pulled through the sync engine).
+ * Calls made while one runs join it; a second call for the same person within 10 seconds does nothing unless forced.
+ */
+export function refreshSaved(userId: string, force = false): Promise<void> {
+  if (!live) return Promise.resolve();
+  if (refreshing) return refreshing;
+  if (!force && refreshedFor === userId && Date.now() - refreshedAt < 10_000) return Promise.resolve();
+  // Another person signed in on this device: never show the first person's list while this one loads.
+  if (refreshedFor && refreshedFor !== userId) {
+    refreshedFor = '';
+    coachServerId = null;
+    update({ saved: [], coachWorkout: null, removed: [] });
+  }
+  const server = live;
+  refreshing = (async () => {
+    try {
+      const loaded = await server.loadSaved();
+      if (!loaded) return;
+      coachServerId = loaded.coachId;
+      refreshedFor = userId;
+      refreshedAt = Date.now();
+      update({ saved: loaded.saved, coachWorkout: loaded.coach, removed: loaded.removed ?? current.removed });
+    } catch (error) {
+      console.warn('Saved workouts could not be read from the server', error);
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
 export function useSaved(): SavedStore {
+  const auth = useAuth();
+  const userId = auth.status === 'signed-in' ? auth.userId : '';
+  useEffect(() => {
+    if (live && userId) void refreshSaved(userId);
+  }, [userId]);
   return useSyncExternalStore(
     subscribe,
     () => current,
@@ -172,6 +237,16 @@ export function convertWeight(weight: number, from: 'lb' | 'kg', to: 'lb' | 'kg'
 /** Accepting a coach workout replaces the one before it; null removes the row (GYM-177). */
 export function setCoachWorkout(workout: SavedWorkout | null) {
   update({ coachWorkout: workout ? { ...workout, id: 'coach' } : null });
+  if (!live?.serverOn()) return;
+  // The coach row is changed in place on the server (same id), so the one coach row rule always holds.
+  if (workout) {
+    const serverId = coachServerId ?? live.newId();
+    coachServerId = serverId;
+    void live.writeSaved(workout, { isCoach: true, serverId });
+  } else if (coachServerId) {
+    void live.removeSaved(coachServerId);
+    coachServerId = null;
+  }
 }
 
 /** The day as YYYY-MM-DD in the person's own time zone. */
@@ -187,11 +262,12 @@ export function dayKeyOf(at = new Date()): string {
 export function addSaved(workout: Omit<SavedWorkout, 'id' | 'savedOn'> & { savedOn?: string }): SavedWorkout {
   const saved: SavedWorkout = {
     ...workout,
-    id: `saved-${Date.now()}-${current.saved.length}`,
+    id: live?.serverOn() ? live.newId() : `saved-${Date.now()}-${current.saved.length}`,
     savedOn: workout.savedOn ?? dayKeyOf(),
     exercises: workout.exercises.map((exercise) => ({ id: exercise.id, sets: exercise.sets.map((set) => ({ ...set, done: false })) })),
   };
   update({ saved: [saved, ...current.saved] });
+  if (live?.serverOn()) void live.writeSaved(saved);
   return saved;
 }
 
@@ -199,11 +275,38 @@ export function addSaved(workout: Omit<SavedWorkout, 'id' | 'savedOn'> & { saved
 export function removeSaved(id: string) {
   const workout = id === 'coach' ? current.coachWorkout : current.saved.find((item) => item.id === id);
   if (!workout) return;
+  if (live?.serverOn()) {
+    const serverId = id === 'coach' ? coachServerId : id;
+    if (id === 'coach') coachServerId = null;
+    update({
+      saved: current.saved.filter((item) => item.id !== id),
+      coachWorkout: id === 'coach' ? null : current.coachWorkout,
+      removed: serverId ? [{ workout: { ...workout, id: serverId }, removedAt: Date.now(), coach: id === 'coach' }, ...current.removed] : current.removed,
+    });
+    if (serverId) void live.removeSaved(serverId);
+    return;
+  }
   update({
     saved: current.saved.filter((item) => item.id !== id),
     coachWorkout: id === 'coach' ? null : current.coachWorkout,
     removed: [{ workout, removedAt: Date.now() }, ...current.removed],
   });
+}
+
+/** Server build: Restore shows at once, then the server's answer (or a refusal) is read back. */
+function restoreLive(server: NonNullable<typeof live>, entry: RemovedSaved) {
+  const removed = current.removed.filter((item) => item !== entry);
+  if (entry.coach && !current.coachWorkout) {
+    coachServerId = entry.workout.id;
+    update({ removed, coachWorkout: { ...entry.workout, id: 'coach' } });
+  } else {
+    update({ removed, saved: [entry.workout, ...current.saved.filter((item) => item.id !== entry.workout.id)] });
+  }
+  const userId = refreshedFor;
+  void server
+    .restoreSaved(entry.workout.id)
+    .catch((error: unknown) => console.warn('Restore was refused or had no connection', error))
+    .then(() => (userId ? refreshSaved(userId, true) : undefined));
 }
 
 /**
@@ -213,6 +316,10 @@ export function removeSaved(id: string) {
 export function restoreSaved(id: string) {
   const entry = current.removed.find((item) => item.workout.id === id);
   if (!entry) return;
+  if (live?.serverOn()) {
+    restoreLive(live, entry);
+    return;
+  }
   const removed = current.removed.filter((item) => item !== entry);
   if (entry.workout.id === 'coach' && !current.coachWorkout) {
     update({ removed, coachWorkout: entry.workout });

@@ -16,6 +16,20 @@ import { forceServerSwitch, isServerOn, serverConfig } from '../server/switch';
 import { FIRST_WAIT_MS, LONGEST_WAIT_MS, waitAfter } from './backoff';
 import {
   commentState,
+  compareFromRows,
+  daysBetween,
+  favoriteId,
+  lastTimeFromRows,
+  loadHistory,
+  logPickedSet,
+  recordsFromRows,
+  sessionExerciseId,
+  setId,
+  starredExercises,
+  syncStars,
+  workoutOnDevice,
+  type DoneSet,
+  type HistorySession,
   likeComment,
   logSet,
   plannedSessionId,
@@ -557,8 +571,9 @@ test('GYM-44.2 and GYM-89.5: picks and the standard pulled on a new device', asy
   assert.deepEqual((await todayPicks(tablet.engine, USER, '2026-12-08'))?.exercises, ['row', 'pulldown']);
   const standard = await tablet.engine.row(TABLES.workoutSettings, USER);
   assert.equal(standard?.standard_sets, 4);
-  // The two check boxes have no server columns yet, so they stay on the phone (see domain.ts saveStandard).
-  assert.equal(standard?._use_standard, undefined);
+  // GYM-89.5: the two switches travel too (use_last_time and use_standard, migration 10000).
+  assert.equal(standard?.use_last_time, true);
+  assert.equal(standard?.use_standard, false);
   assert.equal(db.table(TABLES.workoutSettings).get(USER)?.id, undefined, 'workout_settings is keyed by user_id, no id sent');
   // A second pull with nothing new changes nothing.
   assert.equal((await tablet.engine.pull(TABLES.todayPicks)).merged, 0);
@@ -600,4 +615,203 @@ test('rows reach the server with the real table and column names (supabase/SHAPE
     forServer({ id: 'device', session_id: session, exercise_id: 'bench', position: 0, user_id: USER }, 'session_exercises'),
     { session_id: session, exercise_id: 'bench', position: 0, user_id: USER }
   );
+});
+
+// ---- server wave 2 (s7): stars, flags, history paging, order of rows ----------------------------------------
+
+test('s7: the standard sends use_last_time and use_standard (no underscore) in whole numbers', async () => {
+  const { db, engine } = setup();
+  await saveStandard(engine, USER, { sets: 4.5, reps: 10, useLastTime: false, useStandard: true });
+  await engine.sync();
+  const row = db.table(TABLES.workoutSettings).get(USER) as Row;
+  assert.deepEqual(Object.keys(row).sort(), ['standard_reps', 'standard_sets', 'use_last_time', 'use_standard', 'user_id']);
+  assert.equal(row.use_last_time, false);
+  assert.equal(row.use_standard, true);
+  assert.equal(row.standard_sets, 5, 'the table keeps whole sets (1 to 10)');
+});
+
+test('s7: stars are added and removed with deleted_at, one row per person and exercise', async () => {
+  const db = new FakeDb();
+  const phone = setup({ db });
+  assert.equal(await syncStars(phone.engine, USER, ['bench', 'pull-up']), 2);
+  assert.equal(await syncStars(phone.engine, USER, ['bench', 'pull-up']), 0, 'nothing changed, nothing written');
+  await phone.engine.sync();
+  phone.clock.advance(1000);
+  assert.equal(await syncStars(phone.engine, USER, ['bench', 'curl']), 2, 'curl starred, pull-up unstarred');
+  await drain(phone.engine, phone.clock);
+  const server = db.table(TABLES.favorites);
+  assert.equal(server.size, 3, 'one row per exercise, the unstarred one kept with deleted_at');
+  assert.ok(server.get(`${USER}/pull-up`)?.deleted_at, 'pull-up removed with deleted_at');
+  assert.equal(server.get(`${USER}/bench`)?.deleted_at, null);
+  assert.deepEqual(Object.keys(server.get(`${USER}/curl`) as Row).sort(), ['deleted_at', 'exercise_id', 'updated_at', 'user_id']);
+  // Starring pull-up again brings the same row back.
+  phone.clock.advance(1000);
+  await syncStars(phone.engine, USER, ['bench', 'curl', 'pull-up']);
+  await drain(phone.engine, phone.clock);
+  assert.equal(server.size, 3);
+  assert.equal(server.get(`${USER}/pull-up`)?.deleted_at, null);
+  // A new device gets the live stars.
+  const tablet = setup({ db });
+  await tablet.engine.pull(TABLES.favorites);
+  assert.deepEqual((await starredExercises(tablet.engine, USER)).sort(), ['bench', 'curl', 'pull-up']);
+  assert.equal((await tablet.engine.row(TABLES.favorites, favoriteId(USER, 'bench')))?.exercise_id, 'bench');
+});
+
+test('s7: an exercise is always picked into session_exercises before its first set row', async () => {
+  const { db, clock, engine } = setup({ online: false });
+  await engine.start();
+  const session = newId();
+  await saveWorkoutInProgress(engine, USER, {
+    id: session, day: '2026-12-08', name: '', groups: ['Chest'], startedAt: clock.now(), currentExercise: '',
+    sets: { bench: [{ weight: 60, unit: 'kg', reps: 10, done: true }] },
+  });
+  // A swap mid-workout: a set logged for an exercise that is not in the session yet.
+  await logPickedSet(engine, USER, { sessionId: session, exerciseId: 'dip', setNumber: 1, weight: 0, unit: 'kg', reps: 12 });
+  const order = (await engine.outbox.all()).map((c) => `${c.table}:${String(c.row?.exercise_id ?? c.row?.status ?? '')}`);
+  assert.deepEqual(order, ['workout_sessions:in_progress', 'session_exercises:bench', 'set_logs:bench', 'session_exercises:dip', 'set_logs:dip']);
+  assert.equal((await engine.row(TABLES.sessionExercises, sessionExerciseId(session, 'dip')))?.position, 1);
+  // The fake server checks the foreign keys the real one has: a set row needs its session and its exercise.
+  const sent: string[] = [];
+  const realFrom = db.from.bind(db);
+  db.from = ((name: string) => {
+    sent.push(name);
+    return realFrom(name);
+  }) as never;
+  await engine.setOnline(true);
+  await drain(engine, clock);
+  assert.ok(sent.indexOf('session_exercises') < sent.indexOf('set_logs'), 'the pick reaches the server before the set');
+  assert.equal(db.table(TABLES.setLogs).size, 2);
+  // Logging again for an exercise already picked adds no second pick.
+  await logPickedSet(engine, USER, { sessionId: session, exerciseId: 'dip', setNumber: 2, weight: 0, unit: 'kg', reps: 10 });
+  assert.equal((await engine.outbox.all()).filter((c) => c.table === TABLES.sessionExercises).length, 0);
+});
+
+test('s7: sets keep their order, removed sets are marked removed, a checked set keeps its time, swaps stay', async () => {
+  const { db, clock, engine } = setup();
+  const session = newId();
+  const base = { id: session, day: '2026-12-08', name: 'Push', groups: ['Chest'], startedAt: clock.now(), currentExercise: 'bench' };
+  const set = (weight: number, done = false) => ({ weight, unit: 'lb' as const, reps: 8, done });
+  await saveWorkoutInProgress(engine, USER, { ...base, order: ['bench', 'fly'], now: clock.now(), sets: { bench: [set(135, true), set(145), set(155)], fly: [set(30)] } });
+  await drain(engine, clock);
+  const firstTime = db.table(TABLES.setLogs).get(setId(session, 'bench', 1))?.logged_at;
+  assert.ok(firstTime, 'a checked set has a time');
+  clock.advance(60_000);
+  // One fewer set on bench, fly swapped out for dip with a checked set on fly kept.
+  await saveWorkoutInProgress(engine, USER, {
+    ...base, order: ['bench', 'dip'], swappedOut: ['fly'], now: clock.now(),
+    sets: { bench: [set(135, true), set(145, true)], fly: [set(30, true)], dip: [set(0)] },
+  });
+  await drain(engine, clock);
+  const server = db.table(TABLES.setLogs);
+  assert.equal(server.get(setId(session, 'bench', 1))?.logged_at, firstTime, 'the first checked set keeps its time');
+  assert.notEqual(server.get(setId(session, 'bench', 2))?.logged_at, firstTime, 'a newly checked set gets the time it was checked');
+  assert.ok(server.get(setId(session, 'bench', 3))?.deleted_at, 'the third bench set is marked removed');
+  assert.equal(server.get(setId(session, 'fly', 1))?.done, true, 'the swapped-out exercise keeps its checked set');
+  const picks = db.table(TABLES.sessionExercises);
+  assert.equal(picks.get(`${session}/fly`)?.swapped_out, true);
+  assert.equal(picks.get(`${session}/fly`)?.deleted_at, null, 'a swapped-out exercise is not removed (its sets count)');
+  assert.equal(picks.get(`${session}/dip`)?.position, 1);
+  // Saving the same state again sends nothing.
+  await saveWorkoutInProgress(engine, USER, {
+    ...base, order: ['bench', 'dip'], swappedOut: ['fly'], now: clock.now() + 5000,
+    sets: { bench: [set(135, true), set(145, true)], fly: [set(30, true)], dip: [set(0)] },
+  });
+  assert.deepEqual((await engine.outbox.all()).map((c) => c.table), ['workout_sessions'], 'only the session row is written again');
+  // Another device (after a sign-in pull) rebuilds the same workout.
+  const tablet = setup({ db });
+  await tablet.engine.pull(TABLES.workoutInProgress);
+  await tablet.engine.pull(TABLES.sessionExercises);
+  await tablet.engine.pull(TABLES.setLogs);
+  const pulled = await workoutInProgress(tablet.engine, USER);
+  const back = await workoutOnDevice(tablet.engine, pulled as Row);
+  assert.deepEqual(back.order, ['bench', 'dip']);
+  assert.deepEqual(back.swappedOut, ['fly']);
+  assert.equal(back.name, 'Push');
+  assert.equal(back.currentExercise, 'bench');
+  assert.deepEqual(back.sets.bench.map((s) => [s.weight, s.done]), [[135, true], [145, true]], 'removed sets are not brought back');
+  assert.equal(back.startedAt, base.startedAt);
+});
+
+test('s7: history reads finished workouts page by page, newest first, one line per exercise', async () => {
+  const sessions: HistorySession[] = [];
+  // 45 finished workouts, newest first: day 2026-12-07 back. Each has bench; every 10th also has squat.
+  for (let i = 0; i < 45; i++) {
+    const day = new Date(Date.parse('2026-12-07T00:00:00Z') - i * 86_400_000).toISOString().slice(0, 10);
+    const sets: (DoneSet & { id: string })[] = [
+      { id: `a${i}`, exercise_id: 'bench', set_number: 1, weight: 100 + i, unit: 'lb', reps: 8, done: true },
+      { id: `b${i}`, exercise_id: 'bench', set_number: 2, weight: 110 + i, unit: 'lb', reps: 6, done: true },
+      { id: `c${i}`, exercise_id: 'bench', set_number: 3, weight: 200, unit: 'lb', reps: 1, done: false },
+    ];
+    if (i % 10 === 9) sets.push({ id: `d${i}`, exercise_id: 'squat', set_number: 1, weight: 100, unit: 'kg', reps: 5, done: true, half: true });
+    if (i === 30) sets.push({ id: 'e', exercise_id: 'curl', set_number: 1, weight: 20, unit: 'kg', reps: 10, done: true });
+    sessions.push({ id: `s${i}`, day, status: 'finished', set_logs: sets, session_exercises: i === 30 ? [{ exercise_id: 'curl', deleted_at: '2026-01-01' }] : [] });
+  }
+  const asked: [number, number][] = [];
+  const fetchPage = async (from: number, to: number) => {
+    asked.push([from, to]);
+    return { data: sessions.slice(from, to + 1), error: null };
+  };
+  const first = await loadHistory(fetchPage, { today: '2026-12-08', pageSize: 20, want: 2 });
+  assert.ok(first.ok);
+  assert.deepEqual(asked, [[0, 19]], 'two exercises found on the first page: one read');
+  assert.deepEqual(first.items.map((h) => h.exerciseId), ['bench', 'squat']);
+  assert.deepEqual(first.items.map((h) => h.daysAgo), [1, 10]);
+  const bench = first.items[0];
+  assert.equal(bench.sets, 2, 'only checked sets count');
+  assert.equal(bench.weight, 110, 'the heaviest checked set');
+  assert.equal(bench.reps, 6);
+  assert.equal(bench.unit, 'lb');
+  assert.equal(first.items[1].sets, 0.5, 'a half set counts 0.5');
+  assert.equal(first.items[1].kg, 100);
+  assert.equal(first.more, true);
+  // The next pages carry on from there, without repeating exercises; curl was removed from its workout.
+  const seen = new Set(first.items.map((h) => h.exerciseId));
+  const rest = await loadHistory(fetchPage, { today: '2026-12-08', pageSize: 20, want: 10, startPage: first.nextPage, seen });
+  assert.ok(rest.ok);
+  assert.deepEqual(asked.slice(1), [[20, 39], [40, 59]]);
+  assert.deepEqual(rest.items, [], 'nothing new: bench and squat already listed, curl does not count');
+  assert.equal(rest.more, false, 'the last page was short');
+  const failed = await loadHistory(async () => ({ data: null, error: { message: 'offline' } }), { today: '2026-12-08' });
+  assert.deepEqual(failed, { ok: false, error: 'offline' });
+  assert.equal(daysBetween('2026-11-30', '2026-12-08'), 8);
+});
+
+test('s7: last time, compare with last and records map from the server functions', () => {
+  const last = lastTimeFromRows([
+    { day: '2026-12-01', set_number: 1, weight: 60, unit: 'kg', reps: 10 },
+    { day: '2026-12-01', set_number: 2, weight: 70, unit: 'kg', reps: 8 },
+    { day: '2026-12-01', set_number: 3, weight: 70, unit: 'kg', reps: 6, half: true },
+  ]);
+  assert.deepEqual(last, { sets: 2.5, reps: 8, weight: 70, unit: 'kg', kg: 70, day: '2026-12-01' });
+  assert.equal(lastTimeFromRows([]), undefined);
+  const compared = compareFromRows([
+    { exercise_id: 'bench', set_number: 1, weight: 135, unit: 'lb', reps: 8, prev_session_id: 's0', prev_weight: 130, prev_unit: 'lb', prev_reps: 8 },
+    { exercise_id: 'fly', set_number: 1, weight: 30, unit: 'lb', reps: 12, prev_session_id: null, prev_weight: null, prev_unit: null, prev_reps: null },
+  ]);
+  assert.deepEqual(compared[0].prev, { sessionId: 's0', weight: 130, unit: 'lb', reps: 8 });
+  assert.equal(compared[1].prev, null);
+  assert.deepEqual(recordsFromRows([{ kind: 'heaviest', scope: 'best_ever', value: '140', previous_best: '135', unit: 'lb' }]), [
+    { kind: 'heaviest', scope: 'best_ever', value: 140, previousBest: 135, unit: 'lb' },
+  ]);
+});
+
+test('integrate: a set_logs pull brings down only the signed-in person\'s rows, never a friend\'s', async () => {
+  const db = new FakeDb();
+  const FRIEND = '22222222-2222-4222-8222-222222222222';
+  db.table('set_logs').set('a', { id: 'a', user_id: USER, done: true, updated_at: '2026-12-08T10:00:00Z' });
+  db.table('set_logs').set('b', { id: 'b', user_id: FRIEND, done: true, updated_at: '2026-12-08T10:00:01Z' });
+  db.table('exercise_comments').set('c', { id: 'c', user_id: FRIEND, updated_at: '2026-12-08T10:00:02Z' });
+  const transport = new SupabaseTransport(db as never, () => USER);
+  const sets = await transport.pull('set_logs', '');
+  assert.ok(sets.ok);
+  assert.deepEqual(sets.rows.map((r) => r.id), ['a']);
+  // Comments are public on an exercise: everyone's come down.
+  const comments = await transport.pull('exercise_comments', '');
+  assert.ok(comments.ok);
+  assert.equal(comments.rows.length, 1);
+  // With the default, the user id comes from the client's own session.
+  const withSession = Object.assign(db, { auth: { getSession: async () => ({ data: { session: { user: { id: FRIEND } } } }) } });
+  const friendView = await new SupabaseTransport(withSession as never).pull('set_logs', '');
+  assert.ok(friendView.ok);
+  assert.deepEqual(friendView.rows.map((r) => r.id), ['b']);
 });
