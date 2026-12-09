@@ -37,13 +37,39 @@ MUSCLES = {
 }
 
 
-# The still picture is drawn from three quarters (between Front and Side) unless a machine or cable tower would hide the body.
+# The still picture is drawn from three quarters (between Front and Side) unless a machine or cable tower would hide the
+# body, or (GYM-239 reviews in /home/claude/wt/top50-reviews) another angle reads more clearly in a small row.
 STILL_VIEW = {
     'cable-kneeling-glute-kickback': 'side',
     'sled-45-degrees-leg-press': 'side',
     'cable-low-seated-row': 'side',
     'cable-pushdown': 'side',
-    'barbell-hip-thrust-inside-rack': 'side',
+    'ez-barbell-curl': 'front',  # from three quarters a plate covers the torso and near forearm
+    'one-arm-dumbbell-row': 'side',  # from three quarters the rowing arm is behind the torso and bench
+    'barbell-full-squat': 'front',  # the bottom of the squat with nothing in front of the body
+}
+
+# The still moment, where the peak of the main muscles is not the clearest picture (GYM-239 reviews).
+STILL_AT = {
+    'bench-dip': 2.75,  # the bottom of the dip; the peak caught the arms almost straight
+    'barbell-full-squat': 3.0,  # the bottom of the squat
+    'dumbbell-lunge': 2.8,  # the deepest point
+    'dumbbell-goblet-squat': 3.0,  # the bottom
+    'russian-twist': 0.5,  # the clean leaned back setup, until the model's twist is fixed (the turns side bend)
+}
+
+# Muscle changes over the library meta, each from a cited source in the GYM-239 reviews: (main, helpers).
+MUSCLES_OVERRIDE = {
+    # Same movement as the bench press, which lists them as main; anterior deltoid and triceps activity match the
+    # bench press (Muyor et al. 2023, J Hum Kinet 87:23-34).
+    'lever-chest-press': (['Chest', 'Front shoulders', 'Triceps'], ['Serratus']),
+    # The 45 degree Roman chair gave the highest biceps femoris activity of the three hinges tested
+    # (J Sports Sci Med 2021, https://pmc.ncbi.nlm.nih.gov/articles/PMC8057707).
+    'hyperextension': (['Lower back', 'Glutes', 'Hamstrings'], ['Inner thighs']),
+    # NASM lists quadriceps and glutes as the primary movers (https://www.nasm.org/resource-center/exercise-library/leg-press).
+    'sled-45-degrees-leg-press': (['Quads', 'Glutes'], ['Inner thighs', 'Hamstrings']),
+    # Gluteus medius about 58 percent MVIC in the bridge (Lehecka et al. 2017, IJSPT 12(4)).
+    'glute-bridge': (['Glutes'], ['Hamstrings', 'Side glutes', 'Inner thighs']),
 }
 
 
@@ -80,6 +106,9 @@ def main():
                     peaks.append(max(curve, key=lambda point: point[1])[0])
             peaks.sort()
             still = round(float(peaks[len(peaks) // 2]), 2) if peaks else round(float(meta['timeline']['duration']) / 2, 2)
+            still = STILL_AT.get(slug, still)
+            if slug in MUSCLES_OVERRIDE:
+                main_, helpers = MUSCLES_OVERRIDE[slug]
             rows.append({
                 'slug': slug,
                 'name': index[slug],

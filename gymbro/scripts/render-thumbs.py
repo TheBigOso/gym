@@ -4,9 +4,11 @@ Opens scripts/thumbs/render.html in headless Chrome, which loads assets/models/<
 the exercise's stillAt moment from src/data/top50.json, and draws it from three quarters (or the stillView in top50.json) on the app's
 surface colour. Writes:
   assets/exercises/<slug>.webp   256 x 256 WebP still pictures (drawn at 640, cropped to what is in the picture)
-  src/data/top50-frames.json     the box around the whole movement (min and max corners, in metres), the clip length and
-                                 the Front, Side and Back camera angles worked out from the body (see bodyViews),
-                                 so the app player frames each model the same way without measuring on the phone.
+  src/data/top50-frames.json     the box around the whole movement (min and max corners, in metres; built from the body and
+                                 what it moves, with fixed equipment only near them), the clip length, the Front, Side and
+                                 Back camera angles worked out from the body (see bodyViews) and, per angle, the parts that
+                                 stand in front of the body and are drawn see-through (seeThrough), so the app player
+                                 frames each model the same way without measuring on the phone.
 Run from gymbro/ (under the shared lock):
   flock -o /tmp/gym-heavy.lock python3 scripts/render-thumbs.py [slug ...]
 """
@@ -21,12 +23,15 @@ BACKGROUND = '#121212'  # colors.surface, the colour of an exercise row
 PORT = int(os.environ.get('THUMB_PORT', '8297'))
 
 
-def crop(webp):
-    """Crops to a square around everything that is not background, with a margin, and saves a SIZE x SIZE WebP."""
+def crop(webp, rect):
+    """Crops to a square around everything that is not background inside the frame box (rect, 0 to 1 of the picture;
+    a tall tower or rack outside the box does not widen it), with a margin, and saves a SIZE x SIZE WebP."""
     im = Image.open(io.BytesIO(webp)).convert('RGB')
     bg = Image.new('RGB', im.size, BACKGROUND)
     diff = ImageChops.difference(im, bg).convert('L').point(lambda v: 255 if v > 18 else 0)
-    box = diff.getbbox() or (0, 0, im.width, im.height)
+    inside = Image.new('L', im.size, 0)
+    inside.paste(255, tuple(round(v * n) for v, n in zip(rect, (im.width, im.height, im.width, im.height))))
+    box = ImageChops.multiply(diff, inside).getbbox() or (0, 0, im.width, im.height)
     cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     side = max(box[2] - box[0], box[3] - box[1]) * 1.12
     side = min(max(side, im.width * 0.35), im.width)
@@ -68,13 +73,16 @@ async def main(only):
             if only and r['slug'] not in only:
                 continue
             res = await pg.evaluate('a => window.renderStill(a)', {'slug': r['slug'], 'size': SIZE, 'stillAt': r['stillAt'], 'stillView': r['stillView'], 'background': BACKGROUND})
-            data = crop(base64.b64decode(res['url'].split(',', 1)[1]))
+            data = crop(base64.b64decode(res['url'].split(',', 1)[1]), res['rect'])
             with open(os.path.join(out, f"{r['slug']}.webp"), 'wb') as f:
                 f.write(data)
             v = res['views']
             frames[r['slug']] = {'min': res['box']['min'], 'max': res['box']['max'], 'clipSeconds': round(res['clip']['duration'], 3),
                                  'lying': v['lying'], 'views': {k: v[k] for k in ('front', 'side', 'back')}}
-            print(r['slug'], len(data), 'bytes', res['box'], v, res['triangles'], 'triangles', flush=True)
+            see = {k: res['seeThrough'][k] for k in ('front', 'side', 'back') if res['seeThrough'][k]}
+            if see:
+                frames[r['slug']]['seeThrough'] = see
+            print(r['slug'], len(data), 'bytes', res['box'], 'see-through', res['seeThrough'], flush=True)
         await b.close()
     httpd.shutdown()
     with open(frames_path, 'w') as f:

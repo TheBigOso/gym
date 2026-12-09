@@ -27,13 +27,15 @@ export type TopExercise = {
   stillAt: number;
   stillView: string;
 };
-/** The box around the whole movement in metres, and the three camera angles worked out from the body. */
+/** The box around the body and what it moves, in metres, and the three camera angles worked out from the body. */
 export type ModelFrame = {
   min: [number, number, number];
   max: [number, number, number];
   clipSeconds: number;
   lying: boolean;
   views: { front: ViewAngle; side: ViewAngle; back: ViewAngle };
+  /** Per angle, the parts (mesh ids) that stand in front of the body and are drawn see-through: a tower, an upright, a plate. */
+  seeThrough?: { front?: string[]; side?: string[]; back?: string[] };
 };
 
 export const top50 = rowsJson as TopExercise[];

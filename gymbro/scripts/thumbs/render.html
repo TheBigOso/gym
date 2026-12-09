@@ -63,6 +63,59 @@ function bodyViews(root) {
   };
 }
 
+
+/** The parts of a model, sorted the way the framing and see-through rules need them (src/workout/model-player.tsx uses the same ids). */
+function under(o, name) { for (let p = o; p; p = p.parent) if (p.name === name) return true; return false; }
+/** A cable line from a handle to its pulley (named <handle>_line0, _line1 ...). */
+function isLine(o) { for (let p = o; p; p = p.parent) if (p.name.includes('_line')) return true; return false; }
+/**
+ * A stable id for each mesh that is not the body: its own name, or the nearest named group and the mesh's place in it
+ * ("barbell.3" is the fourth mesh of the barbell). The player finds the same meshes with the same rule (seeThroughId).
+ */
+function meshIds(root) {
+  const ids = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh) return;
+    if (o.name) { ids.set(o, o.name); return; }
+    let group = o.parent;
+    while (group && !group.name) group = group.parent;
+    const list = [];
+    group.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.name) list.push(m); });
+    ids.set(o, `${group.name}.${list.indexOf(o)}`);
+  });
+  return ids;
+}
+
+// How far the fixed equipment may reach past the body and what it moves before the framing stops following it.
+const MARGIN = 0.25;
+// Points on the body the see-through rule looks at: joints and the middle of each limb.
+const JOINTS = ['head', 'neck_01', 'spine_02', 'spine_04', 'pelvis'];
+const SIDED = ['upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot'];
+const LIMBS = [['upperarm', 'lowerarm'], ['lowerarm', 'hand'], ['thigh', 'calf'], ['calf', 'foot']];
+function bodyPoints(root) {
+  const at = (name) => { const o = root.getObjectByName(name); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+  const out = JOINTS.map(at);
+  for (const s of ['_l', '_r']) {
+    for (const j of SIDED) out.push(at(j + s));
+    for (const [a, b] of LIMBS) { const p = at(a + s), q = at(b + s); if (p && q) out.push(p.add(q).multiplyScalar(0.5)); }
+  }
+  const pelvis = at('pelvis'), neck = at('neck_01');
+  if (pelvis && neck) out.push(pelvis.add(neck).multiplyScalar(0.5));
+  return out.filter(Boolean);
+}
+// A part that stands between the camera and at least this share of the body points (over the whole clip) is drawn see-through in that view.
+const BLOCKS = 0.12;
+const SEE_THROUGH_OPACITY = 0.25;
+
+function seeThrough(mesh) {
+  mesh.userData.solid ??= mesh.material;
+  if (!mesh.userData.ghost) {
+    mesh.userData.ghost = mesh.material.clone();
+    Object.assign(mesh.userData.ghost, { transparent: true, opacity: SEE_THROUGH_OPACITY, depthWrite: false });
+  }
+  mesh.material = mesh.userData.ghost;
+}
+
 window.renderStill = async function ({ slug, size, stillAt, stillView, background }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
@@ -87,32 +140,94 @@ window.renderStill = async function ({ slug, size, stillAt, stillView, backgroun
   const mixer = new THREE.AnimationMixer(gltf.scene);
   const clip = gltf.animations[0];
   mixer.clipAction(clip).play();
-  // The framing covers the whole movement, so the camera never needs to move while it plays.
-  const box = new THREE.Box3();
+  // The framing covers the whole movement, so the camera never needs to move while it plays. It is built from the body
+  // and what it moves (bar, dumbbells, handle); fixed equipment (everything under Props) and cable lines count only
+  // where they come within MARGIN of those, so a tall cable tower or rack never shrinks the body.
+  const ids = meshIds(gltf.scene);
   const meshes = [];
   gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const isFixed = (m) => under(m, 'Props') || isLine(m);
+  const core = new THREE.Box3(), fixed = new THREE.Box3(), whole = new THREE.Box3();
   const samples = 16;
+  const pointsAt = [];
   for (let i = 0; i <= samples; i++) {
     mixer.setTime((clip.duration * i) / samples);
     gltf.scene.updateMatrixWorld(true);
     for (const m of meshes) {
-      if (m.isSkinnedMesh) { m.computeBoundingBox(); const b = m.boundingBox.clone().applyMatrix4(m.matrixWorld); box.union(b); }
-      else { box.expandByObject(m); }
+      let b;
+      if (m.isSkinnedMesh) { m.computeBoundingBox(); b = m.boundingBox.clone().applyMatrix4(m.matrixWorld); }
+      else b = new THREE.Box3().setFromObject(m);
+      whole.union(b);
+      (isFixed(m) && !m.isSkinnedMesh ? fixed : core).union(b);
     }
   }
+  const reach = core.clone().expandByScalar(MARGIN);
+  const box = core.clone();
+  if (!fixed.isEmpty()) {
+    // Each fixed part on its own, cut to the reach, so a far tower adds nothing and a near bench counts in full.
+    for (const m of meshes) {
+      if (!isFixed(m) || m.isSkinnedMesh) continue;
+      const b = new THREE.Box3();
+      for (let i = 0; i <= samples; i += samples / 4) {
+        mixer.setTime((clip.duration * i) / samples);
+        gltf.scene.updateMatrixWorld(true);
+        b.union(new THREE.Box3().setFromObject(m));
+      }
+      const cut = b.intersect(reach);
+      if (!cut.isEmpty()) box.union(cut);
+    }
+  }
+  box.min.y = Math.max(box.min.y, whole.min.y);
+
+  // See-through: for each angle, any part that stands between the camera and the body (towers, uprights, plates) for
+  // at least BLOCKS of the body points over the clip is drawn see-through in that angle, in the player and the still.
+  const parts = meshes.filter((m) => !m.isSkinnedMesh && !isLine(m) && !under(m, 'wall'));
+  const viewsAt = (() => { mixer.setTime(stillAt); gltf.scene.updateMatrixWorld(true); return bodyViews(gltf.scene); })();
+  if (!viewsAt) throw new Error(`${slug}: the hip, pelvis or neck bone is missing`);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+  const ray = new THREE.Raycaster();
+  const blocked = {};
+  for (const name of ['front', 'side', 'back', 'threeQuarter']) {
+    place(cam, box, viewsAt[name].yaw, viewsAt[name].pitch, 1);
+    const counts = new Map();
+    let rays = 0;
+    for (let i = 0; i <= 12; i++) {
+      mixer.setTime((clip.duration * i) / 12);
+      gltf.scene.updateMatrixWorld(true);
+      for (const p of bodyPoints(gltf.scene)) {
+        const dir = p.clone().sub(cam.position);
+        const far = dir.length() - 0.06;
+        ray.set(cam.position, dir.normalize());
+        ray.far = far;
+        rays++;
+        const hit = new Set(ray.intersectObjects(parts, false).map((h) => ids.get(h.object)));
+        for (const id of hit) counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+    blocked[name] = [...counts].filter(([, n]) => n / rays >= BLOCKS).map(([id]) => id).sort();
+  }
+  for (const m of parts) if (blocked[stillView].includes(ids.get(m))) seeThrough(m);
   mixer.setTime(stillAt);
   gltf.scene.updateMatrixWorld(true);
-  const views = bodyViews(gltf.scene);
-  if (!views) throw new Error(`${slug}: the hip, pelvis or neck bone is missing`);
+  const views = viewsAt;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
   place(camera, box, views[stillView].yaw, views[stillView].pitch, 1);
   renderer.render(scene, camera);
+  // Where the frame box lands in the picture, so the crop never widens to equipment outside it.
+  const rect = [1, 1, 0, 0];
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+    const x = (p.x + 1) / 2, y = (1 - p.y) / 2;
+    rect[0] = Math.min(rect[0], x); rect[1] = Math.min(rect[1], y); rect[2] = Math.max(rect[2], x); rect[3] = Math.max(rect[3], y);
+  }
   const url = renderer.domElement.toDataURL('image/png');
   const tris = meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3), 0);
   renderer.dispose();
   return {
     url,
     views,
+    seeThrough: blocked,
+    rect: rect.map((v) => Math.min(1, Math.max(0, v))),
     clip: { name: clip.name, duration: clip.duration },
     box: { min: box.min.toArray().map((v) => Math.round(v * 100) / 100), max: box.max.toArray().map((v) => Math.round(v * 100) / 100) },
     triangles: Math.round(tris),
