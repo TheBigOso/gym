@@ -305,6 +305,73 @@
         148.5,
         95.4
       ]
+    },
+    {
+      "id": "machine_handles",
+      "kind": "lever_machine",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "pivot": [
+          -11.5,
+          133.5,
+          20.2
+        ],
+        "end": [
+          35.4,
+          101.7,
+          27
+        ],
+        "endKind": "handles",
+        "endSize": [
+          20,
+          1.5
+        ],
+        "endRot": [
+          -106,
+          0,
+          0
+        ],
+        "follow": {
+          "joints": [
+            "shoulder_r",
+            "elbow_r"
+          ],
+          "t": 1.3296,
+          "off": -2.229
+        },
+        "range": [
+          -74,
+          4
+        ],
+        "pads": [],
+        "frame": {
+          "x": 20.5
+        },
+        "axis": "x"
+      },
+      "size": [
+        90.8,
+        148.5,
+        84
+      ]
+    },
+    {
+      "id": "hand_on_machine_r",
+      "kind": "lever_machine",
+      "attach": {
+        "joint": "wrist_r"
+      }
+    },
+    {
+      "id": "hand_on_machine_l",
+      "kind": "lever_machine",
+      "attach": {
+        "joint": "wrist_l"
+      }
     }
   ],
   "contacts": [

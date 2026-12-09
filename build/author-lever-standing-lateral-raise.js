@@ -32,13 +32,36 @@ const mk = (range) => G3.fmachine({ pivot: [r1(S[0] - 14), r1(S[1]), r1(S[2])], 
   pads: [{ c: [r1(fx + 4), r1(cy), 0], size: [8, 30, 30], kind: 'box', post: true }], frame: { x: r1(fx + 28) } });
 const M1 = mk([-179, 179]), A1 = r1(G3.frAngleOf(M1, L.fk(at(EL1), st.contacts), 'r'));
 const M = mk(G3.rangeOf(0, A1, 4));
+// handles (GYM-242): a vertical handle on each lever arm just in front of the hand, the hands closed round it in a neutral
+// grip. Drawn as a second lever on the same axle (endKind 'handles'): its arm drops from the hub to below the elbow and
+// runs forward under the forearm to the handle, whose centre sits HDROP cm below the fist's grip point so the bar of the
+// arm clears the hand. It follows a point on the upper arm, so it turns exactly with the pad lever and the arm.
+const HDROP = 8, HLEN = 20, g0 = EQ.gripPoint(W0, 'r', 'handle'), hax = g0.ax[1] < 0 ? V.scale(g0.ax, -1) : g0.ax; // hax: up the handle
+const hEnd = V.sub(g0.p, V.scale(hax, HDROP)).map(r1);
+// follow point (frontal plane only matters for the angle): solve t, off so shoulder + t (elbow - shoulder) + off * n hits hEnd
+const fe = W0.elbow_r.p, fdy = fe[1] - S[1], fdz = fe[2] - S[2], fn = Math.hypot(fdy, fdz), nY = fdz / fn, nZ = -fdy / fn;
+const ry = hEnd[1] - S[1], rz = hEnd[2] - S[2], det = fdy * nZ - fdz * nY, ht = (ry * nZ - rz * nY) / det, hoff = (fdy * rz - fdz * ry) / det;
+const hRot = [r1((Math.atan2(-hax[1], hax[2]) * 180) / Math.PI), r1((Math.asin(hax[0]) * 180) / Math.PI), 0];
+const MH = G3.fmachine({ id: 'machine_handles', pivot: M.P.pivot, end: hEnd, endKind: 'handles', endSize: [HLEN, 1.5], endRot: hRot,
+  follow: { joints: ['shoulder_r', 'elbow_r'], t: +ht.toFixed(4), off: +hoff.toFixed(3) }, range: M.P.range, pads: [], frame: { x: M.P.frame.x } });
 // path f = 0 turnaround (arms up) ... 1 start (arms down)
 const path = []; for (let i = 0; i <= N; i++) { const f = i / N; path.push({ f, pose: at(EL1 + (EL0 - EL1) * f) }); }
 const { poses, keyframes } = CH.repKeys(path, CH.phaseT(meta), null);
 const ex = H.module_(meta, st.contacts, poses, keyframes);
-ex.props = [M.prop];
+ex.props = [M.prop, MH.prop, { id: 'hand_on_machine_r', kind: 'lever_machine', attach: { joint: 'wrist_r' } }, { id: 'hand_on_machine_l', kind: 'lever_machine', attach: { joint: 'wrist_l' } }];
 const rep = G3.frTrack(ex, M, { planted: ['leg_r', 'leg_l'] });
 GL.gate('lever-standing-lateral-raise', rep, { maxOffArc: 0.6 });
+// handle lever: its end stays on the fist's grip line and its forward bar clears the arm through the loop
+let hOff = 0, hClear = 1e9, hAt = null;
+for (let k = 0; k <= 60; k++) {
+  const W = L.fk(at(EL0 + ((EL1 - EL0) * k) / 60), st.contacts), a = G3.frAngleOf(MH, W, 'r'), e = G3.frEnd(MH, 'r', a), g = EQ.gripPoint(W, 'r', 'handle');
+  const ax = g.ax[1] < 0 && k === 0 ? V.scale(g.ax, -1) : g.ax, gd = V.sub(e, g.p), along = V.dot(gd, ax);
+  hOff = Math.max(hOff, V.len(V.sub(gd, V.scale(ax, along))));
+  const rot = (p) => G3.frEnd({ ...MH, P: { ...MH.P, end: p } }, 'r', a), riserA = rot([MH.P.pivot[0], hEnd[1], hEnd[2]]);
+  const c = EQ.segmentClear(W, riserA, e, 2.2, { skip: /^(hand|thumb)_/, n: 24 }); if (c.d < hClear) { hClear = c.d; hAt = c.id; }
+}
+console.log(`  handles: end off the grip line ${hOff.toFixed(2)} cm, arm bar clear of the body ${hClear.toFixed(2)} cm (${hAt})`);
+if (hOff > 0.6 || hClear < 0.3) { console.error('FAIL: handle lever off the hand or through the arm'); process.exitCode = 1; }
 C.limits(ex.poses);
 const Wd = L.fk(poses.top, st.contacts), Wu = L.fk(poses.bottom, st.contacts), set = H.setKin(ex), d = G3.deg;
 const abd = (W) => V.angle(V.sub(W.elbow_r.p, W.shoulder_r.p), [0, -1, 0]);
