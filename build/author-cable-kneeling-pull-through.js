@@ -57,7 +57,12 @@ const keys = K.seq((f) => K.mirrorArm(K.setArm(bodyAt(f, f), 'r', ARM)), 12);
 const Wb = L.fk(keys[0], contacts), Wt = L.fk(keys[keys.length - 1], contacts);
 const ANCHOR = [r1(Wb.knee_r.p[0] - 110), 12, 0];
 const ropeItem = (W) => { const r = B.ropeClear(W, ANCHOR); return { d: r.d, id: r.id }; };
-const ex = K.assemble(meta, contacts, keys, [{ id: 'mat', kind: 'mat', center: [-20, 0, 0], size: [120, 0.6, 70] }, K.tower(ANCHOR, [-12, 0]), K.rope(ANCHOR)], {});
+// GYM-242: a mat (62 cm wide) under the knees and shins, from just behind the toes to 40 cm in front of the knees (no
+// longer, so it does not widen the framing), drawn as a plain floor box so it is part of the exported model (a 'mat' prop
+// is drawn only by the player page, not in the GLB); colour of the player's mat
+const toeX = Math.min(Wb.toe_r.p[0], Wt.toe_r.p[0]) - 12, matX = kneeX0 + 40;
+const MAT = { id: 'mat', kind: 'box', center: [r1((toeX + matX) / 2), 0, 0], size: [r1(matX - toeX), 0.6, 62], color: '#2f4d55' };
+const ex = K.assemble(meta, contacts, keys, [MAT, K.tower(ANCHOR, [-12, 0]), K.rope(ANCHOR)], {});
 const rep = K.check(ID, ex, { minLine: 0.5, width: true, items: [ropeItem] });
 const tilt = (W) => V.angle(V.sub(W.hip_r.p, W.knee_r.p), [0, 1, 0]);
 K.fill(ex, {

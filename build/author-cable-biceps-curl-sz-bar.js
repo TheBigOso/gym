@@ -83,3 +83,17 @@ set('Grip', 'setup', `SZ bar, angled grips ${Math.round(bb.width)} cm apart`); s
 set('Trunk', 'setup', `Upright, knees ${d(H.kneeOf(Wb, 'r'))}`); set('Trunk', 'peak', 'Unchanged (still)');
 set('Tempo', 'setup', 'Arms long 0.5 s'); set('Tempo', 'peak', '1.2 s up, 0.3 s squeeze, 2.4 s down');
 console.log(`${ID}: wrote ${L.write(ex)}\n  bottom flex ${BOTTOM} keys ${JSON.stringify(err)}\n  elbow ${elbow.map(r1)} shoulder ${JSON.stringify(poses.top.ch.shoulder_r)}\n  bar bottom ${bb.c.map(r1)} top ${bt.c.map(r1)} anchor ${ANCHOR}\n  ${JSON.stringify(rep)}\n  barClear ${JSON.stringify(barClr)} drift ${drift.toFixed(3)}`);
+
+// GYM-242: close the grip. The player wraps a thumb round a held bar only on a hand with arm IK weight, and only then moves
+// the hand onto the solved (mirrored, so level) grip point. Each gripping hand gets an arm contact whose chain is only the
+// hand tip, with its target at the wrist: the solved arm, wrist and grip stay exactly as authored, the thumb closes round
+// the handle and both hands sit at the same height. The held item sits in the curled fingers (attach.offset in the hand
+// frame: toward the fingers, out of the palm, little-finger side) instead of the heel of the palm.
+const gripHands = (e, sides = ['r', 'l'], offset = [9.5, 3, 0]) => {
+  const legs = e.contacts.filter((c) => !/^arm_/.test(c.id));
+  for (const s of sides) e.contacts.push({ id: `arm_${s}`, label: `${s === 'r' ? 'Right' : 'Left'} hand grip`, chain: [`handtip_${s}`, `handtip_${s}`, `handtip_${s}`], pole: [0, 1, 0] });
+  for (const k in e.poses) { const W = L.fk(e.poses[k], legs); e.poses[k].ik = e.poses[k].ik || {}; for (const s of sides) e.poses[k].ik[`arm_${s}`] = { target: W[`wrist_${s}`].p.map((v) => +v.toFixed(2)), weight: 1 }; }
+  for (const p of e.props) if (p.attach && p.attach.joint && /^wrist_/.test(p.attach.joint)) p.attach.offset = offset;
+  return L.write(e);
+};
+console.log('  grip:', gripHands(ex));
