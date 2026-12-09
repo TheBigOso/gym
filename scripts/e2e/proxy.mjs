@@ -1,13 +1,14 @@
-// A tiny stand-in for Supabase's gateway: one port, /auth/v1 goes to Supabase Auth and /rest/v1 to PostgREST,
-// with the same path stripping and CORS answers the hosted gateway gives a browser app. Local tests only.
+// A tiny stand-in for Supabase's gateway: one port, /auth/v1 goes to Supabase Auth, /rest/v1 to PostgREST and
+// /storage/v1 to the Storage stand-in (storage.mjs, when its port is given), with the same path stripping and
+// CORS answers the hosted gateway gives a browser app. Local tests only.
 // Node standard library only. Binds 127.0.0.1.
-// Usage: node proxy.mjs <port> <auth port> <rest port>
+// Usage: node proxy.mjs <port> <auth port> <rest port> [storage port]
 // Test hook: while the file named in E2E_BLOCK_FILE exists every request is cut off (socket destroyed), the same
 // thing a browser sees with no signal. The browser checks can also block the port themselves.
 import { existsSync } from 'node:fs';
 import http from 'node:http';
 
-const [port, authPort, restPort] = process.argv.slice(2).map(Number);
+const [port, authPort, restPort, storagePort] = process.argv.slice(2).map(Number);
 if (!port || !authPort || !restPort) {
   console.error('usage: node proxy.mjs <port> <auth port> <rest port>');
   process.exit(2);
@@ -16,6 +17,7 @@ const blockFile = process.env.E2E_BLOCK_FILE || '';
 const routes = [
   ['/auth/v1', authPort],
   ['/rest/v1', restPort],
+  ...(storagePort ? [['/storage/v1', storagePort]] : []),
 ];
 
 function cors(req) {
@@ -64,4 +66,4 @@ http
     });
     req.pipe(up);
   })
-  .listen(port, '127.0.0.1', () => console.log(`proxy on 127.0.0.1:${port} (/auth/v1 -> ${authPort}, /rest/v1 -> ${restPort})`));
+  .listen(port, '127.0.0.1', () => console.log(`proxy on 127.0.0.1:${port} (/auth/v1 -> ${authPort}, /rest/v1 -> ${restPort}, /storage/v1 -> ${storagePort || 'none'})`));

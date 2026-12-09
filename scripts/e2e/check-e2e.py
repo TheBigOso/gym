@@ -7,7 +7,8 @@ database directly to prove each step reached the server:
   4 finish, history and stats, save as a workout   5 sign out, sign in again, the data is back
   6 a second person cannot see the first person's private rows (browser and REST with their own token)
   7 friend request between the two                 8 the coach on the Free plan shows Go Pro
-  9 Delete account removes the person
+  8b Storage: a progress photo and a Pro picture, nobody else can link, delete or add files
+  9 Delete account removes the person and their files   10 an existing email, Forgot password and the email limit
 Run (stack up, export served on GYM_BASE):
     GYM_BASE=http://127.0.0.1:8244 python3 scripts/e2e/check-e2e.py [phone|tablet|desktop]
 Prints JSON with the number of checks and every failure. Screenshots of failures go to $E2E_RUN/shots.
@@ -19,7 +20,10 @@ from playwright.async_api import async_playwright
 BASE = os.environ.get('GYM_BASE', 'http://127.0.0.1:8244')
 RUN = os.environ.get('E2E_RUN', '/tmp/gym-e2e-run')
 DB = os.environ.get('E2E_DB', 'gym_e2e')
-GATEWAY = os.environ.get('E2E_GATEWAY', 'http://127.0.0.1:8240')
+# The gateway follows stack.sh's E2E_PORT_BASE (gateway = base + 0) unless E2E_GATEWAY says otherwise.
+GATEWAY = os.environ.get('E2E_GATEWAY', 'http://127.0.0.1:' + os.environ.get('E2E_PORT_BASE', '8240'))
+GW_PORT = ':' + GATEWAY.rsplit(':', 1)[1].split('/')[0]
+WEB_PORT = ':' + BASE.rsplit(':', 1)[1].split('/')[0]
 SIZES = {'phone': (390, 844), 'tablet': (1024, 768), 'desktop': (1440, 900)}
 PASSWORD = 'Str0ng!passw0rd e2e'
 T = lambda t: f'[data-testid="{t}"]'
@@ -107,8 +111,8 @@ class Person:
         self.pg.on('pageerror', lambda e: self.errors.append('page error: ' + str(e)[:300]))
         self.pg.on('console', lambda m: m.type == 'error' and not self.blocked and self.errors.append('console: ' + m.text[:300]))
         self.trace = []
-        self.pg.on('requestfinished', lambda r: ':8240/rest' in r.url and self.trace.append(f'{time.time():.2f} {r.method} {r.url[30:140]}'))
-        self.pg.on('response', lambda r: (r.status >= 400 and ':824' in r.url and ':8244' not in r.url
+        self.pg.on('requestfinished', lambda r: GW_PORT + '/rest' in r.url and self.trace.append(f'{time.time():.2f} {r.method} {r.url[30:140]}'))
+        self.pg.on('response', lambda r: (r.status >= 400 and r.url.startswith(GATEWAY.rsplit(':', 1)[0]) and WEB_PORT not in r.url
                                           and self.errors.append(f'http {r.status} {r.request.method} {r.url[:160]}')))
 
     async def close(self):
@@ -190,6 +194,9 @@ async def create(p):
     await p.tap('age-ok')
     await p.tap('create-account-submit')
     ok(await p.seen('profile-name', 10), f'{p.label}: no profile name step after Create account')
+    # The step leaves the address once the server takes over, so browser back from Home cannot reopen it (GYM-227).
+    left = await until(lambda: p.pg.evaluate("!location.search.includes('step=')"), 5)
+    ok(left, f'{p.label}: step still in the address on the name step ({await p.pg.evaluate("location.search")})')
     await p.pg.fill(T('profile-name'), p.name)
     await p.tap('profile-name-continue')
     ok(await p.on('/', 10), f'{p.label}: not on Home after the name step ({await p.path()})')
@@ -351,6 +358,45 @@ async def later_steps(a, b, state, size):
             ok(await b.on('/go-pro', 8), f'Go Pro went to {await b.path()}')
     await step('8 coach on Free shows Go Pro', s8, b)
 
+    async def s8b():
+        # Storage through the stand-in (storage.mjs): a progress photo and, once Pro, a profile picture; the first
+        # person can neither link, delete nor add files in the second person's folder.
+        await b.goto('/progress-photos')
+        await b.tap('take-photo')
+        row = await until(lambda: sql("select name from storage.objects where bucket_id = 'progress-photos' and owner = :'a0'", b.id), 10)
+        ok(row and row.startswith(b.id + '/'), f'progress photo file row {row!r}')
+        ok(row and os.path.exists(os.path.join(RUN, 'storage', 'progress-photos', row)), 'progress photo file not stored')
+        ok(await until(lambda: sql("select count(*) from progress_photos where user_id = :'a0' and storage_path = :'a1'", b.id, row or '-') == '1', 5), 'progress_photos row not on the server')
+        shown = await until(lambda: b.pg.evaluate("""() => [...document.querySelectorAll('[data-testid="today-photo"] img')].some(i => i.complete && i.naturalWidth > 0)"""), 10)
+        ok(shown, "today's photo did not load through its signed link")
+        ta = token_for(a.email)
+        st, body = http('POST', '/storage/v1/object/sign/progress-photos', ta, {'expiresIn': 60, 'paths': [row]})
+        ok(st == 200 and body and body[0].get('signedURL') is None, f'first person got a link to the second person\'s photo: {st} {str(body)[:160]}')
+        st, body = http('DELETE', '/storage/v1/object/progress-photos', ta, {'prefixes': [row]})
+        ok(st == 200 and body == [] and sql("select count(*) from storage.objects where name = :'a0'", row) == '1', f'first person deleted the second person\'s photo: {st} {str(body)[:160]}')
+        req = urllib.request.Request(f'{GATEWAY}/storage/v1/object/progress-photos/{b.id}/intruder.png', method='POST', data=b'\x89PNG',
+                                     headers={'apikey': anon_key(), 'authorization': 'Bearer ' + ta, 'content-type': 'image/png'})
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            ok(False, 'first person added a file to the second person\'s folder')
+        except urllib.error.HTTPError as e:
+            ok('row-level security' in e.read().decode(), 'upload into another folder refused for the wrong reason')
+        # Free: Change photo is locked and sends nothing. Pro (set in the database): the picture is uploaded.
+        await b.goto('/profile')
+        await b.tap('change-photo')
+        ok(await b.seen('locked-photo', 5), 'Free Change photo did not show the Go Pro card')
+        sql("update entitlements set plan = 'pro', billing_period = 'monthly', pro_since = now() where user_id = :'a0'", b.id)
+        ok(sql("select private.is_pro(:'a0')", b.id) == 't', 'could not make the second person Pro')
+        b.errors = []  # the reload below drops requests in flight
+        await b.goto('/profile')
+        await b.tap('change-photo')
+        avatar = await until(lambda: sql("select avatar_path from profiles where id = :'a0'", b.id), 10)
+        ok(avatar and avatar.startswith(b.id + '/'), f'avatar_path after Change photo: {avatar!r}')
+        ok(sql("select count(*) from storage.objects where bucket_id = 'avatars' and name = :'a0'", avatar or '-') == '1', 'avatar file row not in storage.objects')
+        ok(avatar and os.path.exists(os.path.join(RUN, 'storage', 'avatars', avatar)), 'avatar file not stored')
+        state['b_files'] = [('progress-photos', row), ('avatars', avatar)]
+    await step('8b storage: photo, picture, privacy', s8b, b)
+
     async def s9():
         await b.goto('/profile')
         await b.tap('delete-account')
@@ -362,10 +408,75 @@ async def later_steps(a, b, state, size):
         ok(sql("select count(*) from friendships where :'a0' in (requester_id, addressee_id)", b.id) == '0', 'friendship left after Delete account')
         ok(await b.on('/sign-in', 10), f'after Delete account the app is on {await b.path()}')
         ok(token_for(b.email) is None, 'deleted person can still sign in')
+        # Delete account with files: the api deleted them through Storage (rows and files gone).
+        ok(sql("select count(*) from storage.objects where owner = :'a0' or name like :'a0' || '/%'", b.id) == '0', 'storage.objects rows left after Delete account')
+        for bucket, name in state.get('b_files', []):
+            ok(name and not os.path.exists(os.path.join(RUN, 'storage', bucket, name)), f'{bucket} file left after Delete account')
         # After the login is gone the app's sign out asks Auth to end a session that no longer exists; Auth
         # answers 403 and supabase-js clears the device copy anyway. Expected, not an app error.
         b.errors = [e for e in b.errors if '/auth/v1/logout' not in e and 'status of 403' not in e]
     await step('9 delete account', s9, b)
+
+    # 10: a fresh browser with no session (GYM-227, GYM-228). Create account with the first person's email shows the
+    # plain "already exists" message with its two links; Forgot password sends a reset request (seen in auth.users);
+    # a second request at once is refused by Auth's per-address limit (429 over_email_send_rate_limit, one email a
+    # minute per address, shared with the email link) and reads the email limit message; the email link the same way.
+    c = Person('Charlie', b.browser, size)
+    c.email = a.email
+    await c.open()
+
+    async def s10():
+        await c.goto('/sign-in')
+        await c.pg.fill(T('email'), c.email)
+        await c.tap('create-account')
+        ok(await c.seen('create-account-step', 10), 'Create account did not open its step')
+        await c.pg.fill(T('signup-password'), PASSWORD)
+        await c.tap('age-ok')
+        await c.tap('create-account-submit')
+        exists = 'An account with this email already exists. Sign in, or reset your password if you forgot it.'
+        said = await until(lambda: c.text('create-account-message'), 10)
+        ok(said == exists, f'existing email on Create account said {said!r}')
+        ok(await c.seen('signup-exists-sign-in', 3) and await c.seen('signup-exists-forgot', 1), 'no Sign in and Forgot password links beside the message')
+        ok(sql("select count(*) from auth.users where email = :'a0'", c.email) == '1', 'a second login was made for an existing email')
+        await c.tap('signup-exists-forgot')
+        ok(await c.seen('forgot-password-step', 5), 'Forgot password link did not open its step')
+        ok(await c.pg.evaluate('location.search') == '?step=forgot', f"Forgot password address {await c.pg.evaluate('location.search')!r}")
+        ok(await c.loc('forgot-email').input_value() == c.email, 'email not carried into Forgot password')
+        before = sql("select coalesce(recovery_sent_at::text, '') from auth.users where email = :'a0'", c.email)
+        await c.tap('forgot-send')
+        sent = 'Check your email for a link to set a new password.'
+        said = await until(lambda: c.text('forgot-password-message'), 10)
+        ok(said == sent, f'Send reset link said {said!r}')
+        after = await until(lambda: sql("select coalesce(recovery_sent_at::text, '') from auth.users where email = :'a0'", c.email) != before, 5)
+        ok(after, 'no reset request reached Auth (recovery_sent_at unchanged)')
+        limit = 'Too many emails just now. Try again in a few minutes.'
+        await c.pg.wait_for_timeout(400)
+        await c.tap('forgot-send')
+        for _ in range(40):
+            said = await c.text('forgot-password-message')
+            if said != sent:
+                break
+            await c.pg.wait_for_timeout(250)
+        ok(said == limit, f'a second reset request at once said {said!r}')
+        # The browser's own back button closes the step (GYM-227); Create account then Forgot password is one entry.
+        await c.pg.go_back()
+        ok(await c.seen('sign-in-step', 5), 'browser back did not return to the sign-in form')
+        ok(await c.path() == '/sign-in' and await c.pg.evaluate('location.search') == '', f"address after browser back {await c.pg.evaluate('location.href')!r}")
+        # Auth keeps one email a minute per address across reset and sign-in links, so the email link right after
+        # the reset is refused the same way.
+        await c.tap('email-link')
+        for _ in range(40):
+            said = await c.text('sign-in-message')
+            if said:
+                break
+            await c.pg.wait_for_timeout(250)
+        ok(said == limit, f'the email link right after a reset said {said!r}')
+        # The refusals above are Auth's answers (422 taken email, 429 limit), not app errors.
+        c.errors = [e for e in c.errors if not (('http 422' in e and '/signup' in e) or ('http 429' in e and ('/recover' in e or '/otp' in e))
+                                                or 'status of 422' in e or 'status of 429' in e)]
+        ok(not c.errors, f'Charlie browser errors: {c.errors[:8]}')
+    await step('10 existing email, reset and the email limit', s10, c)
+    await c.close()
 
 
 def main():

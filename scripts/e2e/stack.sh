@@ -12,7 +12,7 @@
 #
 # Settings (environment): E2E_BIN (folder with auth/ and postgrest/ from their GitHub releases, default
 # /home/claude/e2e-bin), E2E_DB (default gym_e2e), E2E_PORT_BASE (default 8240: gateway +0, auth +1, rest +2,
-# api +3, web +4, rest admin +5), E2E_RUN (run folder, default /tmp/gym-e2e-run), API_BIN (gymbro-api binary,
+# api +3, web +4, rest admin +5, storage stand-in +6), E2E_RUN (run folder, default /tmp/gym-e2e-run), API_BIN (gymbro-api binary,
 # default $CARGO_TARGET_DIR/debug/gymbro-api; E2E_NO_API=1 starts the rest without it), PGUSER/PGPASSWORD/PGHOST (default claude/claude/localhost).
 # Keys and passwords are made fresh at run time and kept only in $E2E_RUN (mode 0700); `down` removes them.
 set -euo pipefail
@@ -23,7 +23,7 @@ bin="${E2E_BIN:-/home/claude/e2e-bin}"
 db="${E2E_DB:-gym_e2e}"
 base="${E2E_PORT_BASE:-8240}"
 run="${E2E_RUN:-/tmp/gym-e2e-run}"
-gw=$base; auth_port=$((base + 1)); rest_port=$((base + 2)); api_port=$((base + 3)); web_port=$((base + 4)); admin_port=$((base + 5))
+gw=$base; auth_port=$((base + 1)); rest_port=$((base + 2)); api_port=$((base + 3)); web_port=$((base + 4)); admin_port=$((base + 5)); storage_port=$((base + 6))
 api_bin="${API_BIN:-${CARGO_TARGET_DIR:-/home/claude/cargo-target-e2e}/debug/gymbro-api}"
 export PGUSER="${PGUSER:-claude}" PGPASSWORD="${PGPASSWORD:-claude}" PGHOST="${PGHOST:-localhost}"
 gateway="http://127.0.0.1:$gw"
@@ -49,6 +49,7 @@ wait_http() { # url, name
 cmd_db() {
   ensure_passwords
   dropdb --if-exists "$db"
+  rm -rf "$run/storage"   # the Storage stand-in's files belong to the database being dropped
   createdb "$db"
   psql -X -q -d "$db" -v DBNAME="$db" -v auth_pw="$AUTH_PW" -v rest_pw="$REST_PW" -f "$here/prepare.sql"
   # Storage stays out of this stand-in; the migrations still need its tables (avatars bucket rules), so the
@@ -109,9 +110,16 @@ cmd_up() {
     PGRST_ADMIN_SERVER_PORT="$admin_port" PGRST_LOG_LEVEL=info \
     nohup "$bin/postgrest/postgrest" >"$run/rest.log" 2>&1 &
   echo $! >"$run/rest.pid"
-  start_bg proxy env E2E_BLOCK_FILE="$run/block" node "$here/proxy.mjs" "$gw" "$auth_port" "$rest_port"
+  # Storage stand-in (storage.mjs): Supabase ships Storage as a Docker image only, so the app's few Storage calls
+  # are answered here, as the caller's role with the repo's storage.objects rules.
+  mkdir -p "$run/storage"
+  start_bg storage env -i PATH=/usr/bin:/bin HOME="$run" STORAGE_ROOT="$run/storage" E2E_JWKS="$E2E_JWKS" \
+    STORAGE_DB_URI="postgres://authenticator:$REST_PW@127.0.0.1:5432/$db?sslmode=disable" \
+    "$(command -v node)" "$here/storage.mjs" "$storage_port"
+  start_bg proxy env E2E_BLOCK_FILE="$run/block" node "$here/proxy.mjs" "$gw" "$auth_port" "$rest_port" "$storage_port"
   wait_http "http://127.0.0.1:$auth_port/health" auth
   wait_http "http://127.0.0.1:$admin_port/ready" rest
+  wait_http "http://127.0.0.1:$storage_port/status" storage
   wait_http "$gateway/auth/v1/.well-known/jwks.json" proxy
   if [ -n "${E2E_NO_API:-}" ]; then echo "stack up without the api (E2E_NO_API)"; return 0; fi
   start_bg api env -i PATH=/usr/bin:/bin HOME="$run" RUST_LOG=info,gymbro=debug \
@@ -133,7 +141,7 @@ cmd_env() {
 }
 
 cmd_down() {
-  for name in api proxy rest auth; do
+  for name in api proxy storage rest auth; do
     if [ -f "$run/$name.pid" ]; then kill "$(cat "$run/$name.pid")" 2>/dev/null || true; rm -f "$run/$name.pid"; fi
   done
   rm -f "$run/block"

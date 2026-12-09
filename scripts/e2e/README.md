@@ -1,6 +1,6 @@
 # Local switch-on end to end stack (GYM-222)
 
-A local stand-in of Supabase (Auth + PostgREST behind one gateway port) plus the Rust api, so the app can be tested
+A local stand-in of Supabase (Auth, PostgREST and a small Storage stand-in behind one gateway port) plus the Rust api, so the app can be tested
 with the server switch ON without touching a real project. Local tests only. No keys are committed: the signing key,
 the publishable (anon) key, the service key and every password are made at run time and kept only in the run folder.
 
@@ -8,15 +8,24 @@ the publishable (anon) key, the service key and every password are made at run t
 
 | Port (base 8240) | What |
 | --- | --- |
-| 8240 | gateway (`proxy.mjs`, Node standard library): `/auth/v1` to Auth, `/rest/v1` to PostgREST, CORS like Supabase |
+| 8240 | gateway (`proxy.mjs`, Node standard library): `/auth/v1` to Auth, `/rest/v1` to PostgREST, `/storage/v1` to the Storage stand-in, CORS like Supabase |
 | 8241 | Supabase Auth (`auth serve`), ES256 signing key from `keys.mjs`, email autoconfirm on |
 | 8242 | PostgREST, verifying tokens with the same key set (JWKS), max rows 1000 like Supabase |
 | 8243 | gymbro-api (`services/`), logged in as `gym_e2e_service` (a member of `gymbro_service`, no row level security bypass) |
 | 8244 | the web export (you serve it) |
 | 8245 | PostgREST admin (`/ready`) |
+| 8246 | Storage stand-in (`storage.mjs`, Node standard library and psql) |
 
-Everything binds 127.0.0.1 except the api (0.0.0.0, its own code). Storage is not part of the stand-in: the Storage
-tables come from the repo's test stand-in so the migrations apply, but no file is ever uploaded or deleted.
+Other ports: set `E2E_PORT_BASE` (for example 8280); `check-e2e.py` reads the same variable for the gateway.
+
+Everything binds 127.0.0.1 except the api (0.0.0.0, its own code).
+
+Storage: Supabase publishes Storage as a Docker image, not as a release binary, so `storage.mjs` answers the few
+calls the app and the api make (upload, remove, signed links, the file behind a link). Each database step runs as
+the caller's role with their token's claims (through the `authenticator` login, `set role`), so the repo's
+`storage.objects` rules decide; `service_role` bypasses them as on Supabase. The bucket's size limit and allowed
+types are checked. The Storage tables come from the repo's test stand-in (`supabase/tests/auth-stub.sql`); files
+are kept under `$E2E_RUN/storage`. Not covered: upsert, public buckets, image transforms, resumable uploads.
 
 ## Binaries
 
@@ -60,10 +69,16 @@ Create account and profile name; pick exercises, start, log sets; offline (the b
 are cut, a set is logged, unblocked, it syncs with no duplicate); Finish, Home history, Stats, Save as a workout;
 sign out, sign in, the data is back; a second person sees none of the first person's private rows (browser, and
 REST with their own token on 10 tables); friend request and accept; the coach on Free shows Go Pro; Delete account
-removes the login, the profile and the friendship. Every step is also checked in the database.
+removes the login, the profile and the friendship. Storage: a progress photo (stored, shown through its signed
+link), a profile picture once Pro (Free is locked and sends nothing), the first person can neither link, delete nor
+add files in the second person's folder, and Delete account removes the files. From a fresh browser: Create account
+with an email that already has a login shows the "already exists" message with its two links; Forgot password
+sends a reset request; a second request at once, and the email link right after it, read the email limit message
+(Auth's one email a minute per address, 429 `over_email_send_rate_limit`); the browser's back button closes the
+step. Every step is also checked in the database.
 
 ## Not covered
 
-Storage (avatars, progress photos, and Delete account with files), the coach's answers (no Claude key), billing
-(RevenueCat), email links, password reset mail, OAuth, two-step sign in (TOTP enrol works in Auth but is not driven),
+Real Supabase Storage (the stand-in above instead), the coach's answers (no Claude key), billing (RevenueCat),
+following email links (no mail is sent: Auth has no mail server here), OAuth, two-step sign in (TOTP enrol works in Auth but is not driven),
 the worker jobs, phones (web only).
