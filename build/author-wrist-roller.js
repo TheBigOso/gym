@@ -13,6 +13,12 @@ const M = require('./families/b8-65');
 const X = require('./families/b6-14');
 
 const ID = 'wrist-roller';
+// Closed hands (GYM-242 review): the handle runs through the hollow of both fists (fingers wrapped round it), not across the
+// heel of the palms. The hands are solved with the handle at the fist-hollow grip point ('end' in
+// build/families/dumbbell.js GRIP, [8, 4] cm along the fingers / out of the palm in the player's hand frame) and the held
+// roller uses that grip type, so the player puts the handle there while the palms turn about it.
+const DBF = require('./families/dumbbell');
+const GRIP_HANDLE = DBF.GRIP.handle.off; DBF.GRIP.handle.off = DBF.GRIP.end.off.slice();
 const meta = M.meta({
   id: ID, name: 'Wrist Roller', url: 'https://gymvisual.com/videos/11610-wrist-roller.html',
   aliases: ['Wrist roller wind-up', 'Forearm roller', 'Rope wrist roller'], bodyPart: 'Forearms', secondary: ['Shoulders'],
@@ -44,27 +50,42 @@ const C = [r1(gR[0] - 2), r1(gR[1] - 3), 0];
 const D2R = Math.PI / 180;
 // palm direction turned about the handle axis by a (deg; + = palm toward the body: wrist curled down and in)
 const palmAt = (a) => [-Math.sin(a * D2R), -Math.cos(a * D2R), 0];
-const ANG = +(process.env.ANG || 42);
+const ANG = +(process.env.ANG || 42), ARMW = +(process.env.ARMW ?? 0.1); // ARMW: keep the elbows near the middle key's bend (arms still)
 const poses = {}, err = {};
 let prev = null;
 for (const [n, ar, al] of [['mid', 0, 0], ['A', ANG, -ANG * 0.8], ['B', -ANG * 0.8, ANG]]) {
   const p = clone(base.pose); p.ch.sc_r = { protract: 6, elevate: 4 }; p.ch.sc_l = clone(p.ch.sc_r);
-  const q = B.twoGrip(p, { r: { g: V.add(C, [0, 0, HW]), axis: [0, 0, 1], palm: palmAt(ar) }, l: { g: V.add(C, [0, 0, -HW]), axis: [0, 0, 1], palm: palmAt(al) } }, { guess: prev, seeds: [[88, 85, 0, 8, 0], [80, 80, 20, 10, 20]], contacts: base.contacts, wDir: 3, extra: prev ? [(W, q) => [(q.ch.wrist_r.flex - (prev.ch.wrist_r.flex + ar)) * 0.4, (q.ch.wrist_l.flex - (prev.ch.wrist_l.flex + al)) * 0.4, (q.ch.wrist_r.pron - prev.ch.wrist_r.pron) * 0.05, (q.ch.wrist_l.pron - prev.ch.wrist_l.pron) * 0.05]] : [] });
+  const q = B.twoGrip(p, { r: { g: V.add(C, [0, 0, HW]), axis: [0, 0, 1], palm: palmAt(ar) }, l: { g: V.add(C, [0, 0, -HW]), axis: [0, 0, 1], palm: palmAt(al) } }, { guess: prev, seeds: [[88, 85, 0, 8, 0], [80, 80, 20, 10, 20]], contacts: base.contacts, wDir: 3, extra: prev ? [(W, q) => [(q.ch.wrist_r.flex - (prev.ch.wrist_r.flex + ar)) * 0.4, (q.ch.wrist_l.flex - (prev.ch.wrist_l.flex + al)) * 0.4, (q.ch.wrist_r.pron - prev.ch.wrist_r.pron) * 0.05, (q.ch.wrist_l.pron - prev.ch.wrist_l.pron) * 0.05, (q.ch.elbow_r.flex - prev.ch.elbow_r.flex) * ARMW, (q.ch.elbow_l.flex - prev.ch.elbow_l.flex) * ARMW]] : [] });
   err[n] = q.__err; delete q.__err; delete q.__cost; poses[n] = q; if (!prev) prev = q;
 }
 B.unwrapKeys(poses, ['mid', 'A', 'B']);
 const keyframes = M.kfs([[0, 'mid'], [0.6, 'mid'], [1.0, 'A'], [1.4, 'mid'], [1.8, 'B'], [2.2, 'mid'], [2.6, 'A'], [3.0, 'mid'], [3.4, 'B'], [3.8, 'mid'], [4.4, 'mid']]);
 const ex = B.H.module_(meta, base.contacts, poses, keyframes);
-const roller = { id: 'wristRoller', kind: 'stick', size: [46, 3.6, 3.6], attach: { joint: 'wrist_r', with: 'wrist_l', grip: 'handle' }, params: { shape: 'wrist_roller', length: 46, d: 3.6, rope: 70, plateD: 25, plateT: 3 } };
-ex.props = [roller];
+const roller = { id: 'wristRoller', kind: 'stick', size: [46, 3.6, 3.6], attach: { joint: 'wrist_r', with: 'wrist_l', grip: 'end' }, params: { shape: 'wrist_roller', length: 46, d: 3.6, rope: 70, plateD: 25, plateT: 3, hang: false } };
+// The rope winds onto the handle as the wrists turn (GYM-242 review): the handle turns with whichever palm is rolling toward
+// the body, so the wound length is the handle radius (plus half the rope) times the summed turn of the rolling hand. The
+// plate climbs through the four turns and is let back down over the last phase so the clip loops. Drawn by the moving prop
+// 'wrist_roller_rope' in src/gear/b8-65-roller.js (rope from the grip midpoint, shorter by the wound length).
+const WIND_R = 3.6 / 2 + 0.4, tlw = L.R.buildTimeline(ex), DW = ex.timeline.duration, T_DOWN = 3.8;
+const palmAng = (W, s) => { const p = L.Q.rot(W[`wrist_${s}`].q, [1, 0, 0]); return Math.atan2(-p[0], -p[1]); };
+const wind = []; let wound = 0, last = null;
+for (let i = 0; i <= Math.round(DW * 20); i++) {
+  const t = Math.min(DW, i / 20), W = L.R.evalPose(L.rig, tlw.pose(t), base.contacts), a = { r: palmAng(W, 'r'), l: palmAng(W, 'l') };
+  if (last && t <= T_DOWN) wound += WIND_R * Math.max(0, L.wrap((a.r - last.r) / D2R) * D2R, L.wrap((a.l - last.l) / D2R) * D2R);
+  last = a; wind.push([+t.toFixed(2), r1(t <= T_DOWN ? wound : wound * (1 - (t - T_DOWN) / (DW - T_DOWN)))]);
+}
+const WOUND = Math.max(...wind.map((w) => w[1]));
+const rope = { id: 'rollerRope', kind: 'plate', center: [0, 0, 0], size: [25, 25, 25], params: { shape: 'wrist_roller_rope', grip: 'end', rope: 70, plateD: 25, plateT: 3, wind } };
+ex.props = [roller, rope];
 X.fitMeasure(ex, 'trunkFlexion');
 const Wm = L.fk(poses.mid, base.contacts), Wa = L.fk(poses.A, base.contacts);
 const set = B.H.setKin(ex);
 set('Arm position', 'setup', `Handle ${r1(C[0])} cm in front of the pelvis, ${r1(C[1])} cm high (shoulders ${r1(Wm.shoulder_r.p[1])} cm); elbows ≈${Math.round(poses.mid.ch.elbow_r.flex)}°`); set('Arm position', 'peak', 'Unchanged');
 set('Grip', 'setup', `Overhand, ${2 * HW} cm between the grip points`); set('Grip', 'peak', 'Unchanged (hands stay on the handle)');
 set('Wrist motion', 'setup', `Wrists ${poses.mid.ch.wrist_r.flex}° (neutral)`); set('Wrist motion', 'peak', `Right wrist ${poses.A.ch.wrist_r.flex}° while the left is ${poses.A.ch.wrist_l.flex}°, then swapped`);
-set('Tempo', 'setup', 'Arms out 0.6 s'); set('Tempo', 'peak', '0.8 s per wrist turn, four turns per loop');
+set('Tempo', 'setup', 'Arms out 0.6 s'); set('Tempo', 'peak', `0.8 s per wrist turn, four turns per loop; the plate climbs ${r1(WOUND)} cm`);
 // plate below the handle: clear of the floor and in front of the legs
 const plateLow = C[1] - 70 - 2 - 25;
-B.finish2(ID, ex, { geom: (W) => { const b = B.EQ.barAt(W, 'handle'); return { caps: [[V.sub(b.c, V.scale(b.ax, 23)), V.add(b.c, V.scale(b.ax, 23)), 1.8, 'handle'], [b.c, V.sub(b.c, [0, 70, 0]), 0.4, 'rope']], discs: [] }; }, log: { err, ch: Object.fromEntries(Object.entries(poses).map(([k, q]) => [k, [q.ch.shoulder_r, q.ch.elbow_r.flex, q.ch.wrist_r]])), C, plateLow: r1(plateLow), wrist: [poses.A.ch.wrist_r.flex, poses.A.ch.wrist_l.flex] } });
+B.finish2(ID, ex, { geom: (W) => { const b = B.EQ.barAt(W, 'handle'); return { caps: [[V.sub(b.c, V.scale(b.ax, 23)), V.add(b.c, V.scale(b.ax, 23)), 1.8, 'handle'], [b.c, V.sub(b.c, [0, 70, 0]), 0.4, 'rope']], discs: [] }; }, log: { err, wound: r1(WOUND), ch: Object.fromEntries(Object.entries(poses).map(([k, q]) => [k, [q.ch.shoulder_r, q.ch.elbow_r.flex, q.ch.wrist_r]])), C, plateLow: r1(plateLow), wrist: [poses.A.ch.wrist_r.flex, poses.A.ch.wrist_l.flex] } });
 if (plateLow < 5) { console.error('FAIL: plate too low'); process.exitCode = 1; }
+DBF.GRIP.handle.off = GRIP_HANDLE;

@@ -40,11 +40,29 @@ const meta = B.meta('kettlebell-double-push-press', {
 const { arms: a0, base, ex: src } = B.pressArms();
 const rack = B.handsHip(base);
 const env = (k, d) => (process.env[k] ? JSON.parse(process.env[k]) : d);
-const arms = Object.assign({ rack: a0.rack }, B.pressKeys(rack, { p1: env('P1', [22, 12, 18]), p2: env('P2', [8, 34, 8]) }));
+// Rack (GYM-242 review): the captured push press rack holds the fist out ahead of the shoulder with the forearm pointing
+// forward, so the bell stood out in front of the chest. Re-solved here: elbow down and tucked in front of the ribs, forearm
+// near vertical, fist at the collarbone with the palm facing in; the bell (turned onto the back of the forearm, below)
+// then rests against the outside of the forearm and upper arm.
+const CB = require('./families/eq-cable');
+const W0r = L.fk(rack, src.contacts), S0 = W0r.shoulder_r.p;
+const RACK_G = env('RACK_G', [14, 6, -10]), RACK_E = L.V.scale(L.V.norm(env('RACK_E', [0.25, -0.95, -0.1])), L.UA); // grip point from the shoulder [fwd, up, out] (cm), elbow direction from it
+const rackArm = (() => {
+  const q = CB.armR(setArmR(clone(rack), a0.rack), src.contacts, { grip: L.V.add(S0, RACK_G), elbow: L.V.add(S0, RACK_E), wElbow: 1.5, palm: env('RACK_PALM', [0.25, 0.1, -1]), wPalm: 2, wGrip: 4, guess: { plane: 20, elev: 25, axial: 60, pron: 80, flex: 135 } });
+  if (process.env.DBG) console.log('rack err', JSON.stringify(q.__err), JSON.stringify(q.ch.shoulder_r), JSON.stringify(q.ch.elbow_r), JSON.stringify(q.ch.wrist_r));
+  return { sc: clone(a0.rack.sc), shoulder: q.ch.shoulder_r, elbow: q.ch.elbow_r, wrist: q.ch.wrist_r };
+})();
+function setArmR(p, ch) { return B.setArm(p, 'r', ch); }
+setArmR(rack, rackArm);
+const arms = Object.assign({ rack: rackArm }, B.pressKeys(rack, { p1: env('P1', [22, 12, 18]), p2: env('P2', [8, 34, 8]) }));
 const mk = (n) => B.setArm(clone(rack), 'r', arms[n]);
 const poses = { rack, p1: mk('p1'), p2: mk('p2'), lock: mk('lock'), lockHold: mk('lockHold') };
 const keyframes = B.keysFrom([[0, 'rack'], [0.8, 'rack'], [1.3, 'p1'], [1.8, 'p2'], [2.2, 'lock'], [2.45, 'lockHold'], [2.7, 'lock'], [3.3, 'p2'], [3.9, 'p1'], [4.4, 'rack'], [5.0, 'rack']]);
-const ex = B.T.finishRef(B.T.modOf(meta, src.contacts, poses, keyframes, [B.kbR('r')]));
+// Bell on the back of the forearm (GYM-242 review): the held bell is turned about its handle from the back of the hand toward
+// the forearm (src/gear/b8-11-kbtilt.js params.tilt), so it rests against the forearm in the rack and hangs behind the
+// wrist at lockout instead of standing out in front of the fist or on top of it.
+const TILT = +(process.env.TILT ?? 60);
+const ex = B.T.finishRef(B.T.modOf(meta, src.contacts, poses, keyframes, [{ ...B.kbR('r'), params: { tilt: TILT } }]));
 const Wr = L.fk(poses.rack, src.contacts), Wl = L.fk(poses.lock, src.contacts);
 const elev = (W) => Math.round(L.V.angle(L.V.sub(W.elbow_r.p, W.shoulder_r.p), [0, -1, 0]));
 const set = B.T.setKin(ex);

@@ -121,7 +121,7 @@
     "kinematics": [
       {
         "measure": "Arm position",
-        "setup": "Handle 58.4 cm in front of the pelvis, 129.4 cm high (shoulders 134.7 cm); elbows ≈40°",
+        "setup": "Handle 58.9 cm in front of the pelvis, 129.2 cm high (shoulders 134.7 cm); elbows ≈41°",
         "peak": "Unchanged",
         "norm": "Straight arms in front at about shoulder height (clinical opinion)",
         "sources": []
@@ -135,15 +135,15 @@
       },
       {
         "measure": "Wrist motion",
-        "setup": "Wrists 0.7° (neutral)",
-        "peak": "Right wrist 41.8° while the left is -32.2°, then swapped",
+        "setup": "Wrists 0.2° (neutral)",
+        "peak": "Right wrist 38° while the left is -32.8°, then swapped",
         "norm": "Alternating wrist flexion and extension of roughly 30-60 degrees each way (clinical opinion)",
         "sources": []
       },
       {
         "measure": "Tempo",
         "setup": "Arms out 0.6 s",
-        "peak": "0.8 s per wrist turn, four turns per loop",
+        "peak": "0.8 s per wrist turn, four turns per loop; the plate climbs 8.6 cm",
         "norm": "Steady, controlled turns; unwind slowly (clinical opinion)",
         "sources": []
       }
@@ -221,7 +221,7 @@
       "attach": {
         "joint": "wrist_r",
         "with": "wrist_l",
-        "grip": "handle"
+        "grip": "end"
       },
       "params": {
         "shape": "wrist_roller",
@@ -229,7 +229,387 @@
         "d": 3.6,
         "rope": 70,
         "plateD": 25,
-        "plateT": 3
+        "plateT": 3,
+        "hang": false
+      }
+    },
+    {
+      "id": "rollerRope",
+      "kind": "plate",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        25,
+        25,
+        25
+      ],
+      "params": {
+        "shape": "wrist_roller_rope",
+        "grip": "end",
+        "rope": 70,
+        "plateD": 25,
+        "plateT": 3,
+        "wind": [
+          [
+            0,
+            0
+          ],
+          [
+            0.05,
+            0
+          ],
+          [
+            0.1,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.45,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            0.55,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.65,
+            0
+          ],
+          [
+            0.7,
+            0.1
+          ],
+          [
+            0.75,
+            0.2
+          ],
+          [
+            0.8,
+            0.4
+          ],
+          [
+            0.85,
+            0.7
+          ],
+          [
+            0.9,
+            0.9
+          ],
+          [
+            0.95,
+            1.1
+          ],
+          [
+            1,
+            1.1
+          ],
+          [
+            1.05,
+            1.2
+          ],
+          [
+            1.1,
+            1.2
+          ],
+          [
+            1.15,
+            1.4
+          ],
+          [
+            1.2,
+            1.5
+          ],
+          [
+            1.25,
+            1.7
+          ],
+          [
+            1.3,
+            1.9
+          ],
+          [
+            1.35,
+            2
+          ],
+          [
+            1.4,
+            2.2
+          ],
+          [
+            1.45,
+            2.3
+          ],
+          [
+            1.5,
+            2.4
+          ],
+          [
+            1.55,
+            2.6
+          ],
+          [
+            1.6,
+            2.7
+          ],
+          [
+            1.65,
+            2.9
+          ],
+          [
+            1.7,
+            3.1
+          ],
+          [
+            1.75,
+            3.2
+          ],
+          [
+            1.8,
+            3.3
+          ],
+          [
+            1.85,
+            3.3
+          ],
+          [
+            1.9,
+            3.4
+          ],
+          [
+            1.95,
+            3.5
+          ],
+          [
+            2,
+            3.7
+          ],
+          [
+            2.05,
+            3.8
+          ],
+          [
+            2.1,
+            4
+          ],
+          [
+            2.15,
+            4.2
+          ],
+          [
+            2.2,
+            4.3
+          ],
+          [
+            2.25,
+            4.4
+          ],
+          [
+            2.3,
+            4.6
+          ],
+          [
+            2.35,
+            4.7
+          ],
+          [
+            2.4,
+            4.9
+          ],
+          [
+            2.45,
+            5.1
+          ],
+          [
+            2.5,
+            5.3
+          ],
+          [
+            2.55,
+            5.4
+          ],
+          [
+            2.6,
+            5.4
+          ],
+          [
+            2.65,
+            5.5
+          ],
+          [
+            2.7,
+            5.6
+          ],
+          [
+            2.75,
+            5.7
+          ],
+          [
+            2.8,
+            5.8
+          ],
+          [
+            2.85,
+            6
+          ],
+          [
+            2.9,
+            6.2
+          ],
+          [
+            2.95,
+            6.3
+          ],
+          [
+            3,
+            6.5
+          ],
+          [
+            3.05,
+            6.6
+          ],
+          [
+            3.1,
+            6.7
+          ],
+          [
+            3.15,
+            6.9
+          ],
+          [
+            3.2,
+            7.1
+          ],
+          [
+            3.25,
+            7.3
+          ],
+          [
+            3.3,
+            7.4
+          ],
+          [
+            3.35,
+            7.6
+          ],
+          [
+            3.4,
+            7.6
+          ],
+          [
+            3.45,
+            7.6
+          ],
+          [
+            3.5,
+            7.8
+          ],
+          [
+            3.55,
+            7.9
+          ],
+          [
+            3.6,
+            8.1
+          ],
+          [
+            3.65,
+            8.3
+          ],
+          [
+            3.7,
+            8.5
+          ],
+          [
+            3.75,
+            8.6
+          ],
+          [
+            3.8,
+            8.6
+          ],
+          [
+            3.85,
+            7.9
+          ],
+          [
+            3.9,
+            7.2
+          ],
+          [
+            3.95,
+            6.5
+          ],
+          [
+            4,
+            5.8
+          ],
+          [
+            4.05,
+            5
+          ],
+          [
+            4.1,
+            4.3
+          ],
+          [
+            4.15,
+            3.6
+          ],
+          [
+            4.2,
+            2.9
+          ],
+          [
+            4.25,
+            2.2
+          ],
+          [
+            4.3,
+            1.4
+          ],
+          [
+            4.35,
+            0.7
+          ],
+          [
+            4.4,
+            0
+          ]
+        ]
       }
     }
   ],
@@ -380,20 +760,20 @@
           "elevate": 4
         },
         "shoulder_r": {
-          "plane": 61.9,
-          "elev": 79.1,
-          "axial": -16.9
+          "plane": 59.8,
+          "elev": 84.7,
+          "axial": -7.1
         },
         "shoulder_l": {
-          "plane": 61.9,
-          "elev": 79.1,
-          "axial": -16.9
+          "plane": 59.8,
+          "elev": 84.7,
+          "axial": -7.1
         },
         "elbow_r": {
-          "flex": 39.6
+          "flex": 41.4
         },
         "elbow_l": {
-          "flex": 39.6
+          "flex": 41.4
         },
         "ankle_r": {
           "dorsi": 2.4
@@ -418,14 +798,14 @@
           "flex": 5.2
         },
         "wrist_r": {
-          "pron": 105.9,
-          "flex": 0.7,
-          "dev": -2.4
+          "pron": 94.4,
+          "flex": 0.2,
+          "dev": -2.7
         },
         "wrist_l": {
-          "pron": 105.9,
-          "flex": 0.7,
-          "dev": -2.4
+          "pron": 94.4,
+          "flex": 0.2,
+          "dev": -2.7
         }
       },
       "ik": {
@@ -491,20 +871,20 @@
           "elevate": 4
         },
         "shoulder_r": {
-          "plane": 76.9,
-          "elev": 88.3,
-          "axial": -22.5
+          "plane": 75,
+          "elev": 84.6,
+          "axial": -42.8
         },
         "shoulder_l": {
-          "plane": 62.1,
-          "elev": 77,
-          "axial": -10.7
+          "plane": 57.4,
+          "elev": 81.8,
+          "axial": -0.4
         },
         "elbow_r": {
-          "flex": 11.6
+          "flex": 20.6
         },
         "elbow_l": {
-          "flex": 38
+          "flex": 44.5
         },
         "ankle_r": {
           "dorsi": 2.4
@@ -529,14 +909,14 @@
           "flex": 5.2
         },
         "wrist_r": {
-          "pron": 105.5,
-          "flex": 41.8,
-          "dev": 0
+          "pron": 124.2,
+          "flex": 38,
+          "dev": -6.9
         },
         "wrist_l": {
-          "pron": 108,
-          "flex": -32.2,
-          "dev": -2.5
+          "pron": 97.3,
+          "flex": -32.8,
+          "dev": -2.3
         }
       },
       "ik": {
@@ -602,20 +982,20 @@
           "elevate": 4
         },
         "shoulder_r": {
-          "plane": 62.1,
-          "elev": 77,
-          "axial": -10.7
+          "plane": 57.4,
+          "elev": 81.8,
+          "axial": -0.4
         },
         "shoulder_l": {
-          "plane": 76.9,
-          "elev": 88.3,
-          "axial": -22.5
+          "plane": 75,
+          "elev": 84.6,
+          "axial": -42.8
         },
         "elbow_r": {
-          "flex": 38
+          "flex": 44.5
         },
         "elbow_l": {
-          "flex": 11.6
+          "flex": 20.6
         },
         "ankle_r": {
           "dorsi": 2.4
@@ -640,14 +1020,14 @@
           "flex": 5.2
         },
         "wrist_r": {
-          "pron": 108,
-          "flex": -32.2,
-          "dev": -2.5
+          "pron": 97.3,
+          "flex": -32.8,
+          "dev": -2.3
         },
         "wrist_l": {
-          "pron": 105.5,
-          "flex": 41.8,
-          "dev": 0
+          "pron": 124.2,
+          "flex": 38,
+          "dev": -6.9
         }
       },
       "ik": {
