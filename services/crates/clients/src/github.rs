@@ -309,32 +309,101 @@ impl GitHubClient {
     /// Approve in the developer panel (GYM-77.3): next GYM number, tickets file entry, then the
     /// GitHub issue with the same number.
     pub async fn create_ticket(&self, ticket: &NewTicket) -> Result<CreatedTicket, ClientError> {
+        self.create_ticket_inner(ticket, None).await
+    }
+
+    /// [`Self::create_ticket`] for one Create tap, safe to call again for the same `client_id`:
+    /// the tickets file entry and the issue body carry [`client_marker`]. With `look_first` (a
+    /// resend whose first try may have reached GitHub) the recent developer panel issues are
+    /// searched for the marker and a found issue is answered without creating anything. A file
+    /// entry that already has the marker (the first try wrote the file but never made the issue)
+    /// keeps its number instead of taking a new one.
+    pub async fn create_ticket_once(
+        &self,
+        ticket: &NewTicket,
+        client_id: &str,
+        look_first: bool,
+    ) -> Result<CreatedTicket, ClientError> {
+        let marker = client_marker(client_id);
+        if look_first {
+            if let Some(issue) = self.find_issue_with_marker(&marker).await? {
+                let number = issue_key_number(&issue.title).ok_or(ClientError::Decode {
+                    service: SERVICE,
+                    reason: format!("issue {} title has no GYM number", issue.number),
+                })?;
+                return Ok(CreatedTicket {
+                    number,
+                    key: format!("GYM-{number}"),
+                    issue,
+                });
+            }
+        }
+        self.create_ticket_inner(ticket, Some(&marker)).await
+    }
+
+    /// The newest developer panel issue (of the latest [`MARKER_LOOKBACK`], open or closed) whose
+    /// body holds `marker`.
+    pub async fn find_issue_with_marker(&self, marker: &str) -> Result<Option<Issue>, ClientError> {
+        let response = self
+            .request(reqwest::Method::GET, "issues")
+            .query(&[
+                ("labels", PANEL_LABEL),
+                ("state", "all"),
+                ("per_page", &MARKER_LOOKBACK.to_string()),
+                ("sort", "created"),
+                ("direction", "desc"),
+            ])
+            .send()
+            .await
+            .map_err(ClientError::http(SERVICE))?;
+        let issues: Vec<IssueWithBody> = check_status(SERVICE, response)
+            .await?
+            .json()
+            .await
+            .map_err(ClientError::decode(SERVICE))?;
+        Ok(issues
+            .into_iter()
+            .find(|i| i.body.as_deref().is_some_and(|b| b.contains(marker)))
+            .map(|i| i.issue))
+    }
+
+    async fn create_ticket_inner(
+        &self,
+        ticket: &NewTicket,
+        marker: Option<&str>,
+    ) -> Result<CreatedTicket, ClientError> {
         for _ in 0..WRITE_TRIES {
             let (text, sha) = self.read_file(&self.tickets_path).await?;
-            let number = next_ticket_number(&text);
+            let earlier = marker.and_then(|m| entry_number_with_marker(&text, m));
+            let number = match earlier {
+                Some(n) => n,
+                None => next_ticket_number(&text),
+            };
             let key = format!("GYM-{number}");
-            let mut updated = text.clone();
-            if !updated.ends_with('\n') {
-                updated.push('\n');
-            }
-            updated.push_str(&ticket_entry(&key, ticket));
-            let message = format!("{key}: {} (from the developer panel)", ticket.title);
-            if !self
-                .write_file(&self.tickets_path, &updated, &sha, &message)
-                .await?
-            {
-                continue;
+            if earlier.is_none() {
+                let mut updated = text.clone();
+                if !updated.ends_with('\n') {
+                    updated.push('\n');
+                }
+                updated.push_str(&ticket_entry(&key, ticket, marker));
+                let message = format!("{key}: {} (from the developer panel)", ticket.title);
+                if !self
+                    .write_file(&self.tickets_path, &updated, &sha, &message)
+                    .await?
+                {
+                    continue;
+                }
             }
             let labels = vec![
                 label_for_kind(&ticket.kind).to_string(),
-                "developer-panel".to_string(),
+                PANEL_LABEL.to_string(),
             ];
+            let mut body = issue_body(&key, ticket, &self.tickets_path);
+            if let Some(m) = marker {
+                body.push_str(&format!("\n{m}\n"));
+            }
             let issue = self
-                .create_issue(
-                    &format!("{key}: {}", ticket.title),
-                    &issue_body(&key, ticket, &self.tickets_path),
-                    &labels,
-                )
+                .create_issue(&format!("{key}: {}", ticket.title), &body, &labels)
                 .await?;
             return Ok(CreatedTicket { number, key, issue });
         }
@@ -344,6 +413,38 @@ impl GitHubClient {
             body: "the tickets file kept changing; try again".into(),
         })
     }
+}
+
+/// Label on every issue the developer panel opens.
+pub const PANEL_LABEL: &str = "developer-panel";
+/// How many recent developer panel issues [`GitHubClient::find_issue_with_marker`] looks through.
+pub const MARKER_LOOKBACK: u8 = 50;
+
+/// The hidden line that ties a tickets file entry and an issue to the Create tap that made them.
+pub fn client_marker(client_id: &str) -> String {
+    format!("<!-- gymbro-client-id: {client_id} -->")
+}
+
+#[derive(Deserialize)]
+struct IssueWithBody {
+    #[serde(flatten)]
+    issue: Issue,
+    #[serde(default)]
+    body: Option<String>,
+}
+
+/// "GYM-208: title" -> 208.
+fn issue_key_number(title: &str) -> Option<u32> {
+    let rest = title.trim().strip_prefix("GYM-")?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
+/// The number of the tickets file entry ("### GYM-N: ...") that holds `marker`, if any.
+fn entry_number_with_marker(text: &str, marker: &str) -> Option<u32> {
+    let at = text.find(marker)?;
+    let heading = text[..at].rfind("### GYM-")?;
+    issue_key_number(&text[heading + 4..])
 }
 
 /// The highest GYM-N (top-level number) in the file plus one. Sub-tasks like GYM-43.3 count as 43.
@@ -373,14 +474,15 @@ fn label_for_kind(kind: &str) -> &'static str {
     }
 }
 
-fn ticket_entry(key: &str, t: &NewTicket) -> String {
+fn ticket_entry(key: &str, t: &NewTicket, marker: Option<&str>) -> String {
+    let marker = marker.map(|m| format!("{m}\n")).unwrap_or_default();
     let screen = t
         .screen
         .as_deref()
         .map(|s| format!("**Screen:** {s}\n"))
         .unwrap_or_default();
     format!(
-        "\n### {key}: {title}\n**Kind:** {kind}\n**Sent by:** {by} (developer panel)\n{screen}**What Ryan said**\n{said}\n\n**How to build it**\n{build}\n\n**How it is tested**\n{test}\n",
+        "\n### {key}: {title}\n{marker}**Kind:** {kind}\n**Sent by:** {by} (developer panel)\n{screen}**What Ryan said**\n{said}\n\n**How to build it**\n{build}\n\n**How it is tested**\n{test}\n",
         title = t.title,
         kind = t.kind,
         by = t.sent_by,
@@ -413,6 +515,24 @@ mod tests {
         );
         assert_eq!(next_ticket_number("nothing here"), 1);
         assert_eq!(next_ticket_number("GYM-"), 1);
+    }
+
+    #[test]
+    fn markers_find_their_entry_and_issue_number() {
+        let m = client_marker("abc");
+        let t = NewTicket::from_description("T", "Bug", "x", None, "a#1");
+        let file = format!(
+            "### GYM-7: old\n{}{}",
+            ticket_entry("GYM-8", &t, Some(&m)),
+            ticket_entry("GYM-9", &t, None)
+        );
+        assert_eq!(entry_number_with_marker(&file, &m), Some(8));
+        assert_eq!(
+            entry_number_with_marker(&file, &client_marker("other")),
+            None
+        );
+        assert_eq!(issue_key_number("GYM-208: Blue"), Some(208));
+        assert_eq!(issue_key_number("Blue"), None);
     }
 
     #[test]

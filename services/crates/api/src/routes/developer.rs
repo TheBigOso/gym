@@ -10,10 +10,14 @@
 //!   through Claude (`state.claude()`). Nothing is saved. A kind given in the form wins over
 //!   Claude's guess. The description holds the "How to build it" and "How it is tested" parts.
 //! - `POST /v1/dev/tickets` `{client_id, title, description, kind, attached_screen?}` ->
-//!   `{number, github_issue, url}`: GitHub first (tickets file entry, then the issue, with the
-//!   file's sha so two creates never share a number), then the `dev_tickets` row as
-//!   `service_role`. The same `client_id` again answers the first ticket and never opens a second
-//!   issue: the whole step holds a lock on the client_id, and the row is looked up first.
+//!   `{number, github_issue, url}` in three steps, no transaction open while GitHub works:
+//!   (1) reserve the `client_id` in `dev_ticket_creates` (migration 10600, short transaction);
+//!   (2) GitHub (tickets file entry, then the issue, with the file's sha so two creates never
+//!   share a number; both carry a hidden client_id marker); (3) fill in the reservation and write
+//!   the `dev_tickets` row as `service_role` (short transaction). A resend answers the first
+//!   ticket: a reservation with an issue is answered (and its row written if missing); one still
+//!   pending is waited on briefly, then 503; one pending past [`PENDING_TAKEOVER_SECS`] is taken
+//!   over and looks for the issue by its marker before creating again.
 //! - `GET /v1/dev/costs?days=30` -> `{days: [{day, messages, tokens_in, tokens_out,
 //!   cost_cents}], total_cents}` from `coach_usage`, every day in the range (empty days are 0),
 //!   oldest first, days in UTC. Read as the user (row rules: developers read everyone's usage).
@@ -245,6 +249,214 @@ struct CreateBody {
     attached_screen: Option<String>,
 }
 
+/// How long a reservation with no GitHub issue counts as "another request is at GitHub now". After
+/// this a resend takes it over and looks for the issue by its marker before creating one. Longer
+/// than the 20 second route timeout plus GitHub's own 30 second client timeout.
+pub const PENDING_TAKEOVER_SECS: i64 = 180;
+/// How long a resend that meets a fresh pending reservation waits for it to finish before it
+/// answers 503 (try again). Well under the route timeout.
+const PENDING_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+const PENDING_POLL: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// What the first short transaction decided.
+enum Step {
+    /// The ticket is already whole: answer it.
+    Done(Value),
+    /// A new reservation, or a stale one taken over (`look_first`): go to GitHub.
+    GoToGitHub { look_first: bool, sent_by: String },
+    /// Another request reserved this client_id moments ago and has not finished.
+    Pending,
+}
+
+/// A transaction with the service's own rights (the app never writes tickets).
+async fn begin_as_service(
+    state: &AppState,
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, ApiError> {
+    let mut tx = state.db.begin().await.map_err(db)?;
+    sqlx::query("select set_config('request.jwt.claims', '', true)")
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("set local role service_role")
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    Ok(tx)
+}
+
+fn answer(number: Option<i64>, github_issue: Option<i64>, url: Option<String>) -> Value {
+    json!({"number": number, "github_issue": github_issue, "url": url})
+}
+
+/// The facts a dev_tickets row needs besides what GitHub gave back.
+struct TicketFacts<'a> {
+    client_id: Uuid,
+    title: &'a str,
+    description: &'a str,
+    db_kind: &'static str,
+    screen: &'a Option<String>,
+    user_id: Uuid,
+}
+
+/// Second short transaction: the reservation gets the issue and the dev_tickets row is written
+/// (once: a row already there for this client_id is kept).
+async fn finish(
+    state: &AppState,
+    facts: &TicketFacts<'_>,
+    key: &str,
+    issue: i32,
+    url: &str,
+) -> Result<(), sqlx::Error> {
+    let mut tx = state.db.begin().await?;
+    sqlx::query("select set_config('request.jwt.claims', '', true)")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("set local role service_role")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "update public.dev_ticket_creates \
+            set number = $2, github_issue = $3, github_url = $4, finished_at = now() \
+          where client_id = $1",
+    )
+    .bind(facts.client_id)
+    .bind(key)
+    .bind(issue)
+    .bind(url)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "insert into public.dev_tickets \
+           (number, title, description, kind, attached_screen, created_by, github_issue, github_url, client_id) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) \
+         on conflict do nothing",
+    )
+    .bind(key)
+    .bind(facts.title)
+    .bind(facts.description)
+    .bind(facts.db_kind)
+    .bind(facts.screen)
+    .bind(facts.user_id)
+    .bind(issue)
+    .bind(url)
+    .bind(facts.client_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await
+}
+
+/// First short transaction: answer a whole ticket, reserve a new client_id, take over a stale
+/// reservation, or report one still in flight. The advisory lock only lasts this transaction.
+async fn reserve(
+    state: &AppState,
+    facts: &TicketFacts<'_>,
+    user: &gymbro_auth::VerifiedUser,
+) -> Result<Step, ApiError> {
+    let mut tx = begin_as_service(state).await?;
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, $2))")
+        .bind(facts.client_id)
+        .bind(CREATE_LOCK_SALT)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    let existing: Option<(String, Option<i32>, Option<String>)> = sqlx::query_as(
+        "select number, github_issue, github_url from public.dev_tickets where client_id = $1",
+    )
+    .bind(facts.client_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?;
+    if let Some((number, github_issue, url)) = existing {
+        return Ok(Step::Done(answer(
+            ticket_number(&number),
+            github_issue.map(i64::from),
+            url,
+        )));
+    }
+    let reserved: Option<(Option<String>, Option<i32>, Option<String>, i64)> = sqlx::query_as(
+        "select number, github_issue, github_url, extract(epoch from now() - reserved_at)::bigint \
+           from public.dev_ticket_creates where client_id = $1",
+    )
+    .bind(facts.client_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?;
+    let look_first = match reserved {
+        None => {
+            sqlx::query(
+                "insert into public.dev_ticket_creates (client_id, created_by) values ($1, $2)",
+            )
+            .bind(facts.client_id)
+            .bind(facts.user_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+            false
+        }
+        Some((Some(number), Some(issue), url, _)) => {
+            // GitHub made it but the dev_tickets row was lost: write it now.
+            tx.commit().await.map_err(db)?;
+            finish(state, facts, &number, issue, url.as_deref().unwrap_or(""))
+                .await
+                .map_err(db)?;
+            return Ok(Step::Done(answer(
+                ticket_number(&number),
+                Some(i64::from(issue)),
+                url,
+            )));
+        }
+        Some((_, _, _, age)) if age < PENDING_TAKEOVER_SECS => return Ok(Step::Pending),
+        Some(_) => {
+            sqlx::query(
+                "update public.dev_ticket_creates set reserved_at = now(), attempts = attempts + 1 \
+                  where client_id = $1",
+            )
+            .bind(facts.client_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+            true
+        }
+    };
+    let sent_by: Option<String> = sqlx::query_scalar(
+        "select c.profile_name || '#' || c.tag_number from public.profile_cards c where c.id = $1",
+    )
+    .bind(facts.user_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    let sent_by = sent_by
+        .or_else(|| user.email.clone())
+        .unwrap_or_else(|| user.user_id.to_string());
+    Ok(Step::GoToGitHub {
+        look_first,
+        sent_by,
+    })
+}
+
+/// After GitHub answered with an error the issue may or may not exist, so the reservation is made
+/// stale at once: the next resend looks for the marker before creating.
+async fn release_for_lookup(state: &AppState, client_id: Uuid) {
+    let done = async {
+        let mut tx = begin_as_service(state).await?;
+        sqlx::query(
+            "update public.dev_ticket_creates \
+                set reserved_at = now() - make_interval(secs => $2) \
+              where client_id = $1 and github_issue is null",
+        )
+        .bind(client_id)
+        .bind((PENDING_TAKEOVER_SECS + 1) as f64)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)
+    };
+    if let Err(e) = done.await {
+        tracing::warn!(error = ?e, %client_id, "reservation not released; a resend waits for the takeover time");
+    }
+}
+
 pub async fn create_ticket(
     State(state): State<AppState>,
     TwoFactorDeveloper(user): TwoFactorDeveloper,
@@ -266,77 +478,61 @@ pub async fn create_ticket(
     let (db_kind, app_kind) = parse_kind(&body.kind)?;
     let screen = screen(body.attached_screen)?;
     let github = state.github()?;
+    let facts = TicketFacts {
+        client_id,
+        title,
+        description,
+        db_kind,
+        screen: &screen,
+        user_id: user.user_id,
+    };
 
-    // The service's own rights (the app never writes tickets). The lock on client_id lasts until
-    // commit or rollback, so a resend arriving while the first is still at GitHub waits, then
-    // finds the row.
-    let mut tx = state.db.begin().await.map_err(db)?;
-    sqlx::query("select set_config('request.jwt.claims', '', true)")
-        .execute(&mut *tx)
-        .await
-        .map_err(db)?;
-    sqlx::query("set local role service_role")
-        .execute(&mut *tx)
-        .await
-        .map_err(db)?;
-    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, $2))")
-        .bind(client_id)
-        .bind(CREATE_LOCK_SALT)
-        .execute(&mut *tx)
-        .await
-        .map_err(db)?;
-    let existing: Option<(String, Option<i32>, Option<String>)> = sqlx::query_as(
-        "select number, github_issue, github_url from public.dev_tickets where client_id = $1",
-    )
-    .bind(client_id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(db)?;
-    if let Some((number, github_issue, url)) = existing {
-        tracing::info!(%client_id, %number, "ticket create resent; answering the first one");
-        return Ok(Json(json!({
-            "number": ticket_number(&number),
-            "github_issue": github_issue,
-            "url": url,
-        })));
-    }
+    // 1. Reserve (short transaction). A resend that meets a fresh reservation waits a little for
+    //    the first request to finish.
+    let waited_until = tokio::time::Instant::now() + PENDING_WAIT;
+    let (look_first, sent_by) = loop {
+        match reserve(&state, &facts, &user).await? {
+            Step::Done(found) => {
+                tracing::info!(%client_id, "ticket create resent; answering the first one");
+                return Ok(Json(found));
+            }
+            Step::GoToGitHub {
+                look_first,
+                sent_by,
+            } => break (look_first, sent_by),
+            Step::Pending if tokio::time::Instant::now() < waited_until => {
+                tokio::time::sleep(PENDING_POLL).await;
+            }
+            Step::Pending => {
+                return Err(AppError::Unavailable(format!(
+                    "ticket {client_id} is still being made by an earlier request"
+                ))
+                .into());
+            }
+        }
+    };
 
-    let sent_by: Option<String> = sqlx::query_scalar(
-        "select c.profile_name || '#' || c.tag_number from public.profile_cards c where c.id = $1",
-    )
-    .bind(user.user_id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(db)?;
-    let sent_by = sent_by
-        .or_else(|| user.email.clone())
-        .unwrap_or_else(|| user.user_id.to_string());
+    // 2. GitHub, with no transaction open. If the route times out here, the reservation stays and
+    //    a later resend finds the issue by its marker.
     let ticket =
         NewTicket::from_description(title, app_kind, description, screen.clone(), &sent_by);
-    let created = github
-        .create_ticket(&ticket)
+    let created = match github
+        .create_ticket_once(&ticket, &client_id.to_string(), look_first)
         .await
-        .map_err(outside("github create ticket"))?;
+    {
+        Ok(c) => c,
+        Err(e) => {
+            release_for_lookup(&state, client_id).await;
+            return Err(outside("github create ticket")(e));
+        }
+    };
 
-    let issue = i32::try_from(created.issue.number).ok();
-    let saved = sqlx::query(
-        "insert into public.dev_tickets \
-           (number, title, description, kind, attached_screen, created_by, github_issue, github_url, client_id) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-    )
-    .bind(&created.key)
-    .bind(title)
-    .bind(description)
-    .bind(db_kind)
-    .bind(&screen)
-    .bind(user.user_id)
-    .bind(issue)
-    .bind(&created.issue.html_url)
-    .bind(client_id)
-    .execute(&mut *tx)
-    .await;
-    if let Err(e) = saved {
-        // GitHub already has the ticket; say exactly which so it can be added by hand.
+    // 3. Fill in (short transaction).
+    let issue = i32::try_from(created.issue.number)
+        .map_err(|_| ApiError::from(AppError::Internal("issue number too large".into())))?;
+    if let Err(e) = finish(&state, &facts, &created.key, issue, &created.issue.html_url).await {
+        // GitHub has the ticket and the issue body has the marker: a resend after the takeover
+        // time finds it. Logged so it can also be added by hand.
         tracing::error!(
             error = %e,
             key = %created.key,
@@ -347,8 +543,7 @@ pub async fn create_ticket(
         );
         return Err(db(e));
     }
-    tx.commit().await.map_err(db)?;
-    tracing::info!(user_id = %user.user_id, key = %created.key, issue = created.issue.number, "ticket created");
+    tracing::info!(user_id = %user.user_id, key = %created.key, issue = created.issue.number, look_first, "ticket created");
     Ok(Json(json!({
         "number": created.number,
         "github_issue": created.issue.number,
