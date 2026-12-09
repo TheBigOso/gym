@@ -65,7 +65,7 @@ picked or starred.
 | supabase/scripts/db-test.sh gym_fixes | 39 passed, 0 failed |
 | cargo fmt --all --check | clean |
 | cargo clippy --locked --workspace --all-targets -D warnings | clean |
-| cargo test --locked --workspace | 137 passed, 0 failed (was 132) |
+| cargo test --locked --workspace | 138 passed, 0 failed (was 132) |
 | npx tsc --noEmit, npx eslint . --max-warnings 0 | clean |
 | check-sync.py 3 --bundle dist (fresh switch-off test export) | 645 checks, 105 unit tests, bundle has no supabase, 0 failed |
 | check-auth / coach-dev / plan / profile / social / stats -server.py | 28 / 25 / 24 / 25 / 24 / 29 checks, 0 failed |
