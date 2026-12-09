@@ -31,6 +31,12 @@ const meta = G.mkMeta('safety-bar-good-morning', {
 });
 const ex = G.rebase(G.runAuthor('safety-bar-good-morning', { K: 7 }), meta);
 const g = G.backBarAll(ex);
+// muscle notes inherited from the safety bar source: reword for the straight bar
+const NOTE_FIX = [[/under a bar that sits further forward than a straight bar/, 'under the bar on the upper back'], [/Shelf for the padded yoke\./, 'Shelf for the bar on the upper back.'], [/Hold the handles down in front\./, 'Help the hands pin the bar to the upper back.']];
+for (const k of Object.keys(ex.exercise.muscleNotes || {})) for (const [re, to] of NOTE_FIX) ex.exercise.muscleNotes[k] = ex.exercise.muscleNotes[k].replace(re, to);
+// backBarAll only drops wrist-held props: also drop the source safety squat bar (attached to the trunk) so one bar remains
+ex.props = ex.props.filter((p) => p.id !== 'safety_bar' && !(p.params && /^ssb/.test(p.params.shape || '')));
+if (ex.props.filter((p) => p.kind === 'barbell').length !== 1) throw new Error('expected exactly one barbell prop');
 ex.exercise.kinematics.splice(ex.exercise.kinematics.length - 1, 0, { measure: 'Bar position', setup: 'High bar on the upper traps, 80 cm grip (handle centres)', peak: 'Unchanged: the bar rides with the trunk', norm: 'Bar on the upper back, not the neck (common coaching)', sources: [] });
 G.measureRange(ex, meta, { pad: 8 });
 const rep = G.check(ex, { planted: ex.checks.plantedContacts });

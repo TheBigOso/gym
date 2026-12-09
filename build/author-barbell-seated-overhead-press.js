@@ -14,13 +14,14 @@ const ID = 'barbell-seated-overhead-press';
 const meta = M8.derive({
   id: ID, base: 'barbell-half-kneeling-shoulders-press', name: 'Barbell Seated Overhead Press', url: M8.gv(9221, ID),
   aliases: ['Seated barbell shoulder press', 'Seated military press', 'Seated front barbell press'],
-  equipment: ['Barbell', 'Flat bench'], secondaryBodyParts: ['Arms (triceps)', 'Upper back (trapezius)', 'Core'],
+  equipment: ['Barbell', 'Flat bench'], laterality: 'Bilateral', authoredSide: 'bilateral', secondaryBodyParts: ['Arms (triceps)', 'Upper back (trapezius)', 'Core'],
   cues: ['Sit tall on the end of the bench, feet flat and wide, trunk braced. Bar at the front of the shoulders, hands just outside them, forearms vertical.', 'Pull the chin back a little and press the bar straight up past the face; head comes through once the bar passes the forehead. ', 'Arms straight, bar over the shoulders and hips, ribs down, no backward lean.', null, null],
   mistakes: [['Leaning back to finish the press', 'Squeeze the glutes and keep the ribs down; lighten the bar.'], ['Slumping or rounding on the bench', 'Sit tall on the sit bones; brace before each rep.'], ['Pressing the bar out in front', 'Bar close to the face, finishing over the shoulders and mid-foot.'], ['Elbows flaring straight out at the bottom', 'Elbows a little in front of the bar at the start.']],
   kin: { Stance: { norm: 'Seated upright on a bench, feet flat; the seated press removes the legs and lowers the trunk-stabiliser demand (Saeterbakken 2013)', sources: ['saeterbakken2013'] } },
   safety: { cautions: ['Take the bar from a rack or have a partner hand it off at the shoulders.', 'Do not arch the lower back to finish the press.', 'Stop if sharp pain, numbness, tingling or giving-way occurs.', 'Muscle glow colours and activation curves are illustrative, not measured EMG.'], modify: ['Shoulder pain: narrower grip or a neutral-grip dumbbell press in a pain-free range.'], regressions: ['Seated dumbbell press.', 'Seated press with a back rest.'], progressions: ['Heavier bar.', 'Standing barbell press.'] },
   prescription: { load: 'Barbell load is user-chosen; leave about 2-3 reps in reserve (RPE 7-8).', progression: 'Add 1-2.5 kg when every rep locks out without leaning back.' },
   muscles: { stabilizer: ['core', 'obliques_r', 'obliques_l', 'spinal_extensors_r', 'spinal_extensors_l', 'forearm_flexors_r', 'forearm_flexors_l'] },
+  notes: { core: 'Brace the trunk against arching back as the bar goes overhead; with no back rest the trunk holds itself up.', obliques_r: 'Resist side bending and rotation while seated.', obliques_l: 'Resist side bending and rotation while seated.' },
   replace: [[/half-kneeling base/g, 'seated base'], [/the half-kneeling/g, 'the seated'], [/Half-kneeling/g, 'Seated']],
 });
 const r = PR.press(meta, { GW: +(process.env.GW ?? 58), base: PR.seatedBase() });
