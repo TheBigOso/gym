@@ -26,6 +26,8 @@ function sameChange(a: Change, b: Change): boolean {
 export class Outbox {
   private inFlight = new Set<string>();
   private running: Promise<FlushResult> | null = null;
+  /** The one extra send that calls made during a running send wait for (see flush). */
+  private again: Promise<FlushResult> | null = null;
 
   constructor(
     private store: LocalStore,
@@ -88,13 +90,26 @@ export class Outbox {
     return times.length ? Math.min(...times) : undefined;
   }
 
-  /** Sends every change that is due, oldest first. Only one send runs at a time; a second call joins it. */
+  /**
+   * Sends every change that is due, oldest first. Only one send runs at a time. A call made while one runs waits
+   * for it and then sends once more, so a change queued meanwhile has been tried when the call returns. (Joining
+   * the running send was not enough: it had already listed what to send, so Finish followed by "sync, then read
+   * the history" read the history before the Finish was sent; found by the switch-on end to end run, GYM-222.)
+   * Calls that arrive during the same running send share that one extra send.
+   */
   flush(transport: Transport): Promise<FlushResult> {
-    if (!this.running) {
-      this.running = this.run(transport).finally(() => {
-        this.running = null;
-      });
+    if (this.running) {
+      if (!this.again) {
+        this.again = this.running.then(() => {
+          this.again = null;
+          return this.flush(transport);
+        });
+      }
+      return this.again;
     }
+    this.running = this.run(transport).finally(() => {
+      this.running = null;
+    });
     return this.running;
   }
 

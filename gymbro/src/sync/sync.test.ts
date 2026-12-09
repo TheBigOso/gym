@@ -845,11 +845,42 @@ test('GYM-222: a quick second edit wins although the server stamped the first on
   );
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
   // Another device writes after this one: an old resend from this device must still lose.
-  db.table('workout_sessions').set('s1', { ...db.table('workout_sessions').get('s1'), status: 'stopped', updated_at: '2026-12-08T10:05:00.000123+00:00' });
+  db.table('workout_sessions').set('s1', { ...(db.table('workout_sessions').get('s1') as Row), status: 'stopped', updated_at: '2026-12-08T10:05:00.000123+00:00' });
   await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'in_progress', updated_at: '2026-12-08T10:00:00.030Z' } } as never);
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped');
   // A row this device last saw in a pull counts too (a device clock behind the server's).
   await transport.pull('workout_sessions', '');
   await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', updated_at: '2026-12-08T10:04:00.000Z' } } as never);
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
+});
+
+test('GYM-222: sync() called while a send runs returns only after a change queued meanwhile was sent', async () => {
+  // Finish queues the finished session while the sets are still being sent, then awaits sync() and reads the
+  // history. The joined sync used to return with the old send, before the Finish had been tried.
+  const sent: string[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const transport = {
+    async send(change: { rowId: string }) {
+      if (sent.length === 0) await gate;
+      sent.push(change.rowId);
+      return { ok: true as const };
+    },
+    async pull() {
+      return { ok: true as const, rows: [] };
+    },
+  };
+  const clock = new Clock();
+  const engine = new SyncEngine({ store: new MemoryStore(), transport: transport as never, now: clock.now, spread: () => 0.5, timers: noTimers, online: true });
+  await engine.write('workout_sessions', { id: 's1', user_id: USER, status: 'in_progress' });
+  const running = engine.sync();
+  await engine.write('workout_sessions', { id: 's2', user_id: USER, status: 'finished' });
+  const joined = engine.sync();
+  let joinedDone = false;
+  void joined.then(() => (joinedDone = true));
+  release();
+  await running;
+  await joined;
+  assert.ok(joinedDone);
+  assert.deepEqual(sent, ['s1', 's2']);
 });
