@@ -835,7 +835,8 @@ test('GYM-222: a quick second edit wins although the server stamped the first on
   const db = new FakeDb();
   let server = Date.parse('2026-12-08T10:00:00.200Z');
   db.serverStamp = () => new Date((server += 1)).toISOString().replace('Z', '123+00:00');
-  const transport = new SupabaseTransport(db as never, () => USER);
+  // The device clock reads 10:03:59 when it pulls below (behind the server's 10:05 stamp of another device).
+  const transport = new SupabaseTransport(db as never, () => USER, () => Date.parse('2026-12-08T10:03:59.000Z'));
   const base = { id: 's1', user_id: USER, status: 'in_progress', finished_at: null };
   assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, updated_at: '2026-12-08T10:00:00.000Z' } } as never), { ok: true });
   assert.deepEqual(await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, current_exercise: 'fly', updated_at: '2026-12-08T10:00:00.010Z' } } as never), { ok: true });
@@ -850,6 +851,10 @@ test('GYM-222: a quick second edit wins although the server stamped the first on
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped');
   // A row this device last saw in a pull counts too (a device clock behind the server's).
   await transport.pull('workout_sessions', '');
+  // An older edit still waiting in the outbox (made offline before that pull) must not replace the newer row.
+  await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'in_progress', updated_at: '2026-12-08T10:00:00.040Z' } } as never);
+  assert.equal(db.table('workout_sessions').get('s1')?.status, 'stopped', 'an edit made before the pull keeps the plain time rule');
+  // An edit made after the pull (device time 10:04, still behind the server's stamp) was made on top of it and wins.
   await transport.send({ kind: 'upsert', table: 'workout_sessions', rowId: 's1', row: { ...base, status: 'finished', updated_at: '2026-12-08T10:04:00.000Z' } } as never);
   assert.equal(db.table('workout_sessions').get('s1')?.status, 'finished');
 });

@@ -3,8 +3,9 @@
  * - added only: insert with "ignore if this id is already there". A resend of a row the server already has is
  *   a quiet success, never a second copy.
  * - newest wins: insert if new; otherwise update only when the server's copy is older than this change
- *   (updated_at), or is still the very copy this device last wrote or read. A late resend of an old edit can
- *   therefore never overwrite a newer one. The second half matters because the server stamps updated_at with its
+ *   (updated_at), or is still the very copy this device last wrote or read before making this change. A late
+ *   resend of an old edit can therefore never overwrite a newer one: an edit made before the device saw a copy
+ *   (an offline edit still waiting when a pull brings down another device's newer row) gets the plain time rule. The second half matters because the server stamps updated_at with its
  *   own clock on every write (training_touch): a quick second edit of the same row (save the sets, then Finish,
  *   a few milliseconds later) carries a device time earlier than the server's stamp of the first edit, and was
  *   dropped without a word (found by the switch-on end to end run, GYM-222).
@@ -57,15 +58,25 @@ const OWN_ROWS_ONLY: ReadonlySet<string> = new Set([
 export class SupabaseTransport implements Transport {
   /**
    * The server's updated_at of each row as this device last saw it (from its own write or a pull), exactly as the
-   * server wrote it (microseconds kept). In memory only: after a restart the plain time comparison applies.
+   * server wrote it (microseconds kept), and the device time from which that copy was known: the device time of the
+   * edit this device wrote, or the time of the pull. Only an edit made at or after that time was made on top of
+   * that copy and may replace it. In memory only: after a restart the plain time comparison applies.
    */
-  private seen = new Map<string, string>();
+  private seen = new Map<string, { stamp: string; since: number }>();
 
-  /** whoAmI: the signed-in user id; by default read from the client's own session. */
+  /** whoAmI: the signed-in user id; by default read from the client's own session. now: the device clock. */
   constructor(
     private client: Client,
-    private whoAmI?: () => Promise<string | null> | string | null
+    private whoAmI?: () => Promise<string | null> | string | null,
+    private now: () => number = Date.now
   ) {}
+
+  /** Remembers a server copy; the same copy seen again keeps the earliest time it was known from. */
+  private see(key: string, stamp: string, since: number) {
+    const old = this.seen.get(key);
+    if (old && old.stamp === stamp && old.since <= since) return;
+    this.seen.set(key, { stamp, since });
+  }
 
   private async userId(): Promise<string | null> {
     if (this.whoAmI) return this.whoAmI();
@@ -95,7 +106,10 @@ export class SupabaseTransport implements Transport {
       const keyOf = (r: Row) => `${change.table}:${shape.key.map((k) => String(r[k] ?? (k === 'id' ? r.id : ''))).join('/')}`;
       const remember = (data: unknown) => {
         if (!stamped || !Array.isArray(data)) return;
-        for (const r of data as Row[]) if (typeof r.updated_at === 'string') this.seen.set(keyOf({ ...row, ...r }), r.updated_at);
+        const since = Date.parse(String(row.updated_at));
+        for (const r of data as Row[]) {
+          if (typeof r.updated_at === 'string') this.see(keyOf({ ...row, ...r }), r.updated_at, Number.isNaN(since) ? this.now() : since);
+        }
       };
       const inserted = await table
         .upsert(writable(row), { onConflict: shape.key.join(','), ignoreDuplicates: true })
@@ -119,10 +133,13 @@ export class SupabaseTransport implements Transport {
       let update = table.update(values);
       for (const k of shape.key) update = update.eq(k, row[k] ?? row.id);
       if (row.updated_at && stamped) {
+        const editedAt = Date.parse(String(row.updated_at));
         const last = this.seen.get(keyOf(row));
-        const lastIsLater = !!last && Date.parse(last) >= Date.parse(String(row.updated_at));
-        // Either the server's copy is older than this change, or nobody has written it since this device did.
-        update = lastIsLater ? update.lte('updated_at', last as string) : update.lt('updated_at', String(row.updated_at));
+        // The copy this device saw counts only for an edit made after it saw it: an older edit still waiting in the
+        // outbox (offline, or a retry) must not replace another device's newer row that a pull brought down since.
+        const onTopOfLast = !!last && editedAt >= last.since && Date.parse(last.stamp) >= editedAt;
+        // Either the server's copy is older than this change, or nobody has written it since this device saw it.
+        update = onTopOfLast ? update.lte('updated_at', last.stamp) : update.lt('updated_at', String(row.updated_at));
       }
       const answer = await (stamped ? update.select(`${shape.key.join(',')},updated_at`) : update);
       const result = classify(answer);
@@ -149,7 +166,8 @@ export class SupabaseTransport implements Transport {
       const rows = (answer.data ?? []) as Row[];
       if (stamp === 'updated_at') {
         const { key } = shapeOf(tableName);
-        for (const r of rows) if (typeof r.updated_at === 'string') this.seen.set(`${tableName}:${key.map((k) => String(r[k] ?? '')).join('/')}`, r.updated_at);
+        const at = this.now();
+        for (const r of rows) if (typeof r.updated_at === 'string') this.see(`${tableName}:${key.map((k) => String(r[k] ?? '')).join('/')}`, r.updated_at, at);
       }
       return { ok: true as const, rows: rows.map((row) => fromServer(tableName, row)) };
     } catch (error) {
