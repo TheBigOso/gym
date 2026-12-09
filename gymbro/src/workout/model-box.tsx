@@ -1,8 +1,8 @@
 /**
  * The 3D model panel and Working muscles (GYM-52, GYM-07, GYM-238). Exercises with a model (the top 50, GYM-235)
- * play it in the 3D player (model-player.tsx, loaded only when needed). The next 200 of the top 250 (GYM-240) show
- * their still picture and a note that the 3D model downloads when opened (GYM-241 serves those models from storage);
- * every other exercise keeps the clearly labelled stand-in box. Play, the camera angle, the speed and the time stamps work on both; the state carries over
+ * play it in the 3D player (model-player.tsx, loaded only when needed). The next 200 of the top 250 (GYM-240) are
+ * downloaded from Storage (GYM-241) and play the same way; a build with no server address to download from (test
+ * builds) shows their still picture with a note instead. Every other exercise keeps the clearly labelled stand-in box. Play, the camera angle, the speed and the time stamps work on both; the state carries over
  * when the exercise changes, as GYM-52 asks.
  */
 
@@ -46,7 +46,7 @@ export function ModelBox({
   onChangeGroups?: () => void;
 }) {
   const real = slug ? modelFor(slug) : undefined;
-  // One of the next 200: its model is in storage (GYM-241), not in the app.
+  // One of the next 200 in a build that cannot download it (no server address): picture only.
   const later = !real && slug ? nextExercise(slug) : undefined;
   const listed = real?.exercise ?? later;
   // The top 250 list their own muscles; the rest keep the stand-in list by group until GYM-07.
@@ -66,7 +66,6 @@ export function ModelBox({
             key={slug}
             slug={slug}
             name={name}
-            source={real.source}
             picture={pictureFor(slug)}
             frame={real.frame}
             model={model}
@@ -74,13 +73,13 @@ export function ModelBox({
           />
         </Suspense>
       ) : later ? (
-        <View style={styles.later} testID="model-download" accessibilityLabel={`${name}. The 3D model downloads when you open it.`}>
+        <View style={styles.later} testID="model-picture-only" accessibilityLabel={`${name}. This build cannot download the 3D model; the app downloads it when you open the exercise.`}>
           {still !== undefined ? (
-            <View aria-hidden style={styles.laterPicture} testID="model-download-picture">
+            <View aria-hidden style={styles.laterPicture} testID="model-picture-only-picture">
               <Image source={still} style={styles.laterImage} contentFit="contain" accessible={false} />
             </View>
           ) : null}
-          <Text style={[type.small, styles.center]}>3D model downloads when you open it</Text>
+          <Text style={[type.small, styles.center]}>3D model downloads when you open it in the app (this build has no server to download from)</Text>
         </View>
       ) : (
       <View

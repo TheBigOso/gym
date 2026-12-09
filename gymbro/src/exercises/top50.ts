@@ -7,8 +7,9 @@
 import framesJson from '@/data/top50-frames.json';
 import rowsJson from '@/data/top50.json';
 
-import { models, pictures } from './assets';
-import { nextPictureFor } from './top250';
+import { pictures } from './assets';
+import { models } from './model-source';
+import { nextExercise, nextFrameFor, nextPictureFor } from './top250';
 
 export type ViewAngle = { yaw: number; pitch: number };
 export type TopExercise = {
@@ -58,10 +59,14 @@ export function pictureFor(id: string): number | undefined {
   return pictures[id] ?? nextPictureFor(id);
 }
 
-/** The model and its framing, or undefined when the exercise has no model yet (the player shows the stand-in). */
-export function modelFor(id: string): { source: number; frame: ModelFrame; exercise: TopExercise } | undefined {
-  const source = models[id];
-  const frame = frames[id];
-  const exercise = bySlug.get(id);
-  return source !== undefined && frame && exercise ? { source, frame, exercise } : undefined;
+/**
+ * The framing of an exercise whose model this build can play (bundled, or downloadable from Storage, GYM-241), or
+ * undefined when it has none yet (the player shows the stand-in). The player gets the file from model-source.ts.
+ * The next 200 (GYM-240) are in Storage only, with their framing in top250-frames.json (GYM-242): they play in
+ * builds that download models, and builds with no server address show their still picture instead (model-box.tsx).
+ */
+export function modelFor(id: string): { frame: ModelFrame; exercise: TopExercise } | undefined {
+  const frame = frames[id] ?? nextFrameFor(id);
+  const exercise = bySlug.get(id) ?? nextExercise(id);
+  return models.has(id) && frame && exercise ? { frame, exercise } : undefined;
 }
