@@ -477,6 +477,35 @@ Nothing works without these.
 
 ---
 
+## GYM-211 Ticket audit: every merged pull request and commit is attached to a ticket
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:qa`
+**Storyboard step:** none (project upkeep)
+**Build**
+- Asked for by Ryan on 2026-12-08 (chat): "make sure everything we previously did was attached to a ticket."
+- List every merged pull request and every commit on main (origin/main 2e28978, pull requests 821 to 835 and the commits made straight on main), and find the ticket each one delivered: from the commit message, the change document's name or contents, or by matching what it changed against ticket text.
+- Write the result in `docs/reviews/ticket-audit-2026-12-08.md`: one row per pull request or commit with what it did, its tickets and a status (covered, partly covered, no ticket), with the counts.
+- Work with no ticket gets a new ticket in this file, in the usual three-part layout, with the next free GYM numbers, each pointing at its change document and pull request. GYM-209 and GYM-210 are skipped because the Developer panel tests use them as made-up ticket numbers.
+- A change document with no ticket in its name gets a "Ticket:" line at its top instead of a new name, so links keep working.
+- The reverse check: tickets marked done here with no delivered work are listed in the audit, and their status is not changed.
+- The new numbers for the wave 3 work in progress are listed at the end of the audit so the wave 3 builders use them.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every commit on main appears once in the audit table, and the counts add up to the number of rows.
+- Every new ticket number is free: no heading, sub-task or other file on main used it before (test fixtures included).
+- Every "Ticket:" line names a ticket that has a heading in this file.
+- Formatting: the audit and the new tickets have no section symbol and no long dashes.
+**Function review** (each is checked before release, per GYM-80)
+- Every pull request and commit on main up to 2e28978 names a ticket that exists in this file.
+**Acceptance**
+- [ ] Every merged pull request and commit on main is in the audit with a ticket or a new ticket. Right?
+- [ ] The wave 3 builders have their ticket numbers.
+- [ ] Nothing in this ticket ships to production until GYM-211.1 has passed.
+**Skill tasks**
+- [ ] GYM-211.1 skill:qa: Follow-up validation, run separately with fresh context: pick 20 commits at random from main and confirm each row in the audit, and confirm every new number is free.
+- [ ] GYM-211.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 1: Browse and play
 First goal: show off your exercise library. Someone can open the app on any device, find an exercise and watch it.
 
