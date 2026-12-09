@@ -258,6 +258,9 @@ pub const PENDING_TAKEOVER_SECS: i64 = 180;
 const PENDING_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 const PENDING_POLL: std::time::Duration = std::time::Duration::from_millis(200);
 
+/// A dev_ticket_creates row: number, github_issue, github_url, seconds since reserved.
+type ReservationRow = (Option<String>, Option<i32>, Option<String>, i64);
+
 /// What the first short transaction decided.
 enum Step {
     /// The ticket is already whole: answer it.
@@ -373,7 +376,7 @@ async fn reserve(
             url,
         )));
     }
-    let reserved: Option<(Option<String>, Option<i32>, Option<String>, i64)> = sqlx::query_as(
+    let reserved: Option<ReservationRow> = sqlx::query_as(
         "select number, github_issue, github_url, extract(epoch from now() - reserved_at)::bigint \
            from public.dev_ticket_creates where client_id = $1",
     )
