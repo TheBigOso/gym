@@ -338,6 +338,33 @@ export async function recordsForSet(sessionId: string, exerciseId: string, setNu
   return error || !Array.isArray(data) ? [] : recordsFromRows(data);
 }
 
+/**
+ * GYM-203, GYM-226: right after a set is checked on the Workout screen. Saves the workout in progress at once (not
+ * after the usual half second), sends it, then asks set_records about that set. Empty when offline, when the set
+ * did not reach the server, or when it beats nothing. `setNumber` counts from 1. Never throws.
+ */
+export function recordsAfterCheck(exerciseId: string, setNumber: number): Promise<ReturnType<typeof recordsFromRows>> {
+  return new Promise((resolve) => {
+    if (!ready || !userId) {
+      resolve([]);
+      return;
+    }
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    void run(async () => {
+      const sync = engine();
+      const session = getSession();
+      const today = getTodayWorkout();
+      if (!sync || !session.workoutInProgress || !today.startedAt) return resolve([]);
+      await saveSnapshot({ session, today, swappedOut: getSwappedOut() });
+      await sync.sync();
+      const sessionId = sessionIdFor(today.startedAt);
+      if (await sync.isPending('set_logs', setId(sessionId, exerciseId, setNumber))) return resolve([]);
+      resolve(await recordsForSet(sessionId, exerciseId, setNumber));
+    }).then(() => resolve([]));
+  });
+}
+
 /** GYM-10.1: every checked set of a workout next to the same set last time (compare_with_last). */
 export async function compareWithLast(sessionId: string) {
   const supabase = isServerOn() ? getSupabase() : null;

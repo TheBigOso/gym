@@ -47,6 +47,7 @@ export function SetsCard({
   onGear,
   onAskCoach,
   inProgress,
+  onChecked,
 }: {
   id: string;
   name: string;
@@ -63,6 +64,8 @@ export function SetsCard({
   onAskCoach: () => void;
   /** A workout is going. Finish shows only then (validation, GYM-88). */
   inProgress: boolean;
+  /** After a set is checked off, with its number from 1 (the record message, GYM-203). */
+  onChecked?: (setNumber: number) => void;
 }) {
   const [open, setOpen] = useState(-1);
   const [message, setMessage] = useState('');
@@ -121,6 +124,7 @@ export function SetsCard({
     const next = rows.map((row, i) => (i === index ? { ...row, done: true } : row));
     save(next);
     setOpen(-1);
+    onChecked?.(index + 1);
     const after = upNextIndex(next);
     // The Done button goes away, so keyboard focus moves on: the next set, else Next or Finish (validation, GYM-88).
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
