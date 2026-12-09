@@ -145,6 +145,23 @@ impl NewTicket {
     }
 }
 
+impl NewTicket {
+    /// A copy whose typed text cannot hold a [`client_marker`]: a description that pastes another
+    /// ticket's marker would otherwise let a resend of that other Create tap answer this ticket.
+    fn without_markers(&self) -> Self {
+        let defuse = |s: &str| s.replace(MARKER_WORD, "gymbro client id");
+        Self {
+            title: defuse(&self.title),
+            kind: defuse(&self.kind),
+            what_ryan_said: defuse(&self.what_ryan_said),
+            how_to_build: defuse(&self.how_to_build),
+            how_it_is_tested: defuse(&self.how_it_is_tested),
+            screen: self.screen.as_deref().map(defuse),
+            sent_by: defuse(&self.sent_by),
+        }
+    }
+}
+
 /// Splits at the first line that is exactly `heading`: (before, Some(after)) or (all, None).
 fn split_heading<'a>(text: &'a str, heading: &str) -> (&'a str, Option<&'a str>) {
     let mut offset = 0;
@@ -372,6 +389,8 @@ impl GitHubClient {
         ticket: &NewTicket,
         marker: Option<&str>,
     ) -> Result<CreatedTicket, ClientError> {
+        // Typed text can never carry a marker, so a lookup only ever finds the line added here.
+        let ticket = &ticket.without_markers();
         for _ in 0..WRITE_TRIES {
             let (text, sha) = self.read_file(&self.tickets_path).await?;
             let earlier = marker.and_then(|m| entry_number_with_marker(&text, m));
@@ -420,9 +439,11 @@ pub const PANEL_LABEL: &str = "developer-panel";
 /// How many recent developer panel issues [`GitHubClient::find_issue_with_marker`] looks through.
 pub const MARKER_LOOKBACK: u8 = 50;
 
+const MARKER_WORD: &str = "gymbro-client-id";
+
 /// The hidden line that ties a tickets file entry and an issue to the Create tap that made them.
 pub fn client_marker(client_id: &str) -> String {
-    format!("<!-- gymbro-client-id: {client_id} -->")
+    format!("<!-- {MARKER_WORD}: {client_id} -->")
 }
 
 #[derive(Deserialize)]
@@ -533,6 +554,25 @@ mod tests {
         );
         assert_eq!(issue_key_number("GYM-208: Blue"), Some(208));
         assert_eq!(issue_key_number("Blue"), None);
+    }
+
+    #[test]
+    fn typed_text_cannot_carry_a_marker() {
+        let stolen = client_marker("victim");
+        let t = NewTicket::from_description(
+            &format!("T {stolen}"),
+            "Bug",
+            &format!("pasted {stolen}"),
+            Some(stolen.clone()),
+            &stolen,
+        )
+        .without_markers();
+        let mine = client_marker("mine");
+        let file = ticket_entry("GYM-8", &t, Some(&mine));
+        let body = issue_body("GYM-8", &t, "tickets.md");
+        assert!(!file.contains(&stolen) && !body.contains(&stolen));
+        assert_eq!(entry_number_with_marker(&file, &stolen), None);
+        assert_eq!(entry_number_with_marker(&file, &mine), Some(8));
     }
 
     #[test]
