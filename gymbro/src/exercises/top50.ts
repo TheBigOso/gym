@@ -8,6 +8,7 @@ import framesJson from '@/data/top50-frames.json';
 import rowsJson from '@/data/top50.json';
 
 import { models, pictures } from './assets';
+import { nextPictureFor } from './top250';
 
 export type ViewAngle = { yaw: number; pitch: number };
 export type TopExercise = {
@@ -52,9 +53,9 @@ export function topRank(id: string): number {
   return rank.get(id) ?? -1;
 }
 
-/** The still picture, for expo-image, or undefined when the exercise has none yet. */
+/** The still picture, for expo-image, or undefined when the exercise has none yet (the top 250 have one). */
 export function pictureFor(id: string): number | undefined {
-  return pictures[id];
+  return pictures[id] ?? nextPictureFor(id);
 }
 
 /** The model and its framing, or undefined when the exercise has no model yet (the player shows the stand-in). */

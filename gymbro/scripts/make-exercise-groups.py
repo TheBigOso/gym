@@ -36,10 +36,17 @@ def equipment(items) -> int:
             if word in low and not (word == 'machine' and 'cable' in low): return k
     return 5
 
+# Exercises whose group the reviews set by hand (GYM-242): the body part text names another group first.
+GROUP_OVERRIDE = {
+    # bodyPart says back, but the main muscles are hamstrings and glutes (Coratella et al. 2022, IJERPH 19:1903), like
+    # dumbbell-stiff-leg-deadlift and dumbbell-romanian-deadlift, which sit in Legs.
+    'barbell-stiff-legged-deadlift': 4,
+}
+
 out, count, eq = {}, collections.Counter(), collections.Counter()
 for f in sorted(glob.glob(os.path.join(SRC, '*.json'))):
     e = json.load(open(f))['exercise']
-    g, q = group(e['bodyPart']), equipment(e.get('equipment', []))
+    g, q = GROUP_OVERRIDE.get(e['id'], group(e['bodyPart'])), equipment(e.get('equipment', []))
     out[e['id']] = [g, q]; count[g] += 1; eq[q] += 1
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(out, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)

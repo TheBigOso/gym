@@ -9,7 +9,8 @@ one of the other seven groups. The Cardio and Stretching picks below keep the gr
 each one has today is listed in docs/plans/top250.md. Every other pick must match its library group, except the few in GROUP_DIFFERS (GYM-242 reviews).
 
 Run from gymbro/:  python3 scripts/make-top250.py
-It writes only the list. Models and pictures come later (GYM-241 serves the models from storage; GYM-242 checks each).
+It writes the list and src/exercises/top250-assets.ts (the still pictures). The models are not bundled: GYM-241 serves them
+from storage.
 """
 import json, os, sys
 
@@ -101,10 +102,7 @@ def plain(ids):
 
 # Picks the app shows in another group than the library's (library group in the comment).
 GROUP_DIFFERS = {
-    # Library: Back. Main muscles are hamstrings and glutes (Coratella et al. 2022, IJERPH 19:1903,
-    # https://pmc.ncbi.nlm.nih.gov/articles/PMC8835508), and the same lift sits in Legs as dumbbell-romanian-deadlift
-    # (top 50) and dumbbell-stiff-leg-deadlift.
-    'barbell-stiff-legged-deadlift': 'Back',
+    # barbell-stiff-legged-deadlift was here (library Back); GYM-242 moved it to Legs in exercise-groups.json itself.
 }
 
 # Display names where the library name is unclear, misspelt or not in Title Case (the slug and model path stay).
@@ -293,6 +291,15 @@ def main():
     with open(os.path.join(ROOT, 'src/data/top250-next.json'), 'w') as f:
         json.dump(rows, f, indent=1)
         f.write('\n')
+    # The still pictures are small (under 20 KB each) and ship with the app, like the top 50's; the models do not
+    # (GYM-241 serves them from storage), so this file lists pictures only.
+    lines = ['/** Made by scripts/make-top250.py from src/data/top250-next.json (GYM-240, GYM-242). Do not edit by hand. */', '',
+             '/** The still picture of each of the next 200 exercises, rendered by scripts/render-thumbs.py --list top250. */',
+             'export const pictures: Record<string, number> = {']
+    lines += [f"  '{r['slug']}': require('@/assets/exercises/{r['slug']}.webp')," for r in rows]
+    lines += ['};', '']
+    with open(os.path.join(ROOT, 'src/exercises/top250-assets.ts'), 'w') as f:
+        f.write('\n'.join(lines))
     print('wrote 200 exercises', {g: len(s) for g, s in NEXT200.items()})
 
 

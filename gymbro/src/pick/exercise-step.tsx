@@ -1,7 +1,8 @@
 /**
  * Step 2 of Pick exercises, the exercise list (GYM-06, GYM-44, GYM-51, GYM-83, GYM-123, GYM-206).
  * Tap a row to pick it for today, tap again to remove it. The star favorites it and never picks it.
- * The top 50 exercises (GYM-235) come first in their group, after starred ones, each with its still picture (GYM-237).
+ * The top 50 exercises (GYM-235) come first in their group, after starred ones, then the next 200 of the top 250 (GYM-240),
+ * each with its still picture (GYM-237, GYM-242).
  */
 
 import { Image } from 'expo-image';
@@ -12,6 +13,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { pictureFor, topRank } from '@/exercises/top50';
+import { nextRank } from '@/exercises/top250';
 import { BannerAd } from '@/home/banner-ad';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
@@ -21,10 +23,12 @@ import { Dropdown } from './dropdown';
 import { comingSoonNames, equipmentNames, exerciseById, exercisesIn, type Exercise } from './library';
 import { togglePick, toggleStarred } from './picks';
 
-/** Top 50 exercises sort by their rank; every other exercise after them. */
+/** Top 50 exercises sort by their rank, then the next 200 of the top 250 (GYM-240) by theirs; every other exercise after them. */
 function order(id: string): number {
   const rank = topRank(id);
-  return rank < 0 ? Number.MAX_SAFE_INTEGER : rank;
+  if (rank >= 0) return rank;
+  const next = nextRank(id);
+  return next < 0 ? Number.MAX_SAFE_INTEGER : 50 + next;
 }
 
 /** How many rows show at first, and how many more each "Show more" adds. */
@@ -118,7 +122,7 @@ export function ExerciseStep() {
     if (equipment !== 'all') list = list.filter((exercise) => String(exercise.equipment) === equipment);
     if (starredOnly) list = list.filter((exercise) => session.starredExercises.includes(exercise.id));
     if (!pickedOnly) {
-      // The top 50 first, most common first (the sort keeps the A to Z order of the rest), then starred ones above all.
+      // The top 250 first, most common first (the sort keeps the A to Z order of the rest), then starred ones above all.
       list = [...list].sort((a, b) => order(a.id) - order(b.id));
       const star = list.filter((exercise) => session.starredExercises.includes(exercise.id));
       list = [...star, ...list.filter((exercise) => !session.starredExercises.includes(exercise.id))];

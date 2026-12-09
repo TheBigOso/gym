@@ -35,7 +35,7 @@ const renamed: Record<string, string> = {
   'box-squat': 'Bodyweight Box Squat',
   'circles-arm': 'Arm Circles',
 };
-const regrouped: Record<string, string> = { 'barbell-stiff-legged-deadlift': 'Legs' };
+const regrouped: Record<string, string> = {};
 // Clips that do not match their meta length yet; their model fixes (GYM-242) set the clip to the timeline. Remove once re-rendered.
 const clipPending = new Set(['power-sled-push']);
 const counts: Record<string, number> = { Chest: 24, Back: 25, Shoulders: 22, Arms: 26, Legs: 31, Glutes: 22, Core: 26, Cardio: 12, Stretching: 12 };
