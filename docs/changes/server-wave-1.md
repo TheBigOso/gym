@@ -1,5 +1,7 @@
 # Server wave 1: everything joined (integrator)
 
+**Ticket:** GYM-217 (server wave 1 full join), with GYM-214 for migrations 9100 to 9120; the streams joined here are GYM-215, GYM-216, GYM-18.6 and GYM-93.3. Added by the ticket audit GYM-211 on 2026-12-08. Pull request 834.
+
 Branch `server1-integrate`. The database streams were joined and pushed to the dev project earlier (see `server-wave-1-database.md`). This step joins the other four streams on top, adds three migrations the services need, and runs every check. Nothing new was pushed to Supabase.
 
 ## What is in

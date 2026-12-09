@@ -1,5 +1,7 @@
 # Wave 2: joining pass
 
+**Ticket:** GYM-213 (joining pass and final validation fixes of app wave 1; called wave 2 here because it was the second step). Added by the ticket audit GYM-211 on 2026-12-08. Pull request 833.
+
 **Branch:** wave2-integrate · **Date:** 2026-12-07
 
 ## What changed

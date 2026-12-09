@@ -477,6 +477,266 @@ Nothing works without these.
 
 ---
 
+## GYM-211 Ticket audit: every merged pull request and commit is attached to a ticket
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:qa`
+**Storyboard step:** none (project upkeep)
+**Build**
+- Asked for by Ryan on 2026-12-08 (chat): "make sure everything we previously did was attached to a ticket."
+- List every merged pull request and every commit on main (origin/main 2e28978, pull requests 821 to 835 and the commits made straight on main), and find the ticket each one delivered: from the commit message, the change document's name or contents, or by matching what it changed against ticket text.
+- Write the result in `docs/reviews/ticket-audit-2026-12-08.md`: one row per pull request or commit with what it did, its tickets and a status (covered, partly covered, no ticket), with the counts.
+- Work with no ticket gets a new ticket in this file, in the usual three-part layout, with the next free GYM numbers, each pointing at its change document and pull request. GYM-209 and GYM-210 are skipped because the Developer panel tests use them as made-up ticket numbers.
+- A change document with no ticket in its name gets a "Ticket:" line at its top instead of a new name, so links keep working.
+- The reverse check: tickets marked done here with no delivered work are listed in the audit, and their status is not changed.
+- The new numbers for the wave 3 work in progress are listed at the end of the audit so the wave 3 builders use them.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every commit on main appears once in the audit table, and the counts add up to the number of rows.
+- Every new ticket number is free: no heading, sub-task or other file on main used it before (test fixtures included).
+- Every "Ticket:" line names a ticket that has a heading in this file.
+- Formatting: the audit and the new tickets have no section symbol and no long dashes.
+**Function review** (each is checked before release, per GYM-80)
+- Every pull request and commit on main up to 2e28978 names a ticket that exists in this file.
+**Acceptance**
+- [ ] Every merged pull request and commit on main is in the audit with a ticket or a new ticket. Right?
+- [ ] The wave 3 builders have their ticket numbers.
+- [ ] Nothing in this ticket ships to production until GYM-211.1 has passed.
+**Skill tasks**
+- [ ] GYM-211.1 skill:qa: Follow-up validation, run separately with fresh context: pick 20 commits at random from main and confirm each row in the audit, and confirm every new number is free.
+- [ ] GYM-211.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-212 Parallel build process: twelve app screens built side by side, one tap approves the batch
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:qa`
+**Storyboard step:** none (how the team builds)
+**Build**
+- Asked for by Ryan on 2026-12-07 (voice): run builders in parallel like Steve's plan; he chose "Approve, run all 12", then "One tap for the batch". Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 831, commits 13d5d31 and 1b8d5d6): `docs/plans/wave-1-parallel.md`, the plan for 12 streams, each owning its own folders, with an integrator for shared files, a separate checker per stream, and one Approve that opens and merges the whole batch; the Pixel try-out comes after, on the merged app. The same commit added the shared today's workout record (`gymbro/src/state/today-workout.ts`) that every stream reads, and gave each check script its own port so streams can test at the same time.
+- The same process ran the server waves (`/home/claude/wt/SERVER-BRIEF.md`, `SERVER2-PLAN.md`, outside the repo) and wave 3. Briefs outside the repo are not part of this ticket.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done in practice: batch 1 (PR 831, 832) and batch 2 (PR 833, nine screens) were built this way, checked separately and merged with one Approve each.
+**Function review** (each is checked before release, per GYM-80)
+- Parallel streams never write the same file, and a batch reaches Ryan only after every stream and the joined whole passed a separate check.
+**Acceptance**
+- [x] The plan is in the repo and was used for batch 1 and batch 2.
+- [ ] Nothing in this ticket ships to production until GYM-212.1 has passed.
+**Skill tasks**
+- [ ] GYM-212.1 skill:qa: Follow-up validation, run separately with fresh context: confirm the plan matches how batches 1 and 2 were merged.
+- [ ] GYM-212.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-213 Joining pass: the wave 1 screens talk to each other, and the final validation fixes
+**Layer:** 0 (Foundation)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** all screens (the frame and the calls between screens)
+**Build**
+- Planned in `docs/plans/wave-1-parallel.md` (GYM-212) and the integration notes: after the streams merge, one joining pass connects every "Shared:" hookup, then one separate validation of the whole. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 833): the frame (Resume bar, top-bar search on more screens, Back to where the person came from, 44 px side menu lines, last screen for the Developer panel, `?proEnds=0`), workout data (startedAt for Stats, one gear panel, Ask the coach, swap stays out on reopen), cross-screen calls (critique, Leaderboard after Stats, coach row, Save as a workout, one removed list, Menu count, privacy and opening sort from Profile, Go Pro and Workout settings `?from=`), coach lows, Social hookups, and `gymbro/scripts/check-joining.py`. Commits c0b7e35, 6483519, 8192e39, 548c670, 2398f3a, ea9aa5a, c191df8. Change note: `docs/changes/wave-2-joining.md` (named "Wave 2" because it was the second step of app wave 1).
+- Final validation fixes (PR 833, commits 0393bf7 and c4a3d84): release builds ignore address switches, the Next label wraps at 320 px, the Search all sheet keeps focus and closes on Escape from the search box.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: check-joining.py and every screen check at phone, tablet and desktop with 0 failed (results in `docs/changes/wave-2-joining.md`); three final validators on the served build.
+**Function review** (each is checked before release, per GYM-80)
+- Every call between screens listed in the change note leads where the wire diagram says.
+**Acceptance**
+- [x] Every shared hookup is connected and the joined app passed a separate validation (merged as PR 833).
+- [ ] Nothing in this ticket ships to production until GYM-213.1 has passed.
+**Skill tasks**
+- [ ] GYM-213.1 skill:qa: Follow-up validation, run separately with fresh context, against the list in the change note.
+- [ ] GYM-213.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-214 Server base and the wave 1 database join, pushed to gymbro-dev
+**Layer:** 0 (Foundation)
+**Skills:** `skill:postgres`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Asked for by Ryan on 2026-12-08: he approved server wave 1, creating the free dev project gymbro-dev and pushing the tables to it. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 834): the server base (commit b1bbb49: `supabase/` with migration ranges, the local test harness `supabase/scripts/db-test.sh` and auth stand-in, the Rust workspace, `docs/plans/server-plan.md`); the join of the four database streams with migrations 9000 to 9050 and tests (commits 736c403, 4391c8d: Delete account registration of training tables, foreign keys to exercises and set_logs, friend reads, friend search, library search on real tables); and migrations 9100 to 9120 (commits 7814b99, 75d3504, 1cc5133: search_path fix, coach message usage columns, `body_weight_logs`).
+- Change notes: `docs/changes/server-wave-1-database.md` and the 9100 to 9120 part of `docs/changes/server-wave-1.md`. Ryan pushed every migration to gymbro-dev from his PC on 2026-12-08 (catalog 2871 exercises, version 1).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: `db-test.sh` three runs with 0 failed (26 test files after the join, 32 after 9100 to 9120); security advisor after the push shows only by-design items.
+**Function review** (each is checked before release, per GYM-80)
+- Every table has row level security with a test, and Delete account reaches every table that holds a person's rows.
+**Acceptance**
+- [x] The joined schema is on gymbro-dev and its tests pass.
+- [ ] Nothing in this ticket ships to production until GYM-214.1 has passed.
+**Skill tasks**
+- [ ] GYM-214.1 skill:qa: Follow-up validation, run separately with fresh context: run db-test.sh three times and the advisors on gymbro-dev.
+- [ ] GYM-214.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-215 Rust api core: token checks, database access as the user, /health, /v1/me, Delete account route
+**Layer:** 0 (Foundation)
+**Skills:** `skill:rust-service`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Decided by Ryan on 2026-12-08: Rust services from the start, on Fly.io in San Jose. GYM-100.1 recorded the stack but no ticket asked for the api itself. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed (its change note names GYM-100 and parts of GYM-42.3 and GYM-208).
+- Built (PR 834, commits 53f1f53 and 12b5fbe, validation fix 935c961): crates `common`, `auth` (Supabase tokens checked against the project's keys; forged, expired and wrong-issuer tokens refused), `db` (transactions as the signed-in user so row level security applies), `api` (`/health`, `/v1/me`, `DELETE /v1/account`); Dockerfile and `fly.toml` drafts for San Jose, not deployed; `services/.env.example`. Change note: `docs/changes/GYM-100-rust-core.md`.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: 39 tests at first, clippy and fmt clean; joined workspace 78 tests passed (`docs/changes/server-wave-1.md`).
+**Function review** (each is checked before release, per GYM-80)
+- Every route refuses a forged or expired token, and every database read runs as the signed-in user.
+**Acceptance**
+- [x] The api builds and its tests pass (merged as PR 834).
+- [ ] Nothing in this ticket ships to production until GYM-215.1 has passed.
+**Skill tasks**
+- [ ] GYM-215.1 skill:qa: Follow-up validation, run separately with fresh context: cargo test and a forged token test against a running api.
+- [ ] GYM-215.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-216 Rust worker and outside clients: scheduled jobs, Claude, GitHub, RevenueCat, Resend, Expo push
+**Layer:** 0 (Foundation)
+**Skills:** `skill:rust-service`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Part of server wave 1, approved by Ryan on 2026-12-08. Each job serves an existing ticket (GYM-151 stamping, GYM-68.1 ranks, GYM-117 expiry, GYM-200 notices, GYM-102 unconfirmed accounts, GYM-201 removed workouts, GYM-43.3 and GYM-77.3 tickets, GYM-19.1 coach, GYM-42.3 webhook), but no ticket asked for the worker service and the clients crate themselves. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 834, commits 538f214, a1aa00d, 4314a05, validation fix bf4664e): `services/crates/worker` (stamp, ranks, expire, notices, hashes, cleanup on a schedule; one stamp run at a time) and `services/crates/clients` (Claude, GitHub, RevenueCat webhook parsing, Resend, Expo push), tested with recorded fixtures and on local Postgres. Change note: `docs/changes/GYM-151-rust-jobs.md`.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: 39 tests, then a smoke run of every job on the joined database (`docs/changes/server-wave-1.md`).
+**Function review** (each is checked before release, per GYM-80)
+- Each job does its work once per run and never judges the same new sets twice.
+**Acceptance**
+- [x] The worker and clients build and their tests pass (merged as PR 834).
+- [ ] Nothing in this ticket ships to production until GYM-216.1 has passed.
+**Skill tasks**
+- [ ] GYM-216.1 skill:qa: Follow-up validation, run separately with fresh context: run each job once on a fresh test database and compare with the change note.
+- [ ] GYM-216.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-217 Server wave 1 full join: one Rust workspace, secrets kept out of git, server CI on main
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Part of server wave 1, approved by Ryan on 2026-12-08. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 834): one workspace dependency list and lock file for the core and jobs crates (40e8045); `gymbro/.env` and `services/.env` files kept out of git (96deb43, 55ae036); cargo fmt so the CI format check passes (4ba3139); the change note, push order and shapes for the full join (548d234); server CI also runs on pushes to main and runs the sync checks (df13fd2). Change note: `docs/changes/server-wave-1.md`.
+- The app sync and release gate streams joined here are covered by their own tickets (GYM-18.6 and GYM-93.3, GYM-80.1, GYM-80.2, GYM-82.3, GYM-22.4).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: the checks listed in `docs/changes/server-wave-1.md` (database, cargo, app sync, browser checks, release check), all 0 failed.
+**Function review** (each is checked before release, per GYM-80)
+- No key or password file can be committed, and CI runs the server checks on every pull request and every push to main.
+**Acceptance**
+- [x] The joined server wave 1 passed every check (merged as PR 834).
+- [ ] Nothing in this ticket ships to production until GYM-217.1 has passed.
+**Skill tasks**
+- [ ] GYM-217.1 skill:qa: Follow-up validation, run separately with fresh context: confirm CI runs on a push to main and that a test .env file is ignored.
+- [ ] GYM-217.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-218 Server wave 2 Phase 0: the contracts every stream builds against
+**Layer:** 0 (Foundation)
+**Skills:** `skill:rust-service`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** none (server and app)
+**Build**
+- Part of server wave 2, approved by Ryan on 2026-12-08. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 835, commit 5850574): Rust routes split by area with the new paths answering 501 until their stream filled them, optional clients in the app state (503 when not set up), the error codes every stream shares, a two-step developer check stub; in the app, `gymbro/src/server/gate.ts`, `api.ts`, `contracts.ts` and an auth stub, sync rules for the new tables, the server switch inlined in every bundle, and new checks in `check-sync.py`. There is no separate change note; the commit message and `docs/changes/server-wave-2.md` describe it.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: the 12 streams built on it and the joined result passed (`docs/changes/server-wave-2.md`).
+**Function review** (each is checked before release, per GYM-80)
+- With the switch off, no bundle carries server code.
+**Acceptance**
+- [x] Every wave 2 stream built against these contracts (merged as PR 835).
+- [ ] Nothing in this ticket ships to production until GYM-218.1 has passed.
+**Skill tasks**
+- [ ] GYM-218.1 skill:qa: Follow-up validation, run separately with fresh context: check-sync step 4 on a switch-off export.
+- [ ] GYM-218.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-219 Deploy prep for the Rust services (no deploy): two-step developer check, images, worker config, key check
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:rust-service`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Decided by Ryan on 2026-12-08: Fly.io in San Jose; owner and developer accounts must use two-factor. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed (server wave 2 stream s2, named "SERVER2" in its change note).
+- Built (PR 835, commits 16a3084 and bdcbf97): `RequireAal2` and `TwoFactorDeveloper` (developer routes need a two-factor token and `dev_whoami`), clients built from the environment, a project key set with no ES256 or RS256 key reported as a setup problem; Dockerfile with a `BIN` choice for api or worker, `.dockerignore`, `fly.toml` and new `fly.worker.toml`, `services/scripts/check-jwks.sh` with a self-test, CI image builds, services README. Change note: `docs/changes/SERVER2-server2-deploy.md`.
+- Still to do (Ryan): turn on ES256 signing keys and run check-jwks.sh; the Fly go-ahead.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: cargo fmt, clippy, test and the JWKS self-test (11 cases), listed in the change note.
+**Function review** (each is checked before release, per GYM-80)
+- A developer route refuses a token without two-factor, and both images build and run as the gymbro user.
+**Acceptance**
+- [x] Deploy prep is in the repo and nothing was deployed (merged as PR 835).
+- [ ] Nothing in this ticket ships to production until GYM-219.1 has passed.
+**Skill tasks**
+- [ ] GYM-219.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list in the change note.
+- [ ] GYM-219.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-220 push.sh: migrations pushed in the right order, each with its version record
+**Layer:** 0 (Foundation)
+**Skills:** `skill:postgres`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Found in server wave 1 (2026-12-08): migrations 9100 to 9120 sort before the applied 9990, and the Supabase CLI sorts 10000 before 9990 as text, so `supabase db push` would apply files in the wrong order. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 835, commit 2876bc4, server wave 2 stream s1): `supabase/scripts/push.sh` applies missing migrations in number order, one transaction per file with its version record, with `--dry-run` and `--baseline <version>`; `supabase/scripts/test-push.sh`; push order and shapes updated. Change note: `docs/changes/GYM-94-server2-db.md`.
+- Still to do (Ryan): push 10000 to 10300 to gymbro-dev with push.sh, dry run first.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: test-push.sh 5 of 5 (10000 after 9990, a second run applies nothing).
+**Function review** (each is checked before release, per GYM-80)
+- push.sh applies every missing file once, in number order, and a failed file leaves no version record.
+**Acceptance**
+- [x] push.sh and its test are in the repo (merged as PR 835).
+- [ ] Nothing in this ticket ships to production until GYM-220.1 has passed.
+**Skill tasks**
+- [ ] GYM-220.1 skill:qa: Follow-up validation, run separately with fresh context: test-push.sh and a dry run against a copy of gymbro-dev.
+- [ ] GYM-220.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-221 Server wave 2 integration and validator fixes
+**Layer:** 0 (Foundation)
+**Skills:** `skill:offline-sync`, `skill:rust-service`, `skill:qa`
+**Storyboard step:** none (server and app)
+**Build**
+- Part of server wave 2, approved by Ryan on 2026-12-08. Written as a ticket by the ticket audit (GYM-211) on 2026-12-08; the work was done before the ticket existed.
+- Built (PR 835): the inline server switch test named in gate.ts and saved_workout_exercises syncing deleted_at (a57b9e7); pulls of private tables bring down only the signed-in person's rows (a250c12); subscribeSession, Sign out through signOut(), settings load after sign in, plan facts that do not fight, photo posts and leaderboard choices reaching the server (36c4f1b); the coach route 60 second timeout, api re-exports, time parsing, the rate_limited code, env examples (581e824); the Phase 0 not_ready helper dropped (1ee60a5); the change note (85d89dc). Validator fixes: forget the last person's coach chat, profile, saved list and stats when another person signs in (493aa6c); Sign out clears the device store before dropping the session (7db9333). Change note: `docs/changes/server-wave-2.md`.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Done: the checks table in `docs/changes/server-wave-2.md`, all 0 failed.
+**Function review** (each is checked before release, per GYM-80)
+- A friend's rows never land in the person's device copy, and nothing of one person is left on the device when another signs in.
+**Acceptance**
+- [x] The joined wave 2 passed every check (merged as PR 835).
+- [ ] Nothing in this ticket ships to production until GYM-221.1 has passed.
+**Skill tasks**
+- [ ] GYM-221.1 skill:qa: Follow-up validation, run separately with fresh context: sign in as two people in turn on one device and confirm nothing of the first is shown or kept.
+- [ ] GYM-221.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-222 Local switch-on end to end: the app, the Rust api and Postgres running together on one machine
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:qa`
+**Storyboard step:** all screens with the server switch on
+**Build**
+- Wave 3 work started on 2026-12-08 (called "GYM-NEW-e2e" until this number was given by the ticket audit, GYM-211). So far every server check has run with the switch off or against fakes; nobody has used the app with the switch on against a real api and database.
+- A local stack: Postgres with every migration and the catalog seed, a local auth stand-in that signs test people in with real signed tokens (ES256), the Rust api and worker, and a switch-on web export of the app pointed at them (`scripts/e2e/` and its own change note in `docs/changes/GYM-222-*.md`).
+- A browser run that signs in, picks exercises, logs sets, finishes, opens Stats and the Leaderboard, and signs out, then checks the rows in the database.
+- No outside service is called: Claude, GitHub, RevenueCat and Resend stay faked or unset.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: the full run above, with the database checked after each run.
+- Edge cases: the api stopped mid-workout (sets wait in the outbox and send later), two people on one browser in turn, the switch off (behaves as before).
+- Formatting checked 10 times at phone, tablet and desktop.
+**Function review** (each is checked before release, per GYM-80)
+- With the switch on, a workout logged in the app is in the database with the right rows, and nothing of another person shows.
+**Acceptance**
+- [ ] The app works end to end with the switch on, on one machine. Right?
+- [ ] It holds on phone, tablet and web sizes.
+- [ ] Nothing in this ticket ships to production until GYM-222.1 has passed.
+**Skill tasks**
+- [ ] GYM-222.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-222.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 1: Browse and play
 First goal: show off your exercise library. Someone can open the app on any device, find an exercise and watch it.
 
@@ -4754,6 +5014,60 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-208 Delete account: a button in Profile that asks twice, removes everything and signs out
+**Layer:** 2 (Train and track)
+**Skills:** `skill:postgres`, `skill:rust-service`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 9 Profile
+**Build**
+- Asked for by Ryan on 2026-12-08 (chat, server decisions): "add a Delete account ticket", then "add ticket GYM-208 Delete account (Profile button, asks twice, removes data, signs out, with check task)". The text below is the proposal in `docs/plans/server-plan.md` (part 4) that he approved with that answer. This heading was written by the ticket audit (GYM-211) on 2026-12-08: the number was approved and used in commits and change documents, but the ticket itself was never added to this file.
+- Screen 9 Profile, settings: a Delete account button. It asks twice ("Delete your account?" then "Are you sure? This is the last question.") and cannot be undone. A Pro person is told first to cancel the subscription in the store where it was bought; deleting the account cancels nothing in the store.
+- The service deletes progress photos and avatars from Storage, removes every row of the person from every table, takes down posts, frees the name#tag at once (GYM-197) and signs out every device. All or nothing: if one step fails, nothing is deleted. The owner account cannot be deleted from the app.
+- Data side (built, PR 834): `private.account_data` lists every table that holds a person's rows, and `public.delete_account()` removes them; a guard test fails if a table could keep a person's rows (`docs/changes/GYM-01-accounts-schema.md`, `docs/changes/server-wave-1-database.md`).
+- Server side (built, PR 834): `DELETE /v1/account` in the Rust api deletes the rows, the login and the Storage files in one transaction; the owner gets 403 (`docs/changes/GYM-100-rust-core.md`, commit 935c961; `supabase/scripts/push-order.md`, commit 263b0e5).
+- App side (built behind the server switch, PR 835): `gymbro/src/profile/delete-account-card.tsx` and the Profile adapter (`docs/changes/GYM-208-server2-profile-app.md`, server wave 2 stream s9). With the switch off, the stand-in stays.
+- Still to do: turn it on for real users with the server switch (server plan, wave 3), and run the check task below.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: delete a test account with workouts, photos, an avatar, friends and posts; confirm no row and no file of that person is left in any table or bucket, the name#tag can be taken at once, and every signed-in device is signed out.
+- Edge cases: the first question answered No, the second answered No, a Pro account (told to cancel first), the owner account (refused), no signal (nothing deleted, a plain message), a failure halfway (nothing deleted).
+- Formatting checked 10 times at phone, tablet and desktop: both questions fit, nothing cut off.
+**Function review** (each is checked before release, per GYM-80)
+- Delete account asks twice, then removes every row and file of the person and signs out every device; the owner cannot be deleted.
+**Acceptance**
+- [ ] Delete account asks twice and cannot be undone. Right?
+- [ ] Nothing of the person is left in any table or bucket afterwards.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-208.1 has passed.
+**Skill tasks**
+- [ ] GYM-208.1 skill:qa: Follow-up validation, run separately with fresh context: delete 10 test accounts on phone, tablet and web and confirm nothing of theirs is left in any table or bucket.
+- [ ] GYM-208.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-226 Records and the comparison with last time show on screen when the server is on
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:offline-sync`, `skill:qa`
+**Storyboard step:** 5 Workout, 6 Stats
+**Build**
+- Found by the server wave 2 integration on 2026-12-08: the database functions `set_records` and `compare_with_last` (migration 2040, PR 834, `docs/changes/GYM-83-training-schema.md`) are wired into the training adapter as `recordsForSet` and `compareWithLast` (PR 835, `docs/changes/GYM-92-server2-training-app.md`), but no screen shows a record or the comparison yet. Wave 3 work, ticket number given by the ticket audit (GYM-211).
+- Workout screen: when a checked set beats a record, show the record message from GYM-203 using `recordsForSet` (best ever and 90 days from the server; world records stay with the Leaderboard).
+- Workout and Stats: the "compared with last time" line (GYM-61, GYM-10) reads `compareWithLast` when the server is on, and keeps the stand-in when it is off.
+- With no signal, the screens use the copy on the device and match the server after the next sync.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: a set that beats best ever, one that beats only the 90 day best, one that ties (no message); the comparison line after a heavier, lighter and equal workout.
+- Edge cases: first time doing an exercise (no record, no comparison), kg and lb users, offline, switch off (stand-in unchanged).
+- Formatting checked 10 times at phone, tablet and desktop.
+**Function review** (each is checked before release, per GYM-80)
+- With the server on, records and the comparison with last time come from the server and match the logged sets.
+**Acceptance**
+- [ ] A record set shows its message and the comparison line is right, with the server on. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-226.1 has passed.
+**Skill tasks**
+- [ ] GYM-226.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-226.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 
@@ -5117,6 +5431,26 @@ Third goal: keep the library correct and hear from users.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-185.1 skill:qa: Follow-up validation: on phone, tablet and web, sign in as a developer who is not the owner 10 times and confirm the names show with no Remove and no Give, and that give and remove are refused on the server.
 - [ ] GYM-185.2 Function review: go through each function review line above and record the result.
+---
+## GYM-223 Developer panel: creating a ticket is safe to send twice and never holds the database while GitHub works
+**Layer:** 3 (Quality loop)
+**Skills:** `skill:rust-service`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 12 Developer panel
+**Build**
+- Found at the server wave 2 merge on 2026-12-08 (follow-up in the decision log): `create_ticket` holds a database transaction open over the GitHub call, so a timeout can leave a GitHub issue with no ticket row and a resend can open a second issue. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-43.3 and GYM-77.3 (`docs/changes/GYM-43.3-server2-dev-api.md`).
+- `POST /v1/dev/tickets` in three steps with no transaction open while GitHub works: reserve the client_id in a new table (migration 10600 `dev_ticket_creates`, short transaction); GitHub (the tickets file entry, then the issue, both carrying a hidden client_id marker); then fill in the reservation and write the `dev_tickets` row (short transaction).
+- A resend answers the first ticket. A reservation still pending is waited on briefly, then 503 (try again). One pending for too long is taken over and looks for the issue by its marker before creating again, so two issues are never opened for one client_id.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: create, resend after success, resend while the first is at GitHub, resend after a GitHub timeout, takeover of a stale reservation.
+- Edge cases: GitHub down (nothing half-written that blocks a later try), two different client_ids at the same moment (two numbers, never the same one).
+**Function review** (each is checked before release, per GYM-80)
+- One client_id makes at most one GitHub issue and one ticket row, whatever is resent.
+**Acceptance**
+- [ ] Sending Approve twice, or after a timeout, never makes a second issue. Right?
+- [ ] Nothing in this ticket ships to production until GYM-223.1 has passed.
+**Skill tasks**
+- [ ] GYM-223.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-223.2 Function review: go through each function review line and record the result.
 ---
 # Layer 4: Social and AI
 Fourth goal: growth and retention. Friends, competition, progress photos, AI coach.
@@ -6360,6 +6694,53 @@ Fourth goal: growth and retention. Friends, competition, progress photos, AI coa
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-207.1 skill:qa: on phone, tablet and web, run Delete all my photos 10 times with a friend account watching a posted comparison, confirm storage is empty, and check the layout at all three sizes.
 - [ ] GYM-207.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-224 AI coach: suggestions can come from the whole exercise library, not only the first 400
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:ai`, `skill:rust-service`, `skill:qa`
+**Storyboard step:** 10 AI coach
+**Build**
+- Found by server wave 2 (stream s4 and the integration note, 2026-12-08): the coach prompt lists only the first 400 library ids, so the coach can never suggest most of the 2,871 exercises. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-19.1 (`docs/changes/GYM-19.1-server2-coach-api.md`), which says the coach suggests library exercises only.
+- The coach route chooses which library exercises go into the prompt from what fits the question and the person: today's muscle groups, their equipment, their starred and recent exercises, then other exercises for the same muscles, within a fixed size so cost stays near 0.9 cents a message.
+- A suggested exercise that is not in the library is still refused, as now.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: questions about muscle groups whose exercises sit past the first 400 ids get suggestions from those groups; the prompt size stays within its limit.
+- Edge cases: a person with no history, no equipment set, a question about cardio or stretching ("Coming soon" groups).
+**Function review** (each is checked before release, per GYM-80)
+- The coach can suggest any library exercise that fits, and never one outside the library.
+**Acceptance**
+- [ ] The coach suggests exercises from the whole library. Right?
+- [ ] Nothing in this ticket ships to production until GYM-224.1 has passed.
+**Skill tasks**
+- [ ] GYM-224.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-224.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-225 Leaderboard weight class from the person's logged body weight
+**Layer:** 4 (Social and AI)
+**Skills:** `skill:expo-app`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 7 Leaderboard, 7a Weight class
+**Build**
+- Found by server wave 2 (stream s10 and the integration note, 2026-12-08): with the server on, the Leaderboard weight class still uses the stand-in body weight. Wave 3 work, ticket number given by the ticket audit (GYM-211). Builds on GYM-71, GYM-191 and GYM-68 (`docs/changes/GYM-20-server2-social-app.md`).
+- With the server on, the person's weight class and the weight ratio come from their newest weigh-in in `body_weight_logs` (migration 9120), the same number the ranks job copies.
+- With no weigh-in, the open question from the wave 2 note applies (0.00 ratio, or a prompt to log one): ask Ryan, do not guess.
+- With the switch off, the stand-in stays.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: weigh-ins in lb and kg, a new weigh-in that moves the person to another class, the ratio after each.
+- Edge cases: no weigh-in, a weigh-in hidden from friends by the Body weight switch, offline.
+- Formatting checked 10 times at phone, tablet and desktop.
+**Function review** (each is checked before release, per GYM-80)
+- The weight class and ratio on the Leaderboard match the person's newest weigh-in.
+**Acceptance**
+- [ ] The weight class follows the logged body weight with the server on. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-225.1 has passed.
+**Skill tasks**
+- [ ] GYM-225.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-225.2 Function review: go through each function review line and record the result.
 
 ---
 

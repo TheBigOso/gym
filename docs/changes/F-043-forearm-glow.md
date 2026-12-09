@@ -1,5 +1,7 @@
 # F-043 (and F-007): stray muscle glow on the wrists and forearms
 
+**Ticket:** GYM-07.2 (muscle highlight materials driven by each exercise's muscle data). F-043 and F-007 are finding numbers, not tickets. Added by the ticket audit GYM-211 on 2026-12-08. Commit 20830fb, straight on main.
+
 **Date:** 2026-12-02
 **Files:** `src/athlete.js`, `player.html` (rebuilt)
 

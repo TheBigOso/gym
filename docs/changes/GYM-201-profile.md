@@ -1,5 +1,7 @@
 # GYM-201 Profile and Progress photos (wave 1, stream 8)
 
+**Ticket:** GYM-11 (Profile screen), GYM-66 (Profile controls), GYM-12 (Progress photo tracker), with GYM-165, GYM-169, GYM-170 and GYM-176. The file name says GYM-201, which is Recently removed workouts; kept so links keep working. Added by the ticket audit GYM-211 on 2026-12-08. Pull request 833.
+
 **Screens:** 9 Profile, 9a Progress photos · **Branch:** wave1-profile · **Date:** 2026-12-07
 
 ## What changed
