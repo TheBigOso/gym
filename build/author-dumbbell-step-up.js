@@ -1,4 +1,4 @@
-// Dumbbell Step-up (GymVisual #043112): stand facing the end of a flat 45 cm bench with a dumbbell hanging in each hand
+// Dumbbell Step-up (GymVisual #043112): stand facing the long side of a flat 45 cm bench with a dumbbell hanging in each hand
 // (neutral grip, arms hanging straight down). Lift the right foot onto the bench, drive through it to stand up (the left
 // heel peels up and the left foot follows), stand tall, then step the left foot down behind (the right leg lowers the body,
 // the left lands on the ball of the foot and rolls the heel down) and bring the right foot down beside it. The right leg
@@ -10,9 +10,15 @@ const B = require('./families/b3-legs');
 const meta = require('./meta/dumbbell-step-up.json');
 
 const F = makeSingle({ toe: 6, half: 9 });
-// flat bench, seat end toward the athlete (back pad continuing away along +X); its near edge 22 cm in front of the ankles
-const EDGE = 22, benchProp = Object.assign(clone(meta.props.find((p) => p.kind === 'bench')), { backSide: 1 });
-benchProp.center = [EDGE + benchProp.size[0] / 2, 0, 0];
+// flat bench turned 90 degrees so the athlete faces its long side (rotY 90: the seat and the flat back pad run along Z,
+// across the athlete, and the 30 cm pad width runs along X); near long edge 22 cm in front of the ankles. The whole bench
+// (40 cm seat + 80 cm pad) is centred on the athlete, so the scene stays short along X and Front no longer looks down
+// the length of the bench at the shins.
+const EDGE = 22, benchProp = Object.assign(clone(meta.props.find((p) => p.kind === 'bench')), { backSide: 1, rotY: 90 });
+const BENCH_W = benchProp.size[2], BENCH_LEN = benchProp.size[0] + benchProp.backLength; // 30 cm wide, 120 cm long
+// rotY 90 maps the bench's local +X (seat toward pad) to world -Z: seat centre at z0 means the bench spans z0 + 20 .. z0 - 100
+benchProp.center = [EDGE + BENCH_W / 2, 0, BENCH_LEN / 2 - benchProp.size[0] / 2];
+const benchBox = { center: [EDGE + BENCH_W / 2, 0, 0], size: [BENCH_W, benchProp.size[1], BENCH_LEN] }; // footprint for the dumbbell checks
 const H = benchProp.size[1];                                     // 45 cm pad top
 const BX = EDGE + 11;                                             // ankle on the box: heel about 5 cm in from the edge
 const BALL_L = 7.8;                                               // left ankle on its ball with the ball of the foot where the flat foot left it
@@ -86,11 +92,11 @@ const ex = { schemaVersion: '1.0.0', rig: { ref: L.rigDef.rigId }, exercise: clo
   timeline: meta.timeline, poses, keyframes, activation: meta.activation, guides: meta.guides, checks: meta.checks };
 ex.props = [benchProp, B.heldProp('r'), B.heldProp('l')];
 const HOLDS = [{ side: 'r', grip: 'handle' }, { side: 'l', grip: 'handle' }];
-const db = B.dbLoop(ex, HOLDS, ['thigh', 'quad', 'buttock', 'pelvis', 'shank', 'calf', 'foot'], { box: { center: benchProp.center, size: [benchProp.size[0] + 80, H, benchProp.size[2]] } });
+const db = B.dbLoop(ex, HOLDS, ['thigh', 'quad', 'buttock', 'pelvis', 'shank', 'calf', 'foot'], { box: benchBox });
 const rep = F.report(ex);
 const W = (k) => F.fk(poses[k]), Wp = W('plant'), Wt = W('top'), Wr = W('touch'), Ws = W('stand');
 const kin = ex.exercise.kinematics, set = (p, f, v) => { const k = kin.find((x) => x.measure.startsWith(p)); if (k) k[f] = v; };
-set('Bench height', 'setup', `${H} cm flat bench, near end ${EDGE} cm in front of the ankles`); set('Bench height', 'peak', 'Whole foot on the bench pad');
+set('Bench height', 'setup', `${H} cm flat bench turned side-on (long side toward the athlete), near edge ${EDGE} cm in front of the ankles`); set('Bench height', 'peak', 'Whole foot on the bench pad');
 set('Lead knee flexion (foot on bench)', 'setup', `≈${Math.round(F.kneeOf(Ws, 'r'))}° standing`); set('Lead knee flexion (foot on bench)', 'peak', `≈${Math.round(F.kneeOf(Wp, 'r'))}° with the foot just placed; ≈${Math.round(F.kneeOf(Wt, 'r'))}° standing on top`);
 set('Lead hip flexion (foot on bench)', 'setup', `≈${Math.round(poses.stand.ch.hip_r.flex)}°`); set('Lead hip flexion (foot on bench)', 'peak', `≈${Math.round(poses.plant.ch.hip_r.flex)}° (joint channel, as in the HUD)`);
 set('Lead knee while', 'setup', '–'); set('Lead knee while', 'peak', `≈${Math.round(F.kneeOf(Wr, 'r'))}° when the left toes touch down`);
