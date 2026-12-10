@@ -7265,6 +7265,8 @@ Ideas for later; explore before committing.
 
 ## GYM-256 Signing in brings back everything you did before
 
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
 **Layer:** 2 (Core)
 **Skills:** `skill:expo-app`, `skill:backend`
 
@@ -7287,6 +7289,8 @@ Ideas for later; explore before committing.
 
 ## GYM-257 Everything you do is saved on the phone
 
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
 **Layer:** 2 (Core)
 **Skills:** `skill:expo-app`
 
@@ -7307,6 +7311,8 @@ Ideas for later; explore before committing.
 - [ ] GYM-257.3 `skill:qa` Force close, restart and airplane mode checks on the Pixel
 
 ## GYM-258 Coming back to an unfinished workout
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
 
 **Layer:** 2 (Core)
 **Skills:** `skill:expo-app`
@@ -7332,6 +7338,8 @@ Ideas for later; explore before committing.
 
 ## GYM-259 Research: how other apps handle an unfinished workout
 
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
 **Layer:** 2 (Core)
 **Skills:** `skill:research`
 
@@ -7345,6 +7353,8 @@ Ideas for later; explore before committing.
 - [ ] GYM-259.2 Ryan's decision recorded in `docs/decisions.md`
 
 ## GYM-260 Developer and admin roles on the back end, and a Developer panel that really works
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
 
 **Layer:** 2 (Core)
 **Skills:** `skill:backend`, `skill:expo-app`
@@ -7372,3 +7382,39 @@ Ideas for later; explore before committing.
 - [ ] GYM-260.2 `skill:backend` A safe server-side way to make the first admin (Ryan)
 - [ ] GYM-260.3 `skill:expo-app` Developer panel wired to the live service; admin settings for roles
 - [ ] GYM-260.4 `skill:qa` Checks with a user, a developer and an admin account
+
+## GYM-261 Back end and sessions group: research first, Ryan signs off, then build
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "make sure that we research. Have a bot research everything before we submit it and then have me review it, have a document sign-off for each one of these topics. And that should be in the ticket. That should be a group of tickets."
+- This ticket groups the back end and session work and sets the rule for all of it.
+
+**The group**
+
+| Ticket | Topic | Research document |
+|---|---|---|
+| GYM-256 | Signing in brings back everything you did before | `docs/research/backend/sign-in-restore.md` |
+| GYM-257 | Everything you do is saved on the phone | `docs/research/backend/saved-on-phone.md` |
+| GYM-258 and GYM-259 | Coming back to an unfinished workout | `docs/research/backend/unfinished-workout.md` |
+| GYM-260 | Developer and admin roles, working Developer panel | `docs/research/backend/roles-and-admin.md` |
+| GYM-246 | Launching the service and switching the server on | `docs/research/backend/go-live.md` (the runbook already exists; add the research and sign-off) |
+
+**The rule for every ticket in the group**
+1. Research: a research helper looks at how leading apps and the official docs (Supabase, Expo, React Native) handle the topic, checks what is already in this repo, and writes the document. Sources are listed. Nothing is invented.
+2. Each document has the same parts: what Ryan asked for (his words), what exists today, what other apps do, the options, the recommended option and why, risks, open questions for Ryan, and a sign-off block at the end.
+3. Review: Ryan reads the document (plain words, short). Questions are asked one at a time.
+4. Sign-off block: `Signed off by Ryan: [ ] yes   Date:   Changes he asked for:`. It is ticked only after Ryan approves with the Approve button. His decision is also written to `docs/decisions.md`.
+5. Build starts only after the sign-off. The builder follows the signed document; a separate checker tests against it.
+6. New back end topics found along the way join this group with their own ticket and document.
+
+**Acceptance checks**
+- [ ] Every ticket in the group has its research document with sources.
+- [ ] Every document has Ryan's sign-off before any code for that ticket is merged.
+- [ ] `docs/decisions.md` records each decision with its date.
+
+**Tasks**
+- [ ] GYM-261.1 `skill:research` Write the five research documents (one helper per topic, in parallel)
+- [ ] GYM-261.2 Ryan reviews and signs off each document
+- [ ] GYM-261.3 `skill:qa` Before each merge, check the sign-off is there
