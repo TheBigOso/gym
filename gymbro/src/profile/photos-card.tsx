@@ -1,10 +1,12 @@
 /**
  * Profile, Progress photos (GYM-12, GYM-66, GYM-172, GYM-174, GYM-175, GYM-176).
- * STAND-IN: no camera, photo library, upload or photo AI service exists yet. Add puts a clearly labelled
- * stand-in tile with today's date in the list on this device. Nothing leaves the device.
+ * Server off: Add puts a clearly labelled stand-in tile with today's date in the list on this device, as before.
+ * Server on (or ?picker= in a test build), GYM-12: Add asks the pose, then camera or library, gets the photo
+ * ready (shrunk under 4 MB) and uploads it (photo-actions.ts, photo-upload.tsx).
+ * The photo AI service is not connected.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -14,8 +16,11 @@ import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
+import { photoMode, uploadProgressPhoto } from './photo-actions';
+import { busy } from './photo-core';
 import { PhotoTile, poseLabel } from './photo-tile';
-import { deletePhotos, getProfile, liveProfile, newId, setPhotoPermission, setProfile, useProfile, type Pose } from './store';
+import { PhotoFlowPanel, usePhotoFlow } from './photo-upload';
+import { deletePhotos, getProfile, newId, setPhotoPermission, setProfile, useProfile, type Pose } from './store';
 import { Card, LockedCard, Message, PrivateTag, SmallButton, SwitchRow } from './ui';
 import { dayText, today } from './units';
 
@@ -28,27 +33,6 @@ export function addTodayPhoto(pose: Pose) {
   const latest = profile.weighIns[profile.weighIns.length - 1];
   setProfile({
     photos: [...getProfile().photos, { id: newId('p'), pose, day, weight: latest ? latest.weight : null }],
-  });
-}
-
-/**
- * Server on: picks a picture (picker.ts), uploads it as today's photo for the pose and puts it in the list,
- * replacing today's photo of that pose. Answers the line to show, or null when the server is not in use
- * (the caller then keeps the stand-in).
- */
-export function addTodayPhotoOnServer(pose: Pose): Promise<string> | null {
-  const server = liveProfile();
-  if (!server) return null;
-  const profile = getProfile();
-  const day = today();
-  const old = profile.photos.find((photo) => photo.pose === pose && photo.day === day) ?? null;
-  const latest = profile.weighIns[profile.weighIns.length - 1];
-  return server.addPhoto(pose, latest ? latest.weight : null, old).then((result) => {
-    if (!result) return 'Not saved. Sign in first.';
-    if (!result.ok) return `Not saved. ${result.message}`;
-    const now = getProfile();
-    setProfile({ photos: [...now.photos.filter((photo) => photo.id !== old?.id), result.photo] });
-    return `${poseLabel(pose)} photo saved for ${dayText(day)}.`;
   });
 }
 
@@ -66,6 +50,9 @@ export function PhotosCard() {
   const [askPose, setAskPose] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const toRemove = profile.photos.find((photo) => photo.id === removing) ?? null;
+  const poseRef = useRef<Pose>('front');
+  const photoFlow = usePhotoFlow('progress', (image) => uploadProgressPhoto(image, poseRef.current));
+  const mode = photoMode();
   const columns = size === 'phone' ? 3 : 4;
   const newestFirst = [...profile.photos].sort((a, b) => b.day - a.day);
 
@@ -78,7 +65,9 @@ export function PhotosCard() {
         label="Add a progress photo"
         primary
         testID="add-photo"
+        disabled={busy(photoFlow.state.phase)}
         onPress={() => {
+          photoFlow.reset();
           setAskPose(true);
           setRemoving(null);
           setMessage('');
@@ -98,8 +87,10 @@ export function PhotosCard() {
                 style={styles.askButton}
                 onPress={() => {
                   setAskPose(false);
-                  const onServer = addTodayPhotoOnServer(pose);
-                  if (onServer) return void onServer.then(setMessage);
+                  if (mode) {
+                    poseRef.current = pose;
+                    return photoFlow.begin();
+                  }
                   addTodayPhoto(pose);
                   setMessage(`Stand-in ${poseLabel(pose)} photo added for ${dayText(today())}. The camera and photo library come in a later ticket.`);
                 }}
@@ -109,6 +100,7 @@ export function PhotosCard() {
           <SmallButton label="Cancel" accessibilityLabel="Cancel adding a photo" testID="add-photo-cancel" onPress={() => setAskPose(false)} />
         </View>
       ) : null}
+      <PhotoFlowPanel flow={photoFlow} purpose="progress" id="photos-flow" />
       <Message text={message} testID="photos-message" />
       {newestFirst.length === 0 ? (
         <Text style={type.small} testID="photos-empty">

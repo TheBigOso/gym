@@ -3,6 +3,9 @@
  * The name and number at the top change while the person types. Save checks the pair.
  * STAND-IN: the "taken" check runs against a short list in the store, not the server.
  * The profile name lives in the session (`profileName`), so Save writes it there with setSession.
+ * Change photo (GYM-94.4): with the server on (or ?picker= in a test build) it asks camera or library, crops the
+ * picture to a square, shrinks it under 2 MB, shows it, and uploads it on Save picture (photo-upload.tsx). With
+ * the server off it sets the stand-in "Photo" circle, as before.
  */
 
 import { useState } from 'react';
@@ -12,6 +15,9 @@ import { TextField } from '@/components/text-field';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { setSession, useSession } from '@/state/session';
 
+import { photoMode, uploadAvatar } from './photo-actions';
+import { busy } from './photo-core';
+import { PhotoFlowPanel, usePhotoFlow } from './photo-upload';
 import { freeNumber, liveProfile, pairTaken, setProfile, splitProfileName, useProfile } from './store';
 import { Card, LockedCard, Message, SmallButton, shared } from './ui';
 import { dayText, today } from './units';
@@ -59,6 +65,8 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
   const [tag, setTag] = useState(saved.tag);
   const [locked, setLocked] = useState<'' | 'photo' | 'tag'>('');
   const [message, setMessage] = useState<{ text: string; warn: boolean }>({ text: '', warn: false });
+  const avatarFlow = usePhotoFlow('avatar', (image) => uploadAvatar(image, pro), true);
+  const mode = photoMode();
 
   const shownTag = pro ? tag : saved.tag;
   const changed = name.trim() !== saved.name || (pro && shownTag !== saved.tag);
@@ -135,38 +143,38 @@ export function NameCard({ onShowQr }: { onShowQr: () => void }) {
         <SmallButton
           label="Change photo"
           testID="change-photo"
+          disabled={busy(avatarFlow.state.phase)}
           onPress={() => {
             if (!pro) return setLocked('photo');
-            const server = liveProfile();
-            if (server) {
-              // Uploads to avatars/<user id>/<uuid>.<ext>, then set_avatar (GYM-94).
-              void server.changeAvatar(pro).then((result) => {
-                if (!result) return setMessage({ text: 'Not saved. Sign in first.', warn: true });
-                if (!result.ok) return setMessage({ text: result.message, warn: true });
-                setProfile({ hasPicture: true, avatarUrl: 'url' in result ? result.url : null });
-                setMessage({ text: 'Profile picture saved.', warn: false });
-              });
-              return;
+            if (mode) {
+              // Picks, crops to a square, shrinks under 2 MB, shows it, then uploads on Save picture (GYM-94.4).
+              setMessage({ text: '', warn: false });
+              return avatarFlow.begin();
             }
             setProfile({ hasPicture: true });
             setMessage({ text: 'Stand-in picture set. The camera and photo library come in a later ticket.', warn: false });
           }}
         />
       </View>
-      {liveProfile() && pro && profile.hasPicture ? (
+      <PhotoFlowPanel flow={avatarFlow} purpose="avatar" id="avatar" />
+      {mode && pro && profile.hasPicture && !busy(avatarFlow.state.phase) ? (
         <SmallButton
           label="Remove photo"
           accessibilityLabel="Remove profile picture"
           testID="remove-photo"
-          onPress={() =>
-            void liveProfile()
-              ?.removeAvatar()
-              .then((result) => {
-                if (result && !result.ok) return setMessage({ text: `Not removed. ${result.message}`, warn: true });
-                setProfile({ hasPicture: false, avatarUrl: null });
-                setMessage({ text: 'Profile picture removed. Your initial shows instead.', warn: false });
-              })
-          }
+          onPress={() => {
+            avatarFlow.reset();
+            const server = liveProfile();
+            const removed = () => {
+              setProfile({ hasPicture: false, avatarUrl: null });
+              setMessage({ text: 'Profile picture removed. Your initial shows instead.', warn: false });
+            };
+            if (!server) return removed();
+            void server.removeAvatar().then((result) => {
+              if (result && !result.ok) return setMessage({ text: `Not removed. ${result.message}`, warn: true });
+              removed();
+            });
+          }}
         />
       ) : null}
       {locked === 'photo' ? <LockedCard testID="locked-photo" text="Go Pro to use your own profile picture. Free shows your initial." /> : null}

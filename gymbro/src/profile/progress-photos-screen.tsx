@@ -1,9 +1,12 @@
 /**
  * Screen 9a, Progress photos (GYM-12, GYM-171, GYM-172, GYM-173, GYM-174, GYM-175, GYM-176, GYM-205, GYM-207).
  * The person takes a private photo in a set pose; on Pro the app compares it with the last photo.
- * STAND-IN: no camera, photo library, upload or photo AI service exists yet. Take today's photo adds a
- * clearly labelled stand-in tile on this device, and the What changed card says the service is not connected.
- * Nothing leaves the device, even after Allow.
+ * Server off: Take today's photo adds a clearly labelled stand-in tile on this device, as before.
+ * Server on (or ?picker= in a test build), GYM-12 and GYM-94.4: Take today's photo asks camera or library, gets the
+ * photo ready (shrunk under 4 MB) and uploads it; the Today frame shows it with "Uploading..." until it is saved,
+ * and a failed upload can be sent again with Try again. View side by side (Pro, GYM-173) shows last time and today
+ * large with the days between and the body weight change; nothing is sent for it.
+ * The photo AI service is not connected: the What changed card says so, and nothing is sent even after Allow.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -20,8 +23,11 @@ import { getSocial, postPhotoComparison, removePost } from '@/social/store';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
+import { photoMode, uploadProgressPhoto } from './photo-actions';
+import { busy, changeSummary } from './photo-core';
 import { PhotoTile, poseLabel } from './photo-tile';
-import { addTodayPhoto, addTodayPhotoOnServer } from './photos-card';
+import { PhotoFlowPanel, usePhotoFlow } from './photo-upload';
+import { addTodayPhoto } from './photos-card';
 import { deletePhotos, getProfile, liveProfile, poses, refreshProfile, setPhotoPermission, setProfile, useProfile, type Pose, type PostedComparison, type ProgressPhoto } from './store';
 import { Card, Choice, LockedCard, Message, PrivateTag, SmallButton, SwitchRow, shared } from './ui';
 import { dayText, today, weightText, type Units } from './units';
@@ -55,6 +61,52 @@ function PermissionSheet({ onAllow, onNotNow }: { onAllow: () => void; onNotNow:
           <SmallButton label="Allow" primary testID="permission-allow" style={styles.equalButton} onPress={onAllow} />
           <SmallButton label="Not now" testID="permission-not-now" style={styles.equalButton} onPress={onNotNow} />
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** Last time and today, large, side by side (Pro, GYM-173). Only on this device: nothing is sent. */
+function CompareSheet({ last, now, units, onClose }: { last: ProgressPhoto; now: ProgressPhoto; units: Units; onClose: () => void }) {
+  const size = useScreenSize();
+  useCoverFrame(true);
+  const dialogRef = useDialogFocus(onClose);
+  const summary = changeSummary(last, now, units);
+  const side = (label: string, photo: ProgressPhoto, testID: string) => (
+    <View style={styles.compareHalf} testID={testID}>
+      <Text style={type.label}>{label}</Text>
+      <PhotoTile photo={photo} testID={`${testID}-photo`} />
+      <Text style={type.bodyBold}>{dayText(photo.day)}</Text>
+      <Text style={type.small}>{weightOf(photo, units)}</Text>
+    </View>
+  );
+  return (
+    <View style={[styles.sheetArea, size !== 'phone' && styles.sheetAreaWide]} testID="compare-sheet">
+      <View
+        ref={dialogRef}
+        role="dialog"
+        aria-modal
+        aria-label="Last time and today, side by side"
+        style={[styles.compareSheet, size !== 'phone' && styles.sheetWide, size !== 'phone' && styles.compareWide]}>
+        <ScrollView contentContainerStyle={styles.compareBody}>
+          <Text accessibilityRole="header" style={type.title}>
+            {poseLabel(now.pose)}: last time and today
+          </Text>
+          <View style={styles.comparePair}>
+            {side('Last time', last, 'compare-last')}
+            {side('Today', now, 'compare-today')}
+          </View>
+          <View style={styles.group}>
+            <Text style={type.bodyBold} testID="compare-days">
+              {summary.daysText}
+            </Text>
+            <Text style={type.body} testID="compare-weight">
+              {summary.weightText}
+            </Text>
+            <Text style={type.small}>Only you can see this. Nothing is sent to anyone.</Text>
+          </View>
+          <SmallButton label="Close" primary accessibilityLabel="Close side by side" testID="compare-close" onPress={onClose} />
+        </ScrollView>
       </View>
     </View>
   );
@@ -160,8 +212,13 @@ export function ProgressPhotosScreen() {
   const [pose, setPose] = useState<Pose>('front');
   const [list, setList] = useState(false);
   const [asking, setAsking] = useState<'' | 'compare' | 'post'>('');
+  const [viewing, setViewing] = useState(false);
   const [message, setMessage] = useState('');
-  const behind = useInert(asking !== '');
+  const behind = useInert(asking !== '' || viewing);
+  // The photo flow (server on, or ?picker= in a test build). The pose is the one selected when it started.
+  const [flowPose, setFlowPose] = useState<Pose>('front');
+  const photoFlow = usePhotoFlow('progress', (image) => uploadProgressPhoto(image, flowPose));
+  const mode = photoMode();
   // Server on: the photos and permission come from the server each time the screen opens (no-op otherwise).
   useFocusEffect(
     useCallback(() => {
@@ -175,6 +232,10 @@ export function ProgressPhotosScreen() {
   const lastPhoto = ofPose.filter((photo) => photo.day < day).sort((a, b) => b.day - a.day)[0] ?? null;
   const post = profile.posts.find((p) => p.pose === pose);
   const both = !!todayPhoto && !!lastPhoto;
+  // While a photo for this pose is being got ready or sent, the Today frame shows it with the busy line.
+  const flowState = photoFlow.state;
+  const sending = busy(flowState.phase) && flowState.phase !== 'choosing' && flowPose === pose;
+  const pendingPhoto: ProgressPhoto | null = sending && flowState.image ? { id: 'pending', pose, day, weight: null, url: flowState.image.uri } : null;
 
   const postNow = () => {
     if (!todayPhoto || !lastPhoto) return;
@@ -211,7 +272,7 @@ export function ProgressPhotosScreen() {
   return (
     <View style={styles.root} testID={`screen-${screens.progressPhotos.number}`}>
       <View ref={behind} style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]} aria-hidden={asking !== ''}>
+      <ScrollView contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]} aria-hidden={asking !== '' || viewing}>
         <View style={[styles.stack, styles.limit]}>
           {list ? (
             <AllPhotos onBack={() => setList(false)} />
@@ -241,7 +302,17 @@ export function ProgressPhotosScreen() {
                 ) : null}
                 <View style={[styles.half, !pro && styles.single]} testID="today">
                   <Text style={type.label}>Today</Text>
-                  <PhotoTile photo={todayPhoto} outline={!!lastPhoto && !todayPhoto} emptyText="No photo today" testID="today-photo" />
+                  <PhotoTile
+                    photo={pendingPhoto ?? todayPhoto}
+                    outline={!!lastPhoto && !todayPhoto && !sending}
+                    emptyText={sending ? '' : 'No photo today'}
+                    testID="today-photo">
+                    {sending ? (
+                      <View style={styles.pending} testID="today-pending">
+                        <Text style={styles.pendingText}>{flowState.phase === 'uploading' ? 'Uploading...' : 'Getting it ready...'}</Text>
+                      </View>
+                    ) : null}
+                  </PhotoTile>
                   <Text style={type.small} testID="today-date">
                     {todayPhoto ? `${dayText(todayPhoto.day)}, ${weightOf(todayPhoto, units)}` : dayText(day)}
                   </Text>
@@ -252,14 +323,18 @@ export function ProgressPhotosScreen() {
                   label="Take today's photo"
                   primary
                   testID="take-photo"
+                  disabled={busy(flowState.phase)}
                   onPress={() => {
-                    const onServer = addTodayPhotoOnServer(pose);
-                    if (onServer) return void onServer.then(setMessage);
+                    if (mode) {
+                      setMessage('');
+                      setFlowPose(pose);
+                      return photoFlow.begin();
+                    }
                     addTodayPhoto(pose);
                     setMessage(`Stand-in ${poseLabel(pose)} photo saved for ${dayText(day)}. The camera and photo library come in a later ticket.`);
                   }}
                 />
-                {todayPhoto ? (
+                {todayPhoto && !sending ? (
                   <SmallButton
                     label="Delete today's photo"
                     danger
@@ -271,7 +346,11 @@ export function ProgressPhotosScreen() {
                   />
                 ) : null}
               </View>
+              <PhotoFlowPanel flow={photoFlow} purpose="progress" id="take-flow" />
               <Message text={message} testID="photos-screen-message" />
+              {pro && both && !sending ? (
+                <SmallButton label="View side by side" accessibilityLabel="View last time and today side by side" testID="compare-view" onPress={() => setViewing(true)} />
+              ) : null}
               {!pro ? (
                 <LockedCard
                   testID="locked-compare-9a"
@@ -344,6 +423,9 @@ export function ProgressPhotosScreen() {
         </View>
       </ScrollView>
       </View>
+      {viewing && lastPhoto && todayPhoto ? (
+        <CompareSheet last={lastPhoto} now={todayPhoto} units={units} onClose={() => setViewing(false)} />
+      ) : null}
       {asking ? (
         <PermissionSheet
           onAllow={allow}
@@ -404,4 +486,19 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   label: { fontFamily: fonts.bodySemiBold },
+  pending: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingVertical: spacing.xs,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    alignItems: 'center',
+  },
+  pendingText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
+  compareSheet: { flex: 1 },
+  compareWide: { flex: 0, maxWidth: 760, maxHeight: '100%' },
+  compareBody: { gap: spacing.md },
+  comparePair: { flexDirection: 'row', gap: spacing.md },
+  compareHalf: { flex: 1, minWidth: 0, gap: spacing.xs },
 });

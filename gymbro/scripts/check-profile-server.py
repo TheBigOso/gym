@@ -1,10 +1,13 @@
-"""Checks the Profile server adapter (server wave 2, stream s9) without a phone or a server.
+"""Checks the Profile server adapter (server wave 2, stream s9) and photo picking (GYM-94.4, GYM-12) without a
+phone or a server.
 
 Compiles src/profile/server.test.ts (and src/profile/server-core.ts, which it tests) to plain JavaScript in a
 temporary folder (TypeScript, no type check: `npx tsc --noEmit` does that) and runs it with `node --test`
 against a fake database and a fake api: avatar and photo paths start with the user id, Free cannot set a picture
 (needs_pro words), Delete account sends {"confirm": true} and signs out, owner_protected and no connection
-delete nothing, and the rest of the profile rows map both ways.
+delete nothing, and the rest of the profile rows map both ways. src/profile/photo.test.ts runs the photo flow with
+the fake picker (picker-fake.ts): crop to a square, shrink and compress under 2 MB, camera denied, canceled, no
+camera, Try again after a failed upload, final refusals, and the side by side change summary.
 
 Run from gymbro/:
     python3 scripts/check-profile-server.py [times]
@@ -35,17 +38,17 @@ def main():
                 'target': 'es2022', 'module': 'nodenext', 'moduleResolution': 'nodenext', 'rootDir': SRC, 'outDir': out,
                 'noCheck': True, 'isolatedModules': True, 'skipLibCheck': True, 'esModuleInterop': True,
             },
-            'files': [os.path.join(SRC, 'profile', 'server.test.ts')],
+            'files': [os.path.join(SRC, 'profile', 'server.test.ts'), os.path.join(SRC, 'profile', 'photo.test.ts')],
         }
         with open(os.path.join(out, 'tsconfig.json'), 'w') as f:
             json.dump(config, f)
         tsc = os.path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc')
         r = subprocess.run(['node', tsc, '-p', os.path.join(out, 'tsconfig.json')], capture_output=True, text=True, cwd=ROOT)
         ok(r.returncode == 0, 'compile failed: ' + r.stdout[-2000:] + r.stderr[-2000:])
-        test_file = os.path.join(out, 'profile', 'server.test.js')
+        test_files = [os.path.join(out, 'profile', 'server.test.js'), os.path.join(out, 'profile', 'photo.test.js')]
         if r.returncode == 0:
             for i in range(times):
-                t = subprocess.run(['node', '--test', '--test-reporter=tap', test_file], capture_output=True, text=True, cwd=out)
+                t = subprocess.run(['node', '--test', '--test-reporter=tap', *test_files], capture_output=True, text=True, cwd=out)
                 passed = int((re.search(r'^# pass (\d+)', t.stdout, re.M) or [0, 0])[1])
                 failed = int((re.search(r'^# fail (\d+)', t.stdout, re.M) or [0, 0])[1])
                 passed_total += passed
@@ -53,8 +56,12 @@ def main():
                 global checks
                 checks += passed
             # The compiled adapter core must stay free of server imports (type-only), so it adds nothing to a bundle.
+            # Its one run time import is photo-core (GYM-94.4), which itself imports nothing at run time.
             core = open(os.path.join(out, 'profile', 'server-core.js'), encoding='utf-8').read()
+            core = re.sub(r'require\("\./photo-core"\)', '', core)
             ok(not re.search(r'require\(|^import ', core, re.M), 'server-core.js imports something at run time')
+            photo = open(os.path.join(out, 'profile', 'photo-core.js'), encoding='utf-8').read()
+            ok(not re.search(r'require\(|^import ', photo, re.M), 'photo-core.js imports something at run time')
     finally:
         shutil.rmtree(out, ignore_errors=True)
     print(json.dumps({'checks': checks, 'unit_tests_passed': passed_total, 'runs': times, 'failed': len(fails)}))

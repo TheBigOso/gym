@@ -16,7 +16,6 @@ import { isServerOn } from '@/server/switch';
 import { getSync } from '@/sync';
 import { newId } from '@/sync/ids';
 
-import { pickImage } from './picker';
 import * as core from './server-core';
 import type { PickedImage, ProfileDb, ProfileDeps, Row } from './server-core';
 import type { Pose, Profile, ProgressPhoto } from './store';
@@ -155,19 +154,13 @@ export const deleteAllPhotos = withDeps(core.deleteAllPhotos);
 export const setPhotoPermission = withDeps((deps, permission: Profile['photoPermission']) => core.setPhotoPermission(deps, permission));
 export const deleteAccount = withDeps(core.deleteAccount);
 
-const NO_PICKER = { ok: false as const, message: 'Choosing a photo is not set up in this build yet.' };
+/**
+ * Upload a picked, ready picture as the profile picture (GYM-94.4). The screen picks it first with photo-actions.ts
+ * (picker, crop to a square, shrink under 2 MB), so a failed upload can be sent again without picking again.
+ */
+export const changeAvatar = withDeps((deps, pro: boolean, picked: PickedImage) => core.uploadAvatar(deps, picked, pro));
 
-/** Pick a picture with the pluggable picker (picker.ts), then upload it as the profile picture. */
-export const changeAvatar = withDeps(async (deps, pro: boolean) => {
-  if (!pro) return core.uploadAvatar(deps, { uri: '' }, false);
-  const picked: PickedImage | null = await pickImage();
-  if (!picked) return NO_PICKER;
-  return core.uploadAvatar(deps, picked, pro);
-});
-
-/** Pick a picture, then add it as today's progress photo for the pose. */
-export const addPhoto = withDeps(async (deps, pose: Pose, weight: Weight | null, replace: ProgressPhoto | null) => {
-  const picked = await pickImage();
-  if (!picked) return NO_PICKER;
-  return core.addPhoto(deps, pose, picked, weight, replace);
-});
+/** Upload a picked, ready photo as today's progress photo for the pose (GYM-12). */
+export const addPhoto = withDeps((deps, pose: Pose, weight: Weight | null, replace: ProgressPhoto | null, picked: PickedImage) =>
+  core.addPhoto(deps, pose, picked, weight, replace)
+);

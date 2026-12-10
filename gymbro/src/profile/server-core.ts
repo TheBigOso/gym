@@ -19,6 +19,9 @@
 
 import type { ApiErrorCode } from '../server/contracts';
 
+// The only run time import: photo-core has none of its own (check-profile-server.py checks both).
+import { AVATAR_MAX_BYTES, megabytes, PHOTO_MAX_BYTES, type PickedImage } from './photo-core';
+
 import type { FriendShare, NoticeKind, Pose, Profile, ProgressPhoto } from './store';
 import type { Height, Weight } from './units';
 
@@ -46,8 +49,7 @@ export interface ProfileDb {
 /** An error the Rust api answered with (src/server/api.ts ApiError), duck-typed so this file stays type-only. */
 export type ApiFailure = { status: number; code: ApiErrorCode; message: string };
 
-/** A picked image: a file address the platform can read, and its type. */
-export type PickedImage = { uri: string; mimeType?: string | null };
+export type { PickedImage };
 
 export type ProfileDeps = {
   db: ProfileDb;
@@ -83,6 +85,8 @@ export const MESSAGES = {
   offline: 'No connection. Try again when you are online.',
   failed: 'Something went wrong on our side. Try again in a minute.',
   badImage: 'Pick a JPEG, PNG or WebP picture.',
+  tooBigAvatar: `That picture is over ${megabytes(AVATAR_MAX_BYTES)}. Pick a smaller one.`,
+  tooBigPhoto: `That photo is over ${megabytes(PHOTO_MAX_BYTES)}. Pick a smaller one.`,
   ownerProtected: 'The owner account cannot be deleted. Nothing was deleted.',
   deleteOffline: 'Not deleted: no connection. Your account is unchanged. Try again when you are online.',
   deleteFailed: 'Not deleted: something went wrong on our side. Your account is unchanged. Try again later.',
@@ -280,13 +284,15 @@ export async function chooseTag(deps: ProfileDeps, tag: number): Promise<Result<
 export async function uploadAvatar(deps: ProfileDeps, picked: PickedImage, pro: boolean): Promise<Result<{ path: string; url: string | null }>> {
   if (!pro) return { ok: false, message: MESSAGES.needsProAvatar, code: 'needs_pro' };
   const ext = imageExtension(picked);
-  if (!ext) return { ok: false, message: MESSAGES.badImage };
+  if (!ext) return { ok: false, message: MESSAGES.badImage, code: 'bad_image' };
   let bytes: ArrayBuffer;
   try {
     bytes = await deps.readFile(picked.uri);
   } catch {
-    return { ok: false, message: MESSAGES.badImage };
+    return { ok: false, message: MESSAGES.badImage, code: 'bad_image' };
   }
+  // The bucket refuses more than 2 MB; say so before sending it (the picker already shrinks it under that).
+  if (bytes.byteLength > AVATAR_MAX_BYTES) return { ok: false, message: MESSAGES.tooBigAvatar, code: 'too_big' };
   const path = filePath(deps.userId, deps.newUuid(), ext);
   const sent = await deps.db.upload(BUCKET_AVATARS, path, bytes, contentType(ext));
   if (sent.error) {
@@ -386,13 +392,14 @@ export async function addPhoto(
   replace: ProgressPhoto | null
 ): Promise<Result<{ photo: ProgressPhoto }>> {
   const ext = imageExtension(picked);
-  if (!ext) return { ok: false, message: MESSAGES.badImage };
+  if (!ext) return { ok: false, message: MESSAGES.badImage, code: 'bad_image' };
   let bytes: ArrayBuffer;
   try {
     bytes = await deps.readFile(picked.uri);
   } catch {
-    return { ok: false, message: MESSAGES.badImage };
+    return { ok: false, message: MESSAGES.badImage, code: 'bad_image' };
   }
+  if (bytes.byteLength > PHOTO_MAX_BYTES) return { ok: false, message: MESSAGES.tooBigPhoto, code: 'too_big' };
   const id = deps.newUuid();
   const path = filePath(deps.userId, id, ext);
   const sent = await deps.db.upload(BUCKET_PHOTOS, path, bytes, contentType(ext));
