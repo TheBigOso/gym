@@ -7,11 +7,16 @@
  * Server build (server wave 2): once a purchase module is installed (purchases.ts), buying and restoring go
  * through the store and are confirmed by the server before Pro shows; until then the stand-in stays in test
  * builds and other builds say purchases are not set up. Pro's plan and dates come from the entitlements row.
+ * GYM-42.7: every store answer has its own message (pending, offline, store down, not allowed, already owned,
+ * another account, plan missing), "We are checking your purchase" has a Check again button, a restore that works
+ * says so, a failed renewal payment shows "Your payment did not go through" with a button to the store, and a
+ * cancelled Pro shows its end date the whole time. Test builds can click through each path with the fake store
+ * (purchases-test.ts: ?buy=, ?restore=, ?store=, ?paymentProblem=1, ?endsIn=).
  */
 
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -22,10 +27,20 @@ import { serverBuild } from '@/server/gate';
 import { landingAfterBuying, screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
-import { dayMonthYear, freeCard, lockedSample, proCard, proEndsText, proView } from './copy';
+import { dayMonthYear, failureText, freeCard, lockedSample, proCard, proEndsText, proView } from './copy';
 import { PlanChoice } from './plan-choice';
-import { buyPro, canBuyForReal, refreshPlanFacts, renewalDate, restorePro, usePlanState, type ProKind } from './plan-store';
-import { manageSubscriptionUrl } from './purchases';
+import {
+  buyPro,
+  canBuyForReal,
+  checkPurchaseAgain,
+  proEndsDays,
+  refreshPlanFacts,
+  renewalDate,
+  restorePro,
+  usePlanState,
+  type ProKind,
+} from './plan-store';
+import { PaymentProblemCard, SubscriptionNote, useSubscriptionPage } from './subscription-ui';
 
 // Test and developer builds only. In a release build the file is never loaded.
 const TestTools: typeof import('./go-pro-test-tools') | null =
@@ -34,7 +49,8 @@ const TestTools: typeof import('./go-pro-test-tools') | null =
       require('./go-pro-test-tools')
     : null;
 
-type Message = { text: string; testID: string };
+/** A message under the buy button. `checkAgain`: the server has not confirmed a purchase yet. */
+type Message = { text: string; testID: string; checkAgain?: boolean };
 
 export function GoProScreen() {
   const session = useSession();
@@ -47,6 +63,15 @@ export function GoProScreen() {
   const [chosen, setChosen] = useState<ProKind>('monthly');
   const [message, setMessage] = useState<Message | null>(null);
   const [restoring, setRestoring] = useState(false);
+  // The page, not the Free view, decides whether an answer still matters: a buy or restore that turns Pro on
+  // swaps the Free view for the Pro view before the answer is handled.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   useFocusEffect(
     useCallback(() => {
       setChosen('monthly');
@@ -65,7 +90,7 @@ export function GoProScreen() {
       testID={`screen-${screens.goPro.number}`}>
       <View style={styles.column} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {session.plan === 'pro' ? (
-          <ProView />
+          <ProView message={message} />
         ) : (
           <FreeView
             chosen={chosen}
@@ -78,6 +103,7 @@ export function GoProScreen() {
             setMessage={setMessage}
             restoring={restoring}
             setRestoring={setRestoring}
+            alive={alive}
             toTop={() => scroll.current?.scrollTo({ y: 0, animated: true })}
           />
         )}
@@ -94,6 +120,7 @@ function FreeView({
   setMessage,
   restoring,
   setRestoring,
+  alive,
   toTop,
 }: {
   chosen: ProKind;
@@ -103,18 +130,17 @@ function FreeView({
   setMessage: (message: Message | null) => void;
   restoring: boolean;
   setRestoring: (busy: boolean) => void;
+  alive: { current: boolean };
   toTop: () => void;
 }) {
   const goTo = useGoTo();
   // Opened from a locked card, the address says where (?from=), and a buyer lands back there (GYM-75).
   const { from } = useLocalSearchParams<{ from?: string }>();
   const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mounted = useRef(true);
   const [buying, setBuying] = useState(false);
+  const [checking, setChecking] = useState(false);
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
       if (restoreTimer.current) clearTimeout(restoreTimer.current);
     };
   }, []);
@@ -124,27 +150,40 @@ function FreeView({
     if (buying) return;
     setMessage(null);
     setBuying(true);
-    const result = await buyPro(chosen).catch(() => ({ status: 'failed' as const, reason: 'error' }));
-    if (!mounted.current) return;
+    const result = await buyPro(chosen).catch(() => ({ status: 'failed' as const, reason: 'unknown' as const }));
+    if (!alive.current) return;
     setBuying(false);
     if (result.status === 'pro') goTo(landing());
-    else if (result.status === 'checking') setMessage({ text: proCard.checking, testID: 'go-pro-message' });
-    else if (result.status === 'failed') setMessage({ text: proCard.failed, testID: 'go-pro-message' });
+    else if (result.status === 'checking') setMessage({ text: proCard.checking, testID: 'go-pro-message', checkAgain: true });
+    else if (result.status === 'pending') setMessage({ text: proCard.pending, testID: 'go-pro-message' });
+    else if (result.status === 'failed') setMessage({ text: failureText(result.reason), testID: 'go-pro-message' });
     else if (result.status === 'signed-out') setMessage({ text: proCard.signedOut, testID: 'go-pro-message' });
     else if (result.status === 'not-set-up') setMessage({ text: proCard.notSetUp, testID: 'go-pro-message' });
     // Cancelled in the store: nothing changes and nothing needs saying.
   };
 
+  // "Check again" after "We are checking your purchase": the same server check. Pro: on to where the buyer came from.
+  const checkAgain = async () => {
+    if (checking) return;
+    setChecking(true);
+    const result = await checkPurchaseAgain();
+    if (!alive.current) return;
+    setChecking(false);
+    if (result.status === 'pro') goTo(landing());
+  };
+
   const restoreForReal = async () => {
     setMessage(null);
     setRestoring(true);
-    const result = await restorePro().catch(() => ({ status: 'failed' as const, reason: 'error' }));
-    if (!mounted.current) return;
+    const result = await restorePro().catch(() => ({ status: 'failed' as const, reason: 'unknown' as const }));
+    if (!alive.current) return;
     setRestoring(false);
-    // Pro: the page turns into the Pro view by itself.
-    if (result.status === 'checking') setMessage({ text: proCard.checking, testID: 'go-pro-message' });
-    else if (result.status === 'none' || result.status === 'cancelled') setMessage({ text: proCard.restoreNone, testID: 'go-pro-message' });
-    else if (result.status === 'failed') setMessage({ text: proCard.failed, testID: 'go-pro-message' });
+    // Pro: the page turns into the Pro view by itself, which shows this message.
+    if (result.status === 'pro') setMessage({ text: proCard.restored, testID: 'go-pro-message' });
+    else if (result.status === 'checking') setMessage({ text: proCard.checking, testID: 'go-pro-message', checkAgain: true });
+    else if (result.status === 'none' || result.status === 'cancelled' || result.status === 'pending')
+      setMessage({ text: proCard.restoreNone, testID: 'go-pro-message' });
+    else if (result.status === 'failed') setMessage({ text: failureText(result.reason, true), testID: 'go-pro-message' });
     else if (result.status === 'signed-out') setMessage({ text: proCard.signedOut, testID: 'go-pro-message' });
     else if (result.status === 'not-set-up') setMessage({ text: proCard.notSetUp, testID: 'go-pro-message' });
   };
@@ -218,6 +257,14 @@ function FreeView({
           {message.text}
         </Text>
       ) : null}
+      {message?.checkAgain ? (
+        <Button
+          label={checking ? proCard.checkingAgain : proCard.checkAgain}
+          variant="secondary"
+          testID="go-pro-check-again"
+          onPress={() => void checkAgain()}
+        />
+      ) : null}
       {/* The busy state sits on the button itself: disabled and aria-busy while the store is asked (GYM-114). */}
       <Pressable
         accessibilityRole="button"
@@ -240,6 +287,7 @@ function FreeView({
 
   return (
     <>
+      <PaymentProblemCard />
       <Text style={type.body}>Compare Free and Pro. Pick a plan if you want Pro.</Text>
       <View style={[styles.cards, sideBySide && styles.cardsSide]}>
         {free}
@@ -263,19 +311,20 @@ function FreeView({
   );
 }
 
-function ProView() {
+function ProView({ message }: { message: Message | null }) {
   const session = useSession();
   const plan = usePlanState();
-  const [note, setNote] = useState(false);
-  const ends = session.proEndsInDays;
-  // Server build: the store that bills the plan has a page to switch plans or turn renewal back on (GYM-116).
-  const manage = () => {
-    const url = serverBuild ? manageSubscriptionUrl(plan.store) : null;
-    if (url) Linking.openURL(url).catch(() => setNote(true));
-    else setNote(true);
-  };
+  // A cancelled Pro shows its end date the whole time here (GYM-117), not only in the last 14 days.
+  const ends = proEndsDays(plan, session.proEndsInDays);
+  // The store that bills the plan has a page to switch plans or turn renewal back on (GYM-116, manage.ts).
+  const switchPlan = useSubscriptionPage('switch');
   return (
     <>
+      {message ? (
+        <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message} testID={message.testID}>
+          {message.text}
+        </Text>
+      ) : null}
       <Card testID="pro-view" highlight>
         <Text accessibilityRole="header" style={type.title} testID="pro-view-title">
           {proView.title}
@@ -292,12 +341,8 @@ function ProView() {
             {proView.renews(dayMonthYear(renewalDate(plan)))}
           </Text>
         )}
-        <Button label={proView.switchTo(plan.proKind)} variant="secondary" testID="pro-view-switch" onPress={manage} />
-        {note ? (
-          <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={type.small} testID="pro-view-switch-note">
-            {proView.switchNote}
-          </Text>
-        ) : null}
+        <Button label={proView.switchTo(plan.proKind)} variant="secondary" testID="pro-view-switch" onPress={switchPlan.press} />
+        <SubscriptionNote note={switchPlan.note} what="change" notConnected={proView.switchNote} testID="pro-view-switch-note" />
         <Text style={type.small} testID="cancel-anytime">
           {proCard.cancelAnytime}
         </Text>

@@ -4,17 +4,19 @@
  * Keep Pro opens the app store or web billing to turn renewal back on; it does not open the Go Pro page.
  * Billing is not connected yet, so a line says where it will go.
  * Server build (server wave 2): the days left come from the entitlements row (plan-store refreshPlanFacts puts
- * them in the session), and Keep Pro opens the billing store's subscription page when the store is known.
+ * them in the session), and Keep Pro opens the billing store's subscription page when the store is known
+ * (GYM-42.7, plan/manage.ts; on the web it keeps the note, as web billing is not chosen). The plan is read again
+ * when the app comes back from the store. A failed renewal payment shows "Your payment did not go through" here
+ * in the same spot (GYM-117).
  */
 
-import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { refreshPlanFacts, usePlanState } from '@/plan/plan-store';
-import { manageSubscriptionUrl } from '@/plan/purchases';
-import { serverBuild } from '@/server/gate';
+import { PaymentProblemCard, SubscriptionNote, useSubscriptionPage } from '@/plan/subscription-ui';
 import { useSession } from '@/state/session';
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -34,29 +36,26 @@ export function proEndsLine(daysLeft: number): string {
 export function ProEndsCard() {
   const session = useSession();
   const plan = usePlanState();
-  const [note, setNote] = useState(false);
+  const keep = useSubscriptionPage('keep');
   // Server build: read the plan once Home shows. Does nothing with the switch off.
   useEffect(() => {
     void refreshPlanFacts();
   }, []);
-  const keepPro = () => {
-    const url = serverBuild ? manageSubscriptionUrl(plan.store) : null;
-    if (url) Linking.openURL(url).catch(() => setNote(true));
-    else setNote(true);
-  };
   const left = session.proEndsInDays;
-  if (session.plan !== 'pro' || left === null) return null;
+  if (session.plan !== 'pro') return plan.paymentProblem ? <PaymentProblemCard testID="home-payment-problem" /> : null;
+  if (left === null) return null;
   return (
     <View style={styles.card} testID="pro-ends-card">
       <Text accessibilityRole="header" style={type.heading} testID="pro-ends-text">
         {proEndsLine(left)}
       </Text>
-      <Button label="Keep Pro" variant="secondary" testID="keep-pro" onPress={keepPro} />
-      {note ? (
-        <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={type.small} testID="keep-pro-note">
-          This will open the app store or billing page to turn renewal back on. Billing is not connected yet.
-        </Text>
-      ) : null}
+      <Button label="Keep Pro" variant="secondary" testID="keep-pro" onPress={keep.press} />
+      <SubscriptionNote
+        note={keep.note}
+        what="change"
+        notConnected="This will open the app store or billing page to turn renewal back on. Billing is not connected yet."
+        testID="keep-pro-note"
+      />
     </View>
   );
 }

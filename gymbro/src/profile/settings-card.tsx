@@ -1,7 +1,11 @@
 /**
  * Profile, Settings, Notices, Sign-in and My suggestions (GYM-115, GYM-117, GYM-191, GYM-201, GYM-127,
  * GYM-136, GYM-20, GYM-66, GYM-95, GYM-167, GYM-168, GYM-16).
- * STAND-IN: billing, notices, sign-in and suggestions are not connected to a server yet.
+ * STAND-IN: notices, sign-in and suggestions are not connected to a server yet.
+ * Billing (GYM-42.7): Manage subscription opens the store that billed the plan (plan/manage.ts), or says where it
+ * was bought when that store cannot be opened from here; the plan is read again when the app comes back. A
+ * cancelled Pro shows its end line here the whole time (GYM-117), and a failed renewal payment shows "Your payment
+ * did not go through" with a button to the store.
  * Recently removed workouts reads the saved workouts store (src/pick/saved/saved-store.ts), the one owner of
  * removed workouts; Restore puts a workout back in Saved workouts through it.
  */
@@ -12,6 +16,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { colors, radius, spacing, type } from '@/constants/theme';
 import { proEndsLine } from '@/home/pro-ends-card';
+import { proEndsDays, usePlanState } from '@/plan/plan-store';
+import { PaymentProblemCard, SubscriptionNote, useSubscriptionPage } from '@/plan/subscription-ui';
 import { saveLeaderboardPrefs } from '@/leaderboard/store';
 import { daysLeft, restoreSaved, savedTitle, useSaved } from '@/pick/saved/saved-store';
 import { useOpenMenuLine } from '@/shell/navigate';
@@ -39,28 +45,35 @@ export function SettingsCard() {
   const profile = useProfile();
   const saved = useSaved();
   const pro = session.plan === 'pro';
-  const [billingNote, setBillingNote] = useState(false);
+  const plan = usePlanState();
+  const manage = useSubscriptionPage('manage');
   const [showRemoved, setShowRemoved] = useState(false);
   const [message, setMessage] = useState('');
-  const left = session.proEndsInDays;
+  const left = proEndsDays(plan, session.proEndsInDays);
   // After a restore the next row slides under the finger, so a quick second tap is ignored.
   const lastRestore = useRef(0);
   return (
     <Card title="Settings" testID="card-settings">
       {pro ? (
         <View style={styles.group}>
-          <SmallButton label="Manage subscription" testID="manage-subscription" onPress={() => setBillingNote(true)} />
+          <SmallButton label="Manage subscription" testID="manage-subscription" onPress={manage.press} />
           {left !== null ? (
             <Text style={type.bodyBold} testID="pro-ending">
               {proEndsLine(left)}
             </Text>
           ) : null}
-          <Message
-            text={billingNote ? 'This opens the App Store, Google Play or web billing page where you bought Pro, so you can cancel there. Billing is not connected yet.' : ''}
+          <SubscriptionNote
+            note={manage.note}
+            what="cancel"
+            notConnected="This opens the App Store, Google Play or web billing page where you bought Pro, so you can cancel there. Billing is not connected yet."
             testID="billing-note"
+            render={(text, id) => <Message text={text} testID={id} />}
+            renderLink={(label, onPress, id) => <SmallButton label={label} testID={id} onPress={onPress} />}
           />
         </View>
-      ) : null}
+      ) : (
+        <PaymentProblemCard testID="profile-payment-problem" />
+      )}
       <View style={styles.group}>
         <Text style={type.label}>Leaderboard opens sorted by</Text>
         <Choice

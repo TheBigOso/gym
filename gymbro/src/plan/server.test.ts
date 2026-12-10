@@ -68,6 +68,9 @@ class FakeStore implements Purchases {
     this.restoreCalls++;
     return this.restoreOutcome;
   }
+  async managementUrl() {
+    return null;
+  }
 }
 
 type Answer = { status: number; body: unknown } | 'offline';
@@ -177,8 +180,8 @@ test('buy cancelled in the store changes nothing and asks the server nothing', a
 
 test('buy failing in the store is failed, with no server call', async () => {
   const { db, requests, server } = setup();
-  const result = await server.buy('monthly', new FakeStore({ status: 'failed', reason: 'card declined' }));
-  assert.deepEqual(result, { status: 'failed', reason: 'card declined' });
+  const result = await server.buy('monthly', new FakeStore({ status: 'failed', reason: 'offline', detail: 'NETWORK_ERROR' }));
+  assert.deepEqual(result, { status: 'failed', reason: 'offline' });
   assert.equal(requests.length + db.calls.length, 0);
 });
 
@@ -248,9 +251,136 @@ test('restore found but the server cannot confirm yet: checking', async () => {
 
 test('restore failing in the store: failed, no server call', async () => {
   const { requests, server } = setup();
-  const result = await server.restore(new FakeStore(undefined, { status: 'failed', reason: 'store down' }));
+  const result = await server.restore(new FakeStore(undefined, { status: 'failed', reason: 'store-unavailable' }));
   assert.equal(result.status, 'failed');
   assert.equal(requests.length, 0);
+});
+
+// ---- GYM-42.7: payment problem, pending, store errors, check again, back from the store ------------------------
+
+test('a failed renewal payment is Free with the payment problem and the store kept (GYM-117)', () => {
+  const failed = { ...freeEntitlement, store: 'play_store', payment_problem: true, ends_at: new Date(NOW.getTime() - DAY).toISOString() };
+  const facts = factsFrom(failed as never, NOW);
+  assert.equal(facts.plan, 'free');
+  assert.equal(facts.paymentProblem, true);
+  assert.equal(facts.store, 'play_store');
+  // An ended Pro row with the problem flag is Free with the problem too.
+  const endedPro = { ...proEntitlement, will_renew: false, payment_problem: true, ends_at: new Date(NOW.getTime() - 1000).toISOString() };
+  assert.equal(factsFrom(endedPro as never, NOW).paymentProblem, true);
+  assert.equal(factsFrom(freeEntitlement as never, NOW).paymentProblem, false);
+});
+
+test('cancelled Pro keeps Pro to the end of the period and carries the end time (GYM-117)', () => {
+  const ends = new Date(NOW.getTime() + 40 * DAY).toISOString();
+  const facts = factsFrom({ ...proEntitlement, will_renew: false, renews_at: null, ends_at: ends } as never, NOW);
+  assert.equal(facts.plan, 'pro');
+  assert.equal(facts.willRenew, false);
+  assert.equal(facts.endsAt, Date.parse(ends));
+  assert.equal(facts.renewsAt, 0);
+  assert.equal(facts.proEndsInDays, null, 'the Home card waits for the last 14 days');
+  // Renewal turned back on: no end time, the renewal date again.
+  const back = factsFrom(proEntitlement as never, NOW);
+  assert.equal(back.endsAt, 0);
+  assert.ok(back.renewsAt > 0);
+});
+
+test('buy pending (Ask to Buy): pending, nothing asked of the server', async () => {
+  const { db, requests, server } = setup();
+  assert.deepEqual(await server.buy('monthly', new FakeStore({ status: 'pending' })), { status: 'pending' });
+  assert.equal(requests.length + db.calls.length, 0);
+});
+
+test('each store failure reason reaches the screen, with no server call', async () => {
+  for (const reason of ['offline', 'store-unavailable', 'not-allowed', 'already-owned', 'other-account', 'not-found', 'unknown'] as const) {
+    const { db, requests, server } = setup();
+    assert.deepEqual(await server.buy('yearly', new FakeStore({ status: 'failed', reason })), { status: 'failed', reason });
+    assert.equal(requests.length + db.calls.length, 0, reason);
+  }
+});
+
+test('the store failing to set up, or throwing, is a failure and never Pro', async () => {
+  const { requests, server } = setup();
+  const broken = new FakeStore();
+  broken.configure = async () => {
+    throw new Error('no key');
+  };
+  assert.deepEqual(await server.buy('monthly', broken), { status: 'failed', reason: 'store-unavailable' });
+  assert.equal(broken.purchaseCalls, 0);
+  const throwing = new FakeStore();
+  throwing.purchase = async () => {
+    throw new Error('boom');
+  };
+  assert.deepEqual(await server.buy('monthly', throwing), { status: 'failed', reason: 'unknown' });
+  assert.equal(requests.length, 0);
+});
+
+test('restore of a purchase owned by another gymbro account: failed other-account, still Free', async () => {
+  const { requests, server } = setup();
+  const result = await server.restore(new FakeStore(undefined, { status: 'failed', reason: 'other-account' }));
+  assert.deepEqual(result, { status: 'failed', reason: 'other-account' });
+  assert.equal(requests.length, 0);
+});
+
+test('restore of a plan that has already run out: none, still Free', async () => {
+  const { db, server } = setup([{ status: 200, body: freeEntitlement }]);
+  db.row = { ...proEntitlement, will_renew: false, ends_at: new Date(NOW.getTime() - DAY).toISOString() };
+  const result = await server.restore(new FakeStore(undefined, { status: 'none' }));
+  assert.equal(result.status, 'none');
+});
+
+test('check again: still checking while the row is Free, Pro once the row says Pro', async () => {
+  const { db, requests, server } = setup([{ status: 200, body: freeEntitlement }, { status: 200, body: proEntitlement }]);
+  db.row = freeEntitlement;
+  assert.equal((await server.checkAgain()).status, 'checking');
+  db.row = proEntitlement;
+  const second = await server.checkAgain();
+  assert.equal(second.status, 'pro');
+  assert.equal(requests.length, 2, 'each check refreshes first');
+});
+
+test('check again while rate limited (429) still reads the row', async () => {
+  const { db, server } = setup([{ status: 429, body: { error: { code: 'rate_limited', message: 'wait' } } }]);
+  db.row = proEntitlement;
+  assert.equal((await server.checkAgain()).status, 'pro');
+});
+
+test('back from the store after a cancel: Pro with the end date, no new sign in (GYM-115, GYM-117)', async () => {
+  const cancelled = { ...proEntitlement, will_renew: false, renews_at: null, ends_at: new Date(NOW.getTime() + 9 * DAY).toISOString() };
+  const { db, requests, server } = setup([{ status: 200, body: cancelled }]);
+  db.row = cancelled;
+  const facts = await server.afterStore();
+  assert.equal(facts?.plan, 'pro');
+  assert.equal(facts?.willRenew, false);
+  assert.equal(facts?.proEndsInDays, 9);
+  assert.equal(requests[0].url, 'https://api.test/v1/billing/refresh');
+});
+
+test('back from the store after fixing the payment: Pro again, the problem gone', async () => {
+  const { db, server } = setup([{ status: 200, body: proEntitlement }]);
+  db.row = proEntitlement;
+  const facts = await server.afterStore();
+  assert.equal(facts?.plan, 'pro');
+  assert.equal(facts?.paymentProblem, false);
+});
+
+test('back from the store without changing anything: the same plan', async () => {
+  const { db, server } = setup(['offline']);
+  db.row = proEntitlement;
+  const facts = await server.afterStore();
+  assert.equal(facts?.plan, 'pro');
+  assert.equal(facts?.willRenew, true);
+});
+
+test('back from the store, offline and the row unreadable: null (the screen keeps what it shows)', async () => {
+  const { db, server } = setup(['offline']);
+  db.readFails = true;
+  assert.equal(await server.afterStore(), null);
+});
+
+test('back from the store signed out: nothing is asked', async () => {
+  const { db, requests, server } = setup([], null);
+  assert.equal(await server.afterStore(), null);
+  assert.equal(requests.length + db.calls.length, 0);
 });
 
 // ---- ads ------------------------------------------------------------------------------------------------------

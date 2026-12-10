@@ -8,17 +8,24 @@
  *
  * Server build (server wave 2, s12): with the switch on, ./server replaces the stand-in facts. The plan comes from
  * the account's entitlements row (refreshPlanFacts), today's ad from ad_status() and record_ad_shown(), and buying
- * and restoring go through purchases.ts and the api (buyPro, restorePro). With the switch off `live` is null,
- * the server code is not in the bundle, and everything below works as before.
+ * and restoring go through purchases.ts and the api (buyPro, restorePro, checkPurchaseAgain), and the store's
+ * subscription page through openSubscriptionPage(), which refreshes the plan when the app comes back. With the
+ * switch off `live` is null, the server code is not in the bundle, and everything below works as before.
+ * Test builds add a fake store and address switches for every purchase path (purchases-test.ts).
  */
 
 import { useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import { setSession } from '@/state/session';
 
-import { purchases } from './purchases';
-import type { AdStatus, BuyResult, PlanFacts, RestoreResult } from './server';
+import { daysUntil, type PlanFacts, type ProKind } from './facts';
+import type { BuyResult, CheckResult, PlanFlow, RestoreResult } from './flow';
+import { manageTarget, storeHere, type ManageAsk, type NoteKey } from './manage';
+import { purchases, type Purchases } from './purchases';
+import type { AdStatus } from './server';
+
+export type { ProKind } from './facts';
 
 // The test must be on process.env itself, not on the imported `serverBuild`: Metro collects require() calls before
 // the minifier runs, and only a literal condition (inlined by build-tools/inline-test-flag.js) is folded away in
@@ -29,7 +36,13 @@ const live: typeof import('./server') | null =
       require('./server')
     : null;
 
-export type ProKind = 'monthly' | 'yearly';
+// Test and developer builds only: the fake store and the address switches for every purchase path
+// (purchases-test.ts). In a release build the file is never loaded.
+const TestStore: typeof import('./purchases-test') | null =
+  __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./purchases-test')
+    : null;
 
 export type PlanState = {
   /** The day (see `dayKey`) the video ad was last shown, or counted as shown. Empty means never. */
@@ -44,6 +57,10 @@ export type PlanState = {
   bannersOff: boolean;
   /** Server build only: the store that bills the plan, for Keep Pro and Switch plan. Null when not known. */
   store: PlanFacts['store'];
+  /** Server build only: when a cancelled Pro ends (Date.getTime()), shown the whole time on Go Pro and Profile. 0: not ending. */
+  endsAt: number;
+  /** Server build only: a renewal payment failed, so Pro is off until the store takes it (GYM-117). */
+  paymentProblem: boolean;
 };
 
 /** The day in the person's own time zone, so the ad comes back at their midnight (GYM-74). */
@@ -52,13 +69,24 @@ export function dayKey(at = new Date()): string {
 }
 
 function startingState(): PlanState {
-  const state: PlanState = { adShownOn: '', adFails: false, proKind: 'monthly', renewsAt: 0, bannersOff: false, store: null };
+  const state: PlanState = {
+    adShownOn: '',
+    adFails: false,
+    proKind: 'monthly',
+    renewsAt: 0,
+    bannersOff: false,
+    store: null,
+    endsAt: 0,
+    paymentProblem: false,
+  };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('adShown') === '1') state.adShownOn = dayKey();
     if (query.get('adFails') === '1') state.adFails = true;
     if (query.get('proPlan') === 'yearly') state.proKind = 'yearly';
   }
+  // Test builds: ?store=, ?paymentProblem=1 and ?endsIn= (purchases-test.ts).
+  if (TestStore) Object.assign(state, TestStore.startingPlan());
   return state;
 }
 
@@ -99,6 +127,18 @@ export function renewalDate(state: PlanState = current, from = new Date()): Date
   return new Date(year, month, Math.min(from.getDate(), lastDay));
 }
 
+/**
+ * Days left of a cancelled Pro, for Go Pro and Profile, which show the end line the whole time (GYM-117); the
+ * Home card keeps to the last 14 days (session.proEndsInDays, GYM-199). Null while the plan renews.
+ */
+export function proEndsDays(state: PlanState, sessionDays: number | null, now = new Date()): number | null {
+  if (state.endsAt > 0) {
+    const days = daysUntil(state.endsAt, now);
+    return days >= 0 ? days : null;
+  }
+  return sessionDays;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -121,15 +161,33 @@ export function liveOn(): boolean {
   return live !== null && live.isOn();
 }
 
+type Active = { flow: Pick<PlanFlow, 'buy' | 'restore' | 'checkAgain' | 'afterStore'>; store: Purchases };
+
+/**
+ * The flow and store that buying uses: the server's (switch on), or in a test build the fake store the address
+ * asks for (?buy= or ?restore=). Null otherwise: Go Pro then keeps its stand-in.
+ */
+function active(): Active | null {
+  if (liveOn()) return { flow: live!.planServer, store: purchases };
+  return TestStore ? TestStore.fakeStore() : null;
+}
+
 /** True when this build can take a real store purchase (a purchase module is installed and the server is on). */
 export function canBuyForReal(): boolean {
-  return liveOn() && purchases.available;
+  const now = active();
+  return now !== null && now.store.available;
 }
 
 /** Puts the server's plan facts into the session and this store, for every screen that reads them. */
 function applyFacts(facts: PlanFacts) {
   const period = facts.period ?? current.proKind;
-  setPlanState({ proKind: period, renewsAt: facts.renewsAt, store: facts.store });
+  setPlanState({
+    proKind: period,
+    renewsAt: facts.renewsAt,
+    store: facts.store,
+    endsAt: facts.endsAt,
+    paymentProblem: facts.paymentProblem,
+  });
   setSession({ plan: facts.plan, proPeriod: period, proEndsInDays: facts.proEndsInDays });
 }
 
@@ -194,16 +252,92 @@ export function refreshBannerRule(): void {
 
 /** Server build: a real purchase, confirmed by the server. Shows Pro only when the server says Pro. */
 export async function buyPro(kind: ProKind): Promise<BuyResult> {
-  if (!liveOn()) return { status: 'not-set-up' };
-  const result = await live!.planServer.buy(kind, purchases);
+  const now = active();
+  if (!now) return { status: 'not-set-up' };
+  const result = await now.flow.buy(kind, now.store);
   if ((result.status === 'pro' || result.status === 'checking') && result.facts) applyFacts(result.facts);
   return result;
 }
 
 /** Server build: restore, then the same server check. */
 export async function restorePro(): Promise<RestoreResult> {
-  if (!liveOn()) return { status: 'not-set-up' };
-  const result = await live!.planServer.restore(purchases);
+  const now = active();
+  if (!now) return { status: 'not-set-up' };
+  const result = await now.flow.restore(now.store);
   if ('facts' in result && result.facts) applyFacts(result.facts);
   return result;
+}
+
+/** Server build: "Check again" after "We are checking your purchase". */
+export async function checkPurchaseAgain(): Promise<CheckResult> {
+  const now = active();
+  if (!now) return { status: 'checking', facts: null };
+  const result = await now.flow.checkAgain().catch((): CheckResult => ({ status: 'checking', facts: null }));
+  if (result.facts) applyFacts(result.facts);
+  return result;
+}
+
+// ---- the store's subscription page (GYM-115, GYM-116, GYM-117, GYM-199) -------------------------------------------
+
+/** What a subscription button did: opened the store, or a note to show (with a link that also works from here). */
+export type ManageOutcome = { kind: 'opened' } | { kind: 'note'; note: NoteKey | 'cannot-open'; url?: string };
+
+let returnWatch: { remove(): void } | null = null;
+
+/**
+ * After the store page opens, the next time the app comes back to the front it asks the server for the plan again
+ * (refresh, then the row), so a cancel, a switch or a fixed payment shows without a new sign in (GYM-115).
+ */
+function watchForReturn() {
+  if (returnWatch) return;
+  let away = false;
+  returnWatch = AppState.addEventListener('change', (next) => {
+    if (next !== 'active') {
+      away = true;
+      return;
+    }
+    if (!away) return;
+    returnWatch?.remove();
+    returnWatch = null;
+    void refreshAfterStore();
+  });
+}
+
+/** Back from the store: refresh and read the plan, and show it. Null when there is no flow or the read failed. */
+export async function refreshAfterStore(): Promise<PlanFacts | null> {
+  const now = active();
+  if (!now) return null;
+  const facts = await now.flow.afterStore().catch(() => null);
+  if (facts) {
+    lastRead = Date.now();
+    applyFacts(facts);
+  }
+  return facts;
+}
+
+/** Opens a store page, and refreshes the plan when the app comes back. */
+export async function openStorePage(url: string): Promise<ManageOutcome> {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    return { kind: 'note', note: 'cannot-open' };
+  }
+  watchForReturn();
+  return { kind: 'opened' };
+}
+
+/**
+ * Manage subscription, Switch plan, Keep Pro or the payment fix: opens the store that billed the plan, or answers
+ * the note to show (manage.ts has the rules). gymbro never cancels or changes anything itself.
+ */
+export async function openSubscriptionPage(ask: ManageAsk): Promise<ManageOutcome> {
+  const state = current;
+  const now = active();
+  let fromStore: string | null = null;
+  if (now?.store.available && state.store !== null && storeHere(Platform.OS) === state.store) {
+    fromStore = await now.store.managementUrl().catch(() => null);
+  }
+  const target = manageTarget(ask, state.store, Platform.OS, fromStore);
+  if (target.kind === 'open') return openStorePage(target.url);
+  return target;
 }
