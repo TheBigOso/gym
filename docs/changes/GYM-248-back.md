@@ -31,7 +31,11 @@ docs/changes/GYM-248-back/before and after, at phone (390x844), tablet (820x1180
 
 ## Checks
 
-See the report for the numbers: tsc, eslint, check-back at three sizes, check-joining, check-pick, check-home, check-social, check-leaderboard, check-stats, check-workout-settings, check-saved-search and check-shell at phone, check-sync 3 --bundle on a fresh switch-off export, release-check.sh.
+- tsc and eslint: clean.
+- check-back.py: phone, tablet, desktop 81 checks each, 0 failed (origin/main: 19 failed at phone, 16 at tablet and desktop).
+- check-sync.py 3 --bundle on a fresh switch-off export: 697 checks, 0 failed.
+- release-check.sh: passed (61 files, 0 hits).
+- Not run (stopped when the project was handed over): check-joining, check-pick, check-home, check-social, check-leaderboard, check-stats, check-workout-settings, check-saved-search, check-shell at phone. Run these next.
 
 ## Needs Ryan's call
 
@@ -40,6 +44,8 @@ See the report for the numbers: tsc, eslint, check-back at three sizes, check-jo
 - Consent from Profile now returns to Profile after Allow contacts or Not now (no ticket said Social for that case).
 
 ## Left
+
+- The other screen checks listed under Checks, at phone.
 
 - Android back button and iOS back swipe use the same trail logic but were only checked on the web (GYM-248.3).
 
