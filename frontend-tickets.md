@@ -5386,6 +5386,33 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-243.1 skill:qa: Follow-up validation, run separately with fresh context.
 - [ ] GYM-243.2 Function review: go through each function review line and record the result.
 
+## GYM-244 Push notifications: device token, register at sign in, and the sends for GYM-200 and GYM-136
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:rust-service`, `skill:postgres`, `skill:qa`
+**Storyboard step:** 5 Workout (Comments) and 2a Go Pro, notifications
+**Build**
+- Part of the MVP batch Ryan asked for on 2026-12-09: "Our focus should be delivering an MVP to what we've agreed upon." Item 7 of the MVP next ten (push notifications, needs expo-notifications). Written as a ticket on 2026-12-09.
+- Serves two settled tickets: GYM-200 (the 30, 14 and 3 day Pro end phone notification) and GYM-136 (a reply to a comment notifies the person who wrote it, inside the app and on the phone, switchable on Profile).
+- Server (done now): the worker's `pushes` job, every minute, sends each new `comment_reply` notice to the phone once, following notification_prefs (push_enabled and comment_replies; no row means on). Only notices under an hour old, not yet read, whose reply still exists. Each notice is claimed in the new `notification_pushes` table (migration 10800) so a restart or a second worker never sends twice; a failed send gives the claim back. The Pro end pushes stay in the `notices` job (GYM-200) and share the sending code. Dead tokens are removed.
+- App (written, waits on the package): with expo-notifications installed, the phone saves its Expo push token with `register_push_token` after sign in when it already allows notices; it asks for permission only at the right moment (after posting a comment, once per phone, and when a notice switch is turned on under Profile, Notices), never at launch; sign out removes this phone's token while the session still works; a tap opens the right screen (a reply opens that exercise on Workout at Comments, a Pro end notice opens Go Pro). Phones only; the web does nothing.
+- The app code is in `src/push/` and is compiled in only when `gymbro/node_modules/expo-notifications` exists (the build flag `EXPO_PUBLIC_PUSH_PACKAGE`), so the app without the package is exactly as before.
+- Waits on Ryan: approve expo-notifications; the iOS push key (APNs) and the Android FCM key uploaded to Expo (EAS credentials); a development build to test on a real phone (push does not work in Expo Go or a simulator).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Worker against local Postgres: a reply pushes once with two workers at once and runs every minute after; switches off, no phone, read, older than an hour and deleted replies push nothing; Expo down and dead tokens retry or drop correctly.
+- App logic in node: sign in asks nothing; the moments ask; yes saves the token; sign out removes it; the next person on the phone registers again; taps open the right screen; the web and simulators do nothing.
+- On real phones (after the package and keys): two accounts on iOS and Android, a reply 10 times gives one notification each time and the tap opens that exercise at Comments; a Pro end test plan gives the 30, 14 and 3 day notifications and the tap opens Go Pro; sign out then reply gives nothing on that phone.
+**Function review** (each is checked before release, per GYM-80)
+- A reply sends exactly one phone notification to the comment's writer, unless they switched replies or phone notifications off.
+- The app never asks for notification permission at launch; it asks after a comment or when a notice is switched on.
+- Sign out stops notifications on that phone.
+**Acceptance**
+- [ ] Reply and Pro end notices arrive on the phone once and open the right screen. Right?
+- [ ] Nothing in this ticket ships to production until GYM-244.1 has passed.
+**Skill tasks**
+- [ ] GYM-244.0 skill:expo-app: install expo-notifications (after Ryan's OK), add the plugin, build a development client, test on phones.
+- [ ] GYM-244.1 skill:qa: Follow-up validation on real iOS and Android phones, run separately with fresh context.
+- [ ] GYM-244.2 Function review: go through each function review line and record the result.
+
 ---
 
 # Layer 3: Quality loop
