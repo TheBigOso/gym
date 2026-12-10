@@ -49,7 +49,7 @@ password is in any file.
 | npx tsc --noEmit, npx eslint . --max-warnings 0 | clean |
 | check-coach-dev-server.py, check-plan-server.py (use createApi) | 25 and 24 checks, 0 failed |
 | check-sync.py 3 --bundle dist (fresh switch-off export) | 700 checks, 120 unit test passes over 3 runs, bundle checked (no supabase), 0 failed |
-| scripts/release/release-check.sh | RESULT_RELEASE |
+| scripts/release/release-check.sh | passed (61 files scanned, 0 hits) |
 
 No screen changed, so there are no screenshots: the switch-off app is the same as before (the bundle check above
 proves no server code is in it).
