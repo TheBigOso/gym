@@ -49,7 +49,8 @@ Clearly marked placeholders, because Ryan has not chosen the name:
 Kept as is on purpose: `slug` `gymbro`, `owner` `thebigosos-team` and `extra.eas.projectId` (set by `eas init`;
 changing them breaks the link, and the guard checks them). The `scheme` stays `gymbro` until the name is chosen.
 
-The guard refuses a production build while any PLACEHOLDER is left, so a placeholder can never reach a store. A
+On the web the name shows nowhere today (the app sets no page title and has no web manifest); it only sits in the
+embedded config. The guard refuses a production build while any PLACEHOLDER is left, so a placeholder can never reach a store. A
 preview build with the placeholder ids works for testing on Android; on iPhone it would register the placeholder id
 with Apple, so set the real id before the first iOS build.
 
@@ -129,15 +130,17 @@ commit package.json and package-lock.json. Nothing else changes: the development
 
 ## Checks
 
-See the report numbers in the commit message and below.
-
 - `npx tsc --noEmit`: clean. `npx eslint . --max-warnings 0`: clean.
 - Guard: passes on the committed config; production guard fails with the three PLACEHOLDER lines, as it should;
   development guard fails on the missing expo-dev-client, as it should.
 - `npx expo config --type public` resolves the new name, ids, build numbers and permission reasons.
 - `.easignore`: tested with git's own ignore rules against the tracked files: 651 files of gymbro/ (78 MB) kept, the
   other 12,957 left out.
-- Switch off web export, `check-sync.py 3 --bundle dist`, `release-check.sh`, `check-shell.py phone 1`: results below.
+- `check-sync.py 3 --bundle dist` on a fresh switch off export (test flag on): 697 checks, 117 unit tests, bundle checked, 0 failed.
+- `check-shell.py phone 1` against that export: 402 checks, 0 failed.
+- `scripts/release/release-check.sh` (web): 386 files exported, 61 bundles scanned, 0 hits, RELEASE CHECK PASSED.
+- Not run here: a real EAS build (needs the EXPO_TOKEN and Ryan's OK on build minutes) and the workflow on GitHub (runs
+  on the first pull request).
 
 ## Screenshots
 
