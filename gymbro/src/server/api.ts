@@ -2,7 +2,8 @@
  * Calls the Rust api (server wave 2). Only server adapters (files named server.ts) and src/server import this.
  *
  * fetchApi(path, init):
- * - base address EXPO_PUBLIC_API_URL (no address: ApiError not_configured, nothing sent);
+ * - base address EXPO_PUBLIC_API_URL, set per EAS build profile in eas.json (GYM-246), cleaned by apiBaseUrl() below
+ *   (no address, or an address that is not https: ApiError not_configured, nothing sent);
  * - Authorization: Bearer <the Supabase access token> when signed in;
  * - a JSON body when init.body is given, and x-client-id when init.clientId is given (reuse the same id on a
  *   retry so the server applies the request once);
@@ -69,10 +70,32 @@ function errorFrom(status: number, text: string): ApiError {
   return new ApiError(status, FALLBACK_CODE[status] ?? (status >= 500 ? 'internal' : 'bad_request'), '');
 }
 
+/**
+ * The api address as the app uses it (GYM-246): trimmed, without a trailing slash. Only https is used, except plain
+ * http to this computer or a local network address (localhost, 127.0.0.1, 10.0.2.2 for the Android emulator,
+ * 10.x, 192.168.x, 172.16 to 31.x), which only a local test build points at. Anything else gives '' (not
+ * configured), so a typo in a build profile can never send a sign-in token in the clear.
+ */
+export function apiBaseUrl(raw: string | undefined): string {
+  const value = (raw ?? '').trim().replace(/\/+$/, '');
+  if (!value) return '';
+  const match = /^(https?):\/\/([^/:?#]+)(:\d+)?(\/[^?#]*)?$/i.exec(value);
+  if (!match) return '';
+  if (match[1].toLowerCase() === 'https') return value;
+  const host = match[2].toLowerCase();
+  const local =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host);
+  return local ? value : '';
+}
+
 export function createApi(parts: ApiParts) {
   return async function fetchApi<T>(path: string, init: ApiInit = {}): Promise<T> {
-    const base = parts.baseUrl().trim().replace(/\/+$/, '');
-    if (!base) throw new ApiError(0, 'not_configured', 'EXPO_PUBLIC_API_URL is not set');
+    const base = apiBaseUrl(parts.baseUrl());
+    if (!base) throw new ApiError(0, 'not_configured', 'EXPO_PUBLIC_API_URL is not set or is not https');
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = await parts.accessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -99,7 +122,10 @@ export function createApi(parts: ApiParts) {
   };
 }
 
-/** The app's fetchApi: the real fetch, EXPO_PUBLIC_API_URL and the Supabase session's access token. */
+/**
+ * The app's fetchApi: the real fetch, EXPO_PUBLIC_API_URL and the Supabase session's access token.
+ * EXPO_PUBLIC_API_URL must be read exactly as written here so Expo copies the build profile's value into the bundle.
+ */
 export const fetchApi = createApi({
   baseUrl: () => process.env.EXPO_PUBLIC_API_URL ?? '',
   accessToken: async () => {

@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { ApiError, apiBaseUrl, createApi } from '../server/api';
 import { SupabaseTransport, classify } from '../server/transport';
 import { forceServerSwitch, isServerOn, serverConfig } from '../server/switch';
 
@@ -945,4 +946,30 @@ test('GYM-222: a send that failed with a storage error never leaves later joined
   await assert.rejects(second);
   await joinedAgain;
   assert.deepEqual(sent, ['s1', 's2']);
+});
+
+test('api address per build profile (GYM-246): https only, http only for local test builds', async () => {
+  assert.equal(apiBaseUrl('https://gymbro-api.fly.dev'), 'https://gymbro-api.fly.dev');
+  assert.equal(apiBaseUrl('  https://gymbro-api.fly.dev///  '), 'https://gymbro-api.fly.dev');
+  assert.equal(apiBaseUrl('https://api.example.com:8443/base'), 'https://api.example.com:8443/base');
+  assert.equal(apiBaseUrl('http://127.0.0.1:8243'), 'http://127.0.0.1:8243');
+  assert.equal(apiBaseUrl('http://localhost:8080/'), 'http://localhost:8080');
+  assert.equal(apiBaseUrl('http://10.0.2.2:8080'), 'http://10.0.2.2:8080');
+  assert.equal(apiBaseUrl('http://192.168.1.20:8080'), 'http://192.168.1.20:8080');
+  assert.equal(apiBaseUrl('http://172.20.0.5:8080'), 'http://172.20.0.5:8080');
+  for (const bad of [undefined, '', '   ', 'http://gymbro-api.fly.dev', 'http://172.32.0.1', 'gymbro-api.fly.dev',
+    'ftp://gymbro-api.fly.dev', 'https://', 'https://gymbro-api.fly.dev?x=1', 'javascript:alert(1)']) {
+    assert.equal(apiBaseUrl(bad), '', String(bad));
+  }
+  // A plain http production address is never called: nothing is sent and the token is never read.
+  let calls = 0;
+  let tokenReads = 0;
+  const api = createApi({
+    baseUrl: () => 'http://gymbro-api.fly.dev',
+    accessToken: async () => { tokenReads += 1; return 'token'; },
+    fetch: async () => { calls += 1; return { ok: true, status: 200, text: async () => '{}' }; },
+  });
+  await assert.rejects(api('/v1/me'), (e: unknown) => e instanceof ApiError && e.code === 'not_configured');
+  assert.equal(calls, 0);
+  assert.equal(tokenReads, 0);
 });

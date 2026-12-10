@@ -7,6 +7,14 @@
  *
  * Sign-in session storage: AsyncStorage on phones; the browser's own storage on the web (supabase-js default),
  * with nothing kept during the static page render of the export, where there is no window.
+ *
+ * URL polyfill (GYM-246): react-native-url-polyfill is NOT approved yet, so it is not installed and not imported.
+ * Supabase's React Native guide loads it before supabase-js on phones (the web has a full URL already). Once Ryan
+ * approves it (`npx expo install react-native-url-polyfill` in gymbro), its one line goes first in this file, above
+ * every other import:
+ *   import 'react-native-url-polyfill/auto';
+ * This file is only in server builds, so switch-off bundles stay without it. scripts/check-release-env.js stops a
+ * server build on EAS until it is installed (or GYMBRO_ALLOW_NO_URL_POLYFILL=1 after a tested phone build).
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

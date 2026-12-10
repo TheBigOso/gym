@@ -1,0 +1,45 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_TEST_BUILD": "",
+        "EXPO_PUBLIC_MODEL_SOURCE": ""
+      }
+    },
+    "development": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_USE_SERVER": "",
+        "EXPO_PUBLIC_API_URL": ""
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_USE_SERVER": "",
+        "EXPO_PUBLIC_API_URL": ""
+      }
+    },
+    "production": {
+      "extends": "base",
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_USE_SERVER": "1",
+        "EXPO_PUBLIC_API_URL": "https://gymbro-api.fly.dev"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

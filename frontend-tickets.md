@@ -5388,6 +5388,35 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-246 Production go-live: Rust api and worker on Fly, paid Supabase production project, Resend for sign-in email, server switch on in release builds
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:rust-service`, `skill:postgres`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** none (server)
+**Build**
+- Asked for on 2026-12-09 in the MVP batch (Ryan: "Our focus should be delivering an MVP to what we've agreed upon"). Builds on GYM-219 (deploy prep), GYM-220 (push.sh) and server waves 1 and 2. Written now, nothing deployed: every step that touches a real account waits for Ryan.
+- `.github/workflows/deploy-services.yml`: deploys gymbro-api then gymbro-worker to Fly only on a manual run, only from main, only when the secret FLY_API_TOKEN is set and the confirm box says deploy. Checks each app's required secret names (never values), deploys with fly.toml and fly.worker.toml, keeps exactly one worker machine, and runs the smoke test after the api.
+- `docs/runbooks/go-live.md`: the step by step go-live: the paid production Supabase project, ES256 signing keys, TOTP MFA, Site URL and redirect URLs, push.sh against production, the catalog seed and models, the gymbro_service password, the Fly apps and every secret with where its value comes from, Resend SMTP in Supabase Auth with the domain records, smoke tests, rollback.
+- `services/scripts/smoke-api.sh <api address>`: read only checks of a deployed api: /health, every signed-in route answers 401 without a token, the signing keys are loaded, the RevenueCat webhook refuses a call without Authorization, 404 for an unknown address; with a test account, /v1/me and the two-factor developer check.
+- App: `gymbro/eas.json` sets EXPO_PUBLIC_USE_SERVER and EXPO_PUBLIC_API_URL per EAS build profile (production: switch on, https://gymbro-api.fly.dev; development and preview: switch off as today). The Supabase address and publishable key come from the EAS production environment, not the repo. `apiBaseUrl()` in src/server/api.ts uses only https (plain http only for local addresses). `scripts/check-release-env.js` runs as eas-build-pre-install and stops a server build with a missing value, a secret key, a non-https address, the test flag, or no URL polyfill.
+- react-native-url-polyfill is NOT approved: it is not installed. Its place is the first line of gymbro/src/server/client.ts (marked there and in the runbook, part 7).
+- Waits on Ryan: the Supabase Pro plan and the gymbro-prod project, the email domain and its DNS records, the Resend account and keys, the Fly organization, apps, secrets and FLY_API_TOKEN, the EAS production variables, the polyfill approval, and the decisions listed at the top of the runbook (REVENUECAT_ALLOW_SANDBOX in production, web address).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- smoke-api.sh against a stand-in of the api (passes), one with no signing keys (fails on the key check), one broken (fails), and refuses a plain http address that is not local.
+- apiBaseUrl unit test in check-sync.py; check-release-env.js for good, missing, secret key, legacy service_role key, http api and test flag settings.
+- Switch-off behavior unchanged: tsc, eslint, check-sync.py 3 --bundle on a fresh switch-off export, release-check.sh.
+- After the go-live: the smoke test and the manual list in the runbook, part 8.
+**Function review** (each is checked before release, per GYM-80)
+- Nothing deploys without a manual run, the token and the confirm word; no secret value is in any committed file; a production build cannot carry a secret key or the test flag.
+**Acceptance**
+- [ ] Ryan has followed the runbook and the smoke test passes against https://gymbro-api.fly.dev.
+- [ ] A production build signs up, gets the confirm email from Resend and logs a workout to the production project.
+- [ ] Nothing in this ticket ships to production until GYM-246.1 has passed.
+**Skill tasks**
+- [ ] GYM-246.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list in the change note.
+- [ ] GYM-246.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

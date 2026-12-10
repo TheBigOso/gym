@@ -1,0 +1,142 @@
+# Deploy the Rust api and worker to Fly.io (GYM-246). Manual only: it runs when someone presses "Run workflow" on the
+# Actions tab, never on a push or a pull request. It does nothing unless the repository (or the production
+# environment) has the secret FLY_API_TOKEN, the run is on main, and the confirm box says "deploy".
+#
+# Before the first run, follow docs/runbooks/go-live.md (Supabase production project, Fly apps, Fly secrets).
+# This workflow sets no Fly secrets and holds no values: it only checks that the required secret NAMES exist on each
+# app, deploys from services/ with fly.toml or fly.worker.toml, keeps exactly one worker machine, and runs the smoke
+# test (services/scripts/smoke-api.sh) against the api.
+#
+# Rollback: see docs/runbooks/go-live.md, part 9 (fly releases, then fly deploy --image <the last good image>).
+name: Deploy services to Fly
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to deploy
+        type: choice
+        options: [api-and-worker, api, worker]
+        default: api-and-worker
+      confirm:
+        description: Type deploy to go ahead
+        type: string
+        required: true
+concurrency:
+  group: deploy-services
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+env:
+  API_APP: gymbro-api
+  WORKER_APP: gymbro-worker
+  API_URL: https://gymbro-api.fly.dev
+
+jobs:
+  preflight:
+    name: Preflight (token, branch, confirm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.plan.outputs.api }}
+      worker: ${{ steps.plan.outputs.worker }}
+    steps:
+      - name: Check the run may deploy
+        id: plan
+        env:
+          HAS_TOKEN: ${{ secrets.FLY_API_TOKEN != '' }}
+          CONFIRM: ${{ inputs.confirm }}
+          TARGET: ${{ inputs.target }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::FLY_API_TOKEN is not set. Nothing was deployed. Add it under Settings, Secrets and variables, Actions (docs/runbooks/go-live.md, part 6)."
+            exit 1
+          fi
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Deploys run from main only (this run is on $REF). Nothing was deployed."
+            exit 1
+          fi
+          if [ "$CONFIRM" != "deploy" ]; then
+            echo "::error::The confirm box must say deploy. Nothing was deployed."
+            exit 1
+          fi
+          case "$TARGET" in
+            api-and-worker) echo "api=true" >> "$GITHUB_OUTPUT"; echo "worker=true" >> "$GITHUB_OUTPUT" ;;
+            api) echo "api=true" >> "$GITHUB_OUTPUT"; echo "worker=false" >> "$GITHUB_OUTPUT" ;;
+            worker) echo "api=false" >> "$GITHUB_OUTPUT"; echo "worker=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::unknown target $TARGET"; exit 1 ;;
+          esac
+
+  api:
+    name: Deploy gymbro-api
+    needs: preflight
+    if: needs.preflight.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Add required reviewers to this environment in GitHub (Settings, Environments) to make every deploy wait for Ryan.
+    environment:
+      name: production
+      url: https://gymbro-api.fly.dev/health
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      # Fly's own action. Pin it to a commit SHA once the repository's action policy asks for pinned actions.
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: The api's required secrets exist (names only, values are never read)
+        run: |
+          names="$(flyctl secrets list --app "$API_APP" --json | python3 -I -c 'import json,sys; print(" ".join(s.get("Name") or s.get("name") for s in json.load(sys.stdin)))')"
+          missing=""
+          for want in SUPABASE_URL DATABASE_URL; do
+            case " $names " in *" $want "*) ;; *) missing="$missing $want" ;; esac
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::gymbro-api is missing Fly secrets:$missing (docs/runbooks/go-live.md, part 5). Nothing was deployed."
+            exit 1
+          fi
+          for optional in SUPABASE_SECRET_KEY ANTHROPIC_API_KEY GITHUB_TOKEN GITHUB_REPO REVENUECAT_WEBHOOK_AUTH REVENUECAT_SECRET_KEY CORS_ALLOWED_ORIGINS; do
+            case " $names " in *" $optional "*) ;; *) echo "::warning::gymbro-api has no $optional: the routes that need it answer 503 not_configured." ;; esac
+          done
+      - name: Deploy (services/fly.toml, rolling, waits for the /health check)
+        working-directory: services
+        run: flyctl deploy --config fly.toml --app "$API_APP" --remote-only --strategy rolling --wait-timeout 10m
+      - name: Smoke test the deployed api
+        run: bash services/scripts/smoke-api.sh "$API_URL"
+      - name: On failure, show how to roll back
+        if: failure()
+        run: |
+          echo "::error::The api deploy or its smoke test failed. Roll back with: flyctl releases --app $API_APP --image, then flyctl deploy --app $API_APP --image <last good image> (docs/runbooks/go-live.md, part 9)."
+          flyctl releases --app "$API_APP" --image | head -5 || true
+
+  worker:
+    name: Deploy gymbro-worker
+    needs: [preflight, api]
+    # Runs after the api when both are asked for; on its own when only the worker is asked for.
+    if: always() && needs.preflight.result == 'success' && needs.preflight.outputs.worker == 'true' && (needs.api.result == 'success' || needs.api.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: The worker's required secrets exist (names only)
+        run: |
+          names="$(flyctl secrets list --app "$WORKER_APP" --json | python3 -I -c 'import json,sys; print(" ".join(s.get("Name") or s.get("name") for s in json.load(sys.stdin)))')"
+          case " $names " in *" DATABASE_URL "*) ;; *) echo "::error::gymbro-worker is missing the Fly secret DATABASE_URL (docs/runbooks/go-live.md, part 5). Nothing was deployed."; exit 1 ;; esac
+          for optional in RESEND_API_KEY EMAIL_FROM; do
+            case " $names " in *" $optional "*) ;; *) echo "::warning::gymbro-worker has no $optional: Pro end emails are not sent." ;; esac
+          done
+      - name: Deploy (services/fly.worker.toml, no HTTP)
+        working-directory: services
+        run: flyctl deploy --config fly.worker.toml --app "$WORKER_APP" --remote-only --wait-timeout 10m
+      - name: Exactly one worker machine (two would run every job twice)
+        working-directory: services
+        run: |
+          flyctl scale count 1 --config fly.worker.toml --app "$WORKER_APP" --yes
+          count="$(flyctl machines list --app "$WORKER_APP" --json | python3 -I -c 'import json,sys; print(sum(1 for m in json.load(sys.stdin) if m.get("state") in ("started","starting","created")))')"
+          echo "worker machines running: $count"
+          test "$count" = "1" || { echo "::error::gymbro-worker has $count machines running, want 1"; exit 1; }
