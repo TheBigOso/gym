@@ -21,8 +21,9 @@ Switch off (no server) and test builds look and behave as before: the model sour
 ## Checks run
 - `python3 scripts/check-model-source.py 10`: 21 unit tests, 10 runs, 210 passed, 0 failed. New: the Wi-Fi only rule and netinfo type mapping; mobile data waits with no request while a saved model still plays; `onBack` heard on connection back, Wi-Fi back and mobile data allowed, not otherwise; a download interrupted 10 times (5 by leaving Wi-Fi, 5 by losing the connection) never leaves half a file and saves the whole file when back; Download all waits on mobile data and then skips the saved ones; the first download waits until the network is known; test builds keep the bundled 50. Mutation checks: with the gate test removed from `get`, 2 tests fail; with the stop on network change removed, the interruption test fails.
 - `check-model-storage.py` (storage-mode test build against the Storage stand-in, ports 8810 and 8811), now 97 checks a size. New sections: on mobile data an unsaved exercise shows Waiting for Wi-Fi with no request, and plays by itself on Wi-Fi; the switch is a 44 px switch, on by default, stays off after a reload, mobile data then downloads, and it turns back on; Download all on Push day is stopped mid-download by leaving Wi-Fi (Waiting for Wi-Fi note) and finishes by itself on Wi-Fi; Download all on Back, Legs, Glutes is stopped mid-download by losing the connection (Paused note) and finishes by itself when it is back; Profile then shows exactly the 3 models at their manifest size (every file whole) and they play offline; no sideways scroll. The network kind is faked in the page through `navigator.connection`, which netinfo reads on the web.
-  - phone: 97 checks, 0 failed. Tablet and desktop: see the results below.
-- `check-saved-search.py phone 1` on a fresh switch-off test export (with a new check that Download all never shows in a test build): see below.
+  - phone 97 checks, tablet 97, desktop 97: 0 failed.
+- `scripts/release/release-check.sh`: passed (61 files scanned, 0 hits).
+- Not run yet (paused for the flow and design batch): `check-sync.py 3 --bundle` and `check-saved-search.py phone 1` (it has a new check that Download all never shows in a test build) on a fresh switch-off test export.
 - `npx tsc --noEmit`, `npx eslint . --max-warnings 0`: clean.
 
 ## Screenshots
