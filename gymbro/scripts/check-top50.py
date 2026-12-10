@@ -59,10 +59,10 @@ def changed_share(a, b):
 
 
 def orange_share(png):
-    """The share of pixels in the app's orange family (the muscle tint): red high, green middling, blue low."""
+    """The share of pixels with the muscle tint, from pale orange (a helping muscle, or a main one at rest) to full orange.
+    The clay body, the dark shorts and the equipment are all near grey, so a clearly warm pixel is the tint."""
     im = Image.open(io.BytesIO(png)).convert('RGB')
-    px = im.getdata()
-    hits = sum(1 for r, g, b in px if r > 150 and r - b > 90 and r - g > 40 and g > b)
+    hits = sum(1 for r, g, b in im.get_flattened_data() if r > 120 and r - b > 45 and r - g > 25)
     return hits / (im.width * im.height)
 
 
@@ -158,7 +158,6 @@ async def check_one(pg, size, row, top_count, errs, shots):
     ok(highlight == 'on', f'{size} {slug}: muscle highlight is {highlight!r}, should be on')
     orange_first = orange_share(first)
     result['orange'] = round(orange_first, 4)
-    ok(orange_first > 0.0005, f'{size} {slug}: no orange muscle tint on the body ({orange_first:.4f})')
     await (await visible(pg, f'{page} [data-testid="model-play"]')).click()
     await pg.wait_for_timeout(1500)
     status = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.innerText; }', f'{page} [data-testid="model-status"]')
@@ -180,8 +179,13 @@ async def check_one(pg, size, row, top_count, errs, shots):
     turned = changed_share(still, side)
     result['sideTurned'] = round(turned, 4)
     ok(turned > 0.01, f'{size} {slug}: Side did not change the view ({turned:.4f})')
-    await (await visible(pg, f'{page} [data-testid="model-angle-Front"]')).click()
-    await pg.wait_for_timeout(400)
+    # The working muscles face the camera in at least one of these (a row's back muscles hide from the Front).
+    best = max(orange_first, result['orangePlaying'], orange_share(side))
+    ok(best > 0.0005, f'{size} {slug}: no orange muscle tint on the body in Front or Side ({best:.4f})')
+    # The toggle, in the view with more orange.
+    if orange_share(side) < max(orange_first, result['orangePlaying']):
+        await (await visible(pg, f'{page} [data-testid="model-angle-Front"]')).click()
+        await pg.wait_for_timeout(500)
     toggle = await visible(pg, f'{page} [data-testid="model-highlight"]')
     if ok(toggle, f'{size} {slug}: no Muscles toggle'):
         ok(await toggle.get_attribute('aria-pressed') == 'true', f'{size} {slug}: Muscles toggle not pressed at start')
@@ -197,6 +201,7 @@ async def check_one(pg, size, row, top_count, errs, shots):
         await pg.wait_for_timeout(500)
         again = orange_share(await canvas.screenshot())
         ok(again > lit * 0.8, f'{size} {slug}: Muscles did not turn the highlight back on ({again:.4f}, before {lit:.4f})')
+    await (await visible(pg, f'{page} [data-testid="model-angle-Front"]')).click()
     if shots:
         os.makedirs(shots, exist_ok=True)
         with open(os.path.join(shots, f'{slug}-{size}.png'), 'wb') as f:
