@@ -7305,3 +7305,41 @@ Ideas for later; explore before committing.
 - [ ] GYM-257.1 `skill:expo-app` Audit every store: written to the phone on each change, read at app open
 - [ ] GYM-257.2 `skill:expo-app` Offline queue sends once when back online
 - [ ] GYM-257.3 `skill:qa` Force close, restart and airplane mode checks on the Pixel
+
+## GYM-258 Coming back to an unfinished workout
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "Even if I close the app, I should be able to go back to that workout very quickly." and "if it's the next day or some long time period, then you're asked, would you like to close that last workout or delete that last workout."
+- Soon after closing: reopening the app takes the person straight back to their progress in the workout, with no question asked.
+- After a long gap (the next day, or a time limit set by the research in GYM-259): Home asks one question about the old workout, with three answers:
+  - Continue the old workout: opens it where they left off.
+  - End the old workout: finishes it and saves what was logged.
+  - Start over: clears it (deletes what was set up) so they can start a new one.
+- This builds on Ryan's 2026-12-03 decision (GYM-92: Resume and Stop workout on Home). Where the two differ, this ticket is the newer wish; confirm the final wording with Ryan after GYM-259.
+- Depends on GYM-257 (saved on the phone) and GYM-256 (restored at sign in). Do GYM-259 first.
+
+**Acceptance checks**
+- [ ] Close the app mid-workout and reopen within the short window: lands on the workout at the same set.
+- [ ] Reopen after the long gap: Home asks the question with the three answers, and each one does what it says.
+- [ ] Works after signing in again and on a second device.
+
+**Tasks**
+- [ ] GYM-258.1 `skill:expo-app` Return to progress on reopen
+- [ ] GYM-258.2 `skill:expo-app` The question on Home after a long gap, three answers
+- [ ] GYM-258.3 `skill:qa` Close, reopen, next-day and second-device checks
+
+## GYM-259 Research: how other apps handle an unfinished workout
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`
+
+- Asked for by Ryan on 2026-12-09: "I don't know exactly how this works, so maybe we should look at other apps and research this. So make that another ticket."
+- Look at the leading workout apps (for example Strong, Hevy, Fitbod, JEFIT, Nike Training Club, Apple Fitness) and write down, for each: what happens when the app is closed mid-workout and reopened; what happens the next day; whether it asks a question and with which words; whether it ever ends a workout by itself, and after how long; what happens to the logged sets.
+- Recommend for gymbro: the time limit that counts as "a long gap", the wording of the question, and whether an old workout should ever end by itself.
+- Output: `docs/research/unfinished-workout.md`, with sources. Ryan decides before GYM-258 is built.
+
+**Tasks**
+- [ ] GYM-259.1 `skill:research` Compare the apps and write the recommendation
+- [ ] GYM-259.2 Ryan's decision recorded in `docs/decisions.md`
