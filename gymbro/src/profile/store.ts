@@ -164,7 +164,7 @@ function start(): Profile {
   return profile;
 }
 
-let current: Profile = start();
+let current: Profile = live ? blank() : start();
 const listeners = new Set<() => void>();
 
 export function setProfile(change: Partial<Profile>) {

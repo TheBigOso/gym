@@ -99,6 +99,8 @@ export function BodyCard() {
   const [unusual, setUnusual] = useState(false);
 
   // Leaving the page saves a changed height, or puts it back (GYM-165).
+  // Only commit when the user actually edited the box, so an async server refresh or unmount never saves defaults.
+  const heightDirtyRef = useRef(false);
   const draftRef = useRef({ height, units });
   useEffect(() => {
     draftRef.current = { height, units };
@@ -109,6 +111,8 @@ export function BodyCard() {
       () => () => {
         if (blurTimer.current) clearTimeout(blurTimer.current);
         blurTimer.current = null;
+        if (!heightDirtyRef.current) return;
+        heightDirtyRef.current = false;
         const { height: draft, units: u } = draftRef.current;
         const result = commitHeight(draft, u, true);
         setHeight(result.draft);
@@ -120,6 +124,7 @@ export function BodyCard() {
 
   const pickUnits = (next: Units) => {
     if (next === units) return;
+    heightDirtyRef.current = false;
     setTodayWorkout({ units: next });
     setHeight(heightText(getProfile().height, next));
     setHeightNote(null);
@@ -159,12 +164,17 @@ export function BodyCard() {
           <TextField
             label={units === 'lb' ? 'Height (ft and in, for example 5 ft 11.5)' : 'Height (cm, for example 180.5)'}
             value={height}
-            onChangeText={setHeight}
+            onChangeText={(text) => {
+              heightDirtyRef.current = true;
+              setHeight(text);
+            }}
             onBlur={() => {
               // A short wait, so pressing Save right after the box is handled by Save alone.
               if (blurTimer.current) clearTimeout(blurTimer.current);
               blurTimer.current = setTimeout(() => {
                 blurTimer.current = null;
+                if (!heightDirtyRef.current) return;
+                heightDirtyRef.current = false;
                 const result = commitHeight(draftRef.current.height, draftRef.current.units, true);
                 setHeight(result.draft);
                 setHeightNote(result.note);
@@ -181,6 +191,7 @@ export function BodyCard() {
           onPress={() => {
             if (blurTimer.current) clearTimeout(blurTimer.current);
             blurTimer.current = null;
+            heightDirtyRef.current = false;
             const result = commitHeight(height, units, false);
             setHeight(result.draft);
             setHeightNote(result.note);
