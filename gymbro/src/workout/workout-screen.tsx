@@ -30,7 +30,6 @@ import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout
 import { clipLength, hasModel, ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
 import { RecordMessageBox } from './record-message';
-import { SaveOffline } from './save-offline';
 import { noteSetChecked } from './records';
 import { SetsCard } from './sets-card';
 import { relatedExercises } from './stand-in';
@@ -300,8 +299,6 @@ export function WorkoutScreen() {
       onChangeGroups={() => toPick('groups')}
     />
   );
-  // Save for offline (GYM-241): only in builds that download models; renders nothing in test builds.
-  const saveOffline = !viewing && picks.length > 0 ? <SaveOffline ids={picks} /> : null;
   const tiles = !viewing && picks.length > 0 ? (
     <TodayTiles ids={picks} names={names} current={current} doneCounts={doneCounts} onPick={show} onEdit={() => toPick('exercises')} onAddMore={() => toPick('exercises')} />
   ) : null;
@@ -390,7 +387,6 @@ export function WorkoutScreen() {
           <View style={styles.column}>
             {startCard}
             {tiles}
-            {saveOffline}
             {howTo}
             {sets}
             {stats}
@@ -407,7 +403,6 @@ export function WorkoutScreen() {
         {startCard}
         {modelBox}
         {tiles}
-        {saveOffline}
         {howTo}
         {sets}
         {why}

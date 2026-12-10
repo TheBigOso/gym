@@ -71,6 +71,12 @@ export function currentUserId(): string | null {
   return auth?.status === 'signed-in' ? auth.userId : null;
 }
 
+/** The signed-in person's Supabase email, or null (signed out, or the switch is off). */
+export function currentUserEmail(): string | null {
+  const auth = server()?.getSnapshot().auth;
+  return auth?.status === 'signed-in' ? auth.email : null;
+}
+
 /**
  * Signs out on this device and clears the local sync store. With the switch off it does nothing: the stand-in
  * session's signedIn flag is the whole sign-in there.

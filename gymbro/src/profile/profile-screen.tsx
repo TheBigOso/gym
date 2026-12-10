@@ -24,12 +24,13 @@ import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
 import { DeleteAccountCard } from './delete-account-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
-import { refreshProfile } from './store';
+import { refreshProfile, useProfileVersion } from './store';
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 export function ProfileScreen() {
   const size = useScreenSize();
+  const profileVersion = useProfileVersion();
   const [qr, setQr] = useState(false);
   const two = size === 'desktop';
   // While the QR sheet is open the page behind it cannot be reached by Tab, taps or screen readers.
@@ -57,8 +58,8 @@ export function ProfileScreen() {
   const left = (
     <>
       <NameCard onShowQr={() => setQr(true)} />
-      <DetailsCard />
-      <BodyCard />
+      <DetailsCard key={profileVersion} />
+      <BodyCard key={profileVersion} />
       <PhotosCard />
     </>
   );
