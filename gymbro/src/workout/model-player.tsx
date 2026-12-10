@@ -10,7 +10,8 @@
  * The model file comes from src/exercises/model-source.ts (GYM-241): bundled in test builds; in server builds
  * downloaded from Supabase Storage the first time the exercise is opened (with progress shown), checked, saved on the
  * device and played from the saved copy after that, with no network. Not saved and offline shows a clear message
- * with Try again.
+ * with Try again; on mobile data with Wi-Fi only on it shows Waiting for Wi-Fi. Either way it tries again by itself
+ * when the connection or Wi-Fi comes back (GYM-241 finish).
  */
 
 /* eslint-disable react/no-unknown-property -- the three.js elements of @react-three/fiber take attach, args, position and object */
@@ -253,14 +254,16 @@ function Scene({
 export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props) {
   const [attempt, setAttempt] = useState(0);
   // The result of the newest load; a result for another model or an older attempt counts as still loading.
-  const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string; offline?: boolean }>({ key: '' });
+  // `waiting` is set when the download could not start for the network: no connection, or mobile data with Wi-Fi only on.
+  const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string; waiting?: 'offline' | 'wifi-only' }>({ key: '' });
   const [drawError, setDrawError] = useState('');
   // A download in progress for the newest attempt (none for a bundled or saved model).
   const [download, setDownload] = useState<{ key: string; progress: Progress } | null>(null);
   const key = `${slug}:${attempt}`;
   const loaded = result.key === key ? (result.loaded ?? null) : null;
   const error = drawError || (result.key === key ? (result.error ?? '') : '');
-  const offline = !drawError && result.key === key && Boolean(result.offline);
+  const waiting = !drawError && result.key === key ? (result.waiting ?? null) : null;
+  const offline = waiting === 'offline';
   const progress = download?.key === key ? download.progress : null;
   const [seek, setSeek] = useState({ at: 0, count: 0 });
   const [onScreen, setOnScreen] = useState(true);
@@ -289,13 +292,16 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
           setResult({
             key,
             error: problem.message || 'The model could not be loaded.',
-            offline: problem instanceof ModelError && problem.kind === 'offline',
+            waiting: problem instanceof ModelError && (problem.kind === 'offline' || problem.kind === 'wifi-only') ? problem.kind : undefined,
           })
       );
     return () => {
       live = false;
     };
   }, [slug, key]);
+
+  // Stopped for the network: try again by itself when the connection, or Wi-Fi, comes back (GYM-241 finish).
+  useEffect(() => (waiting ? models.onBack(() => setAttempt((old) => old + 1)) : undefined), [waiting]);
 
   // The model's GPU memory goes when another model (or Try again) replaces it, or the player closes.
   useEffect(() => (loaded ? () => disposeModel(loaded.scene) : undefined), [loaded]);
@@ -332,7 +338,7 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
     onTime(at);
   };
   const running = model.playing && onScreen && foreground && focused;
-  const state = error ? (offline ? 'offline' : 'error') : loaded ? (running ? 'playing' : 'paused') : progress ? 'downloading' : 'loading';
+  const state = error ? (waiting ?? 'error') : loaded ? (running ? 'playing' : 'paused') : progress ? 'downloading' : 'loading';
   const percent = progress && progress.total > 0 ? Math.min(100, Math.floor((progress.received / progress.total) * 100)) : 0;
 
   return (
@@ -345,15 +351,15 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
       {...({ dataSet: { slug, state } } as object)}>
       {error ? (
         <View style={styles.cover} testID="model-error">
-          <Text style={styles.coverTitle} testID={offline ? 'model-offline' : undefined}>
-            {offline ? 'Not saved for offline yet' : 'The 3D animation could not load'}
+          <Text style={styles.coverTitle} testID={offline ? 'model-offline' : waiting === 'wifi-only' ? 'model-wifi-only' : undefined}>
+            {offline ? 'Not saved for offline yet' : waiting === 'wifi-only' ? 'Waiting for Wi-Fi' : 'The 3D animation could not load'}
           </Text>
           <Text style={[type.small, styles.center]} testID="model-error-text">
             {error}
           </Text>
           <Button label="Try again" variant="secondary" testID="model-retry" onPress={() => {
               setDrawError('');
-              setAttempt(attempt + 1);
+              setAttempt((old) => old + 1);
             }} />
         </View>
       ) : (

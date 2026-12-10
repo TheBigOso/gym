@@ -9,6 +9,12 @@
  * 3. Otherwise download <server>/storage/v1/object/public/exercise-models/<path>, check its size and sha256 and only
  *    then save it. A file that arrives broken (wrong size or sha256) is fetched once more; broken twice is an error.
  * 4. No connection and not saved: a clear error that says so, with Try again in the player.
+ *
+ * Downloads use Wi-Fi only unless the person turns that setting off (GYM-241 finish): on mobile data a download
+ * waits with its own message instead of starting, and a download running when the phone moves from Wi-Fi to mobile
+ * data stops (its temporary file is thrown away, so nothing half saved is kept). When the connection comes back, or
+ * Wi-Fi does, or the person allows mobile data, `onBack` listeners hear it, so the player and Download all start
+ * again by themselves. The network facts come from @react-native-community/netinfo through model-network.ts.
  */
 
 /** One model in src/data/model-manifest.json. */
@@ -20,7 +26,31 @@ export type ModelFile = { kind: 'module'; module: number } | { kind: 'uri'; uri:
 
 export type Progress = { received: number; total: number };
 
-export type ModelErrorKind = 'offline' | 'broken' | 'server' | 'missing' | 'not-set-up';
+export type ModelErrorKind = 'offline' | 'wifi-only' | 'broken' | 'server' | 'missing' | 'not-set-up';
+
+/** The kind of connection, from netinfo's type: everything that is not mobile data or none counts as 'other'. */
+export type NetworkKind = 'wifi' | 'cellular' | 'other' | 'none' | 'unknown';
+/** What netinfo says now. `connected` is null while it is not known yet (that does not stop a download). */
+export type Connection = { connected: boolean | null; kind: NetworkKind };
+/** May a download start now: yes, no connection, or only mobile data while Wi-Fi only is on. */
+export type DownloadGate = 'ok' | 'offline' | 'wifi-only';
+
+/**
+ * The Wi-Fi only rule. Only a known "no connection" is offline (an unknown one still tries; a failed request is the
+ * real test), and only mobile data waits for Wi-Fi: ethernet, unknown and the like download, so a laptop on the web
+ * never waits.
+ */
+export function downloadGate(connection: Connection, wifiOnly: boolean): DownloadGate {
+  if (connection.connected === false || connection.kind === 'none') return 'offline';
+  if (connection.kind === 'cellular' && wifiOnly) return 'wifi-only';
+  return 'ok';
+}
+
+/** netinfo's type string to a NetworkKind. */
+export function networkKind(type: string | null | undefined): NetworkKind {
+  if (type === 'wifi' || type === 'cellular' || type === 'none' || type === 'unknown') return type;
+  return 'other';
+}
 
 export class ModelError extends Error {
   kind: ModelErrorKind;
@@ -69,6 +99,7 @@ export interface ModelStore {
 
 export const MESSAGES = {
   offline: 'No connection, and this exercise is not saved on this device yet. Connect to the internet and press Try again.',
+  wifiOnly: 'This phone is on mobile data and downloads use Wi-Fi only. It downloads by itself on Wi-Fi, or turn off Wi-Fi only downloads in Profile, Settings.',
   broken: 'The 3D animation arrived broken twice. Press Try again in a moment.',
   server: 'The server could not send the 3D animation right now. Press Try again in a moment.',
   missing: 'This exercise has no 3D animation yet.',
@@ -82,6 +113,11 @@ export type ModelSourceDeps = {
   /** The Supabase project address, for example https://abc.supabase.co, or '' when the build has none. */
   serverUrl: string;
   store: ModelStore;
+  /**
+   * The network now and the Wi-Fi only setting. Left out (unit tests, builds that bundle the models), every
+   * download may start.
+   */
+  network?: { connection(): Connection; wifiOnly(): boolean; ready?: () => Promise<void> };
 };
 
 /** The public address of a model in the bucket. */
@@ -89,10 +125,15 @@ export function modelUrl(serverUrl: string, bucket: string, path: string): strin
   return `${serverUrl.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export function createModelSource({ manifest, bundled, serverUrl, store }: ModelSourceDeps) {
+export function createModelSource({ manifest, bundled, serverUrl, store, network }: ModelSourceDeps) {
   const entries = new Map(manifest.models.map((entry) => [entry.slug, entry]));
   // One download per model at a time: opening an exercise while Save for offline fetches it shares the same download.
-  const running = new Map<string, { promise: Promise<ModelFile>; listeners: Set<(p: Progress) => void> }>();
+  // `stop` ends it when the network no longer allows it (offline, or mobile data with Wi-Fi only on).
+  const running = new Map<string, { promise: Promise<ModelFile>; listeners: Set<(p: Progress) => void>; stop: (why: DownloadGate) => void }>();
+  // Told when downloads may start again after they could not (the player's and Download all's automatic retry).
+  const backListeners = new Set<() => void>();
+  const gate = (): DownloadGate => (network ? downloadGate(network.connection(), network.wifiOnly()) : 'ok');
+  let lastGate: DownloadGate = gate();
 
   /** True when this exercise can show a model in this build: bundled, or in the manifest with a server to ask. */
   function has(slug: string): boolean {
@@ -107,20 +148,38 @@ export function createModelSource({ manifest, bundled, serverUrl, store }: Model
     return entry ? (await store.saved(entry)) !== null : false;
   }
 
-  async function fetchChecked(entry: ModelEntry, tell: (p: Progress) => void, signal?: AbortSignal): Promise<ModelFile> {
+  function gateError(why: DownloadGate): ModelError {
+    return why === 'wifi-only' ? new ModelError('wifi-only', MESSAGES.wifiOnly) : new ModelError('offline', MESSAGES.offline);
+  }
+
+  async function fetchChecked(
+    entry: ModelEntry,
+    tell: (p: Progress) => void,
+    inner: AbortController,
+    stopped: () => DownloadGate | null,
+    signal?: AbortSignal
+  ): Promise<ModelFile> {
     const url = modelUrl(serverUrl, manifest.bucket, entry.path);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        tell({ received: 0, total: entry.bytes });
-        return await store.download(url, entry, tell, signal, attempt > 0);
-      } catch (problem) {
-        if (problem instanceof BrokenDownload) continue;
-        if (problem instanceof ServerAnswer) throw new ModelError('server', MESSAGES.server);
-        if ((problem as { name?: string })?.name === 'AbortError') throw problem;
-        throw new ModelError('offline', MESSAGES.offline);
+    const outer = () => inner.abort();
+    signal?.addEventListener('abort', outer);
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          tell({ received: 0, total: entry.bytes });
+          return await store.download(url, entry, tell, inner.signal, attempt > 0);
+        } catch (problem) {
+          const why = stopped();
+          if (why) throw gateError(why);
+          if (problem instanceof BrokenDownload) continue;
+          if (problem instanceof ServerAnswer) throw new ModelError('server', MESSAGES.server);
+          if ((problem as { name?: string })?.name === 'AbortError') throw problem;
+          throw new ModelError('offline', MESSAGES.offline);
+        }
       }
+      throw new ModelError('broken', MESSAGES.broken);
+    } finally {
+      signal?.removeEventListener('abort', outer);
     }
-    throw new ModelError('broken', MESSAGES.broken);
   }
 
   /**
@@ -145,10 +204,22 @@ export function createModelSource({ manifest, bundled, serverUrl, store }: Model
         if (onProgress) shared.listeners.delete(onProgress);
       }
     }
+    // Not saved: only now does the network matter. Mobile data with Wi-Fi only on waits; a known offline says so.
+    // `ready` waits for the first network answer and the saved setting, so the first download after opening the
+    // app on mobile data does not slip out before they are known.
+    if (network?.ready) await network.ready();
+    const now = gate();
+    if (now !== 'ok') throw gateError(now);
     const listeners = new Set<(p: Progress) => void>(onProgress ? [onProgress] : []);
     const tell = (p: Progress) => listeners.forEach((listen) => listen(p));
-    const promise = fetchChecked(entry, tell, signal).finally(() => running.delete(slug));
-    running.set(slug, { promise, listeners });
+    const inner = new AbortController();
+    let stoppedFor: DownloadGate | null = null;
+    const stop = (why: DownloadGate) => {
+      stoppedFor = why;
+      inner.abort();
+    };
+    const promise = fetchChecked(entry, tell, inner, () => stoppedFor, signal).finally(() => running.delete(slug));
+    running.set(slug, { promise, listeners, stop });
     return promise;
   }
 
@@ -185,9 +256,31 @@ export function createModelSource({ manifest, bundled, serverUrl, store }: Model
     return out;
   }
 
+  /**
+   * Called on every network change and when the Wi-Fi only setting changes. Stops running downloads the network
+   * no longer allows, and tells `onBack` listeners when downloads may start again after they could not.
+   */
+  function networkChanged(): void {
+    const now = gate();
+    if (now !== 'ok') for (const download of running.values()) download.stop(now);
+    const back = now === 'ok' && lastGate !== 'ok';
+    lastGate = now;
+    if (back) [...backListeners].forEach((listen) => listen());
+  }
+
+  /** Hears when downloads may start again (connection back, Wi-Fi back, or mobile data allowed). */
+  function onBack(listener: () => void): () => void {
+    backListeners.add(listener);
+    return () => backListeners.delete(listener);
+  }
+
   return {
     has,
     isSaved,
+    networkChanged,
+    onBack,
+    /** May a download start now ('ok', 'offline' or 'wifi-only'). */
+    gate,
     get,
     saveAll,
     notSaved,

@@ -4,39 +4,21 @@
  * there is nothing to save. Exercises without a model yet are skipped.
  */
 
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
-import { sizeText } from '@/exercises/model-core';
-import { models, saveForOffline, useDownloads } from '@/exercises/model-source';
-import { modelFor } from '@/exercises/top50';
+import { saveForOffline } from '@/exercises/model-source';
+import { useOfflineBatch } from '@/exercises/use-offline-batch';
 
 import { Section } from './ui';
 
 export function SaveOffline({ ids }: { ids: string[] }) {
-  const downloads = useDownloads();
-  const withModel = ids.filter((id) => modelFor(id));
-  const [left, setLeft] = useState<{ key: string; ids: string[] } | null>(null);
-  const key = `${withModel.join(',')}|${downloads.usage?.count ?? -1}|${downloads.saving ? 1 : 0}`;
-
-  // Which of today's exercises still need a download; checked again after each save or clear.
-  useEffect(() => {
-    let live = true;
-    models.notSaved(withModel).then((list) => live && setLeft({ key, ids: list }));
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- key holds the list and the saved count
-  }, [key]);
-
-  if (!models.downloads || withModel.length === 0) return null;
-  const saving = downloads.saving;
-  const missing = left?.key === key ? left.ids : null;
-  const off = Boolean(saving) || missing === null || missing.length === 0;
-  const percent = saving && saving.bytes > 0 ? Math.min(100, Math.floor((saving.received / saving.bytes) * 100)) : 0;
+  const batch = useOfflineBatch(ids, 'save');
+  if (!batch.shown) return null;
+  const { withModel, missing, saving } = batch;
+  const off = Boolean(saving) || batch.busy || missing === null || missing.length === 0;
   const line = saving
-    ? `Saving ${Math.min(saving.done + 1, saving.total)} of ${saving.total}, ${percent}% of ${sizeText(saving.bytes)}`
+    ? batch.savingText
     : missing === null
       ? 'Checking what is saved on this device'
       : missing.length === 0
@@ -50,7 +32,7 @@ export function SaveOffline({ ids }: { ids: string[] }) {
       </Text>
       {saving ? (
         <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.fill, { width: `${saving.total > 0 ? ((saving.done + percent / 100) / saving.total) * 100 : 0}%` }]} />
+          <View style={[styles.fill, { width: `${batch.share * 100}%` }]} />
         </View>
       ) : null}
       <Pressable
@@ -59,13 +41,13 @@ export function SaveOffline({ ids }: { ids: string[] }) {
         accessibilityState={{ disabled: off }}
         disabled={off}
         testID="save-offline-button"
-        onPress={() => void saveForOffline(withModel)}
+        onPress={() => void saveForOffline(withModel, 'save')}
         style={({ pressed }) => [styles.button, off && styles.off, pressed && styles.pressed]}>
         <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Save for offline'}</Text>
       </Pressable>
-      {downloads.noteFor === 'save' && downloads.note ? (
-        <Text style={[type.small, downloads.noteTone === 'warn' && styles.warn]} testID="save-offline-note" accessibilityLiveRegion="polite">
-          {downloads.note}
+      {batch.note ? (
+        <Text style={[type.small, batch.noteTone === 'warn' && styles.warn]} testID="save-offline-note" accessibilityLiveRegion="polite">
+          {batch.note}
         </Text>
       ) : null}
     </Section>

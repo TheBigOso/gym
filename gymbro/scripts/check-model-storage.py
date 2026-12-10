@@ -13,7 +13,18 @@ What it checks, at one screen size:
   6. Save for offline on the Workout screen saves today's picked exercises; then they open offline.
   7. Profile shows the Downloaded exercises line with the count and size; Clear empties it, and the next open
      downloads again.
-  8. No console errors (other than the expected failed requests while offline).
+  8. Wi-Fi only (GYM-241 finish): on mobile data an unsaved exercise shows Waiting for Wi-Fi and asks nothing; back on
+     Wi-Fi it downloads and plays by itself, with no Try again press.
+  9. The Wi-Fi only downloads switch on Profile is on by default, stays off after a reload once turned off, and then
+     mobile data downloads; it is turned back on.
+ 10. Download all on a saved workout (Saved workouts on Pick exercises) saves its exercises; leaving Wi-Fi in the
+     middle stops it with a Waiting for Wi-Fi note and it goes on by itself on Wi-Fi; losing the connection in the
+     middle of another workout's Download all pauses it and it goes on by itself when the connection is back.
+     Every saved file is whole (Profile's count and size match the manifest), and they then play offline.
+ 11. No console errors (other than the expected failed requests while offline).
+
+The network kind is faked in the page (navigator.connection, which netinfo reads on the web): window.__setNet('wifi'
+| 'cellular' | 'none') changes it, fires the change event netinfo listens to, and keeps it for the next page load.
 
 Build and serve (from gymbro/; the servers are started outside flock). `expo serve` serves gymbro/dist, so the
 storage-mode build goes there (a later test build replaces it):
@@ -40,6 +51,17 @@ MANIFEST = json.load(open(os.path.join(ROOT, 'src/data/model-manifest.json')))
 PATHS = {m['slug']: m['path'] for m in MANIFEST['models']}
 TOP = {r['slug']: r for r in json.load(open(os.path.join(ROOT, 'src/data/top50.json')))}
 PLAYER = '[data-testid="screen-5"] [data-testid="model-player"]'
+BYTES = {m['slug']: m['bytes'] for m in MANIFEST['models']}
+# A navigator.connection netinfo can read and hear, so the check can move the page between Wi-Fi, mobile data and none.
+FAKE_NET = '''(() => {
+  const net = new EventTarget();
+  let type = localStorage.getItem('__net') || 'wifi';
+  Object.defineProperty(net, 'type', { get: () => type });
+  Object.defineProperty(net, 'effectiveType', { get: () => '4g' });
+  Object.defineProperty(net, 'saveData', { get: () => false });
+  Object.defineProperty(Navigator.prototype, 'connection', { get: () => net, configurable: true });
+  window.__setNet = (next) => { type = next; localStorage.setItem('__net', next); net.dispatchEvent(new Event('change')); };
+})();'''
 
 checks = 0
 fails = []
@@ -56,6 +78,11 @@ def ok(cond, msg):
 def stand_in(path):
     with urllib.request.urlopen(STORAGE + path, timeout=10) as r:
         return json.loads(r.read())
+
+
+async def rect_of(pg, sel):
+    e = await pg.query_selector(sel)
+    return await e.bounding_box() if e else None
 
 
 def drawn_share(png):
@@ -119,6 +146,7 @@ async def run(size, dist):
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome', args=ARGS)
         ctx = await b.new_context(viewport={'width': w, 'height': h})
+        await ctx.add_init_script(FAKE_NET)
         pg = await ctx.new_page()
         errs, requests = [], []
         pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)[:200]))
@@ -218,7 +246,12 @@ async def run(size, dist):
                 await pg.wait_for_timeout(100)
             note_text = await note.inner_text() if note else ''
             ok(note_text.startswith('Saved') and 'offline' in note_text, f'{size} save note {note_text!r}')
-            line = await pg.inner_text('[data-testid="screen-5"] [data-testid="save-offline-line"]')
+            # The line counts what is saved again once the note shows, so give it a moment.
+            for _ in range(50):
+                line = await pg.inner_text('[data-testid="screen-5"] [data-testid="save-offline-line"]')
+                if line.startswith('All '):
+                    break
+                await pg.wait_for_timeout(100)
             ok(line.startswith('All '), f'{size} save line after {line!r}')
             counts = stand_in('/__stats')['counts']
             ok(all(counts.get(PATHS[s]) == 1 for s in picks), f'{size} Save for offline counts {counts}')
@@ -248,6 +281,149 @@ async def run(size, dist):
             await open_exercise(pg, first)
             await plays(pg, size, first, 'after Clear')
             ok(stand_in('/__stats')['counts'].get(PATHS[first], 0) == before + 1, f'{size} no new download after Clear')
+
+        async def set_net(kind):
+            await pg.evaluate('k => window.__setNet(k)', kind)
+            await pg.wait_for_timeout(300)
+
+        async def wifi_switch():
+            await pg.goto(BASE + '/profile', wait_until='networkidle')
+            await pg.wait_for_timeout(800)
+            return await pg.query_selector('[data-testid="downloads-wifi-only"]')
+
+        # 8. Wi-Fi only: mobile data waits with no request; Wi-Fi back downloads and plays by itself.
+        wait_slug = 'barbell-deadlift'
+        await set_net('cellular')
+        before = len(requests)
+        await open_exercise(pg, wait_slug)
+        s = await wait_state(pg, ('wifi-only', 'offline', 'error', 'paused', 'playing'))
+        ok(s == 'wifi-only', f'{size} mobile data state {s!r}')
+        title = await pg.query_selector('[data-testid="screen-5"] [data-testid="model-wifi-only"]')
+        ok(title and (await title.inner_text()) == 'Waiting for Wi-Fi', f'{size} no Waiting for Wi-Fi title')
+        text = await pg.inner_text('[data-testid="screen-5"] [data-testid="model-error-text"]') if title else ''
+        ok('mobile data' in text and 'Wi-Fi only' in text, f'{size} Wi-Fi only text {text!r}')
+        ok(len(requests) == before, f'{size} mobile data made {len(requests) - before} storage requests')
+        if shots:
+            await pg.screenshot(path=os.path.join(shots, f'wifi-only-{size}.png'))
+        await set_net('wifi')
+        await plays(pg, size, wait_slug, 'by itself on Wi-Fi')
+        ok(stand_in('/__stats')['counts'].get(PATHS[wait_slug]) == 1, f'{size} Wi-Fi back: {wait_slug} not downloaded once')
+
+        # 9. The switch: on by default, off is remembered after a reload, then mobile data downloads.
+        sw = await wifi_switch()
+        if ok(sw, f'{size} no Wi-Fi only downloads switch'):
+            ok(await sw.get_attribute('aria-checked') == 'true', f'{size} Wi-Fi only not on by default')
+            ok(await sw.get_attribute('role') == 'switch', f'{size} Wi-Fi only is not a switch')
+            box = await sw.bounding_box()
+            ok(box and box['height'] >= 44, f'{size} Wi-Fi only switch under 44 px: {box}')
+            await sw.scroll_into_view_if_needed()
+            await sw.click()
+            await pg.wait_for_timeout(300)
+            ok(await sw.get_attribute('aria-checked') == 'false', f'{size} Wi-Fi only did not turn off')
+            if shots:
+                await pg.screenshot(path=os.path.join(shots, f'wifi-switch-{size}.png'))
+            sw = await wifi_switch()
+            ok(sw and await sw.get_attribute('aria-checked') == 'false', f'{size} Wi-Fi only off not kept after a reload')
+            mobile_slug = 'barbell-full-squat'
+            await set_net('cellular')
+            await open_exercise(pg, mobile_slug)
+            await plays(pg, size, mobile_slug, 'on mobile data with Wi-Fi only off')
+            ok(stand_in('/__stats')['counts'].get(PATHS[mobile_slug]) == 1, f'{size} mobile data download of {mobile_slug}')
+            await set_net('wifi')
+            sw = await wifi_switch()
+            await sw.scroll_into_view_if_needed()
+            await sw.click()
+            await pg.wait_for_timeout(300)
+            ok(await sw.get_attribute('aria-checked') == 'true', f'{size} Wi-Fi only did not turn back on')
+
+        # 10. Download all on Saved workouts, stopped by leaving Wi-Fi and by losing the connection, going on by itself.
+        async def saved_list():
+            await pg.goto(BASE + '/pick-exercises?noAds=1', wait_until='networkidle')
+            await pg.wait_for_timeout(800)
+
+        async def interrupted(wid, cut, mend, word, shot=None):
+            line_sel = f'[data-testid="screen-4"] [data-testid="saved-download-line-{wid}"]'
+            note_sel = f'[data-testid="screen-4"] [data-testid="saved-download-note-{wid}"]'
+            btn = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="saved-download-button-{wid}"]')
+            if not ok(btn, f'{size} no Download all for {wid}'):
+                return
+            await btn.scroll_into_view_if_needed()
+            await btn.click()
+            cut_done = False
+            for _ in range(400):
+                line = (await pg.inner_text(line_sel)) if await pg.query_selector(line_sel) else ''
+                if line.startswith('Saving ') and '% of' in line and not line.split(', ')[1].startswith(('0%', '100%')):
+                    await cut()
+                    cut_done = True
+                    break
+                await pg.wait_for_timeout(20)
+            if not ok(cut_done, f'{size} {wid}: never saw a download in the middle to stop'):
+                return
+            note = ''
+            for _ in range(100):
+                if await pg.query_selector(note_sel):
+                    note = await pg.inner_text(note_sel)
+                    if note:
+                        break
+                await pg.wait_for_timeout(100)
+            ok(word in note, f'{size} {wid}: stopped note {note!r}')
+            if shot:
+                await pg.screenshot(path=shot)
+            await mend()
+            done = ''
+            for _ in range(300):
+                line = await pg.inner_text(line_sel)
+                if line.startswith('All '):
+                    done = line
+                    break
+                await pg.wait_for_timeout(100)
+            ok(done.startswith('All ') and 'saved' in done, f'{size} {wid}: did not go on by itself, line {await pg.inner_text(line_sel)!r}')
+            note = (await pg.inner_text(note_sel)) if await pg.query_selector(note_sel) else ''
+            ok(note.startswith('Saved') and 'offline' in note, f'{size} {wid}: finished note {note!r}')
+
+        await saved_list()
+        push = ['barbell-bench-press', 'dumbbell-bench-press', 'dumbbell-lateral-raise', 'dumbbell-hammer-curl']
+        line = await pg.inner_text('[data-testid="screen-4"] [data-testid="saved-download-line-saved-push-day"]') if await pg.query_selector('[data-testid="screen-4"] [data-testid="saved-download-line-saved-push-day"]') else ''
+        ok(line == '1 of 4 3D animations saved on this device', f'{size} Push day line before {line!r}')
+        box = await rect_of(pg, '[data-testid="screen-4"] [data-testid="saved-download-button-saved-push-day"]')
+        ok(box and box['height'] >= 44, f'{size} Download all under 44 px: {box}')
+        sw_ = await pg.evaluate('document.documentElement.scrollWidth')
+        ok(sw_ <= w, f'{size} sideways scroll on Saved workouts: {sw_} > {w}')
+        await interrupted('saved-push-day', lambda: set_net('cellular'), lambda: set_net('wifi'), 'Waiting for Wi-Fi',
+                          os.path.join(shots, f'saved-download-waiting-{size}.png') if shots else None)
+        if shots:
+            await (await pg.query_selector('[data-testid="screen-4"] [data-testid="saved-download-saved-push-day"]')).scroll_into_view_if_needed()
+            await pg.screenshot(path=os.path.join(shots, f'saved-download-done-{size}.png'))
+
+        async def cut_off():
+            await offline(True)
+            await set_net('none')
+
+        async def mend_off():
+            await offline(False)
+            await set_net('wifi')
+
+        back = ['pull-up', 'barbell-full-squat', 'barbell-deadlift']
+        # pull-up was removed by Clear; make the whole Back and legs batch fetch again by clearing once more.
+        await pg.goto(BASE + '/profile', wait_until='networkidle')
+        await pg.wait_for_timeout(800)
+        await pg.click('[data-testid="downloads-clear"]')
+        await pg.wait_for_timeout(800)
+        await saved_list()
+        await interrupted('saved-back-legs', cut_off, mend_off, 'Paused: no connection')
+
+        # Every file whole: Profile counts exactly these 3 with their manifest sizes; then they play offline.
+        await pg.goto(BASE + '/profile', wait_until='networkidle')
+        await pg.wait_for_timeout(800)
+        text = await pg.inner_text('[data-testid="downloads-line"]')
+        mb = sum(BYTES[x] for x in back) / (1024 * 1024)
+        want_line = f'Downloaded exercises: 3 exercises, {mb:.1f} MB' if mb < 10 else f'Downloaded exercises: 3 exercises, {round(mb)} MB'
+        ok(text == want_line, f'{size} after Download all {text!r}, expected {want_line!r}')
+        await offline(True)
+        for slug in back[:2]:
+            await open_exercise(pg, slug)
+            await plays(pg, size, slug, 'downloaded with Download all')
+        await offline(False)
 
         real = [e for e in errs if not any(word in e for word in IGNORED)]
         ok(not real, f'{size} console errors {real[:3]}')

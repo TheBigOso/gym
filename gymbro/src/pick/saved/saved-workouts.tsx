@@ -1,7 +1,8 @@
 /**
  * The Saved workouts list at the top of the muscle groups step on Pick exercises
  * (GYM-81.4, GYM-125, GYM-126, GYM-127, GYM-128, GYM-177). Tap a row to load it, Remove asks first.
- * The AI coach workout, when there is one, is the first row.
+ * The AI coach workout, when there is one, is the first row. In builds that download models, each row has
+ * Download all under it (GYM-241, download-all.tsx).
  */
 
 import type React from 'react';
@@ -12,6 +13,7 @@ import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
 
+import { DownloadAll } from './download-all';
 import { loadSaved, removeSaved, savedTitle, setSavedAsking, useSaved, type SavedWorkout } from './saved-store';
 
 type Ask = { kind: 'replace' | 'remove'; id: string } | null;
@@ -101,6 +103,7 @@ export function SavedWorkouts() {
                     <Text style={styles.removeText}>Remove</Text>
                   </Pressable>
                 </View>
+                <DownloadAll workout={workout} title={title} />
                 {asking === 'replace' ? (
                   <View ref={askRef} accessibilityRole="alert" style={styles.ask} testID="saved-ask-replace">
                     <Text style={type.heading}>Replace today’s picks?</Text>

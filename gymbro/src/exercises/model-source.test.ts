@@ -2,7 +2,8 @@
 /**
  * Node unit test for the model source rules (GYM-241, src/exercises/model-core.ts) with a fake store and a fake
  * network: bundled models, a saved copy used with no network, a broken download fetched once more, no connection,
- * server errors, one shared download, Save for offline and Clear. Run with scripts/check-model-source.py, which
+ * server errors, one shared download, Save for offline and Clear; and (GYM-241 finish) the Wi-Fi only rule, a
+ * download stopped by the network and started again when it comes back, and test builds keeping the bundled 50. Run with scripts/check-model-source.py, which
  * compiles src/exercises/model-core.ts and this file to plain JavaScript and runs it with `node --test`.
  */
 
@@ -14,7 +15,10 @@ import {
   BrokenDownload,
   checkFile,
   createModelSource,
+  downloadGate,
   MESSAGES,
+  networkKind,
+  type Connection,
   ModelError,
   modelUrl,
   ServerAnswer,
@@ -44,7 +48,7 @@ const entry = (slug: string) => manifest.models.find((m) => m.slug === slug)!;
  * A store that keeps saved files in memory and downloads through a fake network. `answers` decides what each
  * request gets: the right file, a damaged one, no connection or an HTTP status.
  */
-type Answer = 'ok' | 'damaged' | 'short' | 'offline' | 404 | 500;
+type Answer = 'ok' | 'damaged' | 'short' | 'offline' | 'hang' | 404 | 500;
 function fakeStore(answers: Answer[] = []) {
   const saved = new Map<string, Buffer>();
   const requests: string[] = [];
@@ -60,11 +64,20 @@ function fakeStore(answers: Answer[] = []) {
       }
       return { kind: 'uri', uri: `file:///doc/exercise-models/${e.slug}.glb` };
     },
-    async download(url, e, onProgress: (p: Progress) => void, _signal, again): Promise<ModelFile> {
+    async download(url, e, onProgress: (p: Progress) => void, signal, again): Promise<ModelFile> {
       requests.push(url);
       agains.push(Boolean(again));
       const answer = answers.shift() ?? (online ? 'ok' : 'offline');
       if (answer === 'offline') throw new TypeError('Network request failed');
+      if (answer === 'hang') {
+        // Half the file arrives, then nothing until the request is stopped (as a phone leaving Wi-Fi mid-download).
+        onProgress({ received: Math.floor(e.bytes / 2), total: e.bytes });
+        return new Promise<ModelFile>((_resolve, reject) => {
+          const abort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+          if (signal?.aborted) abort();
+          signal?.addEventListener('abort', abort);
+        });
+      }
       if (typeof answer === 'number') throw new ServerAnswer(answer);
       let data = files[e.slug];
       if (answer === 'damaged') data = Buffer.from(data.toString().replace(/^./, 'X'));
@@ -257,4 +270,162 @@ test('the real manifest: 250 models, unique slugs and paths with their sha, ever
     assert.equal(m.path, `${m.slug}/${m.sha256.slice(0, 12)}.glb`);
     assert.ok(m.bytes > 0 && m.bytes <= 5 * 1024 * 1024, `${m.slug} size`);
   }
+});
+
+/** A changeable network for the Wi-Fi only tests. */
+function fakeNetwork(start: Connection = { connected: true, kind: 'wifi' }, wifiOnly = true) {
+  const net = { connection: start, wifiOnly };
+  return {
+    net,
+    deps: { connection: () => net.connection, wifiOnly: () => net.wifiOnly },
+    to(kind: Connection['kind'], connected: boolean | null = kind !== 'none') {
+      net.connection = { connected, kind };
+    },
+  };
+}
+const tick = () => new Promise((done) => setTimeout(done, 0));
+
+test('the Wi-Fi only rule: only mobile data waits, only a known no connection is offline', () => {
+  const on = (kind: Connection['kind'], connected: boolean | null = true) => ({ connected, kind });
+  assert.equal(downloadGate(on('wifi'), true), 'ok');
+  assert.equal(downloadGate(on('cellular'), true), 'wifi-only');
+  assert.equal(downloadGate(on('cellular'), false), 'ok');
+  assert.equal(downloadGate(on('other'), true), 'ok', 'ethernet and the like download');
+  assert.equal(downloadGate(on('unknown', null), true), 'ok', 'not known yet still tries');
+  assert.equal(downloadGate(on('none', false), true), 'offline');
+  assert.equal(downloadGate(on('wifi', false), false), 'offline');
+  assert.equal(networkKind('wifi'), 'wifi');
+  assert.equal(networkKind('cellular'), 'cellular');
+  assert.equal(networkKind('ethernet'), 'other');
+  assert.equal(networkKind('vpn'), 'other');
+  assert.equal(networkKind(undefined), 'other');
+  assert.equal(networkKind('none'), 'none');
+});
+
+test('on mobile data with Wi-Fi only on, an unsaved model waits with no request; a saved one still plays', async () => {
+  const fake = fakeStore();
+  const network = fakeNetwork();
+  const s = createModelSource({ manifest, bundled: null, serverUrl: SERVER, store: fake.store, network: network.deps });
+  await s.get('push-up');
+  network.to('cellular');
+  s.networkChanged();
+  assert.equal(s.gate(), 'wifi-only');
+  await assert.rejects(s.get('pull-up'), (e: unknown) => e instanceof ModelError && e.kind === 'wifi-only' && e.message === MESSAGES.wifiOnly);
+  assert.equal(fake.requests.length, 1, 'no request on mobile data');
+  assert.equal((await s.get('push-up')).kind, 'uri', 'the saved copy plays on mobile data');
+  network.net.wifiOnly = false;
+  s.networkChanged();
+  assert.equal((await s.get('pull-up')).kind, 'uri', 'with Wi-Fi only off, mobile data downloads');
+  assert.equal(fake.requests.length, 2);
+});
+
+test('onBack: heard when the connection, Wi-Fi or mobile data permission comes back, not otherwise', () => {
+  const network = fakeNetwork();
+  const s = createModelSource({ manifest, bundled: null, serverUrl: SERVER, store: fakeStore().store, network: network.deps });
+  let heard = 0;
+  const stop = s.onBack(() => heard++);
+  s.networkChanged();
+  assert.equal(heard, 0, 'still on Wi-Fi: nothing to hear');
+  network.to('cellular');
+  s.networkChanged();
+  network.to('wifi');
+  s.networkChanged();
+  assert.equal(heard, 1, 'Wi-Fi back');
+  network.to('none');
+  s.networkChanged();
+  network.to('wifi');
+  s.networkChanged();
+  assert.equal(heard, 2, 'connection back');
+  network.to('cellular');
+  s.networkChanged();
+  network.net.wifiOnly = false;
+  s.networkChanged();
+  assert.equal(heard, 3, 'mobile data allowed');
+  network.to('wifi');
+  s.networkChanged();
+  assert.equal(heard, 3, 'mobile data to Wi-Fi with mobile data allowed: nothing stopped, nothing to hear');
+  stop();
+  network.to('none');
+  s.networkChanged();
+  network.to('wifi');
+  s.networkChanged();
+  assert.equal(heard, 3, 'a stopped listener hears nothing');
+});
+
+test('interrupted 10 times: leaving Wi-Fi or losing the connection stops the download, nothing half saved, it starts again when back', async () => {
+  for (let i = 0; i < 10; i++) {
+    const fake = fakeStore(['hang']);
+    const network = fakeNetwork();
+    const s = createModelSource({ manifest, bundled: null, serverUrl: SERVER, store: fake.store, network: network.deps });
+    const seen: Progress[] = [];
+    const first = s.get('dumbbell-fly', (p) => seen.push(p));
+    await tick();
+    assert.ok(seen.some((p) => p.received > 0 && p.received < p.total), 'half the file arrived');
+    const offline = i % 2 === 1;
+    network.to(offline ? 'none' : 'cellular');
+    s.networkChanged();
+    await assert.rejects(first, (e: unknown) => e instanceof ModelError && e.kind === (offline ? 'offline' : 'wifi-only'));
+    assert.equal(fake.saved.size, 0, 'never half a file');
+    const again = new Promise<ModelFile>((resolve, reject) => {
+      const stop = s.onBack(() => {
+        stop();
+        s.get('dumbbell-fly').then(resolve, reject);
+      });
+    });
+    network.to('wifi');
+    s.networkChanged();
+    assert.equal((await again).kind, 'uri');
+    assert.equal(fake.saved.get(entry('dumbbell-fly').path)?.length, entry('dumbbell-fly').bytes, 'the whole file is saved');
+    assert.equal(fake.requests.length, 2);
+  }
+});
+
+test('Download all on mobile data waits for Wi-Fi, then goes on and skips the ones already saved', async () => {
+  const fake = fakeStore();
+  const network = fakeNetwork();
+  const s = createModelSource({ manifest, bundled: null, serverUrl: SERVER, store: fake.store, network: network.deps });
+  await s.get('push-up');
+  network.to('cellular');
+  s.networkChanged();
+  const all = ['push-up', 'pull-up', 'dumbbell-fly'];
+  const waited = await s.saveAll(all, () => {});
+  assert.equal(waited.error?.kind, 'wifi-only');
+  assert.equal(fake.requests.length, 1, 'nothing downloaded on mobile data');
+  network.to('wifi');
+  s.networkChanged();
+  assert.deepEqual(await s.saveAll(all, () => {}), { saved: 3, total: 3 });
+  assert.deepEqual(await s.notSaved(all), []);
+  assert.equal(fake.requests.length, 3, 'only the two not saved were fetched');
+});
+
+test('test builds keep the 50 bundled models; only server builds or storage mode download (the build flag in model-source.ts)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const text = readFileSync(join(process.env.GYM_APP ?? process.cwd(), 'src/exercises/model-source.ts'), 'utf8');
+  const condition = /const bundled[^=]*=\s*([\s\S]*?)\?\s*\/\/ eslint-disable-next-line/.exec(text)?.[1];
+  assert.ok(condition, 'the inline build flag test is in model-source.ts');
+  const bundles = new Function('process', `return Boolean(${condition});`) as (p: { env: Record<string, string | undefined> }) => boolean;
+  const env = (values: Record<string, string>) => bundles({ env: values });
+  assert.equal(env({ EXPO_PUBLIC_TEST_BUILD: '1' }), true, 'test build, switch off');
+  assert.equal(env({ EXPO_PUBLIC_TEST_BUILD: '1', EXPO_PUBLIC_USE_SERVER: '1' }), true, 'test build, switch on');
+  assert.equal(env({}), true, 'switch off: nothing to download from');
+  assert.equal(env({ EXPO_PUBLIC_USE_SERVER: '1' }), false, 'release server build carries no models');
+  assert.equal(env({ EXPO_PUBLIC_TEST_BUILD: '1', EXPO_PUBLIC_MODEL_SOURCE: 'storage' }), false, 'storage mode check build');
+  assert.equal(env({ EXPO_PUBLIC_USE_SERVER: '1', EXPO_PUBLIC_MODEL_SOURCE: 'bundle' }), true, 'forced bundle');
+});
+
+test('the first download waits until the network and the saved setting are known, so mobile data never slips out', async () => {
+  const fake = fakeStore();
+  const network = fakeNetwork({ connected: null, kind: 'unknown' });
+  let known: () => void = () => {};
+  const ready = new Promise<void>((done) => (known = done));
+  const s = createModelSource({ manifest, bundled: null, serverUrl: SERVER, store: fake.store, network: { ...network.deps, ready: () => ready } });
+  const first = s.get('pull-up');
+  await tick();
+  assert.equal(fake.requests.length, 0, 'nothing asked before the network is known');
+  network.to('cellular');
+  s.networkChanged();
+  known();
+  await assert.rejects(first, (e: unknown) => e instanceof ModelError && e.kind === 'wifi-only');
+  assert.equal(fake.requests.length, 0);
 });

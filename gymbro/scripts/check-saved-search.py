@@ -94,6 +94,9 @@ async def saved_checks(pg, size):
     ok(rows and 'Push day' in rows[0]['text'] and '4 exercises' in rows[0]['text'], f'{size} named row text {rows[:1]}')
     ok(len(rows) > 1 and 'Back, Legs, Glutes, 3 Dec' in rows[1]['text'], f'{size} unnamed row shows groups and date {rows[1:]}')
     ok(not await el(pg, S4, 'saved-empty'), f'{size} empty line shows with workouts saved')
+    # GYM-241: test builds bundle the models, so Download all never shows here (check-model-storage.py covers it)
+    dl = await pg.evaluate('''()=>document.querySelectorAll('[data-testid="screen-4"] [data-testid^="saved-download-"]').length''')
+    ok(dl == 0, f'{size} Download all shows in a test build ({dl})')
     for tid in ('saved-load-saved-push-day', 'saved-remove-saved-push-day'):
         r = await rect(pg, S4, tid); ok(r and r['height'] >= 44 and r['width'] >= 44, f'{size} {tid} too small {r}')
     lbl = await attr(pg, S4, 'saved-remove-saved-push-day', 'aria-label'); ok(lbl == 'Remove Push day', f'{size} remove label {lbl}')

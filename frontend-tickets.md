@@ -5338,7 +5338,7 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] It holds on phone, tablet and web.
 - [ ] Nothing in this ticket ships to production until GYM-241.1 has passed.
 **Skill tasks**
-- [x] GYM-241.0 skill:expo-app: Build the bucket, upload and the download and offline saving in the app. Built on branch t250-storage (`docs/changes/GYM-241-model-storage.md`); the upload to Ryan's project and the migration push wait for his Approve.
+- [x] GYM-241.0 skill:expo-app: Build the bucket, upload and the download and offline saving in the app. Built on branch t250-storage (`docs/changes/GYM-241-model-storage.md`); the upload to Ryan's project and the migration push wait for his Approve. Finished on branch mvp2-predownload (`docs/changes/GYM-241-predownload.md`): Download all for a saved workout, Wi-Fi only downloads (netinfo, on by default) and downloads that go on by themselves when the network comes back.
 - [ ] GYM-241.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above, including on Ryan's Pixel through Expo Go.
 - [ ] GYM-241.2 Function review: go through each function review line and record the result.
 

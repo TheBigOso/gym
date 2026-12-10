@@ -1,7 +1,8 @@
 /**
  * Downloaded exercises (GYM-241), in the Settings card on Profile (the wire diagram sends the Settings menu line to
  * Profile): how much space the saved 3D animations use, and Clear, which removes them all (each downloads again the
- * next time its exercise is opened). Shown only in builds that download models; test builds bundle them.
+ * next time its exercise is opened), and the Wi-Fi only downloads switch (GYM-241 finish: on by default; off lets
+ * downloads use mobile data; kept on this device). Shown only in builds that download models; test builds bundle them.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -10,9 +11,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { spacing, type } from '@/constants/theme';
 import { sizeText } from '@/exercises/model-core';
-import { clearDownloads, models, refreshUsage, useDownloads } from '@/exercises/model-source';
+import { clearDownloads, models, refreshUsage, setWifiOnly, useDownloads } from '@/exercises/model-source';
 
-import { Message, SmallButton, shared } from './ui';
+import { Message, SmallButton, SwitchRow, shared } from './ui';
 
 export function DownloadsLine() {
   const downloads = useDownloads();
@@ -52,6 +53,17 @@ export function DownloadsLine() {
       </View>
       <Text style={type.small}>3D animations saved on this device, so they play with no signal.</Text>
       <Message text={downloads.noteFor === 'clear' ? downloads.note : ''} testID="downloads-note" />
+      <SwitchRow
+        label="Wi-Fi only downloads"
+        hint={
+          downloads.wifiOnly
+            ? 'On: 3D animations download only on Wi-Fi. Turn off to also use mobile data.'
+            : 'Off: 3D animations also download on mobile data, which may count against your data plan.'
+        }
+        on={downloads.wifiOnly}
+        onChange={setWifiOnly}
+        testID="downloads-wifi-only"
+      />
     </View>
   );
 }
