@@ -48,7 +48,7 @@ export type TwoFactorStart =
   | { ok: false; message: string };
 
 export const authMessages = {
-  wrongLogin: 'Wrong email or password.',
+  wrongLogin: 'Email or password is not right.',
   offline: 'No connection. Check your signal and try again.',
   confirmEmail: 'Check your email to confirm your account.',
   notConfirmed: 'Confirm your email first: tap the link we sent you.',

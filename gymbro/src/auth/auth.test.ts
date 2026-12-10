@@ -285,7 +285,7 @@ test('wrong password and unknown email get the same plain message', async () => 
   fake.account('pat@example.com', 'right password 1!');
   const wrongPassword = await auth.signIn('pat@example.com', 'nope');
   const unknownEmail = await auth.signIn('nobody@example.com', 'right password 1!');
-  assert.deepEqual(wrongPassword, { ok: false, message: 'Wrong email or password.', code: 'invalid_credentials' });
+  assert.deepEqual(wrongPassword, { ok: false, message: 'Email or password is not right.', code: 'invalid_credentials' });
   assert.deepEqual(unknownEmail, wrongPassword);
   assert.equal(auth.getSnapshot().auth.status, 'signed-out');
 });
