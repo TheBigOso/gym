@@ -49,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return <View style={styles.root} />;
   }
 
-  if (!session.signedIn && screen?.path !== screens.signIn.path) {
+  if (!session.signedIn && screen?.path !== screens.signIn.path && !screen?.signedOut) {
     return <Redirect href={href(screens.signIn.path)} />;
   }
 

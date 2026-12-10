@@ -37,8 +37,8 @@ export function useTrailKeeper() {
     if (isBackPlace(screen)) {
       const trail = nextTrail(session.trail, screen.path);
       if (trail !== session.trail) change.trail = trail;
-    } else if (screen.frame === 'none') {
-      // Sign in and the ad start a new way through the app.
+    } else if (screen.frame === 'none' && !screen.signedOut) {
+      // Sign in and the ad start a new way through the app. The legal pages (GYM-247) do not: Back returns.
       if (session.trail.length > 0) change.trail = [];
     }
     if (screen.path !== screens.menu.path && screen.path !== screens.developer.path && screen.frame !== 'none' && session.lastScreen !== screen.path) {

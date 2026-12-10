@@ -1,5 +1,5 @@
 /**
- * Screen 1, Sign in (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-148, GYM-227, GYM-228).
+ * Screen 1, Sign in (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-148, GYM-227, GYM-228, GYM-247).
  *
  * Create account and Forgot password each open their own step on this screen (GYM-227, GYM-228, Ryan 2026-12-08):
  * Create account asks for the email, the password, and the 13 or older box; Forgot password asks for the email
@@ -44,6 +44,7 @@ import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
 import { colors, fonts, spacing, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
+import { LegalLinks } from '@/legal/legal-links';
 import { href, screens } from '@/shell/routes';
 import { getSession, setSession, useSession, type Session } from '@/state/session';
 
@@ -308,6 +309,13 @@ export default function SignInScreen() {
       ) : null}
       {step === 'new-password' && auth && NewPasswordStep ? (
         <NewPasswordStep save={auth.setNewPassword} onSignOut={() => void auth.signOut()} />
+      ) : null}
+      {/* The legal pages, readable before signing in (GYM-247). Their text is a DRAFT waiting on Ryan and a lawyer. */}
+      {step === 'sign-in' || step === 'create-account' || step === 'forgot-password' ? (
+        <LegalLinks
+          from="sign-in"
+          note={step === 'create-account' ? 'By creating an account you agree to the Terms of use. The Privacy policy explains what the app keeps and why.' : undefined}
+        />
       ) : null}
     </View>
   );

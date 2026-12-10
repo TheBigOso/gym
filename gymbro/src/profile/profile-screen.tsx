@@ -23,6 +23,7 @@ import { PhotosCard } from './photos-card';
 import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
 import { DeleteAccountCard } from './delete-account-card';
+import { LegalCard } from './legal-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
 import { refreshProfile } from './store';
 
@@ -73,6 +74,7 @@ export function ProfileScreen() {
       <NoticesCard />
       <SignInCard />
       <SuggestionsCard />
+      <LegalCard />
       <DeleteAccountCard />
     </>
   );

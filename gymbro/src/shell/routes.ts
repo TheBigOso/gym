@@ -28,10 +28,15 @@ export type ScreenInfo = {
   place?: MainPlace;
   /** The back button: what it says and where it goes. */
   back?: { label: string; path: string };
+  /** Can be opened while signed out (the legal pages, GYM-247). Sign in itself is always allowed. */
+  signedOut?: boolean;
 };
 
 export const screens = {
   signIn: { number: '1', name: 'Sign in', path: '/sign-in', frame: 'none' },
+  // The legal pages (GYM-247): reachable from Sign in while signed out, and from Profile. They draw their own Back.
+  privacy: { number: '1a', name: 'Privacy policy', path: '/privacy', frame: 'none', signedOut: true },
+  terms: { number: '1b', name: 'Terms of use', path: '/terms', frame: 'none', signedOut: true },
   ad: { number: '2', name: 'Free plan ad', path: '/ad', frame: 'none' },
   goPro: {
     number: '2a',

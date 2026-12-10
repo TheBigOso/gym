@@ -5388,6 +5388,35 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-247 Store listing and compliance: privacy policy, terms, account deletion page, privacy labels, age rating, store text and screenshots
+**Layer:** 2 (Train and track), needed before any store release
+**Skills:** `skill:research`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 1 Sign in, 9 Profile
+**Build**
+- Asked for by Ryan on 2026-12-09 (MVP next ten, item 10, in /home/claude/wt/MVP-NEXT10.md): "store listing and compliance (privacy, terms, account deletion page, data safety) (needs app name, review)". Ryan said "Our focus should be delivering an MVP to what we've agreed upon" and started all ten. Written as a ticket by the mvp10 run on 2026-12-09. Builds on GYM-24.17 (privacy labels and data safety; a privacy lawyer reviews fitness and photo data), GYM-208 (Delete account), GYM-148 (13 or older box), GYM-94 (Free and Pro) and GYM-42 (AdMob non-personalized).
+- Everything here is a DRAFT for Ryan and a lawyer to review. Placeholders stand in for the app name, the company, the contact email, the website and the dates. No legal claim is made that the code and server do not support; every open question is listed in `docs/store/open-questions.md`.
+- App screens: Privacy policy (1a, /privacy) and Terms of use (1b, /terms), in plain words, with a DRAFT banner while `legalDraft` is true (`gymbro/src/legal/`). Reachable from Sign in (signed out too: the routes carry `signedOut: true`) and from a Privacy and terms card in Profile. Their own Back returns to where the person came from.
+- Account deletion web page (Google Play asks for one): `gymbro/public/delete-account.html`, served by the web export at /delete-account.html. It explains in-app Delete account (GYM-208), the email contact placeholder, cancelling Pro first, what is deleted and what may be kept.
+- Docs in `docs/store/`: where every fact about kept data comes from (`data-inventory.md`), Apple privacy label and Google Play data safety answers (`privacy-labels.md`), age rating notes for 13+ (`age-rating.md`), store descriptions short and long (`listing.md`), the screenshot plan (`screenshots.md`, with `gymbro/scripts/store-shots.py` at the store sizes) and the open questions.
+- Waits on Ryan: the app name, company name, contact email, domain; a lawyer's review of both documents and the labels; the photo comparison AI service (GYM-175); backup and log retention numbers; whether a separate agreement tick box is wanted at Create account.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Every function tested 10 times: open both pages from Sign in signed out, from Create account and from Profile; Back returns to the same place each time; switching between the two pages and Back; opened straight from the address signed in and signed out; the deletion page loads with no script.
+- Formatting checked 10 times at phone, tablet and desktop: no sideways scroll from 320 to 1440 wide, every tap target at least 44 px, the DRAFT banner always visible at the top.
+- Store screenshots: `store-shots.py` makes every planned picture at the exact store pixel sizes with no transparency.
+**Function review** (each is checked before release, per GYM-80)
+- The privacy policy and terms are readable before sign in and from Profile; the deletion page works without the app; the labels match what the app keeps; nothing is released while `legalDraft` is true or a placeholder is left.
+**Acceptance**
+- [ ] The privacy policy, terms and deletion page say only what the app really does, in plain words. Right?
+- [ ] A lawyer has reviewed the documents and the store answers, and Ryan has filled every placeholder.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-247.1 has passed.
+**Skill tasks**
+- [ ] GYM-247.0 skill:expo-app: Legal screens, Sign in and Profile links, deletion page, store docs and screenshot script (DRAFT, mvp10 run).
+- [ ] GYM-247.1 skill:qa: Follow-up validation, run separately with fresh context, after the lawyer review: placeholders filled, `legalDraft` false, labels checked against the live database and SDK list.
+- [ ] GYM-247.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Delete your [App name] account</title>
+<!--
+  GYM-247: the account deletion page Google Play asks for (a web page where a person can ask for their account and
+  data to be deleted without the app). Served by the web export at /delete-account.html (gymbro/public).
+  DRAFT for Ryan and a lawyer to review. Placeholders in square brackets: [App name], [Company name],
+  [contact email]. The app name here must match the name on the Google Play listing. No script, so it loads anywhere.
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #fff; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 8px 0 12px; }
+  h2 { font-size: 21px; margin: 32px 0 8px; }
+  a { color: #FF7A1A; font-weight: 700; }
+  .draft { border: 2px solid #FF7A1A; background: rgba(255,122,26,0.12); border-radius: 10px; padding: 12px 14px; font-weight: 600; }
+  .draft strong { color: #FF7A1A; letter-spacing: 1px; }
+  .box { background: #121212; border: 1px solid #2B2B2B; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .muted { color: #A6A6A6; font-size: 15px; }
+  .email { display: inline-block; min-height: 44px; line-height: 44px; font-size: 19px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <p class="draft" id="draft"><strong>DRAFT</strong> for Ryan and a lawyer to review. Not in force. Placeholders are in square brackets.</p>
+
+  <h1>Delete your [App name] account</h1>
+  <p>[App name] is made by [Company name]. You can delete your account and all of its data at any time, in the app or from this page.</p>
+
+  <h2 id="in-app">The quickest way: in the app</h2>
+  <div class="box">
+    <ol>
+      <li>Open [App name] and sign in.</li>
+      <li>Open <strong>Profile</strong> (from the menu or your picture).</li>
+      <li>Scroll to <strong>Delete account</strong> and tap it.</li>
+      <li>The app asks twice. Answer yes both times.</li>
+    </ol>
+    <p>Your account is deleted straight away and you are signed out on every device.</p>
+  </div>
+
+  <h2 id="email">Without the app: email us</h2>
+  <div class="box">
+    <p>Email <a class="email" href="mailto:[contact email]?subject=Delete%20my%20account">[contact email]</a> with the subject "Delete my account".</p>
+    <p>Send it from the email address you use to sign in, so we know the account is yours. If you signed in with Apple and hid your email, tell us your profile name and #tag instead, and we will ask you to confirm.</p>
+    <p class="muted">We will confirm when it is done. How fast we answer is to be decided before launch.</p>
+  </div>
+
+  <h2 id="subscription">If you have Pro, cancel it first</h2>
+  <p>Deleting your account does not cancel a Pro subscription, because the store handles the payment. Cancel it first:</p>
+  <ul>
+    <li>iPhone or iPad: Settings, your name, Subscriptions.</li>
+    <li>Android: Google Play, your profile picture, Payments and subscriptions, Subscriptions.</li>
+  </ul>
+
+  <h2 id="what">What is deleted</h2>
+  <ul>
+    <li>Your account: email, sign-in, profile name and #tag (freed for others), first and last name, phone, year of birth, height, profile picture.</li>
+    <li>Your workouts, sets, saved workouts, favorites, workout settings and records.</li>
+    <li>Your body weight log.</li>
+    <li>Your progress photos.</li>
+    <li>Your AI coach messages.</li>
+    <li>Your friends, friend requests, posts, comments, suggestions and video links.</li>
+    <li>Your notification settings and the record of the daily ad on the Free plan.</li>
+  </ul>
+
+  <h2 id="kept">What may be kept, and for how long</h2>
+  <p>Copies in our backups are removed when those backups expire. Some purchase records may have to be kept by law. How long each lasts will be written here before launch.</p>
+  <p class="muted">The stores (Apple, Google) and our subscription service keep their own purchase records under their own policies.</p>
+
+  <p class="muted">Read the full <a href="/privacy">privacy policy</a>. Questions: <a href="mailto:[contact email]">[contact email]</a>.</p>
+</main>
+</body>
+</html>

@@ -65,6 +65,8 @@ export default function RootLayout() {
             }}>
             <Stack.Screen name="(main)" />
             <Stack.Screen name="sign-in" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="terms" />
             <Stack.Screen name="ad" />
             <Stack.Screen name="go-pro" />
             <Stack.Screen name="stats" />
