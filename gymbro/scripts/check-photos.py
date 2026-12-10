@@ -270,6 +270,12 @@ async def run(pg, size, files, shots):
     ok(await has(pg, 'compare-view', A), f'{size} 9a: no View side by side')
     await tap(pg, 'compare-view', A)
     ok(await has(pg, 'compare-sheet', A), f'{size} 9a: compare sheet did not open')
+    box = await pg.evaluate("""()=>{const d=[...document.querySelectorAll('[data-testid="compare-sheet"] [role="dialog"]')].pop();const c=[...document.querySelectorAll('[data-testid="compare-close"]')].pop();
+      if(!d||!c)return null;const b=d.getBoundingClientRect(),k=c.getBoundingClientRect();return {h:b.height,closeTop:k.top,closeBottom:k.bottom,vh:innerHeight}}""")
+    ok(box and box['h'] > 300, f'{size} compare: the sheet is too short: {box}')
+    await (await el(pg, 'compare-close', A)).scroll_into_view_if_needed() if await has(pg, 'compare-close', A) else None
+    hit = await pg.evaluate("""()=>{const c=[...document.querySelectorAll('[data-testid="compare-close"]')].pop();if(!c)return false;const k=c.getBoundingClientRect();const t=document.elementFromPoint(k.left+k.width/2,k.top+k.height/2);return !!t&&c.contains(t)}""")
+    ok(hit, f'{size} compare: Close cannot be reached')
     days = await text(pg, 'compare-days', A)
     ok(days == '28 days apart', f'{size} compare: days {days!r}')
     weight = await text(pg, 'compare-weight', A)

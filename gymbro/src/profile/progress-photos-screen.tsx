@@ -497,7 +497,8 @@ const styles = StyleSheet.create({
   },
   pendingText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
   compareSheet: { flex: 1 },
-  compareWide: { flex: 0, maxWidth: 760, maxHeight: '100%' },
+  // Wide: as tall as its content, up to the screen, then it scrolls (flex 0 would collapse it to nothing).
+  compareWide: { flexGrow: 0, flexShrink: 1, maxWidth: 760, maxHeight: '100%' },
   compareBody: { gap: spacing.md },
   comparePair: { flexDirection: 'row', gap: spacing.md },
   compareHalf: { flex: 1, minWidth: 0, gap: spacing.xs },
