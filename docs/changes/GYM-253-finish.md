@@ -37,6 +37,12 @@ No shared files (shell, session, workout screen, theme) were changed.
 3. **Share and Records on the Free summary:** GYM-145 and GYM-146 list exactly what the Free summary has, so Share and Records were added on Pro only. The name box for Save is on both.
 4. **Empty workout on a server build:** Finish already tells the server the session ended (with no sets); Close without saving removes it on the device only, the server keeps an empty session row.
 
+## Checks (stopped early: Ryan handed the project over)
+
+- Done: `npx tsc --noEmit` clean, `npx eslint . --max-warnings 0` clean, `check-sync.py 3 --bundle dist` on a fresh switch-off test export: 701 checks, 0 failed.
+- Before screenshots (base build) at phone, tablet and desktop are in docs/changes/GYM-253-finish/before/. They show the gap: Back from the summary went to /workout at all three sizes, and an empty workout showed 0 lb tiles with Done.
+- NOT run: scripts/check-finish.py (written, never got through the shared lock queue), check-stats.py and check-workout.py (check-stats may need updating: the finish-up card order changed and Save now has a name box), release-check.sh, and the after screenshots. The next builder should run these first.
+
 ## What is left
 
 - Records from the server (set_records) instead of the device sums.
