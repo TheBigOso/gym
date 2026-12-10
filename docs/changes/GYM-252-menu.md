@@ -24,7 +24,9 @@ Asked for by Ryan on 2026-12-09 (flow and design batch). Branch `flow-menu`, bas
 - docs/changes/GYM-252-menu/ (pictures), this note
 
 ## Proof
-docs/changes/GYM-252-menu/before-{phone,tablet,desktop}.png and after-{phone,tablet,desktop}.png, with the menu open on Social. check-menu.py on the base build: 53 of 193 checks failed (no lit line in the phone and tablet Menu, Settings went to the top of Profile, the desktop had no AI coach line). Results on this branch are in the report.
+docs/changes/GYM-252-menu/before-{phone,tablet,desktop}.png and after-{phone,tablet,desktop}.png, with the menu open on Social. check-menu.py on the base build: 53 of 193 checks failed (no lit line in the phone and tablet Menu, Settings went to the top of Profile, the desktop had no AI coach line). On this branch: check-menu.py 195 checks, 0 failed (after build, all three sizes). tsc and eslint clean. release-check.sh passed (61 files, 0 hits).
+
+Not run (stopped when the project was handed over): check-shell.py at the three sizes (updated for the AI coach side menu line, not yet run), check-profile.py, check-joining.py, check-sync.py 3 --bundle on a switch-off export. The next builder should run these before merging.
 
 ## Left, or needs Ryan
 - Help or Safety: no ticket has a menu line for them (the flow review's doctor note asks for one). Not added; does Ryan want one, and where should it go?
