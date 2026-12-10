@@ -60,6 +60,8 @@ export type Session = {
   unfinishedEarlier: boolean;
   /** Which of the three steps Pick exercises shows (GYM-51): muscle groups, the exercise list, or Your workout. */
   pickStep: 'groups' | 'exercises' | 'workout';
+  /** The step Pick exercises was on when it was last left: its back button returns there and names it (GYM-248). */
+  pickStepLeft: 'groups' | 'exercises' | 'workout';
   /** Days left of a cancelled Pro, only in its last 14 days (GYM-199). A test sets it with ?proEnds=9. */
   proEndsInDays: number | null;
   /**
@@ -121,6 +123,7 @@ function startingSession(): Session {
     starredExercises: standInFavorites,
     unfinishedEarlier: false,
     pickStep: 'groups',
+    pickStepLeft: 'groups',
     proEndsInDays: null,
     lastScreen: '',
     trail: [],

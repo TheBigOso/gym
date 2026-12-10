@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
-import { useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { useGoBack, useOpenGoPro } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
@@ -40,7 +40,7 @@ export function WeightClassScreen() {
   const state = useLeaderboard();
   const size = useScreenSize();
   const insets = useSafeAreaInsets();
-  const goTo = useGoTo();
+  const goBack = useGoBack();
   const openGoPro = useOpenGoPro();
   // The ticks are a draft until Confirm; the Leaderboard keeps its classes if the person closes.
   const [ticked, setTicked] = useState<number[]>(() => getLeaderboard().classes);
@@ -54,7 +54,7 @@ export function WeightClassScreen() {
 
   const confirm = () => {
     setLeaderboard({ classes: [...ticked].sort((a, b) => a - b), chooserOpen: false });
-    goTo(back.path);
+    goBack(back.path);
   };
 
   return (
@@ -70,7 +70,7 @@ export function WeightClassScreen() {
             accessibilityRole="button"
             accessibilityLabel="Close and go back to the leaderboard"
             testID="sheet-close"
-            onPress={() => goTo(back.path)}
+            onPress={() => goBack(back.path)}
             style={({ pressed }) => [styles.close, pressed && shared.pressed]}>
             <Icon name="close" />
           </Pressable>

@@ -7262,3 +7262,29 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-248 Back goes where you came from, everywhere
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** every screen
+**Build**
+- Asked for by Ryan on 2026-12-09: picked from the ranked flow and design top 20 ("the app flow should be number one"). Every back arrow returns to the screen the person actually came from, not a fixed screen, and names it. The app tester found that Back from the "How to" page (the Workout screen opened from "How to do it" on the exercise list) landed on step 1 of Pick exercises. Builds on GYM-48 (labelled back buttons) and the trail Back from the joining pass (PR 833).
+- The trail: the shell keeps the screens on the way to the one showing, each once. Going forward to a screen moves it to the end, so Back names the screen the person was really on just before (Leaderboard, Profile, Stats, Profile says "Stats"). Going back (the back button, a sheet's Close, an in-screen Back, the browser or phone back) cuts the trail back, so Back never loops between two screens.
+- Pick exercises is one screen with three steps. It still goes back to Muscle groups when it is left any other way, but Back from a screen it opened returns to the step it was left on and names that step: "Exercises" from How to do it (GYM-83 keeps that word), "Your workout" after Start workout. Closing Search all exercises or the Menu lands on the same step.
+- Fresh load or a link with no history: the screen's own parent, named (Workout: Exercises; Stats, Profile, Developer panel, Go Pro: Home; Progress photos and Workout settings: Profile). Main places (Home, Pick exercises, Leaderboard, Social, AI coach) have no back button.
+- Go Pro always goes back Home whichever way the person came in (GYM-113 wins over this ticket).
+- Sheets: consent goes back to where it was opened (Profile's Contacts switch or Social); Weight class to the Leaderboard; Search all to the exercise list.
+- In-screen backs (Leaderboard "Back to Stats", Stats "Back to the workout", Workout settings Save) count as going back, so the next back button still names the right screen.
+**Acceptance**
+- [ ] Back from How to do it lands on the exercise list and reads "Exercises", with the button and with the browser back.
+- [ ] Back from a workout started on Your workout lands on Your workout and reads "Your workout".
+- [ ] Every back button names the screen the person came from and lands there, on phone, tablet and desktop.
+- [ ] A fresh load of each address shows a sensible parent, named.
+- [ ] Consent opened from Profile goes back to Profile.
+- [ ] scripts/check-back.py passes at phone, tablet and desktop.
+**Skill tasks**
+- [x] GYM-248.1 `skill:expo-app` Trail moves forward and cuts back; Pick exercises remembers the step it was left on; sheets and in-screen backs go back through the trail.
+- [x] GYM-248.2 `skill:qa` scripts/check-back.py walks every screen and sheet and asserts each Back target and label.
+- [ ] GYM-248.3 `skill:qa` Follow-up validation on a phone build: the Android back button and the iOS back swipe do the same as the back button (built from the same trail; only checked on the web so far).
