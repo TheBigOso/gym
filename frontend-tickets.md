@@ -7399,6 +7399,7 @@ Ideas for later; explore before committing.
 | GYM-257 | Everything you do is saved on the phone | `docs/research/backend/saved-on-phone.md` |
 | GYM-258 and GYM-259 | Coming back to an unfinished workout | `docs/research/backend/unfinished-workout.md` |
 | GYM-260 | Developer and admin roles, working Developer panel | `docs/research/backend/roles-and-admin.md` |
+| GYM-262 | Paying on a computer, and plan and payment history on the profile | `docs/research/backend/web-payments.md` |
 | GYM-246 | Launching the service and switching the server on | `docs/research/backend/go-live.md` (the runbook already exists; add the research and sign-off) |
 
 **The rule for every ticket in the group**
@@ -7415,6 +7416,55 @@ Ideas for later; explore before committing.
 - [ ] `docs/decisions.md` records each decision with its date.
 
 **Tasks**
-- [ ] GYM-261.1 `skill:research` Write the five research documents (one helper per topic, in parallel)
+- [ ] GYM-261.1 `skill:research` Write the six research documents (one helper per topic, in parallel)
 - [ ] GYM-261.2 Ryan reviews and signs off each document
 - [ ] GYM-261.3 `skill:qa` Before each merge, check the sign-off is there
+
+## GYM-262 Paying on a computer, with plan and payment history on the profile
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "your payment, payment history, the credit card that you're going to save, that should all be attached to the profile," and "maybe we do payment for the PC."
+- What it does:
+  - A person can buy and manage Pro on a computer (the web app), not only through the App Store and Google Play. Today there is no web billing page.
+  - The profile shows the plan, the renewal or end date, the payment history, and the card on file shown only by its type and last four digits, with a way to change it.
+  - The card itself is never stored in our database or in the app. It is held by the payment service (on phones, Apple and Google hold it; on the web, a payment service such as Stripe). This is a security rule, not a choice.
+  - A plan bought in one place shows everywhere the person signs in (works with the RevenueCat layer from GYM-42.7).
+- The research document `docs/research/backend/web-payments.md` must cover: which web payment service to use and how it connects to RevenueCat; fees; what Apple and Google allow about pointing people to web payment; taxes and receipts; refunds and cancelling; what happens when a person has paid on both phone and web; what the profile can show from each store; whether a download for the PC is needed or the web app is enough.
+- Needs an account with the chosen payment service (Ryan creates it; keys never go in the app).
+
+**Acceptance checks**
+- [ ] Research document written with sources and signed off by Ryan.
+- [ ] On the web, a Free account can buy Pro, and the plan shows on the phone after sign in.
+- [ ] Profile shows plan, dates, payment history and the card's last four digits; no full card number is ever stored or shown.
+- [ ] Cancel and change card work from the profile.
+
+**Tasks**
+- [ ] GYM-262.1 `skill:research` Research document and recommendation
+- [ ] GYM-262.2 Ryan's sign-off and account
+- [ ] GYM-262.3 `skill:backend` Web payment connection and payment history
+- [ ] GYM-262.4 `skill:expo-app` Web billing page and the plan and payments part of Profile
+
+## GYM-263 Testing everything from the 2026-12-09 session
+
+**Layer:** 2 (Core)
+**Skills:** `skill:qa`
+
+- Asked for by Ryan on 2026-12-09: "everything that we talked about tonight should also have a ticket of testing."
+- Covers the back end group (GYM-256, GYM-257, GYM-258, GYM-260, GYM-262, and the server launch in GYM-246) and the flow and design batch started the same night (GYM-248 to GYM-255).
+- Testing is done by a separate checker, not the builder, after each ticket is built and before it goes to Ryan for Approve.
+- For each ticket the checker writes `docs/validation/<TICKET>.md` with: the acceptance checks from the ticket, each marked pass or fail; what was tested on phone (Ryan's Pixel through Expo Go or a test build), tablet and desktop; screenshots at the three sizes; and anything that needs Ryan.
+- Back end tests must use the real switched-on server on the test project, with at least three accounts (a user, a developer, an admin) and two devices.
+- Whole-path tests at the end, run as one story: make an account, sign in, build a workout, log sets, close the app, reopen, sign in on a second device, come back the next day to the unfinished workout question, finish, see the summary, buy Pro on the web, see the plan and payment history on the profile, open the Developer panel as a developer, and confirm a normal user is refused.
+- Security tests: a normal account calling developer or admin functions is refused by the server; one account can never read another account's data; no key, password or card number is in the app bundle (release-check).
+- The release gate (GYM-80.1) counts these tickets as not ready until their validation file shows every check passed.
+
+**Tasks**
+- [ ] GYM-263.1 `skill:qa` Validation file for each back end ticket (GYM-256, 257, 258, 260, 262, 246)
+- [ ] GYM-263.2 `skill:qa` Validation file for each flow and design ticket (GYM-248 to GYM-255)
+- [ ] GYM-263.3 `skill:qa` The whole-path story on phone, tablet and web
+- [ ] GYM-263.4 `skill:qa` Security tests
+- [ ] GYM-263.5 Ryan tries the whole path on his Pixel and approves
