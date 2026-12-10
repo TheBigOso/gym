@@ -163,9 +163,11 @@ async def run(size, reps):
             ok(await tap(pg, S('resume-bar-resume')), f'{size} no Resume on the bar')
             ok(await on(pg, '/workout'), f'{size} Resume went to {await path(pg)}')
             ok(await tap(pg, S('ask-coach', 'screen-5')), f'{size} no Ask the coach on the Workout screen')
-            await on(pg, '/ai-coach')
+            # GYM-251: during a workout the coach opens as a sheet over the Exercise page
+            ok(await shown(pg, S('workout-sheet-coach')) and await on(pg, '/workout'), f'{size} Ask the coach did not open the coach sheet ({await path(pg)})')
             box = await pg.evaluate("""()=>{const e=[...document.querySelectorAll('[data-testid="coach-input"]')].find(n=>n.getBoundingClientRect().height>0);return e?e.value:null}""")
             ok(box is not None and box.startswith('About '), f'{size} Ask the coach box {box!r}')
+            await tap(pg, S('workout-sheet-close'))
 
             # 3 Back goes where the person came from; the fixed back place on a fresh load
             await go(pg, '/leaderboard', '?plan=pro')

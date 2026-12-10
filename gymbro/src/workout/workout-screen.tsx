@@ -16,7 +16,7 @@ import { Icon } from '@/components/icon';
 import { colors, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { pictureFor } from '@/exercises/top50';
 import { BannerAd } from '@/home/banner-ad';
-import { openCoach } from '@/coach/actions';
+import { openCoach, prepareCoach } from '@/coach/actions';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { exerciseById } from '@/pick/library';
 import { StandardPanel } from '@/pick/your-workout/standard-panel';
@@ -37,6 +37,7 @@ import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
+import { WorkoutSheet, type WorkoutSheetKind } from './workout-sheet';
 
 const showTestButtons = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
@@ -71,6 +72,9 @@ export function WorkoutScreen() {
   const [howOpen, setHowOpen] = useState(false);
   const [gear, setGear] = useState(false);
   const [message, setMessage] = useState('');
+  // Coach or Stats open as a sheet over this page during a workout (GYM-251).
+  const [sheet, setSheet] = useState<WorkoutSheetKind | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
 
   const picks = session.pickedExercises;
   const inProgress = session.workoutInProgress;
@@ -329,7 +333,12 @@ export function WorkoutScreen() {
           inProgress={session.workoutInProgress}
           onGear={() => setGear(true)}
           // The coach's message box starts with "About (exercise name): " (GYM-133).
-          onAskCoach={() => openCoach({ about: name })}
+          onAskCoach={() => {
+            // During a workout the coach opens as a sheet over this page, so the set stays underneath (GYM-251).
+            if (!session.workoutInProgress) return openCoach({ about: name });
+            prepareCoach({ about: name });
+            setSheet('coach');
+          }}
           onChecked={(setNumber) => noteSetChecked(current, setNumber)}
         />
       )}
@@ -349,7 +358,11 @@ export function WorkoutScreen() {
         units={today.units}
         rows={rows}
         last={last && historyEntry ? { ...last, daysAgo: historyEntry.daysAgo } : undefined}
-        onAllStats={() => open(screens.stats.path)}
+        onAllStats={() => {
+          // During a workout Stats opens as a sheet over this page, on this exercise when Stats has it (GYM-251).
+          if (!inProgress) return open(screens.stats.path);
+          setSheet('stats');
+        }}
         onGoPro={openGoPro}
       />
     </View>
@@ -435,6 +448,7 @@ export function WorkoutScreen() {
       ) : null}
       {/* The one Standard sets and reps panel, shared with Your workout (stream 2). */}
       <StandardPanel visible={gear} onClose={() => setGear(false)} />
+      {sheet ? <WorkoutSheet kind={sheet} exercise={current} onClose={closeSheet} /> : null}
     </View>
   );
 }

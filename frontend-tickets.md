@@ -7262,3 +7262,36 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-251 Coach and Stats open as a sheet over your workout
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
+**Storyboard step:** 5 Exercise page, 6 Stats, 10 AI coach
+**Build**
+- Asked for by Ryan on 2026-12-09: he picked this item from the ranked top 20 of the flow review ("the app flow should be number one and app design should be number one"). Item 6 of docs/reviews/2026-11-30-flow-review.md: "Coach and Stats open as a sheet over the exercise during a workout, with a close button, so the set stays underneath."
+- During a workout in progress, "Ask the coach about this exercise" (under Log sets) and "All your stats" (on the Your stats card) open the AI coach or Stats as a sheet over the Exercise page. The address stays on the Exercise page.
+- The Exercise page stays mounted under the sheet, so Close returns exactly to it: the scroll position, the open set, the checked sets and a running rest timer (GYM-250) are all kept.
+- The sheet has a header with its name ("AI coach" or "Your stats") and a Close button named "Close (name) and go back to your set". Escape and the phone's back button close it too.
+- The coach sheet starts its message box with "About (exercise name): " (GYM-133). The Stats sheet starts Show for on the exercise on the page when the workout shown has it.
+- GYM-130 holds: while the sheet is open, the bottom bar, rail, side menu, top bar and Resume bar are covered and cannot be used. The sheet uses the frame's one way to cover it (useCoverFrame in src/shell/frame-cover.tsx).
+- Phone: the sheet fills the screen over the bottom bar. Tablet and desktop: a side sheet at the right edge (480 wide on tablet, 560 on desktop), the frame behind it dimmed. The coach and Stats use their phone layout inside it.
+- A button inside the sheet that goes to another screen (Go Pro, Start workout) closes the sheet first, so it never stays over another screen.
+- Outside a workout, both buttons open the AI coach and Stats screens as today. The bottom bar AI coach button and the menu lines are not changed.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- During a workout, open each sheet 10 times from its button and close it by Close and by Escape: the page is the same (address, scroll position, open set, sets done).
+- While a sheet is open the frame is covered and cannot be used; after Close it works again.
+- Outside a workout, each button opens its screen.
+- Free: the coach sheet shows the locked card; its Go Pro closes the sheet and opens Go Pro.
+- Edge cases: resize the window between phone and desktop with a sheet open; rotate the phone; finish the workout after closing a sheet.
+**Function review** (each is checked before release, per GYM-80)
+- Coach and Stats never take the person off their set during a workout, and closing always returns to it.
+**Acceptance**
+- [ ] During a workout, Coach and Stats open over the Exercise page and Close returns exactly to the set. Correct?
+- [ ] Outside a workout they open as before.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-251.1 has passed.
+**Skill tasks**
+- [ ] GYM-251.1 skill:qa: Follow-up validation against the testing list above (scripts/check-flow-sheets.py covers the browser part).
+- [ ] GYM-251.2 Function review: go through each function review line and record the result.

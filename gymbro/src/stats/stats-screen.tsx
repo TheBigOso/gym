@@ -8,7 +8,7 @@
  */
 
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -48,19 +48,39 @@ import { setStats, useBodyWeight, useLiveExercise, useLiveTotal, useStats } from
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
-export function StatsScreen() {
-  const size = useScreenSize();
+/**
+ * `inSheet`: shown in the sheet over a workout (GYM-251). The sheet is narrow, so it uses the phone layout, the
+ * sheet's own header carries the title, and it is never the after-Finish view. `onLeave` closes the sheet before
+ * any button here moves to another screen. `focusExercise`: Show for starts on that exercise when the workout shown has it.
+ */
+export function StatsScreen({
+  inSheet = false,
+  focusExercise,
+  onLeave,
+}: { inSheet?: boolean; focusExercise?: string; onLeave?: () => void } = {}) {
+  const screenSize = useScreenSize();
+  const size = inSheet ? 'phone' : screenSize;
   const wide = size !== 'phone';
   const session = useSession();
   const today = useTodayWorkout();
   const state = useStats();
-  const goTo = useGoTo();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const navigate = useGoTo();
+  const goTo = (path: string) => {
+    onLeave?.();
+    navigate(path);
+  };
+  const params = useLocalSearchParams<{ from?: string }>();
+  const from = inSheet ? undefined : params.from;
   const units = today.units;
 
   const workouts = allWorkouts(today.finished, session.history, units);
   // The first of today's finished workouts, else the newest finished one in the history (GYM-144).
   const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
+  // In the sheet over a workout, Show for starts on the exercise on the page when the workout shown has it (GYM-251).
+  const focusKey = shown && focusExercise && showForOptions(shown).some((option) => option.key === focusExercise) ? focusExercise : '';
+  useEffect(() => {
+    if (focusKey) setStats({ view: focusKey });
+  }, [focusKey]);
   const fromFinish = from === 'finish' && !!shown?.today && !state.closed.includes(shown.key);
   const savedAs = shown ? state.savedAs[shown.key] : undefined;
   const save = () => shown && saveAsWorkout(shown, units);
@@ -124,7 +144,11 @@ export function StatsScreen() {
       setTimeout(focusFirstSet, 80);
     }
   };
-  const goPro = useOpenGoPro();
+  const openGoPro = useOpenGoPro();
+  const goPro = () => {
+    onLeave?.();
+    openGoPro();
+  };
   const isPro = session.plan === 'pro';
   const showDone = isPro && fromFinish;
 
@@ -334,9 +358,11 @@ export function StatsScreen() {
       <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide, showDone && styles.bodyWithDone]}>
         <View style={[styles.columns, size === 'desktop' && styles.columnsDesktop]}>
           <View style={[styles.main, size === 'desktop' && isPro && styles.mainDesktop]}>
-            <Text accessibilityRole="header" style={type.title}>
-              Stats
-            </Text>
+            {inSheet ? null : (
+              <Text accessibilityRole="header" style={type.title}>
+                Stats
+              </Text>
+            )}
             {undoShown ? (
               <View style={styles.undoBar} testID="stats-undo-bar" accessibilityLiveRegion="polite" role="status">
                 <Text style={[type.bodyBold, styles.undoText]}>Workout finished.</Text>
@@ -344,7 +370,7 @@ export function StatsScreen() {
               </View>
             ) : null}
             {body}
-            {testBuild ? (
+            {testBuild && !inSheet ? (
               <PlaceholderButton
                 label={`Open ${screens.leaderboard.number} ${screens.leaderboard.name}`}
                 testID={`open-${screens.leaderboard.number}`}
