@@ -17,6 +17,7 @@ import { daysLeft, restoreSaved, savedTitle, useSaved } from '@/pick/saved/saved
 import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
+import { askForPush } from '@/push';
 
 import { DownloadsLine } from './downloads-line';
 import { setNotices, setProfile, useProfile, type NoticeKind } from './store';
@@ -138,7 +139,11 @@ export function NoticesCard() {
           key={item.key}
           label={item.label}
           on={profile.notices[item.key]}
-          onChange={(next) => setNotices({ ...profile.notices, [item.key]: next })}
+          onChange={(next) => {
+            setNotices({ ...profile.notices, [item.key]: next });
+            // Switching a notice on is a good moment to ask the phone for permission (GYM-244; nothing on the web).
+            if (next) askForPush('notices');
+          }}
           testID={`notice-${item.key}`}
         />
       ))}

@@ -473,6 +473,37 @@ test('sign out still clears the store when sending fails', async () => {
   assert.equal(auth.getSnapshot().stage, 'signed-out');
 });
 
+test('push (GYM-244): the token is saved after sign in with a profile and removed before Supabase sign out', async () => {
+  const order: string[] = [];
+  const { fake, auth } = harness({
+    push: {
+      ready: (userId) => void order.push(`ready ${userId}`),
+      beforeSignOut: async () => {
+        order.push(fake.calls.includes('signOut') ? 'push removed after sign out' : 'push removed');
+      },
+    },
+  });
+  const id = fake.account('pat@example.com', 'right password 1!');
+  auth.start();
+  await auth.signIn('pat@example.com', 'right password 1!');
+  await settle();
+  assert.ok(order.length >= 1 && order.every((o) => o === `ready ${id}`), order.join(', '));
+  order.length = 0;
+  await auth.signOut();
+  assert.deepEqual(order, ['push removed']);
+});
+
+test('push (GYM-244): a push removal that hangs does not hold up sign out for long', async () => {
+  const { fake, auth, local } = harness({ push: { ready: () => {}, beforeSignOut: () => new Promise<void>(() => {}) } });
+  fake.account('pat@example.com', 'right password 1!');
+  await auth.signIn('pat@example.com', 'right password 1!');
+  const started = Date.now();
+  await auth.signOut();
+  assert.ok(Date.now() - started < 4500, 'sign out waited too long');
+  assert.equal(local.cleared, 1);
+  assert.ok(fake.calls.includes('signOut'));
+});
+
 test('email link and forgot password send with the redirect address', async () => {
   const { fake, auth } = harness();
   assert.deepEqual(await auth.sendSignInLink(' a@example.com '), { ok: true });

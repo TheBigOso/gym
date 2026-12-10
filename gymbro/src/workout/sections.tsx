@@ -11,6 +11,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import type { Exercise } from '@/pick/library';
+import { askForPush } from '@/push';
 import type { PlannedSet } from '@/state/today-workout';
 
 import { formatNumber, oneRepMax } from './sets';
@@ -334,6 +335,8 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
       update([{ id: newCommentId(), author: profileName, text: draft.trim(), minutesAgo: 0, likes: 0, mine: true }, ...list.map((c) => ({ ...c, minutesAgo: c.minutesAgo + 1 }))]);
       setSort('newest');
       setMessage('Posted.');
+      // A reply to this comment will notify the person: a good moment to ask the phone for permission, once (GYM-244).
+      askForPush('comment');
     }
     setDraft('');
   };

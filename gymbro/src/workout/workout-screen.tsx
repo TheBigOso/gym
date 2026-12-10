@@ -7,7 +7,7 @@
  */
 
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -152,6 +152,21 @@ export function WorkoutScreen() {
       )
     );
   };
+  // A tap on a reply notification opens this screen with ?jump=comments (GYM-244, src/push/core.ts): go to Comments
+  // once the exercise is on screen, then drop the word from the address so Back and a reload do not jump again.
+  const { jump: jumpTo } = useLocalSearchParams<{ jump?: string }>();
+  useEffect(() => {
+    if (jumpTo !== 'comments' || !current) return;
+    const timer = setTimeout(() => {
+      const target = commentsRef.current;
+      const host = content.current;
+      if (target && host) {
+        target.measureLayout(host, (_x: number, y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true }), () => {});
+      }
+      router.setParams({ jump: undefined });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [jumpTo, current]);
   const addToToday = (id: string): boolean => {
     if (picks.includes(id)) return false;
     setPicked([...picks, id]);

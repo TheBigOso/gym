@@ -130,6 +130,12 @@ export type AuthParts = {
   factsTimeoutMs: number;
   /** Runs later, outside the auth callback (supabase-js must not be called from inside it). */
   later: (run: () => void) => void;
+  /**
+   * Push notifications (GYM-244), only when expo-notifications is installed: ready() after the account facts load
+   * with a profile (saves this phone's token when the phone already allows notices), beforeSignOut() while the
+   * session still works (removes this phone's token). See src/push/core.ts.
+   */
+  push?: { ready: (userId: string) => void; beforeSignOut: () => Promise<void> };
 };
 
 const SIGNED_OUT_AUTH: AuthState = { status: 'signed-out' };
@@ -318,6 +324,7 @@ export function createAuthServer(parts: AuthParts) {
       const adRow = Array.isArray(ad.data) ? (ad.data[0] as Record<string, unknown> | undefined) ?? null : (ad.data as Record<string, unknown> | null);
       const facts = factsFrom(profile.data, entitlement.data, who, ad.error ? null : adRow, aal, parts.now());
       publish({ stage: stageFor(true, who, aal), auth, role: who, facts, recovering });
+      parts.push?.ready(uid);
     } catch {
       if (mine !== refreshes) return snapshot;
       // No answer (no signal, server down): let the person in with what this device last knew. Developer status
@@ -562,6 +569,12 @@ export function createAuthServer(parts: AuthParts) {
       } catch {
         // Not sent: it is cleared below all the same, as asked.
       }
+      // This phone's push token goes while the session can still remove it (GYM-244).
+      try {
+        if (parts.push) await withTimeout(parts.push.beforeSignOut(), 3000);
+      } catch {
+        // No answer: the token stays until the next person signs in on this phone, which moves it to them.
+      }
       // Clear the local store before dropping the session, so a crash in between can never
       // leave this person's unsent changes behind for the next person's token.
       try {
@@ -652,6 +665,13 @@ export function authServer(): AuthServer {
     now: () => Date.now(),
     factsTimeoutMs: 6000,
     later: (run) => setTimeout(run, 0),
+    // Only when expo-notifications is installed (build-tools/inline-test-flag.js); otherwise the build drops this
+    // require and no push code is in the bundle (src/push/native.ts).
+    push:
+      process.env.EXPO_PUBLIC_PUSH_PACKAGE === '1'
+        ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+          (require('../push/native') as typeof import('../push/native')).pushHooks
+        : undefined,
   });
   return instance;
 }
