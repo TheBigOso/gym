@@ -134,3 +134,20 @@ Ryan asked for everything to be put on git. Every branch in part 4 is pushed to 
 ## 9. Added 2026-12-09 (late): back end and sessions
 
 Ryan learned the back end is not switched on: the database is live and the Rust service is written and tested, but it was never launched, and the app's server switch is off, so the app runs on stand-in data. He asked for two tickets, written on this branch at the end of `frontend-tickets.md`: GYM-256 (signing in brings back everything you did before) and GYM-257 (everything you do is saved on the phone). He treats these as important. Also added: GYM-258 (coming back to an unfinished workout: return to progress, and after a long gap ask continue, end or start over) and GYM-259 (research how other apps handle this; do it first), and GYM-260 (developer and admin roles on the back end, with a Developer panel that really works). GYM-261 groups all of these and sets the rule: research each topic first, write a document, Ryan signs it off, and only then build. GYM-262 (paying on a computer, with plan and payment history on the profile; the card is never stored by us) is in the group. GYM-263 is the testing ticket for everything from this session, back end and the flow batch. Ryan also asked that parallel helpers be used anywhere the work can be split (research, building, testing), up to 20 at once; this is written into GYM-261 and GYM-263. More back end tickets in the group, each research first: GYM-264 production database, GYM-265 email service, GYM-266 model storage, GYM-267 Apple, Google and Facebook sign in, GYM-268 push keys, GYM-269 backups and monitoring, GYM-270 abuse limits and photo checks. GYM-271: rework the wire diagram to add a back end layer and everything from this session (not started; the diagram itself is unchanged). Ryan set the order: first confirm which tickets are really done and tick them, then attach every ticket to the diagram, then add the back end layer, then show done and new on the diagram for his review. A first-pass list is in `docs/handoff/TICKET-COVERAGE.md`.
+
+## 10. Where we are going next (Ryan, 2026-12-09, late)
+
+This is the order Ryan wants. Follow it.
+
+1. **Rework the wire diagram (GYM-271).** Started in the last session with 12 parallel auditors; check branch `wire-rework` on GitHub for how far it got.
+   - First confirm which tickets are really done against the code, and tick them in `frontend-tickets.md`.
+   - Attach every ticket to the diagram: a control on a screen, the new back end layer, or a "process and tools" lane.
+   - Add the back end layer (GYM-256 to GYM-270, GYM-246).
+   - Show done, in progress and new on the diagram so Ryan can review.
+2. **The contest review.** 20 fresh reviewers comb the finished diagram, tough on it and on each other, scored like a contest, reading Ryan's own words in the decisions log, tickets, reviews and past conversations. Fix every confirmed finding, then a last pass with 0 findings. Details are in GYM-271.
+3. **Ryan reviews and approves the diagram.**
+4. **Back end group (GYM-261):** research each topic in parallel, one document each, Ryan signs off each, then build, then test (GYM-263).
+5. **Flow and design batch (GYM-248 to GYM-255):** finish, test, one Approve.
+6. **MVP drafts**, then the release gate.
+
+Use parallel helpers wherever the work can be split, up to 20.

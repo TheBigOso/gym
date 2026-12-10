@@ -7628,6 +7628,11 @@ Ideas for later; explore before committing.
   2. Coverage: every ticket is attached to the diagram somewhere: a control on a screen, the back end layer, or a "process and tools" lane for tickets that are not a feature. Start from `docs/handoff/TICKET-COVERAGE.md` (first pass by script, lists the tickets not on the diagram).
   3. Back end layer: add GYM-256 to GYM-270 and GYM-246 as described above.
   4. Show status on the diagram: each ticket tag and control shows done (checked off), in progress, or new, with filters for "done" and "new since 2026-12-06", so Ryan can review exactly what is finished and what was added.
+  5. The contest review (Ryan, 2026-12-09: "use 20 agents to look through the wire diagram once it's complete and comb through it as hard as you can, being very analytical and very tough to each other, almost making it into a contest. We have to make sure that this is perfect and it's exactly what we were looking for. You have to look through all my conversations and all the documentation to get there."):
+     - 20 fresh reviewers who did not build the diagram. Each gets a slice (a screen, the back end layer, or a theme such as navigation, Pro and Free, privacy, offline) and must read Ryan's words first: `docs/decisions.md`, `CLAUDE.md`, the answers and walkthrough notes in `docs/reviews/`, the dated "Asked for by Ryan" lines in `frontend-tickets.md`, the handoff notes, and past chat transcripts where the AI can reach them.
+     - Each reviewer hunts for: a control that does not match what Ryan said, a ticket missing from the diagram, a wrong "done" mark, a link that goes to the wrong screen, a back end need that is missing, unclear wording, and anything Ryan asked for that has no ticket.
+     - It is a contest: findings are scored (a confirmed mismatch with Ryan's words scores highest), and a second round has reviewers attack each other's findings and each other's slices. A finding only counts when another reviewer confirms it. A scoreboard is kept in `docs/reviews/wire-diagram-contest-<date>.md`.
+     - Every confirmed finding is fixed, then a last fresh pass must come back with 0 findings before the diagram goes to Ryan.
 - Keep the rules in `docs/handoff/WIRE-DIAGRAM-GUIDE.md`: every control carries a ticket, 0 controls without a ticket, plain words.
 - Use parallel helpers: one per screen plus one for the back end layer, then a fresh checker sweep, as was done on 2026-12-05.
 - Ryan reviews and approves the reworked diagram before more building starts from it.
@@ -7640,5 +7645,5 @@ Ideas for later; explore before committing.
 **Tasks**
 - [ ] GYM-271.1 Add the back end layer and the "needs" field to `data.json` and the viewer
 - [ ] GYM-271.2 Add the new screens, controls and tickets from this session
-- [ ] GYM-271.3 `skill:qa` Fresh checker sweep of every control
+- [ ] GYM-271.3 `skill:qa` The 20 reviewer contest, fixes, and a last pass with 0 findings
 - [ ] GYM-271.4 Ryan's review and Approve
