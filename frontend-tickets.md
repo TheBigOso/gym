@@ -5284,6 +5284,110 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 
 ---
 
+## GYM-240 The next 200 exercises (the top 250)
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:gym-domain`, `skill:qa`
+**Storyboard step:** 4 Muscle group list
+**Build**
+- Asked for by Ryan on 2026-12-09: the next 200 most common gym exercises after the top 50 (GYM-235), so the app has the top 250. The models move to server storage with offline saving in GYM-241, and the research and test of each of the 200 is GYM-242.
+- Pick the 200 from the library (exact slugs with a model in exports/ and a meta file in build/meta/; library exercises are never renamed), using `visual-catalog/core-300-details.csv` and `core-300-muscles.csv` as a guide, spread over all nine groups: Chest 24, Back 26, Shoulders 22, Arms 26, Legs 30, Glutes 22, Core 26, Cardio 12, Stretching 12. Near-duplicates only where they are common variations people look for.
+- `gymbro/src/data/top250-next.json` holds each one's slug, name, group, rank in its group, main and helping muscles in plain words, equipment, clip length and still picture moment and angle (the same fields as `top50.json`). It is made by `gymbro/scripts/make-top250.py`; the reasons and group counts are in `docs/plans/top250.md`.
+- Cardio and Stretching have no lists in the library yet (GYM-123), so the library sorts their 24 picks into the other seven groups. The app shows them under Cardio and Stretching from this list; GYM-123's Coming soon goes away for those two groups once their lists are wired in.
+- In the exercise list the top 250 come first in their group (after starred ones), the top 50 first, then these 200 in rank order, then the rest A to Z.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Unit test: 200 different slugs, none in the top 50, every slug in the library index with a meta file and a model, groups valid, muscles not empty.
+- The exercise list order checked on phone, tablet and web, including Cardio and Stretching.
+**Function review** (each is checked before release, per GYM-80)
+- The 200 are common gym exercises, each in the right group, listed after the top 50 in that group.
+**Acceptance**
+- [ ] The 200 are the exercises Ryan expects after the top 50. Right?
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-240.1 has passed.
+**Skill tasks**
+- [x] GYM-240.0 skill:gym-domain: List chosen on branch top250-exercises (`docs/plans/top250.md`).
+- [ ] GYM-240.1 skill:qa: Follow-up validation, run separately with fresh context: GYM-242 covers each of the 200.
+- [ ] GYM-240.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-241 Exercise models from Supabase Storage, downloaded and saved for offline use
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:postgres`, `skill:expo-app`, `skill:offline-sync`, `skill:3d-player`, `skill:qa`
+**Storyboard step:** 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-09, with the top 250 (GYM-240). Bundling the models does not scale: the 50 are already about 70 MB, over the 50 MB install budget (GYM-238). Ryan approved expo-file-system for saving models on the phone on 2026-12-09.
+- The glb models of the top 250 go in a public read Supabase Storage bucket behind the CDN (uploaded by the catalog upload, GYM-54), one file per exercise at a path that includes its version, so a changed model gets a new path and old saved copies are never served by mistake. The still pictures stay small and stay bundled.
+- The catalog row for each exercise (server plan, Wave 1 catalog) holds the model's path, size and version. Only the server's service role uploads; the app reads with the publishable key only.
+- The app downloads a model the first time its exercise is opened and saves it with expo-file-system in the app's document folder, then plays the saved copy from then on, with no network. A Save for offline control on the workout (and Download all for the exercises in a saved workout) fetches them ahead of time.
+- Progress while downloading, a clear error with Try again when offline and not saved, and a resumed download when the connection comes back. Saved models are checked by size before use and fetched again if broken.
+- A Storage line in Settings shows how much space saved models use, with Remove saved models. Downloads use Wi-Fi only unless the person turns on mobile data for them.
+- Web keeps loading from the CDN with the browser's cache (no file system).
+- The bundled 50 are removed from the app once this works, so the install is back under budget.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Open 10 exercises online, then turn on airplane mode and open them again: each plays from the saved copy.
+- Open an unsaved exercise offline: the error and Try again show; back online, Try again plays it.
+- Interrupt a download 10 times (airplane mode mid-download): it resumes or restarts and the saved file is never half a file.
+- Change a model's version on the server: the app fetches the new one and stops using the old one.
+- Remove saved models: space shown drops to zero and the next open downloads again.
+- Row level security and bucket rules: an anonymous user can read models but cannot upload, change or delete one.
+**Function review** (each is checked before release, per GYM-80)
+- Every top 250 model downloads, saves, and plays offline on Ryan's Pixel through Expo Go and on the web.
+**Acceptance**
+- [ ] Models come from the server and play offline once saved. Right?
+- [ ] The app install is under the 50 MB budget.
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-241.1 has passed.
+**Skill tasks**
+- [x] GYM-241.0 skill:expo-app: Build the bucket, upload and the download and offline saving in the app. Built on branch t250-storage (`docs/changes/GYM-241-model-storage.md`); the upload to Ryan's project and the migration push wait for his Approve.
+- [ ] GYM-241.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above, including on Ryan's Pixel through Expo Go.
+- [ ] GYM-241.2 Function review: go through each function review line and record the result.
+
+---
+
+## GYM-242 Research and test each of the next 200
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:research`, `skill:gym-domain`, `skill:3d-player`, `skill:qa`
+**Storyboard step:** 4 Muscle group list, 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-09, with the top 250 (GYM-240). The same check as GYM-239 for the top 50: separate agents research and test each of the 200, in 20 review groups of 10 with similar equipment (`/home/claude/wt/top250-reviews/groups.json`).
+- For each exercise: whether the name, group, muscles, equipment, still picture (moment and angle) and animation are right, with sources (ACSM first), and anything to fix. Fixes to the list go in `gymbro/scripts/make-top250.py` (STILL_VIEW, STILL_AT and MUSCLES_OVERRIDE, each with its source), as GYM-239 did for the top 50.
+- Each exercise is easy to check: its row in `gymbro/src/data/top250-next.json`, its research in `build/meta/<slug>.json`, and its model in `exports/<slug>.glb` (from Storage once GYM-241 is done).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- To be filled by the testing pass: each exercise's picture and animation looked at, at phone size, and its result line recorded.
+**Function review** (each is checked before release, per GYM-80)
+- Each of the 200 has been looked at and its result recorded.
+**Acceptance**
+- [ ] Each of the 200 is right, or has a fix ticket. Right?
+- [ ] Nothing in this ticket ships to production until GYM-242.1 has passed.
+**Skill tasks**
+- [ ] GYM-242.0 skill:research: Research and test each of the 200 (one result line each), 20 groups of 10.
+- [ ] GYM-242.1 skill:qa: Follow-up validation, run separately with fresh context.
+- [ ] GYM-242.2 Function review: go through each function review line and record the result.
+
+## GYM-243 Thumbs and fists close fully on held bars, dumbbells and handles (after the MVP)
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-library`, `skill:3d-player`, `skill:qa`
+**Storyboard step:** 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-09: "I want us to do that. Yes. But I don't want us to do that right now. That shouldn't be our focus. Our focus should be delivering an MVP to what we've agreed upon. So everything that's a ticket that builds the app is what we should be focusing on. And I want you to make a ticket of that for me." So this ticket waits until the MVP tickets are done.
+- Today `src/athlete.js` wraps the thumb only on a hand planted on a fixed bar (GYM-239 grip fix). On held bars, dumbbells and handles the thumb sticks up and the fist is loose (FIST). Seen in the top 250 review on the JM press, skull crusher bottom, wrist curl, reverse wrist curl, jab-crosses, cable low fly, wood chopper, lateral raise and curl machines, pendulum squat and the barbell front rack (docs/reviews/top250/, docs/changes/GYM-242-top250-review.md).
+- Change the thumb wrap and fist closing in `src/athlete.js` for every gripping hand (held or planted), keep open hands (push-up, plank, flat palms) byte-identical, then re-export every affected model (about 2,000) with the full 20-helper batch process, and re-render stills.
+- Ryan's OK on the shared file change is part of this ticket.
+- Library follow-ups found in the same review, done in the same batch: the 16 other dip exercises still on the old open-hand dipHands; the `kind: 'mat'` prop that never reaches any glb; the other standing T-bar rows on the old machine; the other pull-up bar models exported before the grip fix; RACK_FRONT for the other kettlebell and jerk racks; the cable low fly split stance (shared b5-cablepush family); the Smith incline triceps activation; the pendulum squat footplate tilt (ankle limit).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Before and after hand close-ups for a sample in every family; open-hand exercises compared byte for byte; library validate passes for all models.
+**Function review** (each is checked before release, per GYM-80)
+- Every gripping hand in the top 250 closes with the thumb wrapped; no open hand changes.
+**Acceptance**
+- [ ] Thumbs wrap and fists close on held bars, dumbbells and handles across the library. Right?
+- [ ] Nothing in this ticket ships to production until GYM-243.1 has passed.
+**Skill tasks**
+- [ ] GYM-243.0 skill:3d-library: Change athlete.js, re-export and re-render the affected models (after the MVP).
+- [ ] GYM-243.1 skill:qa: Follow-up validation, run separately with fresh context.
+- [ ] GYM-243.2 Function review: go through each function review line and record the result.
+
+---
+
 # Layer 3: Quality loop
 Third goal: keep the library correct and hear from users.
 

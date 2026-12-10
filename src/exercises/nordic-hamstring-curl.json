@@ -55,8 +55,8 @@
       ]
     },
     "breathing": {
-      "pattern": "Breathe in as you lower slowly, breathe out as you curl back up.",
-      "cadence": "About 2.8 s down, 1.7 s up"
+      "pattern": "Breathe in as you lower slowly, hold at the catch, breathe out as you push off and curl back up.",
+      "cadence": "About 3 s down, 1.8 s up"
     },
     "prescription": {
       "sets": "2-3",
@@ -75,20 +75,25 @@
       {
         "id": "c2",
         "phase": "lower",
-        "text": "Lean forward slowly from the knees in one line, resisting with the hamstrings."
+        "text": "Lean forward slowly from the knees in one line, resisting with the hamstrings; near the bottom uncross the arms and reach for the floor."
       },
       {
         "id": "c3",
-        "phase": "bottom",
-        "text": "Hold the lowest point you can control."
+        "phase": "catch",
+        "text": "Catch yourself on the hands in a push-up position, elbows soft, chest just off the floor."
       },
       {
         "id": "c4",
-        "phase": "curl",
-        "text": "Pull back up to upright with the hamstrings, hips straight."
+        "phase": "push",
+        "text": "Give a light push with the hands to start back up."
       },
       {
         "id": "c5",
+        "phase": "curl",
+        "text": "Cross the arms again and pull back up to upright with the hamstrings, hips straight."
+      },
+      {
+        "id": "c6",
         "phase": "reset",
         "text": "Reset; repeat."
       }
@@ -119,14 +124,14 @@
       {
         "measure": "Knee flexion",
         "setup": "≈90° (kneeling upright)",
-        "peak": "≈24° at the bottom",
+        "peak": "≈16° at the catch",
         "norm": "From about 90 degrees kneeling to about 30 degrees at the bottom of the controlled range (clinical opinion)",
         "sources": []
       },
       {
         "measure": "Body line",
         "setup": "≈93° from the floor",
-        "peak": "≈20° from the floor at the bottom",
+        "peak": "≈12° from the floor at the catch",
         "norm": "Knee-to-shoulder line turns forward from upright (geometry)",
         "sources": []
       },
@@ -144,6 +149,13 @@
         "setup": "Ankles hooked under the padded roller at the end of the pad",
         "peak": "Ankles stay fixed; the body turns about the knees",
         "norm": "Ankles fixed under the roller (geometry)",
+        "sources": []
+      },
+      {
+        "measure": "Hands",
+        "setup": "Arms crossed on the chest",
+        "peak": "Catch on the floor (elbows soft); arms crossed again by ≈49° of body line on the way up",
+        "norm": "Arms crossed, released near the bottom to catch on the floor, crossed again on the way up (standard coaching)",
         "sources": []
       }
     ],
@@ -295,6 +307,48 @@
         0.016934,
         -0.970148
       ]
+    },
+    {
+      "id": "arm_r",
+      "label": "Right hand (floor, at the catch)",
+      "chain": [
+        "shoulder_r",
+        "elbow_r",
+        "wrist_r",
+        "handtip_r"
+      ],
+      "pole": [
+        -1,
+        0.1,
+        0.35
+      ],
+      "handRot": [
+        0,
+        0.707107,
+        -0.707107,
+        0
+      ]
+    },
+    {
+      "id": "arm_l",
+      "label": "Left hand (floor, at the catch)",
+      "chain": [
+        "shoulder_l",
+        "elbow_l",
+        "wrist_l",
+        "handtip_l"
+      ],
+      "pole": [
+        -1,
+        0.1,
+        -0.35
+      ],
+      "handRot": [
+        0,
+        -0.707107,
+        0.707107,
+        0
+      ]
     }
   ],
   "timeline": {
@@ -307,41 +361,49 @@
         "id": "setup",
         "label": "Kneel tall",
         "start": 0,
-        "end": 0.8,
+        "end": 0.6,
         "breath": "natural",
         "cue": "c1"
       },
       {
         "id": "lower",
         "label": "Lower",
-        "start": 0.8,
+        "start": 0.6,
         "end": 3.6,
         "breath": "inhale",
         "cue": "c2"
       },
       {
-        "id": "bottom",
-        "label": "Bottom",
+        "id": "catch",
+        "label": "Catch",
         "start": 3.6,
-        "end": 3.9,
+        "end": 4,
         "breath": "hold",
         "cue": "c3"
       },
       {
-        "id": "curl",
-        "label": "Curl up",
-        "start": 3.9,
-        "end": 5.6,
+        "id": "push",
+        "label": "Push off",
+        "start": 4,
+        "end": 4.4,
         "breath": "exhale",
         "cue": "c4"
       },
       {
+        "id": "curl",
+        "label": "Curl up",
+        "start": 4.4,
+        "end": 5.8,
+        "breath": "exhale",
+        "cue": "c5"
+      },
+      {
         "id": "reset",
         "label": "Kneel tall",
-        "start": 5.6,
+        "start": 5.8,
         "end": 6.4,
         "breath": "natural",
-        "cue": "c5"
+        "cue": "c6"
       }
     ]
   },
@@ -454,18 +516,34 @@
             -11.8
           ],
           "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 0
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 0
         }
       }
     },
     "k1": {
       "root": {
         "pos": [
-          11.5,
-          50.4,
+          12.9,
+          50,
           0
         ],
         "rot": {
-          "pitch": -17.3
+          "pitch": -19.3
         }
       },
       "ch": {
@@ -511,10 +589,10 @@
           "rot": 0.9
         },
         "knee_r": {
-          "flex": 73.6
+          "flex": 71.4
         },
         "knee_l": {
-          "flex": 73.6
+          "flex": 71.4
         },
         "ankle_r": {
           "dorsi": -62
@@ -565,18 +643,34 @@
             -11.8
           ],
           "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 0
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 0
         }
       }
     },
     "k2": {
       "root": {
         "pos": [
-          22.1,
-          45.6,
+          24.4,
+          43.9,
           0
         ],
         "rot": {
-          "pitch": -36
+          "pitch": -40
         }
       },
       "ch": {
@@ -614,24 +708,24 @@
         "hip_r": {
           "flex": 3,
           "abd": 0.9,
-          "rot": 0.6
+          "rot": 0.5
         },
         "hip_l": {
           "flex": 3,
           "abd": 0.9,
-          "rot": 0.6
+          "rot": 0.5
         },
         "knee_r": {
-          "flex": 56.9
+          "flex": 53.1
         },
         "knee_l": {
-          "flex": 56.9
+          "flex": 53.1
         },
         "ankle_r": {
-          "dorsi": -62.1
+          "dorsi": -62
         },
         "ankle_l": {
-          "dorsi": -62.1
+          "dorsi": -62
         },
         "shoulder_r": {
           "plane": 90.7,
@@ -676,18 +770,34 @@
             -11.8
           ],
           "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 0
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 0
         }
       }
     },
     "k3": {
       "root": {
         "pos": [
-          30.8,
-          37.9,
+          34.3,
+          33.2,
           0
         ],
         "rot": {
-          "pitch": -56.3
+          "pitch": -65
         }
       },
       "ch": {
@@ -723,20 +833,20 @@
           "elevate": 2
         },
         "hip_r": {
-          "flex": 6.9,
+          "flex": 7.3,
           "abd": 1,
-          "rot": 0.2
+          "rot": 0
         },
         "hip_l": {
-          "flex": 6.9,
+          "flex": 7.3,
           "abd": 1,
-          "rot": 0.2
+          "rot": 0
         },
         "knee_r": {
-          "flex": 40.7
+          "flex": 32.3
         },
         "knee_l": {
-          "flex": 40.7
+          "flex": 32.3
         },
         "ankle_r": {
           "dorsi": -62
@@ -745,30 +855,30 @@
           "dorsi": -62
         },
         "shoulder_r": {
-          "plane": 90.7,
-          "elev": 55.7,
-          "axial": -14.6
+          "plane": 81.6,
+          "elev": 49.1,
+          "axial": -91.6
         },
         "shoulder_l": {
-          "plane": 90,
-          "elev": 44,
-          "axial": -10.7
+          "plane": 81.6,
+          "elev": 49.1,
+          "axial": -91.6
         },
         "elbow_r": {
-          "flex": 100.5
+          "flex": 98.5
         },
         "elbow_l": {
-          "flex": 99.1
+          "flex": 98.5
         },
         "wrist_r": {
-          "pron": 34.9,
+          "pron": 176.4,
           "flex": -5,
-          "dev": 0
+          "dev": 0.3
         },
         "wrist_l": {
-          "pron": 46.2,
-          "flex": -3.3,
-          "dev": 0
+          "pron": 176.4,
+          "flex": -5,
+          "dev": 0.3
         }
       },
       "ik": {
@@ -787,18 +897,34 @@
             -11.8
           ],
           "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 0
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 0
         }
       }
     },
     "k4": {
       "root": {
         "pos": [
-          37.1,
-          28,
+          39,
+          22.7,
           0
         ],
         "rot": {
-          "pitch": -78
+          "pitch": -86
         }
       },
       "ch": {
@@ -834,26 +960,280 @@
           "elevate": 2
         },
         "hip_r": {
-          "flex": 11.9,
+          "flex": 12.1,
+          "abd": 1,
+          "rot": -0.5
+        },
+        "hip_l": {
+          "flex": 12.1,
+          "abd": 1,
+          "rot": -0.6
+        },
+        "knee_r": {
+          "flex": 16.1
+        },
+        "knee_l": {
+          "flex": 16.1
+        },
+        "ankle_r": {
+          "dorsi": -62
+        },
+        "ankle_l": {
+          "dorsi": -62
+        },
+        "shoulder_r": {
+          "plane": 44.8,
+          "elev": 39.8,
+          "axial": -60
+        },
+        "shoulder_l": {
+          "plane": 44.8,
+          "elev": 39.8,
+          "axial": -60
+        },
+        "elbow_r": {
+          "flex": 133.9
+        },
+        "elbow_l": {
+          "flex": 133.9
+        },
+        "wrist_r": {
+          "pron": 164.4,
+          "flex": -12.7,
+          "dev": -17.3
+        },
+        "wrist_l": {
+          "pron": 164.4,
+          "flex": -12.7,
+          "dev": -17.3
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            -42.9,
+            11.5,
+            11.8
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            -42.9,
+            11.5,
+            -11.8
+          ],
+          "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 1
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "push": {
+      "root": {
+        "pos": [
+          36.3,
+          29.6,
+          0
+        ],
+        "rot": {
+          "pitch": -72.5
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": 0,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 0,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 2,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": 4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": 4
+        },
+        "sc_r": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "sc_l": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "hip_r": {
+          "flex": 9.1,
+          "abd": 1,
+          "rot": -0.1
+        },
+        "hip_l": {
+          "flex": 9.1,
           "abd": 1,
           "rot": -0.2
         },
-        "hip_l": {
-          "flex": 11.9,
-          "abd": 1,
-          "rot": -0.3
-        },
         "knee_r": {
-          "flex": 23.9
+          "flex": 26.6
         },
         "knee_l": {
-          "flex": 23.9
+          "flex": 26.6
         },
         "ankle_r": {
-          "dorsi": -62.1
+          "dorsi": -61.9
         },
         "ankle_l": {
-          "dorsi": -62.1
+          "dorsi": -61.9
+        },
+        "shoulder_r": {
+          "plane": 60.9,
+          "elev": 48.7,
+          "axial": -62.9
+        },
+        "shoulder_l": {
+          "plane": 60.9,
+          "elev": 48.7,
+          "axial": -62.9
+        },
+        "elbow_r": {
+          "flex": 84.8
+        },
+        "elbow_l": {
+          "flex": 84.8
+        },
+        "wrist_r": {
+          "pron": 167.8,
+          "flex": -36,
+          "dev": -13
+        },
+        "wrist_l": {
+          "pron": 167.8,
+          "flex": -36,
+          "dev": -13
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            -42.9,
+            11.5,
+            11.8
+          ],
+          "weight": 1
+        },
+        "leg_l": {
+          "target": [
+            -42.9,
+            11.5,
+            -11.8
+          ],
+          "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 1
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "rise": {
+      "root": {
+        "pos": [
+          27.1,
+          41.7,
+          0
+        ],
+        "rot": {
+          "pitch": -45.9
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": 0,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 0,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 2,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": 4
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": 4
+        },
+        "sc_r": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "sc_l": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "hip_r": {
+          "flex": 4,
+          "abd": 0.9,
+          "rot": 0.4
+        },
+        "hip_l": {
+          "flex": 4,
+          "abd": 0.9,
+          "rot": 0.4
+        },
+        "knee_r": {
+          "flex": 48.1
+        },
+        "knee_l": {
+          "flex": 48.1
+        },
+        "ankle_r": {
+          "dorsi": -62
+        },
+        "ankle_l": {
+          "dorsi": -62
         },
         "shoulder_r": {
           "plane": 90.7,
@@ -898,6 +1278,22 @@
             -11.8
           ],
           "weight": 1
+        },
+        "arm_r": {
+          "target": [
+            88.8,
+            2.6,
+            23.3
+          ],
+          "weight": 0
+        },
+        "arm_l": {
+          "target": [
+            88.8,
+            2.6,
+            -23.3
+          ],
+          "weight": 0
         }
       }
     }
@@ -908,19 +1304,19 @@
       "pose": "k0"
     },
     {
-      "t": 0.8,
+      "t": 0.6,
       "pose": "k0"
     },
     {
-      "t": 1.714,
+      "t": 1.41,
       "pose": "k1"
     },
     {
-      "t": 2.2,
+      "t": 2.19,
       "pose": "k2"
     },
     {
-      "t": 2.686,
+      "t": 3,
       "pose": "k3"
     },
     {
@@ -928,23 +1324,23 @@
       "pose": "k4"
     },
     {
-      "t": 3.9,
+      "t": 4,
       "pose": "k4"
     },
     {
-      "t": 4.455,
-      "pose": "k3"
+      "t": 4.4,
+      "pose": "push"
     },
     {
-      "t": 4.75,
-      "pose": "k2"
+      "t": 4.932,
+      "pose": "rise"
     },
     {
-      "t": 5.045,
+      "t": 5.45,
       "pose": "k1"
     },
     {
-      "t": 5.6,
+      "t": 5.8,
       "pose": "k0"
     },
     {
@@ -959,15 +1355,15 @@
         0.11
       ],
       [
-        0.48,
+        0.36,
         0.22
       ],
       [
-        0.8,
+        0.6,
         0.22
       ],
       [
-        2.48,
+        2.4,
         0.68
       ],
       [
@@ -975,23 +1371,31 @@
         0.68
       ],
       [
-        3.78,
+        3.84,
         0.65
       ],
       [
-        3.9,
+        4,
         0.65
       ],
       [
-        4.92,
+        4.24,
+        0.61
+      ],
+      [
+        4.4,
+        0.61
+      ],
+      [
+        5.24,
         0.68
       ],
       [
-        5.6,
+        5.8,
         0.68
       ],
       [
-        6.08,
+        6.16,
         0.22
       ],
       [
@@ -1005,15 +1409,15 @@
         0.11
       ],
       [
-        0.48,
+        0.36,
         0.22
       ],
       [
-        0.8,
+        0.6,
         0.22
       ],
       [
-        2.48,
+        2.4,
         0.68
       ],
       [
@@ -1021,23 +1425,31 @@
         0.68
       ],
       [
-        3.78,
+        3.84,
         0.65
       ],
       [
-        3.9,
+        4,
         0.65
       ],
       [
-        4.92,
+        4.24,
+        0.61
+      ],
+      [
+        4.4,
+        0.61
+      ],
+      [
+        5.24,
         0.68
       ],
       [
-        5.6,
+        5.8,
         0.68
       ],
       [
-        6.08,
+        6.16,
         0.22
       ],
       [
@@ -1051,15 +1463,15 @@
         0.06
       ],
       [
-        0.48,
+        0.36,
         0.13
       ],
       [
-        0.8,
+        0.6,
         0.13
       ],
       [
-        2.48,
+        2.4,
         0.4
       ],
       [
@@ -1067,23 +1479,31 @@
         0.4
       ],
       [
-        3.78,
+        3.84,
         0.38
       ],
       [
-        3.9,
+        4,
         0.38
       ],
       [
-        4.92,
+        4.24,
+        0.36
+      ],
+      [
+        4.4,
+        0.36
+      ],
+      [
+        5.24,
         0.4
       ],
       [
-        5.6,
+        5.8,
         0.4
       ],
       [
-        6.08,
+        6.16,
         0.13
       ],
       [
@@ -1097,15 +1517,15 @@
         0.06
       ],
       [
-        0.48,
+        0.36,
         0.13
       ],
       [
-        0.8,
+        0.6,
         0.13
       ],
       [
-        2.48,
+        2.4,
         0.4
       ],
       [
@@ -1113,23 +1533,31 @@
         0.4
       ],
       [
-        3.78,
+        3.84,
         0.38
       ],
       [
-        3.9,
+        4,
         0.38
       ],
       [
-        4.92,
+        4.24,
+        0.36
+      ],
+      [
+        4.4,
+        0.36
+      ],
+      [
+        5.24,
         0.4
       ],
       [
-        5.6,
+        5.8,
         0.4
       ],
       [
-        6.08,
+        6.16,
         0.13
       ],
       [
@@ -1143,15 +1571,15 @@
         0.06
       ],
       [
-        0.48,
+        0.36,
         0.13
       ],
       [
-        0.8,
+        0.6,
         0.13
       ],
       [
-        2.48,
+        2.4,
         0.4
       ],
       [
@@ -1159,23 +1587,31 @@
         0.4
       ],
       [
-        3.78,
+        3.84,
         0.38
       ],
       [
-        3.9,
+        4,
         0.38
       ],
       [
-        4.92,
+        4.24,
+        0.36
+      ],
+      [
+        4.4,
+        0.36
+      ],
+      [
+        5.24,
         0.4
       ],
       [
-        5.6,
+        5.8,
         0.4
       ],
       [
-        6.08,
+        6.16,
         0.13
       ],
       [
@@ -1189,15 +1625,15 @@
         0.06
       ],
       [
-        0.48,
+        0.36,
         0.13
       ],
       [
-        0.8,
+        0.6,
         0.13
       ],
       [
-        2.48,
+        2.4,
         0.4
       ],
       [
@@ -1205,23 +1641,31 @@
         0.4
       ],
       [
-        3.78,
+        3.84,
         0.38
       ],
       [
-        3.9,
+        4,
         0.38
       ],
       [
-        4.92,
+        4.24,
+        0.36
+      ],
+      [
+        4.4,
+        0.36
+      ],
+      [
+        5.24,
         0.4
       ],
       [
-        5.6,
+        5.8,
         0.4
       ],
       [
-        6.08,
+        6.16,
         0.13
       ],
       [
@@ -1235,15 +1679,15 @@
         0.03
       ],
       [
-        0.48,
+        0.36,
         0.07
       ],
       [
-        0.8,
+        0.6,
         0.07
       ],
       [
-        2.48,
+        2.4,
         0.21
       ],
       [
@@ -1251,23 +1695,31 @@
         0.21
       ],
       [
-        3.78,
+        3.84,
         0.2
       ],
       [
-        3.9,
+        4,
         0.2
       ],
       [
-        4.92,
+        4.24,
+        0.19
+      ],
+      [
+        4.4,
+        0.19
+      ],
+      [
+        5.24,
         0.21
       ],
       [
-        5.6,
+        5.8,
         0.21
       ],
       [
-        6.08,
+        6.16,
         0.07
       ],
       [
@@ -1281,15 +1733,15 @@
         0.03
       ],
       [
-        0.48,
+        0.36,
         0.07
       ],
       [
-        0.8,
+        0.6,
         0.07
       ],
       [
-        2.48,
+        2.4,
         0.21
       ],
       [
@@ -1297,23 +1749,31 @@
         0.21
       ],
       [
-        3.78,
+        3.84,
         0.2
       ],
       [
-        3.9,
+        4,
         0.2
       ],
       [
-        4.92,
+        4.24,
+        0.19
+      ],
+      [
+        4.4,
+        0.19
+      ],
+      [
+        5.24,
         0.21
       ],
       [
-        5.6,
+        5.8,
         0.21
       ],
       [
-        6.08,
+        6.16,
         0.07
       ],
       [
@@ -1327,15 +1787,15 @@
         0.03
       ],
       [
-        0.48,
+        0.36,
         0.07
       ],
       [
-        0.8,
+        0.6,
         0.07
       ],
       [
-        2.48,
+        2.4,
         0.21
       ],
       [
@@ -1343,23 +1803,31 @@
         0.21
       ],
       [
-        3.78,
+        3.84,
         0.2
       ],
       [
-        3.9,
+        4,
         0.2
       ],
       [
-        4.92,
+        4.24,
+        0.19
+      ],
+      [
+        4.4,
+        0.19
+      ],
+      [
+        5.24,
         0.21
       ],
       [
-        5.6,
+        5.8,
         0.21
       ],
       [
-        6.08,
+        6.16,
         0.07
       ],
       [
@@ -1373,7 +1841,7 @@
       "id": "headPath",
       "kind": "path",
       "joint": "head_c1",
-      "from": 0.8,
+      "from": 0.6,
       "to": 3.6,
       "label": "Body turns about the knees"
     },

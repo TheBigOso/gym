@@ -911,7 +911,7 @@
       "root": {
         "pos": [
           -16.5,
-          78.5,
+          60.5,
           0
         ],
         "rot": {
@@ -952,51 +952,179 @@
           "elevate": 2
         },
         "shoulder_r": {
-          "plane": 83.8,
-          "elev": 131.4,
-          "axial": -26.5
+          "plane": 73.1,
+          "elev": 105.6,
+          "axial": -70.5
         },
         "shoulder_l": {
-          "plane": 83.8,
-          "elev": 131.4,
-          "axial": -26.5
+          "plane": 73.1,
+          "elev": 105.6,
+          "axial": -70.5
         },
         "elbow_r": {
-          "flex": 2
+          "flex": 57.4
         },
         "elbow_l": {
-          "flex": 2
+          "flex": 57.4
         },
         "ankle_r": {
-          "dorsi": -30
+          "dorsi": 5
         },
         "ankle_l": {
-          "dorsi": -30
+          "dorsi": 5
         },
         "hip_r": {
-          "flex": 100,
+          "flex": 110,
           "abd": 0,
           "rot": 0
         },
         "hip_l": {
-          "flex": 100,
+          "flex": 110,
           "abd": 0,
           "rot": 0
         },
         "knee_r": {
-          "flex": 120
+          "flex": 125
         },
         "knee_l": {
-          "flex": 120
+          "flex": 125
         },
         "wrist_r": {
-          "pron": 132.9,
-          "flex": -86.6,
+          "pron": 173.7,
+          "flex": -58.7,
           "dev": -18
         },
         "wrist_l": {
-          "pron": 132.9,
-          "flex": -86.6,
+          "pron": 173.7,
+          "flex": -58.7,
+          "dev": -18
+        }
+      },
+      "ik": {
+        "leg_r": {
+          "target": [
+            0,
+            6.8,
+            10.4
+          ],
+          "weight": 0
+        },
+        "leg_l": {
+          "target": [
+            0,
+            6.8,
+            -10.4
+          ],
+          "weight": 0
+        },
+        "arm_r": {
+          "target": [
+            19.2,
+            2.7,
+            18
+          ],
+          "weight": 1
+        },
+        "arm_l": {
+          "target": [
+            19.2,
+            2.7,
+            -18
+          ],
+          "weight": 1
+        }
+      }
+    },
+    "kick": {
+      "root": {
+        "pos": [
+          -19.8,
+          61.4,
+          0
+        ],
+        "rot": {
+          "pitch": -71.2,
+          "roll": 0
+        }
+      },
+      "ch": {
+        "spine_l5": {
+          "rot": 0,
+          "flex": 26,
+          "latFlex": 0
+        },
+        "spine_t12": {
+          "rot": 0,
+          "flex": 20,
+          "latFlex": 0
+        },
+        "spine_t6": {
+          "rot": 0,
+          "flex": 12,
+          "latFlex": 0
+        },
+        "neck_c7": {
+          "rot": 0,
+          "flex": -3.2
+        },
+        "head_c1": {
+          "rot": 0,
+          "flex": -4.8
+        },
+        "sc_r": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "sc_l": {
+          "protract": 6,
+          "elevate": 2
+        },
+        "shoulder_r": {
+          "plane": 73.8,
+          "elev": 112.6,
+          "axial": -70.7
+        },
+        "shoulder_l": {
+          "plane": 73.8,
+          "elev": 112.6,
+          "axial": -70.7
+        },
+        "elbow_r": {
+          "flex": 50.4
+        },
+        "elbow_l": {
+          "flex": 50.4
+        },
+        "ankle_r": {
+          "dorsi": 10
+        },
+        "ankle_l": {
+          "dorsi": 10
+        },
+        "hip_r": {
+          "flex": 15,
+          "abd": 0,
+          "rot": 0
+        },
+        "hip_l": {
+          "flex": 15,
+          "abd": 0,
+          "rot": 0
+        },
+        "knee_r": {
+          "flex": 20
+        },
+        "knee_l": {
+          "flex": 20
+        },
+        "wrist_r": {
+          "pron": 172.5,
+          "flex": -58.1,
+          "dev": -18
+        },
+        "wrist_l": {
+          "pron": 172.5,
+          "flex": -58.1,
           "dev": -18
         }
       },
@@ -1054,8 +1182,12 @@
       "pose": "squat"
     },
     {
-      "t": 1.2,
+      "t": 1.15,
       "pose": "tuck"
+    },
+    {
+      "t": 1.28,
+      "pose": "kick"
     },
     {
       "t": 1.4,
@@ -1066,7 +1198,11 @@
       "pose": "plank"
     },
     {
-      "t": 1.8,
+      "t": 1.72,
+      "pose": "kick"
+    },
+    {
+      "t": 1.85,
       "pose": "tuck"
     },
     {

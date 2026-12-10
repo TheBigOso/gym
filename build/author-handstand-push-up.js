@@ -63,7 +63,7 @@ for (let i = 1; i < NU; i++) add(ph[2] + ((ph[3] - ph[2]) * i) / NU, `up${i}`, 1
 add(ph[3], 'top'); add(Dur, 'top');
 X.wrapPoses(poses);
 const ex = H.module_(meta, contacts, poses, keyframes);
-ex.props = meta.props.concat([{ id: 'wall', kind: 'wall', center: [r1(WALL + 5), 0, 0], size: [10, 240, 160] }]);
+ex.props = meta.props.concat([{ id: 'wall', kind: 'wall', center: [r1(WALL + 5), 0, 0], size: [10, 220, 160] }]); // 2.2 m: still above the feet, so the body fills more of the frame
 const sw = P.sweep(ex);
 // wall penetration / gap through the loop
 const tl = R.buildTimeline(ex); let wallPen = -1e9, wallGap = 1e9, elbowMax = 0;

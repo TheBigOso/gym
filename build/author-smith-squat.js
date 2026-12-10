@@ -14,6 +14,14 @@ const SG = require('./families/gear-smith');
 const BB = require('./families/barbell');
 const H = require('./families/hips');
 const meta = require('./meta/smith-squat.json');
+const EQ = require('./families/equip');
+
+// Hands closed round the bar (GYM-242): the bar lies across the fingers ('handle' grip point, as for a dumbbell handle)
+// rather than in the heel of the palm ('bar'), so the fists wrap it. The Smith and barbell helpers ask for the 'bar'
+// point, so in this author it maps to 'handle'; the prop's params.grip tells the player (src/gear/smithgrip.js) the same.
+const GRIP = 'handle', gp0 = EQ.gripPoint, ba0 = EQ.barAt;
+EQ.gripPoint = (W, side, grip) => gp0(W, side, grip === 'bar' ? GRIP : grip);
+EQ.barAt = (W, grip) => ba0(W, grip === 'bar' ? GRIP : grip);
 
 const STANCE = 22, TOE = 25, GW = 80, FOOT_X = 13;
 const BAR_T6 = [-5.2, 14.4, 0];                   // bar seat in the spine_t6 frame: on top of the upper traps, below C7
@@ -44,6 +52,7 @@ const { ex, report: r, contacts, poses } = F.author({
 const Wt = L.fk(poses.stand, contacts), Wb = L.fk(poses.bottom, contacts), bt = SG.barAt(Wt, sm0), bb = SG.barAt(Wb, sm0);
 const HOOK_Y = Math.round(bt.y - 6), SAFETY_Y = Math.floor(bb.y - 4);
 const sm = SG.smith({ x: RAIL_X, hookY: HOOK_Y, safetyY: SAFETY_Y, restY: HOOK_Y });
+sm.prop.params.grip = GRIP; sm.grip.attach.grip = GRIP;
 ex.props = sm.props;
 
 // whole-loop checks: grip width, hands' midpoint on the rail line, bar clear of the body (the traps / upper back where it

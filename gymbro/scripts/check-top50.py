@@ -131,7 +131,7 @@ async def check_one(pg, size, row, top_count, errs, shots):
     name = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.innerText.trim(); }', f'{page} [data-testid="exercise-name"]')
     ok(name == row['name'], f'{size} {slug}: page shows {name!r}')
     player_sel = f'{page} [data-testid="model-player"]'
-    loaded = await wait_for(pg, 's => { const e = document.querySelector(s); return !!e && e.dataset.state !== "loading"; }', player_sel, 30000)
+    loaded = await wait_for(pg, 's => { const e = document.querySelector(s); return !!e && e.dataset.state !== "loading" && e.dataset.state !== "downloading"; }', player_sel, 30000)
     state = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.dataset.state; }', player_sel)
     ok(loaded and state in ('paused', 'playing'), f'{size} {slug}: player state {state!r} (should finish loading without an error)')
     canvas = await visible(pg, f'{player_sel} canvas')

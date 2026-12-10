@@ -11,8 +11,8 @@ const H = require('./families/hips');
 const meta = require('./meta/plyo-push-up.json');
 
 const HAND_X = 46, HAND_Z = 25, BOT_CHEST = 12;
-const RISE = 7;     // chest rise above the top position at the apex of the flight (cm)
-const LIFT = 6;     // wrists this far above their planted height at the apex
+const RISE = 12;    // chest rise above the top position at the apex of the flight (cm)
+const LIFT = 12;    // wrists this far above their planted height at the apex
 const F = B.makePushG({ handY: 0, handZ: HAND_Z, ankleZ: 8, footTilt: -8, flarePole: [-1, 0.4, 0.45] });
 const ph = meta.timeline.phases, P = ph.map((p) => p.end); // setup, lower, explode, flight, land, reset ends
 const top = F.topKey(HAND_X, { topElbow: 8 }).pose, cTop = F.chestMinY(L.fk(top, F.contacts)), cBot = BOT_CHEST;

@@ -1,14 +1,17 @@
 /**
  * The 3D model panel and Working muscles (GYM-52, GYM-07, GYM-238). Exercises with a model (the top 50, GYM-235)
- * play it in the 3D player (model-player.tsx, loaded only when needed); every other exercise keeps the clearly
- * labelled stand-in box. Play, the camera angle, the speed and the time stamps work on both; the state carries over
+ * play it in the 3D player (model-player.tsx, loaded only when needed). The next 200 of the top 250 (GYM-240) are
+ * downloaded from Storage (GYM-241) and play the same way; a build with no server address to download from (test
+ * builds) shows their still picture with a note instead. Every other exercise keeps the clearly labelled stand-in box. Play, the camera angle, the speed and the time stamps work on both; the state carries over
  * when the exercise changes, as GYM-52 asks.
  */
 
+import { Image } from 'expo-image';
 import { lazy, Suspense } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { nextExercise } from '@/exercises/top250';
 import { modelFor, pictureFor } from '@/exercises/top50';
 
 import { timeText, workingMuscles } from './stand-in';
@@ -43,8 +46,12 @@ export function ModelBox({
   onChangeGroups?: () => void;
 }) {
   const real = slug ? modelFor(slug) : undefined;
-  // The top 50 list their own muscles; the rest keep the stand-in list by group until GYM-07.
-  const muscles = real ? { main: real.exercise.main, helping: real.exercise.helpers } : workingMuscles(group);
+  // One of the next 200 in a build that cannot download it (no server address): picture only.
+  const later = !real && slug ? nextExercise(slug) : undefined;
+  const listed = real?.exercise ?? later;
+  // The top 250 list their own muscles; the rest keep the stand-in list by group until GYM-07.
+  const muscles = listed ? { main: listed.main, helping: listed.helpers } : workingMuscles(group);
+  const still = later && slug ? pictureFor(slug) : undefined;
   const length = real ? real.frame.clipSeconds : clipLength;
   return (
     <View style={styles.wrap}>
@@ -59,13 +66,21 @@ export function ModelBox({
             key={slug}
             slug={slug}
             name={name}
-            source={real.source}
             picture={pictureFor(slug)}
             frame={real.frame}
             model={model}
             onTime={(at) => onModel({ at })}
           />
         </Suspense>
+      ) : later ? (
+        <View style={styles.later} testID="model-picture-only" accessibilityLabel={`${name}. This build cannot download the 3D model; the app downloads it when you open the exercise.`}>
+          {still !== undefined ? (
+            <View aria-hidden style={styles.laterPicture} testID="model-picture-only-picture">
+              <Image source={still} style={styles.laterImage} contentFit="contain" accessible={false} />
+            </View>
+          ) : null}
+          <Text style={[type.small, styles.center]}>3D model downloads when you open it in the app (this build has no server to download from)</Text>
+        </View>
       ) : (
       <View
         style={styles.box}
@@ -112,7 +127,7 @@ export function ModelBox({
             {muscles.helping.join(', ')}
           </Text>
         ) : null}
-        {real ? null : <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>}
+        {listed ? null : <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>}
         {onChangeGroups ? <LinkButton label="Change today's muscle groups" testID="change-groups" onPress={onChangeGroups} /> : null}
       </Section>
     </View>
@@ -133,6 +148,9 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     backgroundColor: '#161616',
   },
+  later: { alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  laterPicture: { width: '100%', maxWidth: 300, aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden' },
+  laterImage: { width: '100%', height: '100%' },
   waiting: { height: 300, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: colors.surface },
   tag: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 8, paddingVertical: 2 },
   tagText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },

@@ -30,8 +30,9 @@ function key({ lat = 0, curl = 1, reach = null, neck = 26, handY = 8 }) {
   C.neck(p, curl ? neck : NECK0);
   p.ch.neck_c7.rot = 0; p.ch.head_c1.rot = 0;
   // arms: the reaching side aims at a point beside its heel; the other arm points along the body toward the feet
-  const sideT = (s, toward) => { const A = W0[`ankle_${s}`].p, H = W0[`hip_${s}`].p, z = (s === 'r' ? 1 : -1); return toward ? [A[0] - 6, handY, A[2] * z * z + 14 * z] : [H[0] + 10, handY + 2, H[2] + 14 * z]; };
-  const scR = { protract: reach === 'r' ? 12 : 6, elevate: 4 }, scL = { protract: reach === 'l' ? 12 : 6, elevate: 4 };
+  const sideT = (s, toward) => { const A = W0[`ankle_${s}`].p, H = W0[`hip_${s}`].p, z = (s === 'r' ? 1 : -1); return toward ? [A[0] - 3, handY, A[2] + 5 * z] : [H[0] + 10, handY + 2, H[2] + 14 * z]; };
+  const EL = -4; // reaching side: shoulder blade slides down toward the hip (GYM-242)
+  const scR = { protract: reach === 'r' ? 12 : 6, elevate: reach === 'r' ? EL : 4 }, scL = { protract: reach === 'l' ? 12 : 6, elevate: reach === 'l' ? EL : 4 };
   p.ch.sc_r = scR; p.ch.sc_l = scL;
   let q = aimR(p, sideT('r', reach === 'r'));
   const m = mirror(q); const tl = sideT('l', reach === 'l'); const ml = aimR(m, [tl[0], tl[1], -tl[2]]);
@@ -39,7 +40,7 @@ function key({ lat = 0, curl = 1, reach = null, neck = 26, handY = 8 }) {
   q.ik = clone(lie.ik);
   return q;
 }
-const LAT = 24;
+const LAT = 31; // GYM-242: was 24; the fingertips now reach beside the heel (review: 13 cm short)
 const restArms = (() => { const p = clone(lie); const q = C.plantHands(p, C.handTargets(p, { abd: 12, wristY: 2.8 }), C.handContacts()); delete q.ik.arm_r; delete q.ik.arm_l; q.ik = clone(lie.ik); return q; })();
 const poses = { rest: restArms, curl: key({}), right: key({ lat: LAT, reach: 'r' }), left: key({ lat: -LAT, reach: 'l' }), midR: key({ lat: 6 }), midL: key({ lat: -6 }) };
 const keyframes = [{ t: 0, pose: 'rest' }, { t: 0.6, pose: 'rest' }, { t: 1.2, pose: 'curl' }, { t: 1.8, pose: 'right' }, { t: 2.0, pose: 'right' }, { t: 2.6, pose: 'midR' }, { t: 3.0, pose: 'left' }, { t: 3.2, pose: 'left' },

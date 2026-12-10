@@ -47,13 +47,14 @@ function armOnto(p, g, { grip, ax = [0, 0, 1], axW = 3, palm, palmW = 0.5, elbow
 
 /* ---------------- front rack ---------------- */
 // opt: { gw (handle-point width, cm), offset (athlete-frame attach.offset [fingers, palm, thumb]), bar (t6-frame bar target),
-// elbow (t6-frame elbow target), sc (shoulder blades: up and forward make the shelf) }
-function frontRack(standPose, { gw = 66, offset = [9.5, 1.5, 0], bar = [20, 15, 0], elbow = [32, 2, 21], sc = { protract: 14, elevate: 14 }, contacts } = {}) {
+// elbow (t6-frame elbow target), sc (shoulder blades: up and forward make the shelf), palm (t6-frame palm direction), palmW,
+// elbowW (soft target weights) }
+function frontRack(standPose, { gw = 66, offset = [9.5, 1.5, 0], bar = [20, 15, 0], elbow = [32, 2, 21], sc = { protract: 14, elevate: 14 }, palm = [0.3, 1, 0], palmW = 0.5, elbowW = 1.5, contacts } = {}) {
   const grip = B3.gripSpec('handle', offset);
   const p = clone(standPose); p.ch.sc_r = clone(sc); p.ch.sc_l = clone(sc);
   const W1 = L.fk(p, contacts), c = T6(W1, bar), grips = EQ.barGrips(c, BB.AX, gw), E = T6(W1, elbow);
   const guesses = []; for (const pr of [-60, 0, 60, 120, 180]) for (const ax of [-90, 0, 90]) guesses.push([95, 85, ax, 145, pr, -70]);
-  const q = armOnto(p, grips.r, { grip, palm: Q.rot(W1.spine_t6.q, [0.3, 1, 0]), elbow: E, guesses });
+  const q = armOnto(p, grips.r, { grip, palm: Q.rot(W1.spine_t6.q, palm), palmW, elbow: E, elbowW, guesses });
   const W2 = L.fk(q, contacts), b = EQ.barAt(W2, grip);
   const arms = {}; for (const j of ['sc', 'shoulder', 'elbow', 'wrist']) for (const s of ['r', 'l']) arms[`${j}_${s}`] = clone(q.ch[`${j}_${s}`]);
   const out = {

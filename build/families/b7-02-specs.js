@@ -193,15 +193,16 @@ module.exports = [
   },
   {
     id: 'lever-glute-press', base: 'band-kneeling-rear-kick', name: 'Lever Glute Press', url: GV(16529, 'lever-glute-press'),
-    aliases: ['Glute press machine', 'Kneeling glute kickback machine', 'Plate-loaded glute press'],
-    equipment: ['Glute press machine (kneeling, foot pad on a plate-loaded lever)'],
+    aliases: ['Glute press machine', 'Kneeling glute kickback machine', 'Glute kickback machine'],
+    equipment: ['Glute press machine (kneeling, foot pad on a lever, weight stack)'],
     bodyPart: 'Hips (glutes)',
     cues: ['Kneel on the machine on all fours, hands under the shoulders, left knee under the hip, back flat; set the right sole against the foot pad with the knee tucked under the hip.', 'Breathe out and press the pad back and up until the right leg is long and level with the hips.', 'Leg long at hip height; squeeze the glute, hips square, no low-back arch.', 'Breathe in and let the pad bring the knee back under the hip slowly.', 'Stop with the knee under the hip without letting the weight rest; switch legs after the set.'],
     mistakes: [['Arching the low back at the top', 'Stop the leg at hip height and keep the ribs tucked.'], ['Hips rotating open', 'Keep both hip bones facing the floor.'], ['Letting the weight pull the knee in fast', 'Return slowly against the pad.']],
     dropKin: ['Band'], kin: { Lever: { norm: 'The foot pad rides a lever arc behind the athlete; the pad stays on the sole (machine design)' } },
     safety: { cautions: ['Stop if sharp pain, numbness or tingling occurs.', 'Load is user-chosen: start light and keep the back flat.', 'Muscle glow colours and activation curves are illustrative, not measured EMG.'], regressions: ['Lighter load.', 'Band kneeling rear kick.'], progressions: ['Heavier load.', 'Pause at the top.'] },
     replace: [[/against the band/g, 'against the pad'], [/the band/g, 'the pad']],
-    edit: (m) => { m.exercise.equipment = ['Glute press machine (kneeling, foot pad on a plate-loaded lever)']; },
+    // GYM-242: the machine is a weight stack (fx-d rebuild) and the setup label no longer names the band
+    edit: (m) => { m.exercise.equipment = ['Glute press machine (kneeling, foot pad on a lever, weight stack)']; m.timeline.phases.forEach((p) => { if (p.label === 'All fours, band on') p.label = 'Kneel on the machine'; }); },
   },
   {
     id: 'lever-pure-rear-kick', base: 'resistance-band-standing-balance-glute-kickback', name: 'Lever Pure Rear Kick', url: GV(23652, 'lever-pure-rear-kick'),

@@ -1,8 +1,11 @@
 /**
  * Search on Home (GYM-13, GYM-96, GYM-120): muscle groups first, then exercises.
- * The exercise names come from a stand-in index made from the exercise animation files.
+ * The exercise names come from a stand-in index made from the exercise animation files (the top 250 list's reviewed
+ * name where GYM-242 changed it; the library name still matches).
  * The server catalog (GYM-18, GYM-54) replaces it.
  */
+
+import { nextDisplayName } from '@/exercises/top250';
 
 import { muscleGroups } from './groups';
 
@@ -28,7 +31,11 @@ function words(text: string): string[] {
 function load() {
   if (!index) {
     const entries = require('@/data/exercise-index.json') as Entry[];
-    index = entries.map((entry) => ({ entry, text: ` ${words([entry[1], ...entry[2]].join(' ')).join(' ')}` }));
+    index = entries.map(([id, name, aliases]) => {
+      const shown = nextDisplayName(id) ?? name;
+      const entry: Entry = [id, shown, shown === name ? aliases : [name, ...aliases]];
+      return { entry, text: ` ${words([entry[1], ...entry[2]].join(' ')).join(' ')}` };
+    });
   }
   return index;
 }

@@ -1,7 +1,7 @@
 // Cable Low Fly (GymVisual, Cable Low Fly; movement reference only, the page could not be read): low-to-high fly standing
 // between two cable towers with the pulleys at the bottom. Feet about hip width (planted leg contacts), knees soft, a
 // slight forward lean. One D-handle in each hand, each on its own cable from its own low pulley (tower_r on the right,
-// tower_l on the left, a little behind the hips). From the hands together in front of the upper chest (palms up) the arms
+// tower_l on the left, 25 cm behind the hips). From the hands together in front of the upper chest (palms up) the arms
 // lower and open in a wide arc with a fixed soft elbow bend (about 20 degrees) until the hands are out beside the hips
 // (palms forward), pause, then scoop back up and together. Bilateral (right arm solved, left mirrored). Family
 // b5-cablepush.js.
@@ -15,9 +15,10 @@ const P = require('./families/b5-cablepush');
 const meta = require('./meta/cable-low-fly.json');
 
 const ENV = (k, d) => +(process.env[k] ?? d);
-const ANCHOR = [ENV('AX', -10), ENV('AY', 16), ENV('AZ', 80)]; // right pulley at the bottom of its tower
+// GYM-242: the body stands 25 cm in front of the pulley line with a 14 degree forward lean (was 10 cm and 10 degrees)
+const ANCHOR = [ENV('AX', -25), ENV('AY', 16), ENV('AZ', 80)]; // right pulley at the bottom of its tower
 const { ex, contacts, poses, costs } = P.standFlyModule(meta, {
-  anchorR: ANCHOR, lean: ENV('LEAN', 10), elbow: 20,
+  anchorR: ANCHOR, lean: ENV('LEAN', 14), elbow: 20,
   dTop: (F) => V.norm(V.add(V.add(V.scale(F.v, 0.95), V.scale(F.w, -ENV('IN', -0.02))), V.scale(F.u, ENV('UP', 0.0)))),
   dBot: (F) => V.norm(V.add(V.add(V.scale(F.u, -0.8), V.scale(F.w, ENV('OUT', 0.55))), V.scale(F.v, ENV('FWD', 0.12)))),
   palm: (F, f) => CH.slerpV(V.norm(V.add(F.u, V.scale(F.w, -0.25))), F.v, f), wPalm: 4,

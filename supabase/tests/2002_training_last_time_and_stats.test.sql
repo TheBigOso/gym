@@ -21,10 +21,13 @@ values ('20020000-0000-0000-0000-0000000005a2', 'finished', '2026-12-01', 'Heavy
 -- S4, 5 Dec: the bench press was removed from this workout, so its sets do not count.
 insert into public.workout_sessions (id, status, day, started_at, finished_at)
 values ('20020000-0000-0000-0000-0000000005a4', 'finished', '2026-12-05', '2026-12-05 17:00Z', '2026-12-05 17:20Z');
--- S3, today: in progress. P: tomorrow's planned workout (never counts).
+-- S3, today: in progress. P: tomorrow's planned workout (never counts), made this morning. Its created_at is set,
+-- not left to now(): a planned workout's set times are checked against when it was made (GYM-151, 9090), so with
+-- now() the fixed 8 Dec set time below failed as "before the workout" on every day after 9 Dec.
 insert into public.workout_sessions (id, status, day, started_at)
 values ('20020000-0000-0000-0000-0000000005a3', 'in_progress', '2026-12-08', '2026-12-08 16:55Z');
-insert into public.workout_sessions (id, status, day) values ('20020000-0000-0000-0000-0000000005ff', 'planned', '2026-12-09');
+insert into public.workout_sessions (id, status, day, created_at)
+values ('20020000-0000-0000-0000-0000000005ff', 'planned', '2026-12-09', '2026-12-08 09:00Z');
 
 insert into public.session_exercises (session_id, exercise_id, position) values
   ('20020000-0000-0000-0000-0000000005a0', 'barbell-bench-press', 0),

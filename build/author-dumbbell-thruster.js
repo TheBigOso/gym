@@ -10,7 +10,7 @@ const K = require('./families/b4-squats2');
 const meta = require('./meta/dumbbell-thruster.json');
 
 const STANCE = 19.5, TOE = 15;
-const armsFn = (p) => { const q = K.rackArms(p, { level: 1 }); delete q.__err; return q; };
+const armsFn = (p) => { const q = K.rackArms(p, Object.assign({}, K.RACK_FRONT, { level: 1 })); delete q.__err; return q; }; // front-of-shoulder rack (GYM-242)
 const { ex, report: r, contacts, poses } = F.author({
   stance: STANCE, toe: TOE, kneeTop: 3, kneeBottom: 118, pitchBottom: -31, backBottom: -16, kneeOut: 1.5,
   spine: { l5: -4, t12: -3, t6: 1 }, arms: 'none', armsFn, lead: 1.5, settle: 0.3,

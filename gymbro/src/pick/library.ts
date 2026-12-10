@@ -1,9 +1,11 @@
 /**
  * The exercise library as Pick exercises sees it (GYM-06, GYM-83): every exercise with its muscle group and equipment.
- * Names come from the stand-in index, groups and equipment from a file made by scripts/make-exercise-groups.py.
+ * Names come from the stand-in index (the top 250 list's reviewed name where GYM-242 changed it), groups and equipment
+ * from a file made by scripts/make-exercise-groups.py.
  * The server catalog (GYM-18, GYM-54) replaces both.
  */
 
+import { nextDisplayName } from '@/exercises/top250';
 import { muscleGroups } from '@/home/groups';
 
 type Entry = [id: string, name: string, aliases: string[]];
@@ -16,6 +18,8 @@ export const comingSoonNames: readonly string[] = ['Cardio', 'Stretching'];
 
 let all: Exercise[] | null = null;
 let byId: Map<string, Exercise> | null = null;
+/** Library names that the top 250 list shows differently, lower case, to the exercise (a shared workout may use either). */
+let oldNames: Map<string, Exercise> | null = null;
 
 function load(): Exercise[] {
   if (!all) {
@@ -23,9 +27,10 @@ function load(): Exercise[] {
     const sorted = require('@/data/exercise-groups.json') as Record<string, [number, number]>;
     all = names
       .filter(([id]) => sorted[id])
-      .map(([id, name]) => ({ id, name, group: muscleGroups[sorted[id][0]], equipment: sorted[id][1] }))
+      .map(([id, name]) => ({ id, name: nextDisplayName(id) ?? name, group: muscleGroups[sorted[id][0]], equipment: sorted[id][1] }))
       .sort((a, b) => a.name.localeCompare(b.name));
     byId = new Map(all.map((exercise) => [exercise.id, exercise]));
+    oldNames = new Map(names.filter(([id, name]) => byId!.get(id) && byId!.get(id)!.name !== name).map(([id, name]) => [name.toLowerCase(), byId!.get(id)!]));
   }
   return all;
 }
@@ -43,5 +48,5 @@ export function exercisesIn(groups: readonly string[]): Exercise[] {
 /** The exercise with this exact name, case ignored (a friend's shared workout names its exercises). */
 export function exerciseByName(name: string): Exercise | undefined {
   const wanted = name.trim().toLowerCase();
-  return load().find((exercise) => exercise.name.toLowerCase() === wanted);
+  return load().find((exercise) => exercise.name.toLowerCase() === wanted) ?? oldNames!.get(wanted);
 }

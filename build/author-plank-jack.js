@@ -8,7 +8,7 @@ const { V, r1, clone } = L;
 const { makePush } = require('./families/push');
 const meta = require('./meta/plank-jack.json');
 
-const HAND_X = 46, HAND_Z = 22, IN_Z = 8, OUT_Z = +(process.env.OUT_Z || 30), HOP = 0, TOE_CLEAR = 2.5;
+const HAND_X = 46, HAND_Z = 22, IN_Z = 8, OUT_Z = +(process.env.OUT_Z || 30), HOP = 3, TOE_CLEAR = 6; // GYM-242: hips rise 3 cm, feet leave the floor about 7 cm in flight, so it reads as a hop (was 0 and 2.5)
 const FI = makePush({ handY: 0, handZ: HAND_Z, ankleZ: IN_Z, footTilt: -8, flarePole: [-1, 0.4, 0.45] });
 const FO = makePush({ handY: 0, handZ: HAND_Z, ankleZ: OUT_Z, footTilt: -8, flarePole: [-1, 0.4, 0.45] });
 const contacts = FI.contacts;
@@ -22,13 +22,13 @@ function air(from, to, s) {
   const q = clone(from);
   for (const j of Object.keys(from.ch)) for (const c of Object.keys(from.ch[j])) if (to.ch[j] && typeof to.ch[j][c] === 'number') q.ch[j][c] = r1((from.ch[j][c] + to.ch[j][c]) / 2);
   q.root.pos = from.root.pos.map((v, i) => r1((v + to.root.pos[i]) / 2 + (i === 1 ? HOP : 0)));
-  q.root.rot.pitch = r1((from.root.rot.pitch + to.root.rot.pitch) / 2);
+  q.root.rot.pitch = r1((from.root.rot.pitch + to.root.rot.pitch) / 2 - 4); // GYM-242: tip the body 4 degrees about the planted hands so the hips rise without pulling the hands
   q.ik = clone(s.ik);
-  for (const sd of ['r', 'l']) { q.ik[`leg_${sd}`].weight = 0; q.ch[`hip_${sd}`].flex = r1(q.ch[`hip_${sd}`].flex + 6); q.ch[`knee_${sd}`].flex = r1(q.ch[`knee_${sd}`].flex + 14); }
+  for (const sd of ['r', 'l']) { q.ik[`leg_${sd}`].weight = 0; q.ch[`hip_${sd}`].flex = r1(q.ch[`hip_${sd}`].flex + 3); q.ch[`knee_${sd}`].flex = r1(q.ch[`knee_${sd}`].flex + 4); }
   return q;
 }
 const poses = { in: pin, inOff, outOff, out: pout, airOut: air(pin, pout, outOff), airIn: air(pout, pin, inOff) };
-// keep the toes clear of the floor in flight (the hands stay planted, so the hips cannot hop): flex the knees a bit more
+// keep the toes clear of the floor in flight (the hands stay planted, so the hips hop only a little): flex the knees a bit more
 for (const n of ['airOut', 'airIn']) for (let i = 0; i < 20; i++) {
   const W = L.fk(poses[n], contacts), toe = Math.min(W.toe_r.p[1], W.toe_l.p[1]);
   if (toe >= TOE_CLEAR) break;

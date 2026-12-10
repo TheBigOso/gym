@@ -1,4 +1,4 @@
-// Dumbbell Incline Curl (GymVisual #031712): seated on an adjustable bench with the back pad at 55 degrees, buttocks and upper
+// Dumbbell Incline Curl (GymVisual #031712): seated on an adjustable bench with the back pad at 60 degrees, buttocks and upper
 // back on the pad, head neutral, feet flat. Arms hang straight down behind the trunk line, palms forward; both arms curl with
 // the upper arms kept back, short squeeze, slow 2.5 s lower and a pause in the stretch. Bilateral.
 const L = require('./lib');
@@ -7,19 +7,23 @@ const C = require('./families/b3-curls');
 const D = require('./families/dumbbell');
 const meta = require('./meta/dumbbell-incline-curl.json');
 
-const ANGLE = 55, SEAT = 32, WIDTH = 28, HINGE_X = -20;
+const E = (k, d) => +(process.env[k] ?? d);
+const ANGLE = E('ANG', 60), SEAT = 32, WIDTH = 28, HINGE_X = -20;
 // Rig shapes rest on the seat and pad (rig v2 matches the skinned mesh, so no mesh offsets); env overrides for experiments
 const OFF = { seatOff: +(process.env.SEAT_OFF ?? 0), lowOff: +(process.env.LOW_OFF ?? 0), upOff: +(process.env.UP_OFF ?? 0), headOff: +(process.env.HEAD_OFF ?? 0) };
 const b = D.bench({ x: HINGE_X + SEAT / 2, seat: SEAT, height: 45, width: WIDTH, angle: ANGLE, back: 80 }), pad = C.padFrame(b, WIDTH);
-const S = C.seatOnBench(b, pad, Object.assign({ stance: 17, footDX: 33, headOn: false }, OFF));
+const S = C.seatOnBench(b, pad, Object.assign({ stance: E('ST', 17), footDX: E('FDX', 33), headOn: false }, OFF));
 const { contacts } = S;
 // head neutral to slightly tucked so the eyes look forward-up rather than at the ceiling (it lifts off the pad a little)
 S.pose.ch.neck_c7 = { rot: 0, flex: 2 }; S.pose.ch.head_c1 = { rot: 0, flex: 14 };
 const arm = (a) => ({ plane: a.plane, elev: a.elev, axial: (a.twist || 0) - a.plane, flex: a.flex, pron: a.pron });
-const BOT = { plane: -60, elev: 40, flex: 5, pron: 8, twist: 0 };
-// the humerus turns out a little (twist -20) so the forearm path clears the front of the thigh near the hip
-const TOP = { plane: -60, elev: 31, flex: 128, pron: 0, twist: -20 };
-const SQZ = Object.assign({}, TOP, { flex: 130, elev: 30 });
+// GYM-242 review: upper arms hang straight down and stay put (elbow travels about 3 cm forward at the top), as close to the
+// sides as the shoulder plane limit (-60) allows (about 11 to 14 degrees out), and the dumbbells finish in front of the
+// shoulders. The pad is at 60 degrees so the arms need less extension. The humerus stays turned out a little (twist -12 at
+// the bottom, -8 at the top) only so the inner plate clears the front of the thigh near the hip in mid range.
+const BOT = { plane: E('BP', -60), elev: E('BE', 36), flex: 5, pron: E('BPR', 8), twist: E('BT', -12) };
+const TOP = { plane: E('TP', -60), elev: E('TE', 28), flex: 128, pron: E('TPR', 0), twist: E('TT', -8) };
+const SQZ = Object.assign({}, TOP, { flex: 130, elev: TOP.elev - 1 });
 const mk = (a) => { const p = L.clone(S.pose); C.setArm(p, 'r', arm(a)); C.setArm(p, 'l', arm(a)); return p; };
 const poses = { bottom: mk(BOT), up50: mk(C.mixArm(BOT, TOP, 0.5)), top: mk(TOP), squeeze: mk(SQZ), down66: mk(C.mixArm(BOT, TOP, 0.66)), down33: mk(C.mixArm(BOT, TOP, 0.33)) };
 const ph = (id) => C.phase(meta, id);

@@ -24,6 +24,8 @@ const listed = groups.slice(0, 7);
 const equipment = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Other'];
 const names = new Map(index.map(([id, name]) => [id, name]));
 const assetsFile = readFileSync(join(app, 'src/exercises/assets.ts'), 'utf8');
+// The bundled models are in their own file since GYM-241 (only test builds and builds with no server load it).
+const modelAssetsFile = readFileSync(join(app, 'src/exercises/model-assets.ts'), 'utf8');
 
 test('there are exactly 50 different exercises', () => {
   assert.equal(rows.length, 50);
@@ -52,7 +54,7 @@ test('every exercise has a model in exports, a bundled copy, a picture and a met
     assert.equal(readFileSync(webp).subarray(8, 12).toString('latin1'), 'WEBP', `${slug}.webp is not a WebP`);
     assert.ok(statSync(webp).size < 20000, `${slug}.webp is over 20 KB`);
     assert.ok(existsSync(join(repo, 'build/meta', `${slug}.json`)), `no build/meta/${slug}.json`);
-    assert.ok(assetsFile.includes(`'${slug}': require('@/assets/models/${slug}.glb')`), `${slug} model not required in assets.ts`);
+    assert.ok(modelAssetsFile.includes(`'${slug}': require('@/assets/models/${slug}.glb')`), `${slug} model not required in model-assets.ts`);
     assert.ok(assetsFile.includes(`'${slug}': require('@/assets/exercises/${slug}.webp')`), `${slug} picture not required in assets.ts`);
   }
 });
