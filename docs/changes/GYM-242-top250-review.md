@@ -1,7 +1,7 @@
 # GYM-242: top 250 review, fixes and integration
 
-Branch `t250-integrate`, from `top250-exercises` (78a76cc). Tickets GYM-240 (the list), GYM-241 (storage, not in
-this branch yet) and GYM-242 (the review).
+Branch `t250-integrate`, from `top250-exercises` (78a76cc). Tickets GYM-240 (the list), GYM-241 (model storage,
+merged last from `t250-storage`, see GYM-241-model-storage.md) and GYM-242 (the review).
 
 ## What was reviewed
 
@@ -31,6 +31,7 @@ Fix branches merged with --no-ff, in this order, with no conflicts (no file was 
 | t250-fix-h | ac491c7 | step-up bench, incline curl, spider curl |
 | t250-fix-i | 49b210b | windmill gaze, plyo push-up flight, single leg hip thrust, handstand push-up wall |
 | t250-fix-j | 6a90337 | heel touchers, squat thrust, plank jack, jab-crosses, forward hops, inchworm, lying twist, thoracic rotation, shoulder flexion |
+| t250-storage | 0f934a6 | GYM-241: models from Supabase Storage, manifest, offline saving (merged last; one conflict in top50.ts imports) |
 
 Integration work (this branch):
 
@@ -56,22 +57,42 @@ Integration work (this branch):
 - Stills and frames re-rendered for the 62 top 250 slugs whose glb changed
   (`render-thumbs.py --list top250 --slugs-file`), checked on a contact sheet. None of the rebuilt models is in
   the top 50, so nothing new is bundled in the app.
-- App: the next 200 are wired in like the top 50, without their models:
+- Model manifest (GYM-241) regenerated from the integrated exports with make-model-manifest.py: version 2, 62
+  models with a new size, sha256 and path.
+- App: the next 200 are wired in like the top 50, their models through the GYM-241 model source:
   - src/exercises/top250.ts and top250-assets.ts (the 200 still pictures, made by make-top250.py; under 20 KB each).
   - Pick exercises: the top 50 first, then the next 200 in list order, each with its still picture. Cardio and
     Stretching picks show in their library group until those groups get lists (GYM-123).
   - The list's reviewed names (for example Bicycle Crunch for air-bike) show in Pick exercises, on the exercise page
     and in Home search; the old library name still finds the exercise (search and shared workouts).
-  - Exercise page of one of the 200: the header still picture, the list's own muscles, and in place of the player a
-    box with the still picture and "3D model downloads when you open it", until GYM-241 storage lands.
+  - Exercise page of one of the 200: the header still picture and the list's own muscles. modelFor now covers the
+    200 with their framing from top250-frames.json, so in builds that download models they download and play like
+    the top 50. A build with no server address (test builds) cannot download them and shows their still picture
+    with "3D model downloads when you open it in the app (this build has no server to download from)".
   - New scripts/check-top250.py: every one of the 250 has its row in its group at its rank, the right name and a
-    loaded picture in the row and on the page, and the player (top 50) or the download box with its still (next 200).
+    loaded picture in the row and on the page, and the player (top 50) or the picture box (next 200); with
+    --storage, on a storage-mode build against the Storage stand-in, every exercise downloads, loads and draws.
+- Server test fix (GYM-151): supabase/tests/2002_training_last_time_and_stats.test.sql failed from 9 Dec on with
+  "That set time is before the workout". Its planned workout took created_at from now(), and the logged_at window
+  (migration 9090) checks a not-started workout's set times against one day before it was made, so the fixed 8 Dec
+  set time fell outside it once the day moved on. The rule is right; the test now gives that workout a fixed
+  created_at. db-test.sh: 41 passed, 0 failed.
 
 ## Checks
 
-See the integration report for numbers: top50 and top250 unit tests, tools/batch/vids.mjs for the 75 changed ids,
-build/validate.js (2871 valid), tsc, eslint, check-sync.py 3 --bundle on a switch-off export, check-top50 phone all,
-check-top250 phone all, check-home, check-pick, check-workout, check-shell at phone, release-check.sh.
+All on the final code (b4055a5), phone size where a size applies, 0 failed in every one:
+
+- Library: 1069 reachable authors re-run, 0 failures, no further changes; build/validate.js 2871 valid;
+  tools/batch/vids.mjs on the 75 changed ids, 636 passed; 75 models re-exported (fixers' glbs identical).
+- Unit tests: top50 and top250 (13 passed); check-model-source.py 14 tests; tsc and eslint clean.
+- check-sync.py 3 --bundle on a fresh switch-off test export: 697 checks, 117 unit tests, bundle checked.
+- Test build: check-top250 all 250, 3347 checks; check-top50 all 50, 757 checks; check-home 177; check-pick 85;
+  check-workout 197; check-shell 402.
+- Storage-mode build against scripts/storage-stand-in.py (manifest version 2): check-model-storage 54 checks;
+  check-top250 --storage all 250 download, load and draw, 3247 checks.
+- supabase/scripts/db-test.sh: 41 passed, 0 failed.
+- scripts/release/release-check.sh: passed (61 files scanned, 0 hits).
+- Stills of the 62 rebuilt models looked at on a contact sheet: all framed and posed as the fixes describe.
 
 ## Not fixed, and why
 
@@ -104,5 +125,5 @@ every model with a held item once re-exported (about 2,000 glbs), so it would be
 - Other pull-up bar models get closed fists only when re-exported.
 - Search all exercises still searches the library aliases only (the old library name of the 6 renamed exercises
   is not one of them).
-- GYM-241: once storage lands, modelFor should return the top 250 frames (top250-frames.json) so the 200 play, and
-  check-top250.py should then also play each model, like check-top50.py.
+- Upload the 250 models of manifest version 2 to the bucket (upload-models.ps1 on Ryan's PC, needs his Approve);
+  until then a server build cannot download the 62 rebuilt models (or any of the 200).
