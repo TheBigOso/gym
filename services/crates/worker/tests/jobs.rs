@@ -8,7 +8,7 @@ use gymbro_clients::resend::ResendClient;
 use gymbro_clients::revenuecat::Event;
 use gymbro_worker::billing::{apply_revenuecat_event, BillingSettings, Outcome};
 use gymbro_worker::jobs::notices::{self, Senders};
-use gymbro_worker::jobs::{cleanup, expire, hashes, ranks, stamp};
+use gymbro_worker::jobs::{cleanup, expire, hashes, pushes, ranks, stamp};
 use serde_json::json;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
@@ -595,6 +595,184 @@ async fn notices_skip_missed_points_retry_failures_and_drop_dead_tokens() {
         .unwrap();
     assert_eq!(r.emails, 1);
     assert_eq!(sent(&pool, u).await, vec![(14, "email".to_string())]);
+}
+
+// ---------- GYM-136 reply pushes (GYM-244) ----------
+
+async fn token(pool: &PgPool, u: Uuid, name: &str) {
+    sqlx::query(
+        "insert into public.push_tokens (token, user_id, platform) values ($1, $2, 'android')",
+    )
+    .bind(name)
+    .bind(u)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// `from` replies to a comment by `to`; the notice is made like the 4050 trigger makes it.
+async fn reply(pool: &PgPool, from: Uuid, to: Uuid, at: OffsetDateTime) -> (Uuid, Uuid) {
+    let parent = Uuid::new_v4();
+    sqlx::query("insert into public.exercise_comments (id, exercise_id, user_id, body) values ($1, 'squat', $2, 'Depth ok?')")
+        .bind(parent).bind(to).execute(pool).await.unwrap();
+    let child = Uuid::new_v4();
+    sqlx::query("insert into public.exercise_comments (id, exercise_id, user_id, parent_comment_id, body) values ($1, 'squat', $2, $3, 'Looks   great,\n keep going')")
+        .bind(child).bind(from).bind(parent).execute(pool).await.unwrap();
+    let notice: Uuid = sqlx::query_scalar("insert into public.notifications (user_id, kind, source_id, from_user_id, exercise_id, created_at) values ($1, 'comment_reply', $2, $3, 'squat', $4) returning id")
+        .bind(to).bind(child).bind(from).bind(at).fetch_one(pool).await.unwrap();
+    (notice, child)
+}
+
+async fn pushed(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("select count(*) from public.notification_pushes")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn a_reply_goes_to_the_phone_once_and_follows_the_switches() {
+    let (pool, _g) = fresh(DB).await;
+    let m = mocks().await;
+    let push = ExpoPushClient::new(m.push.uri(), None);
+    let t = now();
+    let writer = user(&pool, None).await;
+    sqlx::query("update public.profiles set profile_name = 'Ana', tag_number = 12 where id = $1")
+        .bind(writer)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let a = user(&pool, None).await;
+    token(&pool, a, "ExponentPushToken[a]").await;
+    let (notice, comment) = reply(&pool, writer, a, t - Duration::minutes(2)).await;
+
+    // Replies switched off, then all phone notifications off: nothing goes, nothing is claimed.
+    let quiet = user(&pool, None).await;
+    token(&pool, quiet, "ExponentPushToken[quiet]").await;
+    sqlx::query(
+        "insert into public.notification_prefs (user_id, comment_replies) values ($1, false)",
+    )
+    .bind(quiet)
+    .execute(&pool)
+    .await
+    .unwrap();
+    reply(&pool, writer, quiet, t - Duration::minutes(2)).await;
+    let off = user(&pool, None).await;
+    token(&pool, off, "ExponentPushToken[off]").await;
+    sqlx::query("insert into public.notification_prefs (user_id, push_enabled) values ($1, false)")
+        .bind(off)
+        .execute(&pool)
+        .await
+        .unwrap();
+    reply(&pool, writer, off, t - Duration::minutes(2)).await;
+    // No phone registered: nothing to send.
+    let no_phone = user(&pool, None).await;
+    reply(&pool, writer, no_phone, t - Duration::minutes(2)).await;
+    // Read in the app already, older than an hour, or the reply was deleted: never pushed.
+    let read = user(&pool, None).await;
+    token(&pool, read, "ExponentPushToken[read]").await;
+    let (read_notice, _) = reply(&pool, writer, read, t - Duration::minutes(2)).await;
+    sqlx::query("update public.notifications set read_at = now() where id = $1")
+        .bind(read_notice)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let old = user(&pool, None).await;
+    token(&pool, old, "ExponentPushToken[old]").await;
+    reply(&pool, writer, old, t - Duration::hours(2)).await;
+    let gone = user(&pool, None).await;
+    token(&pool, gone, "ExponentPushToken[gone]").await;
+    let (_, gone_comment) = reply(&pool, writer, gone, t - Duration::minutes(2)).await;
+    sqlx::query("delete from public.exercise_comments where id = $1")
+        .bind(gone_comment)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    // Two workers at once and runs every minute after: one push in all.
+    let (r1, r2) = tokio::join!(
+        pushes::run_at(&pool, Some(&push), t),
+        pushes::run_at(&pool, Some(&push), t)
+    );
+    let (r1, r2) = (r1.unwrap(), r2.unwrap());
+    assert_eq!(r1.pushed + r2.pushed, 1, "{r1:?} {r2:?}");
+    for minute in 1..4 {
+        let r = pushes::run_at(&pool, Some(&push), t + Duration::minutes(minute))
+            .await
+            .unwrap();
+        assert_eq!(r, pushes::PushReport::default());
+    }
+    assert_eq!(pushed(&pool).await, 1);
+
+    // What the phone got: who replied, the reply on one line, and where a tap goes.
+    let requests = m.push.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+    let sent: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert_eq!(sent[0]["to"], "ExponentPushToken[a]");
+    assert_eq!(sent[0]["title"], "Ana#12 replied to your comment");
+    assert_eq!(sent[0]["body"], "Looks great, keep going");
+    assert_eq!(sent[0]["data"]["kind"], "comment_reply");
+    assert_eq!(sent[0]["data"]["exercise_id"], "squat");
+    assert_eq!(sent[0]["data"]["comment_id"], comment.to_string());
+    assert_eq!(sent[0]["data"]["notification_id"], notice.to_string());
+
+    // No push client set up: the job does nothing.
+    reply(&pool, writer, a, t).await;
+    let r = pushes::run_at(&pool, None, t).await.unwrap();
+    assert_eq!(r, pushes::PushReport::default());
+}
+
+#[tokio::test]
+async fn reply_pushes_retry_after_a_failure_and_drop_dead_tokens() {
+    let (pool, _g) = fresh(DB).await;
+    let t = now();
+    let writer = user(&pool, None).await;
+    let a = user(&pool, None).await;
+    token(&pool, a, "ExponentPushToken[a]").await;
+    reply(&pool, writer, a, t - Duration::minutes(1)).await;
+
+    // Expo down: the claim is given back.
+    let down = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&down)
+        .await;
+    let r = pushes::run_at(&pool, Some(&ExpoPushClient::new(down.uri(), None)), t)
+        .await
+        .unwrap();
+    assert_eq!((r.pushed, r.failed), (0, 1));
+    assert_eq!(pushed(&pool).await, 0);
+
+    // The token is dead: removed, claim given back, and with no phone left nothing more is tried.
+    let dead = MockServer::start().await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(
+        json!({"data": [{"status": "error", "message": "gone", "details": {"error": "DeviceNotRegistered"}}]}))).mount(&dead).await;
+    let r = pushes::run_at(&pool, Some(&ExpoPushClient::new(dead.uri(), None)), t)
+        .await
+        .unwrap();
+    assert_eq!((r.pushed, r.failed), (0, 1));
+    let tokens: i64 = sqlx::query_scalar("select count(*) from public.push_tokens")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(tokens, 0);
+    let r = pushes::run_at(&pool, Some(&ExpoPushClient::new(dead.uri(), None)), t)
+        .await
+        .unwrap();
+    assert_eq!(r, pushes::PushReport::default());
+
+    // A new phone signs in within the hour: the retry goes out once.
+    token(&pool, a, "ExponentPushToken[new]").await;
+    let m = mocks().await;
+    let ok = ExpoPushClient::new(m.push.uri(), None);
+    let r = pushes::run_at(&pool, Some(&ok), t + Duration::minutes(5))
+        .await
+        .unwrap();
+    assert_eq!(r.pushed, 1);
+    let r = pushes::run_at(&pool, Some(&ok), t + Duration::minutes(6))
+        .await
+        .unwrap();
+    assert_eq!(r.pushed, 0);
 }
 
 // ---------- findable hashes ----------

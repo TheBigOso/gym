@@ -2,7 +2,7 @@
 //!
 //! Usage:
 //!   gymbro-worker              run every job on its schedule until stopped
-//!   gymbro-worker once <job>   run one job now (stamp, ranks, expire, notices, hashes, cleanup)
+//!   gymbro-worker once <job>   run one job now (stamp, ranks, expire, notices, pushes, hashes, cleanup)
 //!   gymbro-worker list         show the jobs and their schedules
 //!
 //! Settings come from environment variables only (see services/crates/worker/.env.example).
@@ -38,7 +38,7 @@ async fn main() -> anyhow::Result<()> {
     if args.first().map(String::as_str) == Some("once") {
         let name = args
             .get(1)
-            .context("name a job: stamp, ranks, expire, notices, hashes, cleanup")?;
+            .context("name a job: stamp, ranks, expire, notices, pushes, hashes, cleanup")?;
         let summary = schedule::run_once(name, &pool, &senders).await?;
         println!("{name}: {summary}");
         return Ok(());

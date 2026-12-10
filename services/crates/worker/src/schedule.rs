@@ -6,7 +6,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use tokio_cron_scheduler::{Job, JobScheduler, JobSchedulerError};
 
-use crate::jobs::{cleanup, expire, hashes, notices, ranks, stamp, JobError};
+use crate::jobs::{cleanup, expire, hashes, notices, pushes, ranks, stamp, JobError};
 
 /// Every job, its schedule and what it does. Shown by `gymbro-worker list`.
 pub const JOBS: &[(&str, &str, &str)] = &[
@@ -31,6 +31,11 @@ pub const JOBS: &[(&str, &str, &str)] = &[
         "hourly: 30, 14 and 3 day Pro end email and push",
     ),
     (
+        "pushes",
+        "45 * * * * *",
+        "every minute: reply notices to the phone, each once (GYM-136, GYM-244)",
+    ),
+    (
         "hashes",
         "0 37 * * * *",
         "hourly: keep findable_hashes in step",
@@ -53,6 +58,7 @@ pub async fn run_once(
         "ranks" => format!("{:?}", ranks::run(pool).await?),
         "expire" => format!("plans turned to Free: {}", expire::run(pool).await?),
         "notices" => format!("{:?}", notices::run(pool, senders).await?),
+        "pushes" => format!("{:?}", pushes::run(pool, senders.push.as_ref()).await?),
         "hashes" => format!("{:?}", hashes::run(pool).await?),
         "cleanup" => format!("{:?}", cleanup::run(pool).await?),
         other => return Ok(format!("unknown job {other}")),

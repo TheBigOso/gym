@@ -4,6 +4,7 @@ pub mod cleanup;
 pub mod expire;
 pub mod hashes;
 pub mod notices;
+pub mod pushes;
 pub mod ranks;
 pub mod stamp;
 

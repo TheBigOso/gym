@@ -1,5 +1,6 @@
-//! Expo push notification client, for the phone notifications in GYM-200. `EXPO_ACCESS_TOKEN` is
-//! optional (only needed when the Expo project turns on enhanced push security).
+//! Expo push notification client, for the phone notifications in GYM-200 and the reply pushes in GYM-136
+//! (GYM-244). `EXPO_ACCESS_TOKEN` is optional (only needed when the Expo project turns on enhanced push
+//! security).
 
 use serde::{Deserialize, Serialize};
 

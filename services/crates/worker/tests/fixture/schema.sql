@@ -1,6 +1,6 @@
 -- Test fixture for stream 6 (worker and clients). Never applied to a real project.
 -- The smallest copy of the tables, columns and functions the jobs rely on, with the SAME names as the
--- real migrations (stream 1: 1010, 1020, 1070; stream 2: 2010, 2020, 2030, 2040; stream 3: 3000;
+-- real migrations (stream 1: 1010, 1020, 1070; 4001, 4050 and 10800 for the reply pushes; stream 2: 2010, 2020, 2030, 2040; stream 3: 3000;
 -- stream 4: 4020, 4070, 4080). Function bodies of service_set_entitlement, lift_hold_reasons,
 -- coach_take_message, coach_record_usage and purge_removed_saved_workouts are copied from those files.
 -- Row level security is left out: the worker runs as the service, which bypasses it.
@@ -141,6 +141,10 @@ end $$;
 create table public.notification_prefs (
   user_id uuid primary key references public.profiles (id) on delete cascade,
   push_enabled boolean not null default true,
+  friend_request boolean not null default true,
+  request_accepted boolean not null default true,
+  friend_record boolean not null default true,
+  comment_replies boolean not null default true,
   pro_ending boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -149,6 +153,33 @@ create table public.push_tokens (
   user_id uuid not null references public.profiles (id) on delete cascade,
   platform text not null check (platform in ('ios', 'android', 'web')),
   created_at timestamptz not null default now()
+);
+
+-- 4001_notifications.sql and 4050_exercise_comments.sql (the columns the reply pushes read)
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null,
+  source_id uuid not null,
+  from_user_id uuid references auth.users (id) on delete set null,
+  exercise_id text,
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  unique (user_id, kind, source_id)
+);
+create table public.exercise_comments (
+  id uuid primary key default gen_random_uuid(),
+  exercise_id text not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  parent_comment_id uuid references public.exercise_comments (id) on delete set null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+-- 10800_notification_pushes.sql
+create table public.notification_pushes (
+  notification_id uuid primary key references public.notifications (id) on delete cascade,
+  claimed_at timestamptz not null default now()
 );
 
 -- 1060_workout_settings.sql

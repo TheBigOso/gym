@@ -9,7 +9,8 @@
 //! - Each (person, period end, point, channel) is claimed in pro_end_notices before sending, so a
 //!   restart or a second worker never sends twice. A failed send gives the claim back for a retry.
 //! - Email always goes (when an email sender is set up). The phone notification follows
-//!   notification_prefs (push_enabled and pro_ending). Dead push tokens are removed.
+//!   notification_prefs (push_enabled and pro_ending). Dead push tokens are removed. The sending is shared
+//!   with the reply pushes (pushes.rs, GYM-244).
 
 use gymbro_clients::expo_push::{ExpoPushClient, PushMessage};
 use gymbro_clients::resend::{escape_html, Email, ResendClient};
@@ -18,6 +19,7 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
+use super::pushes::{deliver, tokens_for};
 use super::JobError;
 
 pub const POINTS: [i64; 3] = [3, 14, 30];
@@ -141,12 +143,7 @@ pub async fn run_at(
             }
         }
         if let (Some(client), true) = (&senders.push, c.push_ok) {
-            let tokens: Vec<String> = sqlx::query_scalar(
-                "select token from public.push_tokens where user_id = $1 order by token",
-            )
-            .bind(c.user_id)
-            .fetch_all(pool)
-            .await?;
+            let tokens = tokens_for(pool, c.user_id).await?;
             if tokens.is_empty() || !claim(pool, &c, point, "push").await? {
                 continue;
             }
@@ -154,22 +151,11 @@ pub async fn run_at(
                 .iter()
                 .map(|t| push_for(t, &c.ends_on, point, link.as_deref()))
                 .collect();
-            match client.send(&messages).await {
-                Ok(tickets) => {
-                    for (token, ticket) in tokens.iter().zip(&tickets) {
-                        if ticket.device_not_registered() {
-                            sqlx::query("delete from public.push_tokens where token = $1")
-                                .bind(token)
-                                .execute(pool)
-                                .await?;
-                        }
-                    }
-                    if tickets.iter().any(|t| t.is_ok()) {
-                        report.pushes += 1;
-                    } else {
-                        unclaim(pool, &c, point, "push").await?;
-                        report.failed += 1;
-                    }
+            match deliver(pool, client, &tokens, &messages).await {
+                Ok(true) => report.pushes += 1,
+                Ok(false) => {
+                    unclaim(pool, &c, point, "push").await?;
+                    report.failed += 1;
                 }
                 Err(e) => {
                     tracing::warn!(user = %c.user_id, error = %e, "pro end push failed");

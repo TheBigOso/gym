@@ -7,6 +7,7 @@
 //! - `ranks`: refreshes leaderboard_rows (GYM-68.1, GYM-151, GYM-149).
 //! - `expire`: turns Pro off at ends_at through service_set_entitlement (GYM-117).
 //! - `notices`: the 30, 14 and 3 day Pro end email and push, each once (GYM-200).
+//! - `pushes`: reply notices (GYM-136) to the phone, each once, following notification_prefs (GYM-244).
 //! - `hashes`: keeps findable_hashes in step with sign-in emails and profile phones (GYM-20).
 //! - `cleanup`: purge_removed_saved_workouts() (GYM-201) and unconfirmed accounts after 7 days (GYM-102).
 //!
