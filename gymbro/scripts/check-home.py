@@ -1,4 +1,4 @@
-"""Checks Home slices 1 to 3B (GYM-05) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites, Recent workouts, the banner ad, Last session, the Pro ends card and the Unfinished workout card.
+"""Checks Home slices 1 to 3B (GYM-05) and the Home order (GYM-254) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites, Recent workouts, the banner ad, Last session, the Pro ends card and the Unfinished workout card.
 
 Build a TEST build and serve it first:
     EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web && node node_modules/expo/bin/cli serve --port 8082
@@ -66,7 +66,8 @@ async def run(size, reps):
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:200]))
-        cols = 2 if size in ('phone', 'narrow') else 3
+        # GYM-254: wider screens use the width, so tablet and computer take up to five tiles a row.
+        cols = 2 if size in ('phone', 'narrow') else 5
         for rep in range(reps):
             # 1 the screen: goal tag, Change, nine tiles in the starred-first order
             await home(pg)
@@ -274,8 +275,40 @@ async def run(size, reps):
             await home(pg); await click(pg, 'all-history')
             ok(await on(pg, '/stats'), f'{size} All history went to {await path(pg)}')
             await home(pg, '?history=0')
-            ok(await shown(pg, 'recent-empty') and await shown(pg, 'favorites-empty'), f'{size} no empty messages for a new person')
+            # GYM-254: a brand new person gets one first workout card instead of empty boxes
+            ok(await shown(pg, 'home-welcome') and await shown(pg, 'recent-empty'), f'{size} no first workout card for a new person')
+            ok('Your first workout' in (await text(pg, 'home-welcome') or ''), f'{size} first workout card words {await text(pg,"home-welcome")!r}')
+            ok(not await shown(pg, 'favorites', 300) and not await shown(pg, 'recent-workouts', 300), f'{size} new person sees empty Favorites or Recent workouts boxes')
+            ok(await shown(pg, 'home-saved'), f'{size} new person with saved workouts does not see them')
             ok(await shown(pg, 'group-Chest'), f'{size} new person lost the tiles')
+            await home(pg, '?history=0&saved=0')
+            ok(await shown(pg, 'home-welcome') and not await shown(pg, 'home-saved', 300), f'{size} new person with nothing saved sees an empty Saved box')
+            ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll for a new person')
+            # GYM-254: Saved workouts on Home open the Saved workouts list on Pick exercises
+            await home(pg)
+            ok(await shown(pg, 'home-saved') and 'Push day' in (await text(pg, 'home-saved-saved-push-day') or ''), f'{size} no Push day on Home')
+            ok('3 exercises: Back, Legs, Glutes' in (await text(pg, 'home-saved-saved-back-legs') or ''), f'{size} saved line {await text(pg,"home-saved-saved-back-legs")!r}')
+            await click(pg, 'home-saved-saved-push-day')
+            ok(await on(pg, '/pick-exercises') and await shown(pg, 'saved-workouts'), f'{size} saved row went to {await path(pg)} without the list')
+            await home(pg); await click(pg, 'home-saved-all')
+            ok(await on(pg, '/pick-exercises') and await shown(pg, 'saved-workouts'), f'{size} See all went to {await path(pg)}')
+            await home(pg, '?saved=0')
+            ok(await shown(pg, 'home-saved-empty') and not await shown(pg, 'home-saved-all', 200), f'{size} no empty Saved line')
+            # GYM-254: the order of importance, and orange only on what can be tapped
+            await home(pg, '?plan=pro')
+            box_of = "(t)=>{const e=[...document.querySelectorAll('[data-testid=\"'+t+'\"]')].find(x=>x.offsetParent);if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}"
+            tc = await pg.evaluate(box_of, 'today-card'); mg = await pg.evaluate(box_of, 'muscle-groups')
+            rw_ = await pg.evaluate(box_of, 'recent-workouts'); ls_ = await pg.evaluate(box_of, 'last-session')
+            ok(tc and mg and tc[1] < mg[1], f'{size} Today card not above the tiles {tc} {mg}')
+            if size == 'desktop':
+                ok(rw_ and mg and rw_[0] > mg[0] + mg[2] - 1 and abs(rw_[1] - mg[1]) < 40, f'{size} Recent workouts not beside the tiles {rw_} {mg}')
+            else:
+                ok(rw_ and mg and rw_[1] > mg[1], f'{size} Recent workouts not under the tiles {rw_} {mg}')
+            ok(ls_ and rw_ and ls_[1] > (rw_[1] if size != 'desktop' else mg[1]), f'{size} Last session not after the lists {ls_}')
+            bg = await pg.evaluate("()=>getComputedStyle(document.querySelector('[data-testid=\"goal-tag\"]').parentElement).backgroundColor")
+            ok(bg in ('rgba(0, 0, 0, 0)', 'transparent'), f'{size} goal tag is coloured {bg}')
+            cnt = await pg.evaluate("()=>getComputedStyle(document.querySelector('[data-testid=\"groups-count\"]')).color")
+            ok(cnt == 'rgb(255, 255, 255)', f'{size} groups count colour {cnt}')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll with lists')
             # 13 slice 3B: banner ad, Last session, Pro ends card, Unfinished workout card
             await home(pg)

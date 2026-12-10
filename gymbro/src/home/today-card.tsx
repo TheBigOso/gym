@@ -1,6 +1,8 @@
 /**
- * The Today card at the top of Home (GYM-98, GYM-118, GYM-119, GYM-92).
+ * The Today card at the top of Home (GYM-98, GYM-118, GYM-119, GYM-92, GYM-254).
  * It shows the goal, then either "Build today's workout" with Start workout, or the workout in progress.
+ * It is Home's one main action, so its heading is the biggest line on Home. On a wide screen (`wide`) the
+ * words sit on the left and the buttons on the right. Orange is kept for what can be tapped.
  */
 
 import { StyleSheet, Text, View } from 'react-native';
@@ -14,7 +16,7 @@ import { setSession, useSession } from '@/state/session';
 
 import { comingSoonGroups, groupsWithoutPicks, joinGroups, pickedCount, planSummary } from './groups';
 
-export function TodayCard() {
+export function TodayCard({ wide = false }: { wide?: boolean }) {
   const session = useSession();
   const goTo = useGoTo();
   const message = session.todayMessage;
@@ -58,55 +60,65 @@ export function TodayCard() {
       </View>
 
       {session.unfinishedEarlier && !session.workoutInProgress ? (
-        <View style={styles.block} testID="unfinished-card">
-          <View style={styles.text}>
-            <Text accessibilityRole="header" style={type.heading}>
+        <View style={[styles.block, wide && styles.blockWide]} testID="unfinished-card">
+          <View style={[styles.text, wide && styles.textWide]}>
+            <Text accessibilityRole="header" style={type.hero}>
               Unfinished workout
             </Text>
-            <Text style={type.small}>A workout from an earlier day was never finished. Resume it, or finish it now.</Text>
+            <Text style={styles.sub}>A workout from an earlier day was never finished. Resume it, or finish it now.</Text>
           </View>
-          <Button
-            label="Resume workout"
-            variant="primary"
-            testID="unfinished-resume"
-            onPress={() => {
-              setSession({ unfinishedEarlier: false, workoutInProgress: true });
-              goTo(screens.workout.path);
-            }}
-          />
-          {/* Saving the checked sets is GYM-92. Here the workout just ends. */}
-          <Button
-            label="Finish it now"
-            variant="secondary"
-            testID="unfinished-finish"
-            onPress={() => setSession({ unfinishedEarlier: false, todayMessage: 'Workout finished.' })}
-          />
+          <View style={[styles.actions, wide && styles.actionsWide]}>
+            <Button
+              label="Resume workout"
+              variant="primary"
+              testID="unfinished-resume"
+              onPress={() => {
+                setSession({ unfinishedEarlier: false, workoutInProgress: true });
+                goTo(screens.workout.path);
+              }}
+            />
+            {/* Saving the checked sets is GYM-92. Here the workout just ends. */}
+            <Button
+              label="Finish it now"
+              variant="secondary"
+              testID="unfinished-finish"
+              onPress={() => setSession({ unfinishedEarlier: false, todayMessage: 'Workout finished.' })}
+            />
+          </View>
         </View>
       ) : session.workoutInProgress ? (
-        <View style={styles.block} testID="workout-in-progress">
-          <View style={styles.text}>
-            <Text accessibilityRole="header" style={type.heading}>
+        <View style={[styles.block, wide && styles.blockWide]} testID="workout-in-progress">
+          <View style={[styles.text, wide && styles.textWide]}>
+            <Text accessibilityRole="header" style={type.hero}>
               Workout in progress
             </Text>
-            <Text style={type.small}>
+            <Text style={styles.sub}>
               You have a workout going. The muscle groups you picked for it are already selected.
             </Text>
           </View>
-          <Button label="Resume workout" variant="primary" testID="resume-workout" onPress={() => goTo(screens.workout.path)} />
-          <Button label="Stop workout" variant="quiet" testID="stop-workout" style={styles.stop} onPress={stop} />
+          <View style={[styles.actions, wide && styles.actionsWide]}>
+            <Button label="Resume workout" variant="primary" testID="resume-workout" onPress={() => goTo(screens.workout.path)} />
+            <Button label="Stop workout" variant="quiet" testID="stop-workout" style={styles.stop} onPress={stop} />
+          </View>
         </View>
       ) : (
-        <View style={styles.block}>
-          <View style={styles.text}>
-            <Text accessibilityRole="header" style={type.heading}>
+        <View style={[styles.block, wide && !asking && styles.blockWide]}>
+          <View style={[styles.text, wide && !asking && styles.textWide]}>
+            <Text accessibilityRole="header" style={type.hero}>
               {picked > 0 ? 'Your workout today' : 'Build today’s workout'}
             </Text>
-            <Text style={type.small} testID="today-sub">
-              {picked > 0 ? planSummary(session.pickedToday) : 'Pick your muscle groups below to build today’s workout.'}
+            <Text style={styles.sub} testID="today-sub">
+              {picked > 0
+                ? planSummary(session.pickedToday)
+                : wide
+                  ? 'Pick your muscle groups to build today’s workout.'
+                  : 'Pick your muscle groups below to build today’s workout.'}
             </Text>
           </View>
           {picked > 0 && !asking ? (
-            <Button label="Start workout" variant="primary" testID="start-workout" onPress={start} />
+            <View style={[styles.actions, wide && styles.actionsWide]}>
+              <Button label="Start workout" variant="primary" testID="start-workout" onPress={start} />
+            </View>
           ) : null}
           {asking ? (
             <View accessibilityRole="alert" style={styles.ask} testID="add-exercises-ask">
@@ -145,33 +157,46 @@ export function TodayCard() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg + 4,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#6B3A12',
-    padding: spacing.lg,
-    gap: spacing.md,
+    borderColor: colors.line,
+    padding: spacing.xl,
+    gap: spacing.lg,
   },
   goalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  goalTag: { backgroundColor: colors.accent, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },
-  goalText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.onAccent },
-  block: { gap: spacing.md },
-  text: { gap: spacing.xs },
-  stop: { borderWidth: 1, borderColor: '#5A2A2A' },
+  // The goal is a fact, not a button, so it is white on black; Change beside it is the orange part.
+  goalTag: {
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    flexShrink: 1,
+  },
+  goalText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.text },
+  block: { gap: spacing.lg },
+  blockWide: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  text: { gap: spacing.sm },
+  textWide: { flex: 1, minWidth: 0 },
+  sub: { ...type.body, color: colors.textMuted },
+  actions: { gap: spacing.sm },
+  actionsWide: { width: 280, flexShrink: 0 },
+  stop: { borderWidth: 1, borderColor: colors.line },
   ask: {
     gap: spacing.sm,
-    padding: spacing.md,
+    padding: spacing.lg,
     borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.accent,
+    borderWidth: 1,
+    borderColor: colors.text,
     backgroundColor: colors.surfaceRaised,
   },
   message: {
     fontFamily: fonts.bodySemiBold,
-    fontSize: 14,
-    color: '#FFA35C',
-    backgroundColor: colors.accentSoft,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
   messageEmpty: { height: 0 },

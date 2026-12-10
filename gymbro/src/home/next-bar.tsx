@@ -1,6 +1,7 @@
 /**
  * The bar at the bottom of Home: how many muscle groups are picked, Clear, and Next (GYM-86, GYM-92).
  * With a workout in progress, Next asks whether to resume it or stop it first.
+ * Orange is kept for the buttons (GYM-254): the count and the frame are white and grey.
  */
 
 import { StyleSheet, Text, View } from 'react-native';
@@ -90,22 +91,22 @@ const styles = StyleSheet.create({
   bar: {
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg + 4,
-    backgroundColor: 'rgba(20,20,20,0.96)',
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceFloating,
     borderWidth: 1,
-    borderColor: 'rgba(255,122,26,0.55)',
+    borderColor: colors.line,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   counts: { flex: 1, minWidth: 0 },
-  count: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: '#FFA35C' },
+  count: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
   clear: { minWidth: 88, paddingHorizontal: spacing.md },
   ask: {
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.accent,
+    borderWidth: 1,
+    borderColor: colors.text,
     backgroundColor: colors.surfaceRaised,
   },
-  stop: { borderWidth: 1, borderColor: '#5A2A2A' },
+  stop: { borderWidth: 1, borderColor: colors.line },
 });
