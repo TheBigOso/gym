@@ -298,7 +298,7 @@ Nothing works without these.
 - [ ] GYM-22.1 `skill:expo-app` Create the Expo app (TypeScript, Expo Router) with web export enabled; record the stack choice in README
 - [ ] GYM-22.2 `skill:design` Design tokens from the mockups: colours (black, white, bright orange), Space Grotesk and Inter type scale, spacing, radii
 - [ ] GYM-22.3 `skill:expo-app` Responsive layout hook with phone, tablet and desktop breakpoints, plus two-pane layout primitive
-- [ ] GYM-22.4 `skill:devops` CI: EAS builds for iOS and Android plus a web build on every pull request
+- [ ] GYM-22.4 `skill:devops` CI: EAS builds for iOS and Android plus a web build on every pull request (EAS part drafted in GYM-245, 2026-12-09; done when its first builds pass)
 - [ ] GYM-22.5 `skill:qa` Device test matrix file and a Playwright smoke test on Chrome and Edge
 
 ---
@@ -5385,6 +5385,35 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-243.0 skill:3d-library: Change athlete.js, re-export and re-render the affected models (after the MVP).
 - [ ] GYM-243.1 skill:qa: Follow-up validation, run separately with fresh context.
 - [ ] GYM-243.2 Function review: go through each function review line and record the result.
+
+## GYM-245 Store builds: EAS profiles, app ids, permission wording, dev client
+**Layer:** 0 (Foundation)
+**Skills:** `skill:devops`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- Asked for on 2026-12-09 as item 8 of the MVP next ten (Steve, 2026-12-09): store builds with EAS profiles, app ids, permissions and a development client. This finishes GYM-22.4 (CI: EAS builds for iOS and Android).
+- `gymbro/eas.json` has three build profiles. development (internal, development client, test flag on, server switch off), preview (internal, test flag on, server switch off, Android APK) and production (store, server switch on, models from storage, no test flag, build numbers counted up by EAS). Each profile loads the EAS environment of the same name, where the Supabase address, the publishable key and the api address live. No secret is ever in a committed file.
+- `gymbro/app.json` gets the app name, the iOS bundleIdentifier and the Android package as clearly marked PLACEHOLDER values until Ryan chooses the name. Version 1.0.0, iOS build 1, Android version code 1 (they seed EAS, which keeps the numbers from then on). iPad support is on.
+- Permission reasons in plain words for the camera, photos and contacts (iOS shows them in its permission box). Android asks only for the camera, contacts and notifications; the broad photo and storage permissions are blocked (the system photo picker needs none). Notifications have no custom system wording on either phone, so the app's own ask before the system box carries the reason.
+- A guard (`gymbro/build-tools/check-store-config.js`, run by EAS before every build) refuses a production build while any PLACEHOLDER is left, if the test flag is set, or if the Supabase address, key or api address are missing. It refuses a development build until expo-dev-client is installed.
+- `.easignore` at the repository root uploads only gymbro/ to EAS (the repository is about 4.7 GB, the app about 78 MB).
+- A GitHub workflow (`.github/workflows/eas-build.yml`) checks the store config on every pull request that touches gymbro/, and queues EAS builds only when the repository has an EXPO_TOKEN secret (skips with a note otherwise): an Android preview build on pull requests, any profile and platform by hand.
+- expo-dev-client is not approved yet. When Ryan approves it, install it with `npx expo install expo-dev-client` in gymbro/; nothing else changes (the development profile already asks for it).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- The guard passes on the committed config and fails, with a plain message, for each broken rule: test flag in production, server switch off in production, a missing permission reason, a PLACEHOLDER in a production build, a changed slug or project id.
+- The workflow skips the build job with a notice when there is no EXPO_TOKEN, and queues a build when there is one.
+- A preview build installs on Ryan's Pixel and behaves like today's test builds; a production build talks to the server and downloads models from storage.
+- Each permission box shows the plain words on an iPhone and the Android permission list holds only camera, contacts and notifications.
+**Function review** (each is checked before release, per GYM-80)
+- A production build carries no test code (release-check.sh --native), the chosen name and ids, and the production server settings.
+**Acceptance**
+- [ ] Preview and production builds come out of EAS for Android and iOS. Right?
+- [ ] The app name and ids are Ryan's choice, not the placeholders, before any store upload.
+- [ ] Nothing in this ticket ships to production until GYM-245.1 has passed.
+**Skill tasks**
+- [x] GYM-245.0 skill:devops: Draft the EAS profiles, app ids, permission wording, the guard and the workflow. Drafted on branch mvp8-store-builds (`docs/changes/GYM-245-store-builds.md`); the name, accounts and expo-dev-client wait on Ryan.
+- [ ] GYM-245.1 skill:qa: Follow-up validation, run separately with fresh context, including a preview build on Ryan's Pixel.
+- [ ] GYM-245.2 Function review: go through each function review line and record the result.
 
 ---
 

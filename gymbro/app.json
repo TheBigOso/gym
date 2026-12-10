@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "gymbro",
+    "name": "PLACEHOLDER App Name",
     "slug": "gymbro",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,16 +8,40 @@
     "scheme": "gymbro",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.placeholder.appname",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Lets you take a progress photo or a profile picture. Photos stay private unless you choose to share them.",
+        "NSPhotoLibraryUsageDescription": "Lets you pick a progress photo or a profile picture from your photos. Only the photo you pick is used.",
+        "NSPhotoLibraryAddUsageDescription": "Lets you save a progress photo to your photos when you ask to.",
+        "NSContactsUsageDescription": "Lets you find friends who already use the app. Your contacts are scrambled on your phone first, and your contact list is never uploaded or kept.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.placeholder.appname",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_CONTACTS",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "server",

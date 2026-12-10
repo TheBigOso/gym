@@ -1,0 +1,29 @@
+# What EAS Build uploads (GYM-245). EAS reads this file only from the root of the Git repository, and when it exists
+# EAS uses it instead of .gitignore. The repository is about 4.7 GB (mostly exports/), but the app only needs gymbro/,
+# so everything else is left out of the upload.
+/*
+!/gymbro/
+!/.easignore
+
+# Same as gymbro/.gitignore: never upload these.
+gymbro/node_modules/
+gymbro/.expo/
+gymbro/dist/
+gymbro/web-build/
+gymbro/expo-env.d.ts
+gymbro/.kotlin/
+gymbro/ios/
+gymbro/android/
+gymbro/**/*.jks
+gymbro/**/*.p8
+gymbro/**/*.p12
+gymbro/**/*.key
+gymbro/**/*.pem
+gymbro/**/*.mobileprovision
+gymbro/.env
+gymbro/.env*.local
+gymbro/google-service-account*.json
+gymbro/.metro-health-check*
+gymbro/**/*.tsbuildinfo
+gymbro/.claude/
+gymbro/.vscode/

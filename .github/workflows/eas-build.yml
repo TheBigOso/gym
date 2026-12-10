@@ -1,0 +1,103 @@
+# Store builds with EAS (GYM-245, finishes GYM-22.4).
+#
+# Always (free, no Expo account needed): checks app.json and eas.json with build-tools/check-store-config.js and prints
+# the resolved app config, so a broken store setting fails the pull request early.
+# EAS builds run only when the repository has an EXPO_TOKEN secret. Without it the build job is skipped with a note,
+# so this workflow never fails just because the Expo account is not hooked up yet.
+#
+# Pull requests that touch gymbro/: an Android preview build (test flag on, server switch off). iOS is left out of pull
+# requests until the Apple Developer account exists (an iOS build needs signing). Each build uses EAS build minutes.
+# Run workflow by hand (Actions tab): pick the profile and the platform. production also runs the production guard,
+# which refuses the PLACEHOLDER app name and ids.
+# Builds are queued with --no-wait, so GitHub minutes are not spent waiting; follow them on expo.dev.
+name: EAS build
+on:
+  pull_request:
+    paths:
+      - 'gymbro/**'
+      - '.easignore'
+      - '.github/workflows/eas-build.yml'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile (development needs expo-dev-client, not installed yet)
+        type: choice
+        options: [preview, production, development]
+        default: preview
+      platform:
+        description: Platform
+        type: choice
+        options: [android, ios, all]
+        default: android
+concurrency:
+  group: eas-build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: gymbro
+    outputs:
+      has_token: ${{ steps.token.outputs.has_token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            gymbro
+            .easignore
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gymbro/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Store config checks
+        run: node build-tools/check-store-config.js
+      - name: Production guard (report only on pull requests)
+        run: node build-tools/check-store-config.js --profile production || echo "::notice::Production builds stay blocked until the app name and ids are chosen (see docs/changes/GYM-245-store-builds.md)"
+      - name: Resolved app config
+        run: npx expo config --type public > /dev/null && echo "app config resolves"
+      - id: token
+        name: Is the Expo account hooked up?
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No EXPO_TOKEN secret, so EAS builds are skipped. Add one under Settings, Secrets and variables, Actions."
+          fi
+
+  build:
+    needs: config
+    if: needs.config.outputs.has_token == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: gymbro
+    env:
+      PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || 'preview' }}
+      PLATFORM: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'android' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gymbro/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --no-audit --no-fund
+      - name: Guard for this profile
+        run: node build-tools/check-store-config.js --profile "$PROFILE"
+      - name: Queue the EAS build
+        run: eas build --profile "$PROFILE" --platform "$PLATFORM" --non-interactive --no-wait

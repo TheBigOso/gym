@@ -49,7 +49,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "check:store": "node build-tools/check-store-config.js",
+    "eas-build-pre-install": "node build-tools/check-store-config.js"
   },
   "private": true
 }
