@@ -7400,6 +7400,13 @@ Ideas for later; explore before committing.
 | GYM-258 and GYM-259 | Coming back to an unfinished workout | `docs/research/backend/unfinished-workout.md` |
 | GYM-260 | Developer and admin roles, working Developer panel | `docs/research/backend/roles-and-admin.md` |
 | GYM-262 | Paying on a computer, and plan and payment history on the profile | `docs/research/backend/web-payments.md` |
+| GYM-264 | Production database, separate from the test one | `docs/research/backend/production-database.md` |
+| GYM-265 | Email service for sign-up, reset and notice emails | `docs/research/backend/email-service.md` |
+| GYM-266 | 3D model storage and upload | `docs/research/backend/model-storage.md` |
+| GYM-267 | Sign in with Apple, Google and Facebook | `docs/research/backend/social-sign-in.md` |
+| GYM-268 | Push notification keys and sending | `docs/research/backend/push-notifications.md` |
+| GYM-269 | Backups, error tracking and monitoring | `docs/research/backend/backups-monitoring.md` |
+| GYM-270 | Abuse limits and photo checks | `docs/research/backend/abuse-and-photos.md` |
 | GYM-246 | Launching the service and switching the server on | `docs/research/backend/go-live.md` (the runbook already exists; add the research and sign-off) |
 
 **The rule for every ticket in the group**
@@ -7417,7 +7424,7 @@ Ideas for later; explore before committing.
 - [ ] `docs/decisions.md` records each decision with its date.
 
 **Tasks**
-- [ ] GYM-261.1 `skill:research` Write the six research documents (one helper per topic, in parallel)
+- [ ] GYM-261.1 `skill:research` Write the research documents, one per row of the table (one helper per topic, in parallel)
 - [ ] GYM-261.2 Ryan reviews and signs off each document
 - [ ] GYM-261.3 `skill:qa` Before each merge, check the sign-off is there
 
@@ -7465,8 +7472,168 @@ Ideas for later; explore before committing.
 - The release gate (GYM-80.1) counts these tickets as not ready until their validation file shows every check passed.
 
 **Tasks**
-- [ ] GYM-263.1 `skill:qa` Validation file for each back end ticket (GYM-256, 257, 258, 260, 262, 246)
+- [ ] GYM-263.1 `skill:qa` Validation file for each back end ticket (GYM-256, 257, 258, 260, 262, 264 to 270, 246)
 - [ ] GYM-263.2 `skill:qa` Validation file for each flow and design ticket (GYM-248 to GYM-255)
 - [ ] GYM-263.3 `skill:qa` The whole-path story on phone, tablet and web
 - [ ] GYM-263.4 `skill:qa` Security tests
 - [ ] GYM-263.5 Ryan tries the whole path on his Pixel and approves
+
+## GYM-264 Production database, separate from the test one
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- A second, paid Supabase project for real users, apart from `gymbro-dev`, so testing never touches real people's data.
+- All migrations pushed to it in order, the exercise catalog loaded, sign-in keys and two-factor set up, redirect addresses set.
+- Research covers: plan and cost, region, how test and production stay apart, how changes move from test to production safely, who holds the passwords (Ryan types them; never in files).
+- The runbook `docs/runbooks/go-live.md` (GYM-246, branch mvp9-go-live) already has the steps; the research checks and completes it.
+- Research document: `docs/research/backend/production-database.md`.
+
+**Tasks**
+- [ ] GYM-264.1 `skill:research` Research document and recommendation
+- [ ] GYM-264.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-264.3 `skill:backend` Build to the signed document
+- [ ] GYM-264.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-265 Email service for sign-up, reset and notice emails
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- Today sign-up and password reset emails use Supabase's built-in sender, which has a low hourly limit (Ryan hit it on 2026-12-08).
+- Connect an email service (Resend is planned) with Ryan's own domain so emails arrive, do not land in spam, and are not rate limited.
+- Research covers: service choice and cost, the domain records needed, wording and look of each email, limits, what happens when an email bounces.
+- Needs Ryan: the domain and an account. Keys go in the server settings, never in the app.
+- Research document: `docs/research/backend/email-service.md`.
+
+**Tasks**
+- [ ] GYM-265.1 `skill:research` Research document and recommendation
+- [ ] GYM-265.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-265.3 `skill:backend` Build to the signed document
+- [ ] GYM-265.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-266 3D model storage and upload
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The exercise models live in Supabase Storage and the app downloads and saves them (GYM-241). Still to do: push migration 10700 (the bucket), upload the 250 models with `upload-models.ps1` (dry run first), and plan the rest of the 2,871.
+- Research covers: storage and download cost as users grow, a CDN in front, how a fixed model reaches phones without an app update, size limits, what the app shows when a model is missing.
+- Research document: `docs/research/backend/model-storage.md`.
+
+**Tasks**
+- [ ] GYM-266.1 `skill:research` Research document and recommendation
+- [ ] GYM-266.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-266.3 `skill:backend` Build to the signed document
+- [ ] GYM-266.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-267 Sign in with Apple, Google and Facebook
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The Sign in screen has the three buttons (wire diagram screen 1), but nothing is set up behind them.
+- Research covers: what each provider needs (developer accounts, app ids, review rules; Apple requires Sign in with Apple when other social sign-ins are offered), how they work in Expo and on the web, linking a social sign-in to an existing email account, and what happens when the same email arrives from two providers.
+- Needs Ryan: Apple Developer, Google and Facebook developer accounts.
+- Research document: `docs/research/backend/social-sign-in.md`.
+
+**Tasks**
+- [ ] GYM-267.1 `skill:research` Research document and recommendation
+- [ ] GYM-267.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-267.3 `skill:backend` Build to the signed document
+- [ ] GYM-267.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-268 Push notification keys and sending
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The code is drafted behind a flag (GYM-244, branch mvp7-push), with migration 10800 not pushed. It needs the expo-notifications package approved, the Apple and Google push keys, and a development build.
+- Research covers: the keys and where they are kept, which notices are sent and when, quiet hours, how a person turns each notice off, cost and limits.
+- Research document: `docs/research/backend/push-notifications.md`.
+
+**Tasks**
+- [ ] GYM-268.1 `skill:research` Research document and recommendation
+- [ ] GYM-268.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-268.3 `skill:backend` Build to the signed document
+- [ ] GYM-268.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-269 Backups, error tracking and monitoring
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- So Ryan knows when something breaks, and nothing is lost if it does.
+- Research covers: database backups and how to restore one (and a restore drill), error tracking for the app and the service (which tool, what it costs, no personal data in error reports), uptime checks and alerts to Ryan's phone, logs and how long they are kept, a simple status view.
+- Research document: `docs/research/backend/backups-monitoring.md`.
+
+**Tasks**
+- [ ] GYM-269.1 `skill:research` Research document and recommendation
+- [ ] GYM-269.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-269.3 `skill:backend` Build to the signed document
+- [ ] GYM-269.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-270 Abuse limits and photo checks
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- Limits so one person or a bot cannot flood sign-up, comments, suggestions, friend requests or the AI coach.
+- Checks on uploaded photos and videos (profile pictures, progress photos, form videos): size and type limits, private by default, and screening for content that is not allowed before anything is shown to other people.
+- Research covers: rate limit rules per feature, which screening service to use and its cost, what the law requires for user uploads, how reports reach Ryan (ties to the comment report rules already in CLAUDE.md).
+- Research document: `docs/research/backend/abuse-and-photos.md`.
+
+**Tasks**
+- [ ] GYM-270.1 `skill:research` Research document and recommendation
+- [ ] GYM-270.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-270.3 `skill:backend` Build to the signed document
+- [ ] GYM-270.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-271 Rework the wire diagram to include the back end and everything from 2026-12-09
+
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "You're going to have to rework the wire diagram and include all this wire diagram stuff."
+- The wire diagram (`design-source/wire-diagram/data.json` and `index.html`) shows the 18 screens and their controls, with ticket copies as of 2026-12-06. It does not show the back end at all, and it is missing every ticket after GYM-198.
+- What to add:
+  - A back end layer in the diagram: the database, sign-in, the Rust service, storage, email, payments, push, roles, backups and monitoring. Each part shows its ticket, whether it is built, launched and switched on, and which screens depend on it.
+  - For every control on every screen, what it needs from the back end (for example "needs sign-in", "needs the service", "works offline from the phone").
+  - The new behavior from this session: session restore at sign in (GYM-256), saved on the phone (GYM-257), the unfinished workout question on Home (GYM-258), roles on the Developer panel (GYM-260), the plan and payments part of Profile and the web billing page (GYM-262), and the back end tickets GYM-264 to GYM-270.
+  - The flow and design batch: the new screens 4b Saved workout detail and 4c Edit saved workout (GYM-249), Coach and Stats as sheets (GYM-251), the finish path (GYM-253), the menu (GYM-252), Back targets (GYM-248), Home order (GYM-254), the pinned logger bar (GYM-250).
+  - Ticket copies refreshed through the newest ticket, and the stamp updated.
+- Keep the rules in `docs/handoff/WIRE-DIAGRAM-GUIDE.md`: every control carries a ticket, 0 controls without a ticket, plain words.
+- Use parallel helpers: one per screen plus one for the back end layer, then a fresh checker sweep, as was done on 2026-12-05.
+- Ryan reviews and approves the reworked diagram before more building starts from it.
+
+**Acceptance checks**
+- [ ] The viewer shows a back end layer, and each part links to its ticket and to the screens that use it.
+- [ ] Every ticket from GYM-199 up appears where it belongs; 0 controls without a ticket; 0 pointing at a missing ticket.
+- [ ] Ryan has approved it.
+
+**Tasks**
+- [ ] GYM-271.1 Add the back end layer and the "needs" field to `data.json` and the viewer
+- [ ] GYM-271.2 Add the new screens, controls and tickets from this session
+- [ ] GYM-271.3 `skill:qa` Fresh checker sweep of every control
+- [ ] GYM-271.4 Ryan's review and Approve
