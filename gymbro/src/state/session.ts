@@ -72,6 +72,8 @@ export type Session = {
    * Sign in and the ad left out). The shell keeps it; the back button goes to the one before the last,
    * and to the screen's fixed back place only when there is none (a fresh load).
    */
+  /** True once the person has opened the AI coach screen; clears the Menu's "New" tag (GYM-186). */
+  coachOpened: boolean;
   trail: string[];
 };
 
@@ -123,6 +125,7 @@ function startingSession(): Session {
     pickStep: 'groups',
     proEndsInDays: null,
     lastScreen: '',
+    coachOpened: false,
     trail: [],
   };
   if (fromServer) {

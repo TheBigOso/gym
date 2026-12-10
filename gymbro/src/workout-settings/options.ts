@@ -64,10 +64,10 @@ export function goalFromInline(text: string): GoalKey | undefined {
 
 /**
  * How many sets and reps a style puts into today's standard (GYM-183).
- * Today's standard holds one reps number, so a pyramid gives its first set's reps
- * until the standard can hold reps for each set (asked of the integrator).
+ * Pyramid styles also pass repsPerSet so each set gets its own rep target (10, 8, 6, 4, 2 or 2, 4, 6, 8, 10).
  */
-export function standardFor(key: StyleKey): { standardSets: number; standardReps: number } {
+export function standardFor(key: StyleKey): { standardSets: number; standardReps: number; standardRepsPerSet?: number[] } {
   const reps = styleFor(key).repsPerSet;
-  return { standardSets: reps.length, standardReps: reps[0] };
+  const varies = reps.some((r) => r !== reps[0]);
+  return { standardSets: reps.length, standardReps: reps[0], standardRepsPerSet: varies ? [...reps] : undefined };
 }
