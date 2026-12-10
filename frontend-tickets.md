@@ -7262,3 +7262,46 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+## GYM-256 Signing in brings back everything you did before
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`, `skill:backend`
+
+- Asked for by Ryan on 2026-12-09: "I make an account, I log into the app. My session should be pretty much live. It should pull up what I had done previously."
+- What it does: when a person signs in, on any phone or the web, the app loads their own data from the server and shows it straight away: past workouts and logged sets, saved workouts, favorites, stats, profile, workout settings, and a workout in progress (with Resume).
+- The person stays signed in between opens until they sign out. Opening the app again does not ask for the password.
+- Needs the server switched on: the Rust service launched and `EXPO_PUBLIC_USE_SERVER=1` (see GYM-246). Today the switch is off and the app runs on stand-in data.
+- While loading, screens show a loading state, not empty boxes. If the server cannot be reached, the app shows what is saved on the phone (GYM-257) and says it is offline.
+
+**Acceptance checks**
+- [ ] Sign in on a second device and see the same history, saved workouts, favorites and settings.
+- [ ] Close and reopen the app: still signed in, data shown without typing a password.
+- [ ] A workout in progress on one device shows Resume after signing in on another.
+- [ ] Sign out clears that person's data from the screen; signing in as someone else never shows the first person's data.
+
+**Tasks**
+- [ ] GYM-256.1 `skill:backend` Launch the service and turn the server switch on for test builds
+- [ ] GYM-256.2 `skill:expo-app` Load every store from the server at sign in and at app open, with loading states
+- [ ] GYM-256.3 `skill:qa` Two-device check on phone and web
+
+## GYM-257 Everything you do is saved on the phone
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "we should save what I've done previously on the phone."
+- What it does: every set logged, workout built or saved, favorite and setting is written to the phone the moment it happens, so nothing is lost if the app closes, the phone restarts or there is no signal.
+- The app opens from what is saved on the phone first, so it is fast and works with no connection, then catches up with the server.
+- Anything done offline is sent to the server when the connection is back, once only, with no duplicates (as CLAUDE.md already decides for logging).
+- Saved data is kept per account. Sign out removes it from the phone (already the rule in `src/auth/server.ts`).
+
+**Acceptance checks**
+- [ ] Log sets, force close the app, reopen: the sets and the workout in progress are there.
+- [ ] In airplane mode, log a workout; turn the connection on: it reaches the server once.
+- [ ] After sign out, nothing from that account is left on the phone.
+
+**Tasks**
+- [ ] GYM-257.1 `skill:expo-app` Audit every store: written to the phone on each change, read at app open
+- [ ] GYM-257.2 `skill:expo-app` Offline queue sends once when back online
+- [ ] GYM-257.3 `skill:qa` Force close, restart and airplane mode checks on the Pixel

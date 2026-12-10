@@ -130,3 +130,7 @@ PR bodies end with a line crediting the AI tool; commits start with the ticket i
 ## 8. On GitHub
 
 Ryan asked for everything to be put on git. Every branch in part 4 is pushed to `TheBigOso/gym` under its own name (`flow-back`, `mvp1-muscle-highlight` and so on; run `git fetch origin` and `git branch -r`). These documents are on branch `handoff-2026-12-09` in `docs/handoff/`. Nothing was merged into main. The bundle in `_handoff` is a second copy of the same work.
+
+## 9. Added 2026-12-09 (late): back end and sessions
+
+Ryan learned the back end is not switched on: the database is live and the Rust service is written and tested, but it was never launched, and the app's server switch is off, so the app runs on stand-in data. He asked for two tickets, written on this branch at the end of `frontend-tickets.md`: GYM-256 (signing in brings back everything you did before) and GYM-257 (everything you do is saved on the phone). He treats these as important.
