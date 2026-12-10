@@ -5364,6 +5364,28 @@ Second goal: a reason to come back every session. Accounts, routines, logging, s
 - [ ] GYM-242.1 skill:qa: Follow-up validation, run separately with fresh context.
 - [ ] GYM-242.2 Function review: go through each function review line and record the result.
 
+## GYM-243 Thumbs and fists close fully on held bars, dumbbells and handles (after the MVP)
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:3d-library`, `skill:3d-player`, `skill:qa`
+**Storyboard step:** 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-09: "I want us to do that. Yes. But I don't want us to do that right now. That shouldn't be our focus. Our focus should be delivering an MVP to what we've agreed upon. So everything that's a ticket that builds the app is what we should be focusing on. And I want you to make a ticket of that for me." So this ticket waits until the MVP tickets are done.
+- Today `src/athlete.js` wraps the thumb only on a hand planted on a fixed bar (GYM-239 grip fix). On held bars, dumbbells and handles the thumb sticks up and the fist is loose (FIST). Seen in the top 250 review on the JM press, skull crusher bottom, wrist curl, reverse wrist curl, jab-crosses, cable low fly, wood chopper, lateral raise and curl machines, pendulum squat and the barbell front rack (docs/reviews/top250/, docs/changes/GYM-242-top250-review.md).
+- Change the thumb wrap and fist closing in `src/athlete.js` for every gripping hand (held or planted), keep open hands (push-up, plank, flat palms) byte-identical, then re-export every affected model (about 2,000) with the full 20-helper batch process, and re-render stills.
+- Ryan's OK on the shared file change is part of this ticket.
+- Library follow-ups found in the same review, done in the same batch: the 16 other dip exercises still on the old open-hand dipHands; the `kind: 'mat'` prop that never reaches any glb; the other standing T-bar rows on the old machine; the other pull-up bar models exported before the grip fix; RACK_FRONT for the other kettlebell and jerk racks; the cable low fly split stance (shared b5-cablepush family); the Smith incline triceps activation; the pendulum squat footplate tilt (ankle limit).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Before and after hand close-ups for a sample in every family; open-hand exercises compared byte for byte; library validate passes for all models.
+**Function review** (each is checked before release, per GYM-80)
+- Every gripping hand in the top 250 closes with the thumb wrapped; no open hand changes.
+**Acceptance**
+- [ ] Thumbs wrap and fists close on held bars, dumbbells and handles across the library. Right?
+- [ ] Nothing in this ticket ships to production until GYM-243.1 has passed.
+**Skill tasks**
+- [ ] GYM-243.0 skill:3d-library: Change athlete.js, re-export and re-render the affected models (after the MVP).
+- [ ] GYM-243.1 skill:qa: Follow-up validation, run separately with fresh context.
+- [ ] GYM-243.2 Function review: go through each function review line and record the result.
+
 ---
 
 # Layer 3: Quality loop
