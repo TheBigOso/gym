@@ -7623,6 +7623,11 @@ Ideas for later; explore before committing.
   - The new behavior from this session: session restore at sign in (GYM-256), saved on the phone (GYM-257), the unfinished workout question on Home (GYM-258), roles on the Developer panel (GYM-260), the plan and payments part of Profile and the web billing page (GYM-262), and the back end tickets GYM-264 to GYM-270.
   - The flow and design batch: the new screens 4b Saved workout detail and 4c Edit saved workout (GYM-249), Coach and Stats as sheets (GYM-251), the finish path (GYM-253), the menu (GYM-252), Back targets (GYM-248), Home order (GYM-254), the pinned logger bar (GYM-250).
   - Ticket copies refreshed through the newest ticket, and the stamp updated.
+- Order of work (Ryan, 2026-12-09: "first make sure which tickets have been completed and make sure they're all checked off, then review all the tickets and make sure they're all attached to the wire diagram, and add the back end list, so the stuff that's checked off and the stuff that is new is on there for me to review"):
+  1. Completed check: for every ticket, a checker confirms against the code on main (and the check scripts) what is really built, then ticks the boxes in `frontend-tickets.md`. Unfinished branch work is not ticked.
+  2. Coverage: every ticket is attached to the diagram somewhere: a control on a screen, the back end layer, or a "process and tools" lane for tickets that are not a feature. Start from `docs/handoff/TICKET-COVERAGE.md` (first pass by script, lists the tickets not on the diagram).
+  3. Back end layer: add GYM-256 to GYM-270 and GYM-246 as described above.
+  4. Show status on the diagram: each ticket tag and control shows done (checked off), in progress, or new, with filters for "done" and "new since 2026-12-06", so Ryan can review exactly what is finished and what was added.
 - Keep the rules in `docs/handoff/WIRE-DIAGRAM-GUIDE.md`: every control carries a ticket, 0 controls without a ticket, plain words.
 - Use parallel helpers: one per screen plus one for the back end layer, then a fresh checker sweep, as was done on 2026-12-05.
 - Ryan reviews and approves the reworked diagram before more building starts from it.
