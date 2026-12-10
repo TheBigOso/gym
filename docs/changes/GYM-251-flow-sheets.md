@@ -22,12 +22,15 @@ Branch `flow-sheets`, from origin/main f03d88f. Asked for by Ryan on 2026-12-09 
 - frontend-tickets.md: new section GYM-251 at the end.
 
 ## Checks
-See the bottom of this note.
+- tsc and eslint: clean. check-sync.py 3 --bundle on a fresh switch-off export: 699 checks, 0 failed.
+- check-flow-sheets.py phone, tablet, desktop (commit e596531): every sheet check passed (67, 63, 63 checks). The only failures were 4 per size in its own "outside a workout" step, a test setup bug (a reload lost the picks). That step is rewritten in the WIP commit but has not been re-run.
+- Not run (stopped by the handover): the re-run of check-flow-sheets.py, check-workout.py, check-joining.py, check-stats.py and check-coach.py (the first two were edited to expect the sheet), check-shell.py and release-check.sh.
 
 ## Proof
-docs/changes/GYM-251-flow-sheets/before/ (Ask the coach left the workout for /ai-coach) and after/ (sheet open and the page after Close), at 390x844, 820x1180 and 1440x900.
+docs/changes/GYM-251-flow-sheets/before/ (Ask the coach left the workout for /ai-coach; no Stats before shot was captured) and after/ (sheet open and the page after Close), at 390x844, 820x1180 and 1440x900.
 
 ## Left, and for Ryan
+- Left for the next builder: run the checks listed as not run above and fix anything they find.
 - GYM-130 says a pop-up on tablet and desktop is centered. This item allowed a side sheet, so Coach and Stats use a right side sheet there (the set stays visible at the left, dimmed). Ryan: keep the side sheet, or centre it like the other sheets?
 - Only the two Exercise page buttons open the sheet. The bottom bar AI coach button and the menu lines still go to the full screens during a workout (they are navigation, and the Resume bar brings the person back). Ryan: should those open the sheet too while on the Exercise page?
 - Tapping the dimmed area beside the side sheet does nothing, as GYM-130's open point drafts.
