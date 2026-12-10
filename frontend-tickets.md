@@ -7262,3 +7262,29 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-252 Menu: the same menu on phone, tablet and computer
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 13 Menu, the tablet rail and the computer side menu
+**Build**
+- Asked for by Ryan on 2026-12-09: "the app flow should be number one and app design should be number one." He picked this item from the ranked flow and design list (docs/reviews/2026-11-30-flow-review.md, finding 5 and the coder's notes): the three-bar Menu (phone), the tablet Menu and the computer side menu offer the same places in the same order.
+- Order, from GYM-188, GYM-190 and GYM-02: identity header, Go Pro (or the plan line), Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends, Stats, Settings, Privacy, Developer panel (developers only), Sign out. The computer side menu used to leave out the AI coach line because AI coach is also a main button; it now lists every line, as GYM-02 says ("the computer side menu lists the same lines in the same order"). The five main buttons stay in the bottom bar (phone), the rail (tablet) and under Go Pro in the side menu (computer).
+- Stats: on the computer it is a side menu line; on tablet it is in the Menu opened from the rail's menu button. GYM-95 fixes the rail as the five main buttons, the menu button and the profile button, so Stats is not added to the rail itself.
+- Settings and Privacy: GYM-95 decided both live in Profile. Settings now opens Profile at its Settings card, and Privacy at its privacy part ("What friends can see"), instead of Settings opening the top of Profile. Help and Safety have no menu line in any ticket, so none is added (the flow review's doctor note is open for Ryan).
+- One lit row: exactly one control is lit for the screen showing. On the computer a screen in one of the five main places lights its main button and no menu line (Social used to light Social and Friends); other screens light their own line. In the phone and tablet Menu the line for the screen under the Menu is lit; Home and Leaderboard have no menu line, so none is.
+- Every line is at least 44 px tall at all three sizes.
+- One list in src/shell/routes.ts is drawn by all three, and one rule (activeNavKey) picks the lit row.
+**Testing**
+- scripts/check-menu.py opens the menu at phone (390x844), tablet (820x1180) and computer (1440x900), reads the lines in the order drawn, taps every line and records where it lands, and compares the three: same lines, same words, same order, same places. It also checks the lit row on 12 screens, the 44 px heights, Stats, and that Settings and Privacy open at their parts.
+**Acceptance**
+- [ ] The phone Menu, the tablet Menu and the computer side menu list the same lines in the same order and each line goes to the same place.
+- [ ] Stats is reachable on tablet and computer; Settings and Privacy open their own parts of Profile.
+- [ ] Exactly one row is lit for the screen showing; every line is at least 44 px tall.
+- [ ] It holds on phone, tablet and web.
+**Skill tasks**
+- [x] GYM-252.1 `skill:expo-app` One menu list and one lit-row rule for all three sizes; Settings opens the Settings part of Profile.
+- [x] GYM-252.2 `skill:qa` scripts/check-menu.py comparing the three menus; proof pictures at three sizes with the menu open.
+- [ ] GYM-252.3 `skill:qa` Follow-up validation, separate run: open the menu 10 times at each size and confirm the order, places and lit row.
