@@ -326,6 +326,43 @@ async def run(size, reps):
                 top = await pg.evaluate(f"""()=>{{const e=document.querySelector('{ROOT} [data-testid="{tid}"]');if(!e)return null;const r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}}""")
                 ok(top, f'{size} jump {key} did not bring {tid} into view')
 
+            # 12b GYM-250: chips in the GYM-48 order and pinned under the title; the logger stays in view
+            chip_order = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="jump-"][role=button]')].map(e=>e.dataset.testid.slice(5))""")
+            ok(chip_order == ['sets', 'how', 'videos', 'why', 'comments', 'stats', 'related'], f'{size} chip order {chip_order}')
+            await tap(pg, 'strip-next')
+            async def to_bottom():
+                await pg.evaluate("""()=>{const c=document.querySelector('[data-testid="screen-5"] [data-testid="comments"]');let n=c;while(n&&!(n.scrollHeight>n.clientHeight+4&&['auto','scroll'].includes(getComputedStyle(n).overflowY)))n=n.parentElement;if(n)n.scrollTop=n.scrollHeight}""")
+                await pg.wait_for_timeout(700)
+            async def in_view(tid):
+                return await pg.evaluate(f"""()=>{{const e=[...document.querySelectorAll('{ROOT} [data-testid="{tid}"]')].find(n=>n.getBoundingClientRect().height>0);if(!e)return false;const r=e.getBoundingClientRect();return r.top<innerHeight-10&&r.bottom>10}}""")
+            await to_bottom()
+            ok(await in_view('comments'), f'{size} could not scroll to the comments')
+            chips_top = await pg.evaluate(f"""()=>{{const e=document.querySelector('{ROOT} [data-testid="jump-chips"]');return e?e.getBoundingClientRect().top:-1}}""")
+            ok(0 <= chips_top < 200, f'{size} chips not pinned under the title after scrolling: top {chips_top}')
+            if size in ('phone', 'narrow'):
+                ok(await shown(pg, 'logbar', 1500), f'{size} no pinned logger with the sets out of view')
+                bar_clear = await pg.evaluate("""()=>{const v=e=>[...document.querySelectorAll('[data-testid="'+e+'"]')].find(n=>n.getBoundingClientRect().height>0);const r=v('logbar'),b=v('bottom-bar'),f=v('finish-workout');if(!r)return false;const rb=r.getBoundingClientRect();if(b&&rb.bottom>b.getBoundingClientRect().top+1)return false;if(f&&f.getBoundingClientRect().bottom>rb.top+1)return false;return rb.bottom<=innerHeight+1}""")
+                ok(bar_clear, f'{size} pinned logger overlaps the bottom bar or the floating Finish')
+                ok((await text(pg, 'logbar-set-name') or '').startswith('Set 1 of'), f'{size} logger set {await text(pg, "logbar-set-name")!r}')
+                ok(await shown(pg, 'logbar-next'), f'{size} no Next in the pinned logger')
+                was = await checked_count(pg)
+                await tap(pg, 'logbar-log')
+                ok(await checked_count(pg) == was + 1 and (await text(pg, 'logbar-set-name') or '').startswith('Set 2 of'), f'{size} Log set did not check the set off: {await text(pg, "logbar-set-name")!r}')
+                await tap(pg, 'logbar-set'); await pg.wait_for_timeout(800)
+                ok(await shown(pg, 'set-editor-2', 800) and await in_view('set-editor-2'), f'{size} the set line did not open set 2 in view')
+                ok(not await shown(pg, 'logbar', 300), f'{size} pinned logger still shows with the sets in view')
+                await to_bottom()
+                await tap(pg, 'logbar-next')
+                ok(await text(pg, 'strip-count') == 'Exercise 3 of 3', f'{size} logger Next: {await text(pg, "strip-count")!r}')
+                await tap(pg, 'strip-previous')
+            else:
+                ok(not await shown(pg, 'logbar', 300), f'{size} pinned logger on a wide screen')
+                ok(await shown(pg, 'logger-column') and await in_view('sets-card'), f'{size} logger not in view in its side column while the page is scrolled')
+                await tap(pg, 'jump-sets'); await pg.wait_for_timeout(600)
+                ok(await in_view('sets-card') and await in_view('comments'), f'{size} Log sets moved the page away from the comments')
+            await tap(pg, 'strip-previous')
+            ok(await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} back to the first exercise: {await text(pg, "strip-count")!r}')
+
             # 13 lower sections: stats locked on Free, related, videos, suggestion, comments
             ok(await shown(pg, 'stats-locked'), f'{size} Free has no locked stats card')
             await tap(pg, 'stats-go-pro'); ok(await on(pg, '/go-pro'), f'{size} stats Go Pro went to {await path(pg)}')

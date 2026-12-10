@@ -76,4 +76,9 @@ export const layout = {
   sideMenuWidth: 264,
   menuPanelWidth: 320,
   topBarHeight: 56,
+  /** The pinned set logger on the phone Workout screen (GYM-250). */
+  logBarHeight: 62,
+  /** The logger's side column on the tablet and computer Workout screen (GYM-250). */
+  loggerColumnWidth: 340,
+  loggerColumnWidthDesktop: 400,
 } as const;
