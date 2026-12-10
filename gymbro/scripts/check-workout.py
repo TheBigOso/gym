@@ -153,10 +153,21 @@ async def run(size, reps):
             ok(has_player or (await shown(pg, 'model-stand-in') and 'Stand-in' in (await text(pg, 'model-stand-in') or '')), f'{size} no 3D player and no labelled stand-in box')
             await tap(pg, 'model-angle-Side'); ok(await attr(pg, 'model-angle-Side', 'aria-pressed') == 'true', f'{size} Side not selected')
             await tap(pg, 'model-speed-0.5x'); ok(await attr(pg, 'model-speed-0.5x', 'aria-pressed') == 'true', f'{size} 0.5x not selected')
+            # The Muscles toggle (GYM-07.2) shows once a model with muscle data has loaded; off is kept on Next like the angle.
+            tint = has_player and await shown(pg, 'model-highlight', 15000)
+            if has_player:
+                ok(tint, f'{size} no Muscles toggle on the 3D player')
+            if tint:
+                ok(await attr(pg, 'model-highlight', 'aria-pressed') == 'true', f'{size} muscle highlight not on at first')
+                await tap(pg, 'model-highlight'); ok(await attr(pg, 'model-highlight', 'aria-pressed') == 'false', f'{size} Muscles did not turn the highlight off')
+                ok('off' in (await text(pg, 'muscles-key') or ''), f'{size} Working muscles note does not say the highlight is off')
             await tap(pg, 'model-play'); ok('playing' in (await text(pg, 'model-status') or ''), f'{size} Play did nothing')
             await tap(pg, 'strip-next')
             status = (await text(pg, 'model-status') or '').lower()
             ok('side view' in status and 'playing' in status, f'{size} model state not kept on Next: {status!r}')
+            if tint and await shown(pg, 'model-highlight', 15000):
+                ok(await attr(pg, 'model-highlight', 'aria-pressed') == 'false', f'{size} highlight off not kept on Next')
+                await tap(pg, 'model-highlight'); ok(await attr(pg, 'model-highlight', 'aria-pressed') == 'true', f'{size} Muscles did not turn the highlight back on')
             await tap(pg, 'model-play'); await tap(pg, 'strip-previous')
             ok(await shown(pg, 'muscles-main'), f'{size} no working muscles')
 

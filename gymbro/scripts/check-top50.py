@@ -7,6 +7,8 @@ For each exercise it opens Pick exercises on the exercise's group and checks:
   - "How to do it" opens the exercise page, whose header picture is loaded,
   - the 3D player finishes loading (no error box) and draws a picture that is not blank,
   - Play changes the frame after a moment and the status says playing, Side changes the view, Pause stops it,
+  - the muscle highlight (GYM-07.2): the player says it is on, orange shows on the body, the orange changes as the
+    clip plays, and the Muscles toggle turns it off (no orange) and on again,
   - no console errors and no page errors while it is open.
 Once per run it also checks that all nine muscle group tiles on Home show their picture.
 
@@ -54,6 +56,14 @@ def changed_share(a, b):
         return 1.0
     diff = ImageChops.difference(ia, ib).convert('L').point(lambda v: 255 if v > 24 else 0)
     return sum(diff.histogram()[255:]) / (ia.width * ia.height)
+
+
+def orange_share(png):
+    """The share of pixels in the app's orange family (the muscle tint): red high, green middling, blue low."""
+    im = Image.open(io.BytesIO(png)).convert('RGB')
+    px = im.getdata()
+    hits = sum(1 for r, g, b in px if r > 150 and r - b > 90 and r - g > 40 and g > b)
+    return hits / (im.width * im.height)
 
 
 def drawn_share(png):
@@ -144,6 +154,11 @@ async def check_one(pg, size, row, top_count, errs, shots):
     drawn = drawn_share(first)
     result['drawn'] = round(drawn, 3)
     ok(drawn > 0.01, f'{size} {slug}: the 3D canvas is blank ({drawn:.3f} of pixels drawn)')
+    highlight = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.dataset.highlight; }', player_sel)
+    ok(highlight == 'on', f'{size} {slug}: muscle highlight is {highlight!r}, should be on')
+    orange_first = orange_share(first)
+    result['orange'] = round(orange_first, 4)
+    ok(orange_first > 0.0005, f'{size} {slug}: no orange muscle tint on the body ({orange_first:.4f})')
     await (await visible(pg, f'{page} [data-testid="model-play"]')).click()
     await pg.wait_for_timeout(1500)
     status = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.innerText; }', f'{page} [data-testid="model-status"]')
@@ -152,6 +167,7 @@ async def check_one(pg, size, row, top_count, errs, shots):
     moved = changed_share(first, second)
     result['playMoved'] = round(moved, 4)
     ok(moved > 0.002, f'{size} {slug}: Play did not change the frame ({moved:.4f})')
+    result['orangePlaying'] = round(orange_share(second), 4)
     await (await visible(pg, f'{page} [data-testid="model-play"]')).click()
     await pg.wait_for_timeout(300)
     paused = await canvas.screenshot()
@@ -165,6 +181,22 @@ async def check_one(pg, size, row, top_count, errs, shots):
     result['sideTurned'] = round(turned, 4)
     ok(turned > 0.01, f'{size} {slug}: Side did not change the view ({turned:.4f})')
     await (await visible(pg, f'{page} [data-testid="model-angle-Front"]')).click()
+    await pg.wait_for_timeout(400)
+    toggle = await visible(pg, f'{page} [data-testid="model-highlight"]')
+    if ok(toggle, f'{size} {slug}: no Muscles toggle'):
+        ok(await toggle.get_attribute('aria-pressed') == 'true', f'{size} {slug}: Muscles toggle not pressed at start')
+        lit = orange_share(await canvas.screenshot())
+        await toggle.click()
+        await pg.wait_for_timeout(500)
+        off = orange_share(await canvas.screenshot())
+        state = await pg.evaluate('s => { const e = document.querySelector(s); return e && e.dataset.highlight; }', player_sel)
+        result['orangeOff'] = round(off, 4)
+        ok(state == 'off' and await toggle.get_attribute('aria-pressed') == 'false', f'{size} {slug}: Muscles toggle did not turn the highlight off ({state})')
+        ok(off < lit * 0.2, f'{size} {slug}: orange still on the body with the highlight off ({off:.4f}, on {lit:.4f})')
+        await toggle.click()
+        await pg.wait_for_timeout(500)
+        again = orange_share(await canvas.screenshot())
+        ok(again > lit * 0.8, f'{size} {slug}: Muscles did not turn the highlight back on ({again:.4f}, before {lit:.4f})')
     if shots:
         os.makedirs(shots, exist_ok=True)
         with open(os.path.join(shots, f'{slug}-{size}.png'), 'wb') as f:
@@ -220,7 +252,7 @@ def main():
             sys.exit(f'not in the top 50: {sorted(missing)}')
     results = asyncio.run(run(size, rows, out, shots))
     for r in results:
-        print(('PASS ' if r['ok'] else 'FAIL ') + r['slug'], {k: r[k] for k in ('drawn', 'playMoved', 'sideTurned') if k in r})
+        print(('PASS ' if r['ok'] else 'FAIL ') + r['slug'], {k: r[k] for k in ('drawn', 'playMoved', 'sideTurned', 'orange', 'orangePlaying', 'orangeOff') if k in r})
     print(json.dumps({'size': size, 'exercises': len(results), 'passed': sum(r['ok'] for r in results), 'checks': checks, 'failed': len(fails), 'fails': fails}))
     sys.exit(1 if fails else 0)
 

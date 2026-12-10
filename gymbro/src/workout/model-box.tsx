@@ -7,7 +7,7 @@
  */
 
 import { Image } from 'expo-image';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -17,8 +17,9 @@ import { modelFor, pictureFor } from '@/exercises/top50';
 import { timeText, workingMuscles } from './stand-in';
 import { Chip, LinkButton, Section } from './ui';
 
-export type ModelState = { playing: boolean; angle: 'Front' | 'Side' | 'Back'; speed: '0.5x' | '1x'; at: number };
-export const startingModel: ModelState = { playing: false, angle: 'Front', speed: '1x', at: 0 };
+/** `highlight`: the working muscles are tinted on the model (GYM-07.2); on by default, kept when the exercise changes. */
+export type ModelState = { playing: boolean; angle: 'Front' | 'Side' | 'Back'; speed: '0.5x' | '1x'; at: number; highlight: boolean };
+export const startingModel: ModelState = { playing: false, angle: 'Front', speed: '1x', at: 0, highlight: true };
 /** The stand-in clip length in seconds. */
 export const clipLength = 6;
 
@@ -53,6 +54,9 @@ export function ModelBox({
   const muscles = listed ? { main: listed.main, helping: listed.helpers } : workingMuscles(group);
   const still = later && slug ? pictureFor(slug) : undefined;
   const length = real ? real.frame.clipSeconds : clipLength;
+  // The Muscles toggle shows only once the player has a model with muscle data to tint (GYM-07.2); it reports the slug.
+  const [tintable, setTintable] = useState('');
+  const tinted = Boolean(real && slug && tintable === slug);
   return (
     <View style={styles.wrap}>
       {real && slug ? (
@@ -70,6 +74,7 @@ export function ModelBox({
             frame={real.frame}
             model={model}
             onTime={(at) => onModel({ at })}
+            onHighlight={(can) => setTintable(can ? slug : '')}
           />
         </Suspense>
       ) : later ? (
@@ -115,6 +120,15 @@ export function ModelBox({
         {(['0.5x', '1x'] as const).map((speed) => (
           <Chip key={speed} label={speed === '0.5x' ? '0.5×' : '1×'} accessibilityLabel={`Speed ${speed === '0.5x' ? 'half' : 'normal'}`} testID={`model-speed-${speed}`} selected={model.speed === speed} onPress={() => onModel({ speed })} />
         ))}
+        {tinted ? (
+          <Chip
+            label="Muscles"
+            accessibilityLabel={model.highlight ? 'Muscle highlight on. Turn it off' : 'Muscle highlight off. Turn it on'}
+            testID="model-highlight"
+            selected={model.highlight}
+            onPress={() => onModel({ highlight: !model.highlight })}
+          />
+        ) : null}
       </View>
       <Section title="Working muscles" testID="working-muscles">
         <Text style={type.body} testID="muscles-main">
@@ -125,6 +139,11 @@ export function ModelBox({
           <Text style={type.body} testID="muscles-helping">
             <Text style={styles.helping}>Helping: </Text>
             {muscles.helping.join(', ')}
+          </Text>
+        ) : null}
+        {tinted ? (
+          <Text style={type.small} testID="muscles-key">
+            {model.highlight ? 'On the model: main muscles in bright orange, helping muscles in pale orange, brighter as they work harder.' : 'Muscle highlight is off. Tap Muscles to show it on the model.'}
           </Text>
         ) : null}
         {listed ? null : <Text style={type.small}>Stand-in list by muscle group until each exercise has its own (GYM-07).</Text>}
@@ -159,6 +178,7 @@ const styles = StyleSheet.create({
   progress: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: colors.line, marginTop: spacing.sm, overflow: 'hidden' },
   progressFill: { height: 6, backgroundColor: colors.accent },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  main: { fontFamily: fonts.bodyBold, color: '#FF5A4E' },
-  helping: { fontFamily: fonts.bodyBold, color: '#FFB547' },
+  // The same oranges as the tint on the model (GYM-07.2): main full strength, helping paler.
+  main: { fontFamily: fonts.bodyBold, color: colors.accent },
+  helping: { fontFamily: fonts.bodyBold, color: '#FFB27A' },
 });

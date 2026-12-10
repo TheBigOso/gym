@@ -4,6 +4,10 @@
  * The controls stay in model-box.tsx: Play and Pause, Front, Side and Back, 0.5x and 1x, and the How to do it time
  * stamps, which arrive here as a new `at`.
  *
+ * Muscle highlight (GYM-07.2): the working muscles of the body are tinted in the app's orange from the exercise's
+ * muscle data, main muscles stronger than helping ones, following the clip (model-highlight.ts). The Muscles toggle
+ * (model.highlight) turns it off. An exercise with no muscle data looks exactly as before.
+ *
  * Low power: it draws only while playing, on screen and in the foreground; paused, it draws once per change. The pixel
  * ratio is capped at 1.5.
  *
@@ -19,7 +23,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -32,6 +36,7 @@ import { models, refreshUsage } from '@/exercises/model-source';
 import type { ModelFrame } from '@/exercises/top50';
 
 import type { ModelState } from './model-box';
+import { prepareHighlight, type ModelHighlight } from './model-highlight';
 
 /** A loaded model: the scene graph and its one animation clip (both from three.js, typed loosely). */
 type Loaded = { scene: object; clip: unknown; duration: number };
@@ -44,6 +49,8 @@ type Props = {
   model: ModelState;
   /** The time in the clip, sent about twice a second while playing, for the time shown and the suggestion box. */
   onTime: (at: number) => void;
+  /** Told whether the loaded model has a muscle highlight to show (the Muscles toggle shows only then). */
+  onHighlight?: (available: boolean) => void;
 };
 
 /**
@@ -187,12 +194,14 @@ function Scene({
   model,
   seek,
   onTime,
+  highlight,
 }: {
   loaded: Loaded;
   frame: ModelFrame;
   model: ModelState;
   seek: { at: number; count: number };
   onTime: (at: number) => void;
+  highlight: ModelHighlight | null;
 }) {
   const camera = useThree((state: { camera: unknown }) => state.camera);
   const size = useThree((state: { size: { width: number; height: number } }) => state.size);
@@ -213,6 +222,11 @@ function Scene({
     };
   }, [loaded, invalidate]);
 
+  // Turning the muscle highlight on or off redraws a paused model once.
+  useEffect(() => {
+    invalidate();
+  }, [model.highlight, highlight, invalidate]);
+
   // A time stamp from How to do it jumps the clip.
   useEffect(() => {
     if (seek.count === 0 || !mixer.current) return;
@@ -231,9 +245,16 @@ function Scene({
 
   useFrame((_state: unknown, delta: number) => {
     const current = mixer.current;
-    if (!current || !model.playing) return;
+    if (!current) return;
+    // The tint follows the clip time; it re-sends the colours only when they visibly change. Drawn paused frames
+    // (a time stamp, the toggle, a new angle) get it too.
+    if (!model.playing) {
+      highlight?.update(current.action.time, model.highlight);
+      return;
+    }
     // A long pause (a hidden tab, a slow phone) never jumps the clip by more than a tenth of a second.
     current.mixer.update(Math.min(delta, 0.1) * (model.speed === '0.5x' ? 0.5 : 1));
+    highlight?.update(current.action.time, model.highlight);
     const at = Math.floor(current.action.time * 2) / 2;
     if (at !== lastSent.current) {
       lastSent.current = at;
@@ -250,7 +271,7 @@ function Scene({
   );
 }
 
-export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props) {
+export function ModelPlayer({ slug, name, picture, frame, model, onTime, onHighlight }: Props) {
   const [attempt, setAttempt] = useState(0);
   // The result of the newest load; a result for another model or an older attempt counts as still loading.
   const [result, setResult] = useState<{ key: string; loaded?: Loaded; error?: string; offline?: boolean }>({ key: '' });
@@ -297,6 +318,14 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
     };
   }, [slug, key]);
 
+  // The muscle highlight of this model, or null when it has no muscle data (GYM-07.2).
+  const highlight = useMemo(() => (loaded ? prepareHighlight(loaded.scene, slug) : null), [loaded, slug]);
+  useEffect(() => {
+    onHighlight?.(Boolean(highlight));
+    // Only a new model changes the answer; the parent's callback is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlight]);
+
   // The model's GPU memory goes when another model (or Try again) replaces it, or the player closes.
   useEffect(() => (loaded ? () => disposeModel(loaded.scene) : undefined), [loaded]);
 
@@ -342,7 +371,7 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
       testID="model-player"
       accessibilityRole="image"
       accessibilityLabel={`3D animation of ${name}, ${model.angle.toLowerCase()} view`}
-      {...({ dataSet: { slug, state } } as object)}>
+      {...({ dataSet: { slug, state, highlight: !highlight ? 'none' : model.highlight ? 'on' : 'off' } } as object)}>
       {error ? (
         <View style={styles.cover} testID="model-error">
           <Text style={styles.coverTitle} testID={offline ? 'model-offline' : undefined}>
@@ -366,7 +395,7 @@ export function ModelPlayer({ slug, name, picture, frame, model, onTime }: Props
                 dpr={[1, 1.5]}
                 gl={{ antialias: true, powerPreference: 'low-power' }}
                 camera={{ fov: 30, near: 0.05, far: 50, position: [3, 1.5, 3] }}>
-                <Scene loaded={loaded} frame={frame} model={model} seek={seek} onTime={send} />
+                <Scene loaded={loaded} frame={frame} model={model} seek={seek} onTime={send} highlight={highlight} />
               </Canvas>
             </DrawingError>
           ) : (
