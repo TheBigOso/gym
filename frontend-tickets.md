@@ -7262,3 +7262,36 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-249 Saved workout detail screen: Start, Edit and Share
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Pick exercises (Saved workouts), new screens 4b Saved workout and 4c Edit workout
+**Build**
+- Asked for by Ryan on 2026-12-09: from the ranked top 20 of the flow review (docs/reviews/2026-11-30-flow-review.md, item 10) he picked the saved workout detail screen for the first flow and design batch. "The app flow should be number one and app design should be number one."
+- Tapping a saved workout on Pick exercises opens its detail screen (4b) instead of loading it at once. This changes GYM-125, where the row tap loaded the workout: the load now sits behind Start, with the same rules.
+- The detail screen shows the name (or its muscle groups and date when unnamed, GYM-51), the muscle groups, the number of exercises, when it was last done ("Last done 5 Dec" or "Not done yet"), the day it was saved, and every exercise in order with its sets, reps and weights in today's unit ("4 sets of 8 at 155 lb", "3 sets of 8, bodyweight", or each row when the rows differ). The AI coach workout carries its "From your AI coach" tag.
+- Start loads it as today's workout exactly as the row tap did (GYM-125, GYM-126): blocked with "Finish or stop your workout first." while a workout is in progress, asks "Replace today's picks?" when exercises are already picked, else opens Your workout on Pick exercises. Start marks the workout as done today.
+- Edit opens 4c: rename, move exercises up and down, remove them, and add exercises from the library search. Save keeps the changes and returns to the detail screen; Cancel and the back button drop them and return to it. Exercises already in the workout keep their sets; an added one starts with the standard sets and reps from Workout settings at weight 0. The muscle groups follow the exercises. Save with no exercises left is refused with a message.
+- Share sends the workout as text (name, groups, each exercise with sets and reps, no weights, as GYM-25 asks), through the share sheet on a phone, or copied in a browser without one. STAND-IN until the GYM-25 share link and QR code exist.
+- Back on 4b goes to the screen the person came from (the trail, GYM-48), Pick exercises when opened straight from its address. Back on 4c goes to 4b.
+- Empty and missing state: a workout that is not in the list (removed, an old address, nothing saved) shows "This workout is not in your saved workouts" with a button to the Saved workouts list. The server build shows "Loading your saved workout." until the list has been read.
+- Switch off: the stand-in list. Switch on: the server list through saved-store.ts; Edit writes the same row again through the sync engine (saveSavedWorkout keeps the new order as positions and marks dropped exercises deleted).
+- Open point: "Last done" is kept on the device only. saved_workouts has no column for it; a server column (or reading it from finished workouts) needs Ryan's go-ahead and a migration.
+- Open point: Start marks the day it was started, not finished. When the finish flow (GYM-253) lands it can mark the day on Finish instead.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- scripts/check-saved-detail.py: opening from the list, every line of the detail screen, Back, the unnamed and coach workouts, Edit (rename, reorder, remove, add, Save, Cancel, back, empty save), Share text without weights, Start and last done, the missing and empty states, tap target sizes and no sideways scroll from 320 to 1440 wide.
+- scripts/check-saved-search.py: the old load checks now go row, detail screen, Start.
+**Function review** (each is checked before release, per GYM-80)
+- Every saved workout row opens its detail screen; Start, Edit and Share do what they say; Back always returns to where the person came from.
+**Acceptance**
+- [ ] Tapping a saved workout opens its detail screen with name, muscle groups, exercises with sets and reps or weights, and last done.
+- [ ] Start loads it as today's workout with the GYM-125 and GYM-126 rules; Edit renames, reorders, removes and adds and returns to the detail screen; Share shares it without weights.
+- [ ] A missing or removed workout shows the missing state, never a blank page.
+- [ ] It holds on phone, tablet and web, switch off and switch on.
+**Skill tasks** (kept inside this ticket)
+- [x] GYM-249.1 skill:expo-app: detail screen 4b, Edit 4c, routes, store functions (updateSaved, markStarted, setViewing, findSaved).
+- [x] GYM-249.2 skill:qa: scripts/check-saved-detail.py at phone, tablet and desktop; check-saved-search.py updated.
+- [ ] GYM-249.3 skill:postgres: a last done column on saved_workouts (waits on Ryan).
