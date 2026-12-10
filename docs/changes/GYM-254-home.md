@@ -32,7 +32,14 @@ Asked for by Ryan on 2026-12-09 in the flow and design batch. Ticket: `## GYM-25
 
 ## Checks
 
-See the report section at the end.
+- `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
+- `scripts/check-home.py` (updated) at phone, tablet and desktop, 1 rep each, on a test build: 192, 197 and 197 checks, 0 failed.
+
+## What is left (stopped early on 2026-12-09, handover)
+
+- After the check run, one fix went in: on tablet a brand new person's first workout card now takes the full width (it sat in half the width with nothing beside it; see `after/after-tablet-new-full.png`, taken before the fix). Not re-exported or re-checked yet.
+- Not run yet: `check-sync.py 3 --bundle` on a fresh switch-off export, `check-pick.py` (the Next bar change shows there too), `check-shell.py phone 1`, `release-check.sh`.
+- Retake the `after/*-tablet-new*` screenshots once rebuilt.
 
 ## For Ryan
 
