@@ -42,7 +42,7 @@ import {
 import { Button, TextLink } from '@/components/button';
 import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
-import { colors, fonts, spacing, type } from '@/constants/theme';
+import { colors, fonts, spacing, textSize, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { href, screens } from '@/shell/routes';
 import { getSession, setSession, useSession, type Session } from '@/state/session';
@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.xs },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
   messageRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: spacing.md },
-  message: { minWidth: 0, minHeight: 18, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 18, color: '#FFA35C' },
+  message: { minWidth: 0, minHeight: 20, fontFamily: fonts.bodySemiBold, fontSize: textSize.body, lineHeight: 20, color: '#FFA35C' },
   messageInRow: { flex: 1 },
   messageNote: { color: colors.textMuted },
   linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },

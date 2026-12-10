@@ -48,17 +48,41 @@ export const fonts = {
   displayBold: 'BarlowCondensed_700Bold',
 } as const;
 
+/**
+ * Readability floor (GYM-255): body text, notes and messages are never under `body`;
+ * short labels (a tab name, a badge, a column heading, a chart axis) are never under `label`.
+ * scripts/check-a11y.py fails any screen that goes below them.
+ */
+export const textSize = {
+  body: 15,
+  label: 12,
+} as const;
+
 export const type = {
   title: { fontSize: 26, fontFamily: fonts.displayBold, color: colors.text },
   heading: { fontSize: 21, fontFamily: fonts.displaySemiBold, color: colors.text },
   body: { fontSize: 16, fontFamily: fonts.body, color: colors.text },
   bodyBold: { fontSize: 16, fontFamily: fonts.bodySemiBold, color: colors.text },
-  small: { fontSize: 14, fontFamily: fonts.body, color: colors.textMuted },
-  label: { fontSize: 12, fontFamily: fonts.bodySemiBold, color: colors.textMuted },
+  small: { fontSize: textSize.body, fontFamily: fonts.body, color: colors.textMuted },
+  label: { fontSize: 13, fontFamily: fonts.bodySemiBold, color: colors.textMuted },
+  /** The words above a box to type in: read like body text, so never under the body floor. */
+  fieldLabel: { fontSize: textSize.body, fontFamily: fonts.bodySemiBold, color: colors.textMuted },
+  /** Short text on an orange badge or tag: bold so it reads on the bright orange. */
+  tag: { fontSize: textSize.label, fontFamily: fonts.bodyBold, color: colors.onAccent },
 } as const;
 
 /** Smallest height and width of anything that can be tapped (GYM-22). */
 export const touchTarget = 44;
+
+/**
+ * hitSlop that grows a small control (an icon, a switch knob) to touchTarget on the phone.
+ * The web ignores hitSlop, so a control that must pass on the web too sets minWidth and
+ * minHeight to touchTarget instead (scripts/check-a11y.py measures the web box).
+ */
+export function hitSlopFor(size: number) {
+  const pad = Math.max(0, Math.ceil((touchTarget - size) / 2));
+  return { top: pad, bottom: pad, left: pad, right: pad };
+}
 
 /** Widths where the frame changes (GYM-02, from GYM-22 and the mockup boards). */
 export const breakpoints = {

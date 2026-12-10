@@ -6,7 +6,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextLink } from '@/components/button';
-import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing, textSize, type } from '@/constants/theme';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { openPickExercises } from '@/pick/enter';
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   },
   goalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   goalTag: { backgroundColor: colors.accent, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },
-  goalText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.onAccent },
+  goalText: { fontFamily: fonts.bodySemiBold, fontSize: textSize.body, color: colors.onAccent },
   block: { gap: spacing.md },
   text: { gap: spacing.xs },
   stop: { borderWidth: 1, borderColor: '#5A2A2A' },
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   message: {
     fontFamily: fonts.bodySemiBold,
-    fontSize: 14,
+    fontSize: textSize.body,
     color: '#FFA35C',
     backgroundColor: colors.accentSoft,
     borderRadius: radius.md,

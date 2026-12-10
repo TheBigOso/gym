@@ -7262,3 +7262,25 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-255 Readability and tap targets on every screen
+**Layer:** 1 (Flow and design)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** all
+**Build**
+- Asked for by Ryan on 2026-12-09: "the app flow should be number one and app design should be number one." He picked this item from the ranked top 20 of the flow and design batch (FLOW-BRIEF, item 8).
+- Every screen at phone size, and the same checks at tablet and desktop: text contrast against the colour behind it meets WCAG AA (4.5:1 for body text, 3:1 for large text and icons); every tappable control is at least 44 by 44 px; body text is at least 15 px and short labels at least 12 px; every icon-only button has an accessible name and a role.
+- Fixes go in the theme first (src/constants/theme.ts: the `textSize` floor, `type.small` at 15 px, `type.label` at 13 px, `type.tag` for text on orange badges), then in each component that used its own smaller size or box.
+- `gymbro/scripts/check-a11y.py` opens every screen of a test export in a browser and reports contrast, icon contrast, tap size, missing names or roles and text size, so this stays fixed. It exits 1 on any failure.
+- Kept as Ryan decided: bright orange #FF7A1A (chosen over a deeper orange). Lettering on orange stays black and bold (onAccent), which gives 8:1; white on this orange is only 2.6:1 and fails AA, so where CLAUDE.md says "all lettering is white", lettering on orange is the exception (needs Ryan's yes).
+- Not in this ticket: the Home layout (GYM-254) and the Exercise page layout (GYM-250); only token level fixes reach them.
+**Acceptance**
+- [ ] `python3 scripts/check-a11y.py phone tablet desktop` on a test export reports 0 contrast, tap size, name and text size failures, or every remaining one is listed in the change note with the ticket that owns it.
+- [ ] No screen gains sideways scroll from 320 to 1440 wide, and the bottom bar labels still fit on one line at 360 wide.
+- [ ] tsc, eslint and the check scripts of the touched screens pass.
+**Skill tasks** (kept inside this ticket)
+- [ ] GYM-255.1 `skill:design` Theme tokens for the readability floor and text on orange
+- [ ] GYM-255.2 `skill:expo-app` Per-component fixes for small text, small tap areas and missing names
+- [ ] GYM-255.3 `skill:qa` scripts/check-a11y.py with a before and after report, screenshots at phone, tablet and desktop

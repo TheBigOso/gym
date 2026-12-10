@@ -7,7 +7,7 @@ import { type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing, textSize, type } from '@/constants/theme';
 
 import { poses, type ProgressPhoto } from './store';
 import { dayText } from './units';
@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,122,26,0.55)',
   },
   pose: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
-  standIn: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted, textAlign: 'center' },
+  standIn: { fontFamily: fonts.body, fontSize: textSize.label, color: colors.textMuted, textAlign: 'center' },
   center: { textAlign: 'center' },
 });

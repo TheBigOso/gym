@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing, textSize, touchTarget, type } from '@/constants/theme';
 import { useSession } from '@/state/session';
 
 import { loadSaved, removeSaved, savedTitle, setSavedAsking, useSaved, type SavedWorkout } from './saved-store';
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   askButton: { flexGrow: 1, flexBasis: 120 },
   message: {
     fontFamily: fonts.bodySemiBold,
-    fontSize: 14,
+    fontSize: textSize.body,
     color: '#FFA35C',
     backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
