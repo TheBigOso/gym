@@ -58,8 +58,8 @@ export function ProfileScreen() {
   const left = (
     <>
       <NameCard onShowQr={() => setQr(true)} />
-      <DetailsCard key={profileVersion} />
-      <BodyCard key={profileVersion} />
+      <DetailsCard key={`details-${profileVersion}`} />
+      <BodyCard key={`body-${profileVersion}`} />
       <PhotosCard />
     </>
   );
