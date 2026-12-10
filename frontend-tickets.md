@@ -7343,3 +7343,32 @@ Ideas for later; explore before committing.
 **Tasks**
 - [ ] GYM-259.1 `skill:research` Compare the apps and write the recommendation
 - [ ] GYM-259.2 Ryan's decision recorded in `docs/decisions.md`
+
+## GYM-260 Developer and admin roles on the back end, and a Developer panel that really works
+
+**Layer:** 2 (Core)
+**Skills:** `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "at the developer admin panel, it has functions. This is another thing on the back end that needs to have: this user is a developer, and he should have admin configurations."
+- Today the Developer panel (screen 12) is built in the app, but nothing runs behind it because the service is not launched and the server switch is off.
+- What it does:
+  - Each account has a role kept on the server: user, developer or admin (owner). The role is never set from the app by the person themselves; only an admin can give or take it.
+  - The server checks the role on every developer or admin action. Hiding the panel in the app is not the protection.
+  - The Developer panel only shows for developer and admin accounts, and its functions work for real: tell Claude about a change, create a ticket (GYM-223), and the owner's review steps.
+  - Admin configurations: give or remove developer status, see who has it, and the other owner-only settings already in the Developer panel tickets.
+  - Admin accounts must use two-factor sign in (already decided in CLAUDE.md).
+  - Every role change and admin action is written to a log.
+- Read the existing Developer panel tickets first (search `frontend-tickets.md` for "Developer panel", and screen 12 in the wire diagram). Where they already cover a point, they win; this ticket fills in the role and back-end part and makes sure it is switched on.
+- Needs the service launched and the server switch on (GYM-246, GYM-256).
+
+**Acceptance checks**
+- [ ] A normal account cannot see the panel and gets refused by the server if it calls a developer or admin function directly.
+- [ ] A developer account sees the panel and can create a ticket that reaches GitHub once.
+- [ ] An admin can give and remove developer status, and the change shows in the log.
+- [ ] Ryan's account is set as admin from the server side, not from the app.
+
+**Tasks**
+- [ ] GYM-260.1 `skill:backend` Roles on the server, checked on every developer and admin call, with a log
+- [ ] GYM-260.2 `skill:backend` A safe server-side way to make the first admin (Ryan)
+- [ ] GYM-260.3 `skill:expo-app` Developer panel wired to the live service; admin settings for roles
+- [ ] GYM-260.4 `skill:qa` Checks with a user, a developer and an admin account
