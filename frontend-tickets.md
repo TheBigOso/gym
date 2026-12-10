@@ -7409,6 +7409,7 @@ Ideas for later; explore before committing.
 4. Sign-off block: `Signed off by Ryan: [ ] yes   Date:   Changes he asked for:`. It is ticked only after Ryan approves with the Approve button. His decision is also written to `docs/decisions.md`.
 5. Build starts only after the sign-off. The builder follows the signed document; a separate checker tests against it.
 6. New back end topics found along the way join this group with their own ticket and document.
+7. Parallel helpers (Ryan, 2026-12-09: "anywhere we can do multiple parallel bots to speed things up"): run the work side by side wherever the pieces do not depend on each other. One research helper per topic, all at once. After sign-off, one builder per ticket at once where they touch different files. One checker per ticket at once. Up to 20 helpers. Only steps that truly depend on an earlier one wait (for example the server launch before live tests).
 
 **Acceptance checks**
 - [ ] Every ticket in the group has its research document with sources.
@@ -7455,6 +7456,7 @@ Ideas for later; explore before committing.
 
 - Asked for by Ryan on 2026-12-09: "everything that we talked about tonight should also have a ticket of testing."
 - Covers the back end group (GYM-256, GYM-257, GYM-258, GYM-260, GYM-262, and the server launch in GYM-246) and the flow and design batch started the same night (GYM-248 to GYM-255).
+- Run the checkers in parallel, one per ticket, up to 20 at once, to finish fast (Ryan, 2026-12-09).
 - Testing is done by a separate checker, not the builder, after each ticket is built and before it goes to Ryan for Approve.
 - For each ticket the checker writes `docs/validation/<TICKET>.md` with: the acceptance checks from the ticket, each marked pass or fail; what was tested on phone (Ryan's Pixel through Expo Go or a test build), tablet and desktop; screenshots at the three sizes; and anything that needs Ryan.
 - Back end tests must use the real switched-on server on the test project, with at least three accounts (a user, a developer, an admin) and two devices.
