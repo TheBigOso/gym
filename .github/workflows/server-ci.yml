@@ -170,5 +170,18 @@ jobs:
         working-directory: gymbro
       - name: Scanner self-test
         run: bash scripts/release/test-scan.sh
-      - name: Export the release web build and scan every bundle
-        run: bash scripts/release/release-check.sh
+      - name: Release gate tests (scripts/release/test_release_gate.py)
+        run: python3 -I scripts/release/test_release_gate.py
+      - name: Export the release web build (server switch off) and scan every bundle
+        run: bash scripts/release/release-check.sh --mode off
+      # The two steps below report on what really ships, without blocking a normal pull request (GYM-80.1). The
+      # real release runs them as hard checks in release.yml.
+      - name: Ship mode web build (server switch on, models from Storage), report only
+        continue-on-error: true
+        run: bash scripts/release/release-check.sh --mode ship
+      - name: Release gate preview (open check tasks and function reviews), report only
+        continue-on-error: true
+        run: |
+          python3 -I scripts/release/release_gate.py --out "$RUNNER_TEMP/release-preview.md" | tail -1
+          { echo "## Release gate preview"; echo; sed -n '1,12p' "$RUNNER_TEMP/release-preview.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
