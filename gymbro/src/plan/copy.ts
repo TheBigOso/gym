@@ -14,6 +14,9 @@ export const adCopy = {
   box: 'This would be an ad',
   // PLACEHOLDER: the box's second line.
   boxNote: 'A short video ad plays here once an ad service is connected.',
+  // PLACEHOLDER: shown while the real video ad loads (phones with the ad module, GYM-42.6).
+  loading: 'Loading a short ad',
+  loadingNote: 'Home opens as soon as it ends. If it cannot load, Home opens right away.',
   goPro: 'Go Pro, no ads',
   whyTitle: 'Why am I seeing this?',
   // PLACEHOLDER: the wire diagram gives what it says, not the exact words.

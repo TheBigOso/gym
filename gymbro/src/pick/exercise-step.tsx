@@ -187,7 +187,7 @@ export function ExerciseStep() {
         <Text style={styles.switchText}>Starred only</Text>
       </Pressable>
 
-      <BannerAd />
+      <BannerAd spot="exercise-list" />
 
       {soon.length > 0 && !pickedOnly ? (
         <View style={styles.soon} testID="coming-soon">

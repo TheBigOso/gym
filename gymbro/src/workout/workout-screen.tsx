@@ -362,7 +362,7 @@ export function WorkoutScreen() {
   const videos = (
     <View ref={videosRef}>
       <Videos key={current} id={current} name={name}>
-        <BannerAd />
+        <BannerAd spot="exercise-page" />
       </Videos>
     </View>
   );

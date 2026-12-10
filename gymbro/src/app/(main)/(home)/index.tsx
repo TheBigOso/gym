@@ -72,7 +72,7 @@ export default function Screen() {
 function Lists() {
   return (
     <View style={styles.lists}>
-      <BannerAd />
+      <BannerAd spot="home" />
       <Favorites />
       <RecentWorkouts />
       <LastSession />

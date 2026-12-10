@@ -5,13 +5,16 @@
  * The screen is skipped, with no wait and no message, for Pro, on a brand new account's first day,
  * when today's ad was already shown, during a workout, and when the ad cannot load.
  * Server build (server wave 2): ad_status() decides whether today's ad plays (blank until it answers; a failed
- * call skips the ad), and record_ad_shown() counts it on every device. The ad itself stays the stand-in box
- * until an ad module is installed (ads.ts).
+ * call skips the ad), and record_ad_shown() counts it on every device.
+ * The ad itself (GYM-42.6): on phones with the ad module installed and a unit id (ads.ts), the real AdMob video
+ * plays full screen over a short "Loading" card; when it closes Home opens and today's ad counts as shown. If it
+ * cannot load in time or fails, Home opens at once and it does not count. Everywhere else (the web, phones
+ * without the package) the 12 second stand-in box stays.
  */
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -20,6 +23,8 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { href, screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
+import { ads } from './ads';
+import { adScreenMode, adSkippedAtOnce } from './ads-core';
 import { adCopy, adSeconds, homeOpensIn } from './copy';
 import { adShownToday, liveOn, markAdShown, serverVideoAdToday, usePlanState } from './plan-store';
 
@@ -41,7 +46,8 @@ export function AdScreen() {
   // Decided once, when the screen opens: a change made by this screen itself (today's ad shown) must not skip it.
   // Null while the server is asked (server build only); the stand-in decides at once.
   const [skip, setSkip] = useState<boolean | null>(() => {
-    if (session.plan === 'pro' || session.noAdsToday || session.workoutInProgress || plan.adFails || adShownToday(plan)) return true;
+    const facts = { plan: session.plan, noAdsToday: session.noAdsToday, workoutInProgress: session.workoutInProgress, adFails: plan.adFails, shownToday: adShownToday(plan) };
+    if (adSkippedAtOnce(facts)) return true;
     return liveOn() ? null : false;
   });
   useEffect(() => {
@@ -56,10 +62,16 @@ export function AdScreen() {
   }, [skip]);
   const [left, setLeft] = useState(adSeconds);
   const leaving = useRef(false);
+  // Decided once: the real video ad, or the 12 second stand-in.
+  const [video] = useState(() => ads.request('video'));
+  const mode = adScreenMode(ads, video);
+  const playing = useRef<{ cancel(): void } | null>(null);
 
   const leave = useCallback((path: string, countAsShown: false | 'shown' | 'go_pro') => {
     if (leaving.current) return;
     leaving.current = true;
+    // A real ad still loading must never show over the next screen.
+    playing.current?.cancel();
     if (countAsShown) markAdShown(countAsShown);
     router.replace(href(path));
   }, []);
@@ -69,6 +81,13 @@ export function AdScreen() {
     if (skip) {
       leave(screens.home.path, false);
       return;
+    }
+    if (mode === 'network' && video) {
+      // The real video ad: shown, closed, then Home and it counts; failed or too slow, Home and it does not.
+      const play = ads.playVideo(video);
+      playing.current = play;
+      void play.result.then((outcome) => leave(screens.home.path, outcome === 'shown' ? 'shown' : false));
+      return () => play.cancel();
     }
     const start = Date.now();
     const timer = setInterval(() => {
@@ -81,7 +100,7 @@ export function AdScreen() {
       }
     }, 200);
     return () => clearInterval(timer);
-  }, [skip, leave]);
+  }, [skip, leave, mode, video]);
 
   if (skip !== false) return <View style={styles.root} />;
 
@@ -95,36 +114,50 @@ export function AdScreen() {
             <View style={styles.tag} testID="ad-tag" accessibilityLabel="Ad">
               <Text style={styles.tagText}>{adCopy.tag}</Text>
             </View>
-            <Text style={[type.bodyBold, styles.opensIn]} testID="ad-opens-in" accessibilityLabel={`Home opens in ${left} seconds`}>
-              {homeOpensIn(left)}
-            </Text>
+            {mode === 'placeholder' ? (
+              <Text style={[type.bodyBold, styles.opensIn]} testID="ad-opens-in" accessibilityLabel={`Home opens in ${left} seconds`}>
+                {homeOpensIn(left)}
+              </Text>
+            ) : null}
           </View>
 
-          {/* The stand-in box until an ad module is installed (ads.ready, ads.ts). The web always keeps it. */}
-          <View style={styles.adBox} testID="ad-box" accessibilityRole="image" accessibilityLabel={adCopy.box}>
-            <Text style={[type.title, styles.center]}>{adCopy.box}</Text>
-            <Text style={[type.small, styles.center]}>{adCopy.boxNote}</Text>
-          </View>
+          {mode === 'network' ? (
+            <View style={styles.adBox} testID="ad-loading" accessibilityRole="progressbar" accessibilityLabel={adCopy.loading}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={[type.title, styles.center]}>{adCopy.loading}</Text>
+              <Text style={[type.small, styles.center]}>{adCopy.loadingNote}</Text>
+            </View>
+          ) : (
+            <>
+              {/* The stand-in box until an ad module is installed (ads.ready, ads.ts). The web always keeps it. */}
+              <View style={styles.adBox} testID="ad-box" accessibilityRole="image" accessibilityLabel={adCopy.box}>
+                <Text style={[type.title, styles.center]}>{adCopy.box}</Text>
+                <Text style={[type.small, styles.center]}>{adCopy.boxNote}</Text>
+              </View>
 
-          <View
-            style={styles.track}
-            testID="ad-progress"
-            accessibilityRole="progressbar"
-            accessibilityLabel="Ad progress"
-            accessibilityValue={{ min: 0, max: adSeconds, now: adSeconds - left }}
-            aria-valuenow={adSeconds - left}
-            aria-valuemin={0}
-            aria-valuemax={adSeconds}>
-            <View style={[styles.fill, { width: `${done * 100}%` }]} />
-          </View>
+              <View
+                style={styles.track}
+                testID="ad-progress"
+                accessibilityRole="progressbar"
+                accessibilityLabel="Ad progress"
+                accessibilityValue={{ min: 0, max: adSeconds, now: adSeconds - left }}
+                aria-valuenow={adSeconds - left}
+                aria-valuemin={0}
+                aria-valuemax={adSeconds}>
+                <View style={[styles.fill, { width: `${done * 100}%` }]} />
+              </View>
+            </>
+          )}
 
           <View style={[styles.countRow, !wide && styles.countRowPhone]}>
-            <View style={styles.count} testID="ad-count" accessibilityLabel={`${left} seconds left`}>
-              <Text style={styles.countNumber} testID="ad-count-number">
-                {left}
-              </Text>
-              <Text style={type.small}>{left === 1 ? 'second left' : 'seconds left'}</Text>
-            </View>
+            {mode === 'placeholder' ? (
+              <View style={styles.count} testID="ad-count" accessibilityLabel={`${left} seconds left`}>
+                <Text style={styles.countNumber} testID="ad-count-number">
+                  {left}
+                </Text>
+                <Text style={type.small}>{left === 1 ? 'second left' : 'seconds left'}</Text>
+              </View>
+            ) : null}
             <Button
               label={adCopy.goPro}
               variant="primary"
