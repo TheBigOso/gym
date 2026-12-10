@@ -156,18 +156,17 @@ async def run(size, reps):
             await pg.wait_for_timeout(500)
             ok(await path(pg) != '/workout', f'{size} Go Pro inside the sheet did not leave the page')
             ok(await visible(pg, T('workout-sheet-coach', None), 300) is None, f'{size} sheet stayed open over {await path(pg)}')
-            # Outside a workout: the screens open as before
-            await go(pg, '/', '?plan=pro')
+            # Outside a workout (picked, not started): the screens open as before
             await pick_rows(pg, 2, '?selected=Back&step=exercises&noAds=1&plan=pro')
-            await go(pg, '/workout', '?plan=pro')
-            in_progress = await visible(pg, T('finish-workout'), 300)
-            if in_progress:
-                await tap(pg, T('strip-finish')); await on(pg, '/stats')
-                await go(pg, '/workout', '?plan=pro')
+            async def to_workout():
+                await tap(pg, T('step-workout', None)); await tap(pg, T('open-5', None)); return await on(pg, '/workout')
+            ok(await to_workout(), f'{size} did not reach the workout: {await path(pg)}')
+            ok(await visible(pg, T('start-card')) is not None, f'{size} workout already in progress')
             ok(await tap(pg, T('ask-coach')), f'{size} no Ask the coach outside a workout')
             ok(await on(pg, '/ai-coach'), f'{size} outside a workout Ask the coach went to {await path(pg)}')
             ok(await visible(pg, T('workout-sheet-coach', None), 200) is None, f'{size} coach sheet outside a workout')
-            await go(pg, '/workout', '?plan=pro')
+            await pick_rows(pg, 2, '?selected=Back&step=exercises&noAds=1&plan=pro')
+            await to_workout()
             ok(await tap(pg, T('all-stats')), f'{size} no All your stats outside a workout')
             ok(await on(pg, '/stats'), f'{size} outside a workout All your stats went to {await path(pg)}')
         ok(not errs, f'{size} errors: {errs[:3]}')
