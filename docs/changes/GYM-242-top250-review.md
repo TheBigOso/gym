@@ -58,7 +58,8 @@ Integration work (this branch):
   (`render-thumbs.py --list top250 --slugs-file`), checked on a contact sheet. None of the rebuilt models is in
   the top 50, so nothing new is bundled in the app.
 - Model manifest (GYM-241) regenerated from the integrated exports with make-model-manifest.py: version 2, 62
-  models with a new size, sha256 and path.
+  models with a new size, sha256 and path. Version 3 (validation, cabe0eb): the front chest squat rack re-made, its
+  elbows had met at the midline (the solver could not reach the review's elbow target inside the wrist limits).
 - App: the next 200 are wired in like the top 50, their models through the GYM-241 model source:
   - src/exercises/top250.ts and top250-assets.ts (the 200 still pictures, made by make-top250.py; under 20 KB each).
   - Pick exercises: the top 50 first, then the next 200 in list order, each with its still picture. Cardio and
@@ -125,5 +126,5 @@ every model with a held item once re-exported (about 2,000 glbs), so it would be
 - Other pull-up bar models get closed fists only when re-exported.
 - Search all exercises still searches the library aliases only (the old library name of the 6 renamed exercises
   is not one of them).
-- Upload the 250 models of manifest version 2 to the bucket (upload-models.ps1 on Ryan's PC, needs his Approve);
+- Upload the 250 models of manifest version 3 to the bucket (upload-models.ps1 on Ryan's PC, needs his Approve);
   until then a server build cannot download the 62 rebuilt models (or any of the 200).
