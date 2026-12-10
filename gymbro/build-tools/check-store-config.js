@@ -48,7 +48,7 @@ const plist = (app.ios && app.ios.infoPlist) || {};
 for (const key of ['NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSContactsUsageDescription']) {
   const text = plist[key];
   if (typeof text !== 'string' || text.trim().length < 20) fail(`app.json ios.infoPlist.${key} is missing or too short`);
-  else if (/[–—§]/.test(text)) fail(`app.json ios.infoPlist.${key} has an em dash, en dash or section symbol`);
+  else if (/[\u2013\u2014\u00a7]/.test(text)) fail(`app.json ios.infoPlist.${key} has an em dash, en dash or section symbol`);
 }
 const perms = (app.android && app.android.permissions) || [];
 for (const p of ['android.permission.CAMERA', 'android.permission.READ_CONTACTS', 'android.permission.POST_NOTIFICATIONS']) {
