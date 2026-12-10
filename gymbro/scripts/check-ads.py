@@ -76,7 +76,7 @@ def guard():
     web = read('src', 'plan', 'ads-native.web.ts')
     ok('ads-admob' not in web.replace('ads-native.ts', ''), 'the web ads file mentions ads-admob')
     native = read('src', 'plan', 'ads-native.ts')
-    ok("process.env.GYM_ADMOB_PACKAGE !== '1'" in native and "require('./ads-admob')" in native, 'ads-native.ts lost its build flag guard')
+    ok("process.env.GYM_ADMOB_PACKAGE === '1'" in native and "require('./ads-admob')" in native, 'ads-native.ts lost its build flag guard')
     ok("Platform.OS === 'web' ? null" in read('src', 'plan', 'ads.ts'), 'ads.ts does not keep the web off the ad module')
     metro = read('metro.config.js')
     ok(f"moduleName === '{PKG}'" in metro and "type: 'empty'" in metro, 'metro does not stand in for the missing package')

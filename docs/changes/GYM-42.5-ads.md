@@ -60,9 +60,25 @@ against a fake `react-native-google-mobile-ads`) plus guard checks (only one fil
 file never loads it, the babel flag follows the install, metro stands in, the three spots).
 Screen check on the web: `scripts/check-ads-screens.py <phone|narrow|tablet|desktop> 1`.
 
-## Checks run
+## Checks run (2026-12-09)
 
-See the report at the end of this file.
+- `npx tsc --noEmit` and `npx eslint . --max-warnings 0`: clean.
+- `python3 scripts/check-ads.py 3`: 0 failed (21 unit tests per run against the fake ads module, plus guard checks).
+- `scripts/check-ads-screens.py`: phone 53, narrow (320) 53, tablet (768) 53, desktop (1440) 53 checks, 0 failed.
+- Existing checks on the switch-off test export, phone, 1 rep: check-home 177, check-plan 208, check-pick 85,
+  check-workout 197, all 0 failed. `check-plan-server.py`: 24, 0 failed.
+- `check-sync.py 3 --bundle dist` on the fresh switch-off export: 709 checks, 0 failed.
+- Release: `release-check.sh` web export scanned clean (61 files, 0 hits). Android release export
+  (`NODE_ENV=production expo export -p android`) builds without the package and scans clean (0 hits); it
+  contains none of the AdMob code (`createForAdRequest`, `tagForUnderAgeOfConsent` absent), proving the file is
+  compiled out. The iOS export was not rerun after the last change (same bundler path as Android).
+
+## Screenshots
+
+`docs/changes/media/GYM-42.5-ads/`: `home-`, `exercise-list-`, `exercise-page-` and `ad-screen-` at `phone`
+(390 by 844), `narrow` (320 by 700), `tablet` (768 by 1024) and `desktop` (1440 by 900). Phone frames are
+320 by 50; the tablet exercise list and the desktop Home pick 468 by 60 or 728 by 90 by the spot's width; the
+desktop Exercise page column picks 468 by 60.
 
 ## What waits on Ryan
 
