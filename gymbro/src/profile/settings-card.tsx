@@ -18,7 +18,6 @@ import { useOpenMenuLine } from '@/shell/navigate';
 import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
-import { DownloadsLine } from './downloads-line';
 import { setNotices, setProfile, useProfile, type NoticeKind } from './store';
 import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
 
@@ -78,7 +77,6 @@ export function SettingsCard() {
           ]}
         />
       </View>
-      <DownloadsLine />
       <SmallButton
         label={showRemoved ? 'Hide recently removed workouts' : 'Recently removed workouts'}
         testID="recently-removed"

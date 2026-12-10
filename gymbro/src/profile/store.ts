@@ -15,7 +15,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { currentUserId } from '@/server/auth';
+import { currentUserEmail, currentUserId } from '@/server/auth';
 import { setSession } from '@/state/session';
 
 import { dayNumber, type Height, type Weight } from './units';
@@ -164,7 +164,7 @@ function start(): Profile {
   return profile;
 }
 
-let current: Profile = start();
+let current: Profile = live ? blank() : start();
 const listeners = new Set<() => void>();
 
 export function setProfile(change: Partial<Profile>) {
@@ -278,6 +278,16 @@ function blank(): Profile {
 }
 
 let loadedFor: string | null = null;
+let serverLoads = 0;
+
+/** Increments when the profile is reset or loaded from the server, so form cards re-seed from live data. */
+export function useProfileVersion(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => serverLoads,
+    () => serverLoads
+  );
+}
 
 /**
  * Server on: loads the person's profile from the server into this store (Profile and Progress photos call it when
@@ -289,16 +299,19 @@ export async function refreshProfile(): Promise<boolean> {
   // A different person (or nobody yet) on this device: start blank at once, so the first person's details are
   // never on screen while this one's load, or after it fails.
   const me = currentUserId() ?? '';
+  const authEmail = currentUserEmail() ?? '';
   if (loadedFor !== me) {
     loadedFor = me;
-    current = blank();
+    serverLoads += 1;
+    current = { ...blank(), email: authEmail };
     listeners.forEach((listener) => listener());
   }
   const result = await server.loadProfile();
   if (!result || !result.ok) return false;
   if (loadedFor !== me) return false;
   const { profileName, ...rest } = result.profile;
-  setProfile(rest);
+  serverLoads += 1;
+  setProfile({ ...rest, email: currentUserEmail() ?? rest.email ?? '' });
   if (profileName) setSession({ profileName });
   return true;
 }
@@ -306,6 +319,7 @@ export async function refreshProfile(): Promise<boolean> {
 /** Forgets everything on this device (after Delete account or sign out with the server on). */
 export function resetProfile() {
   loadedFor = null;
+  serverLoads += 1;
   current = blank();
   listeners.forEach((listener) => listener());
 }
