@@ -7262,3 +7262,388 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+## GYM-256 Signing in brings back everything you did before
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`, `skill:backend`
+
+- Asked for by Ryan on 2026-12-09: "I make an account, I log into the app. My session should be pretty much live. It should pull up what I had done previously."
+- What it does: when a person signs in, on any phone or the web, the app loads their own data from the server and shows it straight away: past workouts and logged sets, saved workouts, favorites, stats, profile, workout settings, and a workout in progress (with Resume).
+- The person stays signed in between opens until they sign out. Opening the app again does not ask for the password.
+- Needs the server switched on: the Rust service launched and `EXPO_PUBLIC_USE_SERVER=1` (see GYM-246). Today the switch is off and the app runs on stand-in data.
+- While loading, screens show a loading state, not empty boxes. If the server cannot be reached, the app shows what is saved on the phone (GYM-257) and says it is offline.
+
+**Acceptance checks**
+- [ ] Sign in on a second device and see the same history, saved workouts, favorites and settings.
+- [ ] Close and reopen the app: still signed in, data shown without typing a password.
+- [ ] A workout in progress on one device shows Resume after signing in on another.
+- [ ] Sign out clears that person's data from the screen; signing in as someone else never shows the first person's data.
+
+**Tasks**
+- [ ] GYM-256.1 `skill:backend` Launch the service and turn the server switch on for test builds
+- [ ] GYM-256.2 `skill:expo-app` Load every store from the server at sign in and at app open, with loading states
+- [ ] GYM-256.3 `skill:qa` Two-device check on phone and web
+
+## GYM-257 Everything you do is saved on the phone
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "we should save what I've done previously on the phone."
+- What it does: every set logged, workout built or saved, favorite and setting is written to the phone the moment it happens, so nothing is lost if the app closes, the phone restarts or there is no signal.
+- The app opens from what is saved on the phone first, so it is fast and works with no connection, then catches up with the server.
+- Anything done offline is sent to the server when the connection is back, once only, with no duplicates (as CLAUDE.md already decides for logging).
+- Saved data is kept per account. Sign out removes it from the phone (already the rule in `src/auth/server.ts`).
+
+**Acceptance checks**
+- [ ] Log sets, force close the app, reopen: the sets and the workout in progress are there.
+- [ ] In airplane mode, log a workout; turn the connection on: it reaches the server once.
+- [ ] After sign out, nothing from that account is left on the phone.
+
+**Tasks**
+- [ ] GYM-257.1 `skill:expo-app` Audit every store: written to the phone on each change, read at app open
+- [ ] GYM-257.2 `skill:expo-app` Offline queue sends once when back online
+- [ ] GYM-257.3 `skill:qa` Force close, restart and airplane mode checks on the Pixel
+
+## GYM-258 Coming back to an unfinished workout
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "Even if I close the app, I should be able to go back to that workout very quickly." and "if it's the next day or some long time period, then you're asked, would you like to close that last workout or delete that last workout."
+- Soon after closing: reopening the app takes the person straight back to their progress in the workout, with no question asked.
+- After a long gap (the next day, or a time limit set by the research in GYM-259): Home asks one question about the old workout, with three answers:
+  - Continue the old workout: opens it where they left off.
+  - End the old workout: finishes it and saves what was logged.
+  - Start over: clears it (deletes what was set up) so they can start a new one.
+- This builds on Ryan's 2026-12-03 decision (GYM-92: Resume and Stop workout on Home). Where the two differ, this ticket is the newer wish; confirm the final wording with Ryan after GYM-259.
+- Depends on GYM-257 (saved on the phone) and GYM-256 (restored at sign in). Do GYM-259 first.
+
+**Acceptance checks**
+- [ ] Close the app mid-workout and reopen within the short window: lands on the workout at the same set.
+- [ ] Reopen after the long gap: Home asks the question with the three answers, and each one does what it says.
+- [ ] Works after signing in again and on a second device.
+
+**Tasks**
+- [ ] GYM-258.1 `skill:expo-app` Return to progress on reopen
+- [ ] GYM-258.2 `skill:expo-app` The question on Home after a long gap, three answers
+- [ ] GYM-258.3 `skill:qa` Close, reopen, next-day and second-device checks
+
+## GYM-259 Research: how other apps handle an unfinished workout
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`
+
+- Asked for by Ryan on 2026-12-09: "I don't know exactly how this works, so maybe we should look at other apps and research this. So make that another ticket."
+- Look at the leading workout apps (for example Strong, Hevy, Fitbod, JEFIT, Nike Training Club, Apple Fitness) and write down, for each: what happens when the app is closed mid-workout and reopened; what happens the next day; whether it asks a question and with which words; whether it ever ends a workout by itself, and after how long; what happens to the logged sets.
+- Recommend for gymbro: the time limit that counts as "a long gap", the wording of the question, and whether an old workout should ever end by itself.
+- Output: `docs/research/unfinished-workout.md`, with sources. Ryan decides before GYM-258 is built.
+
+**Tasks**
+- [ ] GYM-259.1 `skill:research` Compare the apps and write the recommendation
+- [ ] GYM-259.2 Ryan's decision recorded in `docs/decisions.md`
+
+## GYM-260 Developer and admin roles on the back end, and a Developer panel that really works
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "at the developer admin panel, it has functions. This is another thing on the back end that needs to have: this user is a developer, and he should have admin configurations."
+- Today the Developer panel (screen 12) is built in the app, but nothing runs behind it because the service is not launched and the server switch is off.
+- What it does:
+  - Each account has a role kept on the server: user, developer or admin (owner). The role is never set from the app by the person themselves; only an admin can give or take it.
+  - The server checks the role on every developer or admin action. Hiding the panel in the app is not the protection.
+  - The Developer panel only shows for developer and admin accounts, and its functions work for real: tell Claude about a change, create a ticket (GYM-223), and the owner's review steps.
+  - Admin configurations: give or remove developer status, see who has it, and the other owner-only settings already in the Developer panel tickets.
+  - Admin accounts must use two-factor sign in (already decided in CLAUDE.md).
+  - Every role change and admin action is written to a log.
+- Read the existing Developer panel tickets first (search `frontend-tickets.md` for "Developer panel", and screen 12 in the wire diagram). Where they already cover a point, they win; this ticket fills in the role and back-end part and makes sure it is switched on.
+- Needs the service launched and the server switch on (GYM-246, GYM-256).
+
+**Acceptance checks**
+- [ ] A normal account cannot see the panel and gets refused by the server if it calls a developer or admin function directly.
+- [ ] A developer account sees the panel and can create a ticket that reaches GitHub once.
+- [ ] An admin can give and remove developer status, and the change shows in the log.
+- [ ] Ryan's account is set as admin from the server side, not from the app.
+
+**Tasks**
+- [ ] GYM-260.1 `skill:backend` Roles on the server, checked on every developer and admin call, with a log
+- [ ] GYM-260.2 `skill:backend` A safe server-side way to make the first admin (Ryan)
+- [ ] GYM-260.3 `skill:expo-app` Developer panel wired to the live service; admin settings for roles
+- [ ] GYM-260.4 `skill:qa` Checks with a user, a developer and an admin account
+
+## GYM-261 Back end and sessions group: research first, Ryan signs off, then build
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "make sure that we research. Have a bot research everything before we submit it and then have me review it, have a document sign-off for each one of these topics. And that should be in the ticket. That should be a group of tickets."
+- This ticket groups the back end and session work and sets the rule for all of it.
+
+**The group**
+
+| Ticket | Topic | Research document |
+|---|---|---|
+| GYM-256 | Signing in brings back everything you did before | `docs/research/backend/sign-in-restore.md` |
+| GYM-257 | Everything you do is saved on the phone | `docs/research/backend/saved-on-phone.md` |
+| GYM-258 and GYM-259 | Coming back to an unfinished workout | `docs/research/backend/unfinished-workout.md` |
+| GYM-260 | Developer and admin roles, working Developer panel | `docs/research/backend/roles-and-admin.md` |
+| GYM-262 | Paying on a computer, and plan and payment history on the profile | `docs/research/backend/web-payments.md` |
+| GYM-264 | Production database, separate from the test one | `docs/research/backend/production-database.md` |
+| GYM-265 | Email service for sign-up, reset and notice emails | `docs/research/backend/email-service.md` |
+| GYM-266 | 3D model storage and upload | `docs/research/backend/model-storage.md` |
+| GYM-267 | Sign in with Apple, Google and Facebook | `docs/research/backend/social-sign-in.md` |
+| GYM-268 | Push notification keys and sending | `docs/research/backend/push-notifications.md` |
+| GYM-269 | Backups, error tracking and monitoring | `docs/research/backend/backups-monitoring.md` |
+| GYM-270 | Abuse limits and photo checks | `docs/research/backend/abuse-and-photos.md` |
+| GYM-246 | Launching the service and switching the server on | `docs/research/backend/go-live.md` (the runbook already exists; add the research and sign-off) |
+
+**The rule for every ticket in the group**
+1. Research: a research helper looks at how leading apps and the official docs (Supabase, Expo, React Native) handle the topic, checks what is already in this repo, and writes the document. Sources are listed. Nothing is invented.
+2. Each document has the same parts: what Ryan asked for (his words), what exists today, what other apps do, the options, the recommended option and why, risks, open questions for Ryan, and a sign-off block at the end.
+3. Review: Ryan reads the document (plain words, short). Questions are asked one at a time.
+4. Sign-off block: `Signed off by Ryan: [ ] yes   Date:   Changes he asked for:`. It is ticked only after Ryan approves with the Approve button. His decision is also written to `docs/decisions.md`.
+5. Build starts only after the sign-off. The builder follows the signed document; a separate checker tests against it.
+6. New back end topics found along the way join this group with their own ticket and document.
+7. Parallel helpers (Ryan, 2026-12-09: "anywhere we can do multiple parallel bots to speed things up"): run the work side by side wherever the pieces do not depend on each other. One research helper per topic, all at once. After sign-off, one builder per ticket at once where they touch different files. One checker per ticket at once. Up to 20 helpers. Only steps that truly depend on an earlier one wait (for example the server launch before live tests).
+
+**Acceptance checks**
+- [ ] Every ticket in the group has its research document with sources.
+- [ ] Every document has Ryan's sign-off before any code for that ticket is merged.
+- [ ] `docs/decisions.md` records each decision with its date.
+
+**Tasks**
+- [ ] GYM-261.1 `skill:research` Write the research documents, one per row of the table (one helper per topic, in parallel)
+- [ ] GYM-261.2 Ryan reviews and signs off each document
+- [ ] GYM-261.3 `skill:qa` Before each merge, check the sign-off is there
+
+## GYM-262 Paying on a computer, with plan and payment history on the profile
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "your payment, payment history, the credit card that you're going to save, that should all be attached to the profile," and "maybe we do payment for the PC."
+- What it does:
+  - A person can buy and manage Pro on a computer (the web app), not only through the App Store and Google Play. Today there is no web billing page.
+  - The profile shows the plan, the renewal or end date, the payment history, and the card on file shown only by its type and last four digits, with a way to change it.
+  - The card itself is never stored in our database or in the app. It is held by the payment service (on phones, Apple and Google hold it; on the web, a payment service such as Stripe). This is a security rule, not a choice.
+  - A plan bought in one place shows everywhere the person signs in (works with the RevenueCat layer from GYM-42.7).
+- The research document `docs/research/backend/web-payments.md` must cover: which web payment service to use and how it connects to RevenueCat; fees; what Apple and Google allow about pointing people to web payment; taxes and receipts; refunds and cancelling; what happens when a person has paid on both phone and web; what the profile can show from each store; whether a download for the PC is needed or the web app is enough.
+- Needs an account with the chosen payment service (Ryan creates it; keys never go in the app).
+
+**Acceptance checks**
+- [ ] Research document written with sources and signed off by Ryan.
+- [ ] On the web, a Free account can buy Pro, and the plan shows on the phone after sign in.
+- [ ] Profile shows plan, dates, payment history and the card's last four digits; no full card number is ever stored or shown.
+- [ ] Cancel and change card work from the profile.
+
+**Tasks**
+- [ ] GYM-262.1 `skill:research` Research document and recommendation
+- [ ] GYM-262.2 Ryan's sign-off and account
+- [ ] GYM-262.3 `skill:backend` Web payment connection and payment history
+- [ ] GYM-262.4 `skill:expo-app` Web billing page and the plan and payments part of Profile
+
+## GYM-263 Testing everything from the 2026-12-09 session
+
+**Layer:** 2 (Core)
+**Skills:** `skill:qa`
+
+- Asked for by Ryan on 2026-12-09: "everything that we talked about tonight should also have a ticket of testing."
+- Covers the back end group (GYM-256, GYM-257, GYM-258, GYM-260, GYM-262, and the server launch in GYM-246) and the flow and design batch started the same night (GYM-248 to GYM-255).
+- Run the checkers in parallel, one per ticket, up to 20 at once, to finish fast (Ryan, 2026-12-09).
+- Testing is done by a separate checker, not the builder, after each ticket is built and before it goes to Ryan for Approve.
+- For each ticket the checker writes `docs/validation/<TICKET>.md` with: the acceptance checks from the ticket, each marked pass or fail; what was tested on phone (Ryan's Pixel through Expo Go or a test build), tablet and desktop; screenshots at the three sizes; and anything that needs Ryan.
+- Back end tests must use the real switched-on server on the test project, with at least three accounts (a user, a developer, an admin) and two devices.
+- Whole-path tests at the end, run as one story: make an account, sign in, build a workout, log sets, close the app, reopen, sign in on a second device, come back the next day to the unfinished workout question, finish, see the summary, buy Pro on the web, see the plan and payment history on the profile, open the Developer panel as a developer, and confirm a normal user is refused.
+- Security tests: a normal account calling developer or admin functions is refused by the server; one account can never read another account's data; no key, password or card number is in the app bundle (release-check).
+- The release gate (GYM-80.1) counts these tickets as not ready until their validation file shows every check passed.
+
+**Tasks**
+- [ ] GYM-263.1 `skill:qa` Validation file for each back end ticket (GYM-256, 257, 258, 260, 262, 264 to 270, 246)
+- [ ] GYM-263.2 `skill:qa` Validation file for each flow and design ticket (GYM-248 to GYM-255)
+- [ ] GYM-263.3 `skill:qa` The whole-path story on phone, tablet and web
+- [ ] GYM-263.4 `skill:qa` Security tests
+- [ ] GYM-263.5 Ryan tries the whole path on his Pixel and approves
+
+## GYM-264 Production database, separate from the test one
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- A second, paid Supabase project for real users, apart from `gymbro-dev`, so testing never touches real people's data.
+- All migrations pushed to it in order, the exercise catalog loaded, sign-in keys and two-factor set up, redirect addresses set.
+- Research covers: plan and cost, region, how test and production stay apart, how changes move from test to production safely, who holds the passwords (Ryan types them; never in files).
+- The runbook `docs/runbooks/go-live.md` (GYM-246, branch mvp9-go-live) already has the steps; the research checks and completes it.
+- Research document: `docs/research/backend/production-database.md`.
+
+**Tasks**
+- [ ] GYM-264.1 `skill:research` Research document and recommendation
+- [ ] GYM-264.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-264.3 `skill:backend` Build to the signed document
+- [ ] GYM-264.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-265 Email service for sign-up, reset and notice emails
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- Today sign-up and password reset emails use Supabase's built-in sender, which has a low hourly limit (Ryan hit it on 2026-12-08).
+- Connect an email service (Resend is planned) with Ryan's own domain so emails arrive, do not land in spam, and are not rate limited.
+- Research covers: service choice and cost, the domain records needed, wording and look of each email, limits, what happens when an email bounces.
+- Needs Ryan: the domain and an account. Keys go in the server settings, never in the app.
+- Research document: `docs/research/backend/email-service.md`.
+
+**Tasks**
+- [ ] GYM-265.1 `skill:research` Research document and recommendation
+- [ ] GYM-265.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-265.3 `skill:backend` Build to the signed document
+- [ ] GYM-265.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-266 3D model storage and upload
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The exercise models live in Supabase Storage and the app downloads and saves them (GYM-241). Still to do: push migration 10700 (the bucket), upload the 250 models with `upload-models.ps1` (dry run first), and plan the rest of the 2,871.
+- Research covers: storage and download cost as users grow, a CDN in front, how a fixed model reaches phones without an app update, size limits, what the app shows when a model is missing.
+- Research document: `docs/research/backend/model-storage.md`.
+
+**Tasks**
+- [ ] GYM-266.1 `skill:research` Research document and recommendation
+- [ ] GYM-266.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-266.3 `skill:backend` Build to the signed document
+- [ ] GYM-266.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-267 Sign in with Apple, Google and Facebook
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The Sign in screen has the three buttons (wire diagram screen 1), but nothing is set up behind them.
+- Research covers: what each provider needs (developer accounts, app ids, review rules; Apple requires Sign in with Apple when other social sign-ins are offered), how they work in Expo and on the web, linking a social sign-in to an existing email account, and what happens when the same email arrives from two providers.
+- Needs Ryan: Apple Developer, Google and Facebook developer accounts.
+- Research document: `docs/research/backend/social-sign-in.md`.
+
+**Tasks**
+- [ ] GYM-267.1 `skill:research` Research document and recommendation
+- [ ] GYM-267.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-267.3 `skill:backend` Build to the signed document
+- [ ] GYM-267.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-268 Push notification keys and sending
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- The code is drafted behind a flag (GYM-244, branch mvp7-push), with migration 10800 not pushed. It needs the expo-notifications package approved, the Apple and Google push keys, and a development build.
+- Research covers: the keys and where they are kept, which notices are sent and when, quiet hours, how a person turns each notice off, cost and limits.
+- Research document: `docs/research/backend/push-notifications.md`.
+
+**Tasks**
+- [ ] GYM-268.1 `skill:research` Research document and recommendation
+- [ ] GYM-268.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-268.3 `skill:backend` Build to the signed document
+- [ ] GYM-268.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-269 Backups, error tracking and monitoring
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- So Ryan knows when something breaks, and nothing is lost if it does.
+- Research covers: database backups and how to restore one (and a restore drill), error tracking for the app and the service (which tool, what it costs, no personal data in error reports), uptime checks and alerts to Ryan's phone, logs and how long they are kept, a simple status view.
+- Research document: `docs/research/backend/backups-monitoring.md`.
+
+**Tasks**
+- [ ] GYM-269.1 `skill:research` Research document and recommendation
+- [ ] GYM-269.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-269.3 `skill:backend` Build to the signed document
+- [ ] GYM-269.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-270 Abuse limits and photo checks
+
+- Part of the back end and sessions group (GYM-261). Research first, then Ryan signs off the document, then build. Nothing in this ticket is built before his sign-off.
+- Asked for by Ryan on 2026-12-09, when he asked what else in the back end was missing: "each one of those things are their own ticket."
+
+**Layer:** 2 (Core)
+**Skills:** `skill:research`, `skill:backend`
+
+- Limits so one person or a bot cannot flood sign-up, comments, suggestions, friend requests or the AI coach.
+- Checks on uploaded photos and videos (profile pictures, progress photos, form videos): size and type limits, private by default, and screening for content that is not allowed before anything is shown to other people.
+- Research covers: rate limit rules per feature, which screening service to use and its cost, what the law requires for user uploads, how reports reach Ryan (ties to the comment report rules already in CLAUDE.md).
+- Research document: `docs/research/backend/abuse-and-photos.md`.
+
+**Tasks**
+- [ ] GYM-270.1 `skill:research` Research document and recommendation
+- [ ] GYM-270.2 Ryan's sign-off (and any account or key he must set up)
+- [ ] GYM-270.3 `skill:backend` Build to the signed document
+- [ ] GYM-270.4 `skill:qa` Separate checker tests it (see GYM-263)
+
+## GYM-271 Rework the wire diagram to include the back end and everything from 2026-12-09
+
+**Layer:** 0 (Foundation)
+**Skills:** `skill:research`, `skill:expo-app`
+
+- Asked for by Ryan on 2026-12-09: "You're going to have to rework the wire diagram and include all this wire diagram stuff."
+- The wire diagram (`design-source/wire-diagram/data.json` and `index.html`) shows the 18 screens and their controls, with ticket copies as of 2026-12-06. It does not show the back end at all, and it is missing every ticket after GYM-198.
+- What to add:
+  - A back end layer in the diagram: the database, sign-in, the Rust service, storage, email, payments, push, roles, backups and monitoring. Each part shows its ticket, whether it is built, launched and switched on, and which screens depend on it.
+  - For every control on every screen, what it needs from the back end (for example "needs sign-in", "needs the service", "works offline from the phone").
+  - The new behavior from this session: session restore at sign in (GYM-256), saved on the phone (GYM-257), the unfinished workout question on Home (GYM-258), roles on the Developer panel (GYM-260), the plan and payments part of Profile and the web billing page (GYM-262), and the back end tickets GYM-264 to GYM-270.
+  - The flow and design batch: the new screens 4b Saved workout detail and 4c Edit saved workout (GYM-249), Coach and Stats as sheets (GYM-251), the finish path (GYM-253), the menu (GYM-252), Back targets (GYM-248), Home order (GYM-254), the pinned logger bar (GYM-250).
+  - Ticket copies refreshed through the newest ticket, and the stamp updated.
+- Order of work (Ryan, 2026-12-09: "first make sure which tickets have been completed and make sure they're all checked off, then review all the tickets and make sure they're all attached to the wire diagram, and add the back end list, so the stuff that's checked off and the stuff that is new is on there for me to review"):
+  1. Completed check: for every ticket, a checker confirms against the code on main (and the check scripts) what is really built, then ticks the boxes in `frontend-tickets.md`. Unfinished branch work is not ticked.
+  2. Coverage: every ticket is attached to the diagram somewhere: a control on a screen, the back end layer, or a "process and tools" lane for tickets that are not a feature. Start from `docs/handoff/TICKET-COVERAGE.md` (first pass by script, lists the tickets not on the diagram).
+  3. Back end layer: add GYM-256 to GYM-270 and GYM-246 as described above.
+  4. Show status on the diagram: each ticket tag and control shows done (checked off), in progress, or new, with filters for "done" and "new since 2026-12-06", so Ryan can review exactly what is finished and what was added.
+  5. The contest review (Ryan, 2026-12-09: "use 20 agents to look through the wire diagram once it's complete and comb through it as hard as you can, being very analytical and very tough to each other, almost making it into a contest. We have to make sure that this is perfect and it's exactly what we were looking for. You have to look through all my conversations and all the documentation to get there."):
+     - 20 fresh reviewers who did not build the diagram. Each gets a slice (a screen, the back end layer, or a theme such as navigation, Pro and Free, privacy, offline) and must read Ryan's words first: `docs/decisions.md`, `CLAUDE.md`, the answers and walkthrough notes in `docs/reviews/`, the dated "Asked for by Ryan" lines in `frontend-tickets.md`, the handoff notes, and past chat transcripts where the AI can reach them.
+     - Each reviewer hunts for: a control that does not match what Ryan said, a ticket missing from the diagram, a wrong "done" mark, a link that goes to the wrong screen, a back end need that is missing, unclear wording, and anything Ryan asked for that has no ticket.
+     - It is a contest: findings are scored (a confirmed mismatch with Ryan's words scores highest), and a second round has reviewers attack each other's findings and each other's slices. A finding only counts when another reviewer confirms it. A scoreboard is kept in `docs/reviews/wire-diagram-contest-<date>.md`.
+     - Every confirmed finding is fixed, then a last fresh pass must come back with 0 findings before the diagram goes to Ryan.
+- Keep the rules in `docs/handoff/WIRE-DIAGRAM-GUIDE.md`: every control carries a ticket, 0 controls without a ticket, plain words.
+- Use parallel helpers: one per screen plus one for the back end layer, then a fresh checker sweep, as was done on 2026-12-05.
+- Ryan reviews and approves the reworked diagram before more building starts from it.
+
+**Acceptance checks**
+- [ ] The viewer shows a back end layer, and each part links to its ticket and to the screens that use it.
+- [ ] Every ticket from GYM-199 up appears where it belongs; 0 controls without a ticket; 0 pointing at a missing ticket.
+- [ ] Ryan has approved it.
+
+**Tasks**
+- [ ] GYM-271.1 Add the back end layer and the "needs" field to `data.json` and the viewer
+- [ ] GYM-271.2 Add the new screens, controls and tickets from this session
+- [ ] GYM-271.3 `skill:qa` The 20 reviewer contest, fixes, and a last pass with 0 findings
+- [ ] GYM-271.4 Ryan's review and Approve
