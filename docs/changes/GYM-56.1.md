@@ -1,6 +1,6 @@
 # GYM-56.1: Watch it done shows the real YouTube thumbnails and plays the videos in the page
 
-**Ticket:** GYM-56 (YouTube built into the Exercise page, with thumbnails and two creators per exercise), also builds GYM-56.2 and GYM-40.5 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, PR_LINK
+**Ticket:** GYM-56 (YouTube built into the Exercise page, with thumbnails and two creators per exercise), also builds GYM-56.2 and GYM-40.5 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, [pull request #957](https://github.com/TheBigOso/gym/pull/957)
 **Date:** 2026-12-11
 
 ## What changed

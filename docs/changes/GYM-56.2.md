@@ -1,6 +1,6 @@
 # GYM-56.2: Videos change with the exercise on Next, Previous and a tap in Picked for today
 
-**Ticket:** GYM-56 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, built together with GYM-56.1 (same pull request)
+**Ticket:** GYM-56 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, built together with GYM-56.1 in [pull request #957](https://github.com/TheBigOso/gym/pull/957)
 **Date:** 2026-12-11
 
 ## What changed

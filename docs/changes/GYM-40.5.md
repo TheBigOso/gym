@@ -1,6 +1,6 @@
 # GYM-40.5: "Watch it done": one large player and a list of more videos, playing in the app
 
-**Ticket:** GYM-40 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, built together with GYM-56.1 (same pull request)
+**Ticket:** GYM-40 · **Skill lane:** `skill:expo-app` · **Branch / PR:** `claude/gym-56-1-watch-it-done`, built together with GYM-56.1 in [pull request #957](https://github.com/TheBigOso/gym/pull/957)
 **Date:** 2026-12-11
 
 ## What changed
