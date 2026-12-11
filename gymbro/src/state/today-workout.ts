@@ -50,6 +50,8 @@ export type TodayWorkout = {
   /** Standard sets and reps panel (GYM-89, GYM-183). */
   standardSets: number;
   standardReps: number;
+  /** Per-set reps for styles like Pyramid (10, 8, 6, 4, 2) and Reverse pyramid (2, 4, 6, 8, 10). */
+  standardRepsPerSet?: number[];
   useLastTime: boolean;
   useStandard: boolean;
   units: 'lb' | 'kg';
@@ -106,10 +108,16 @@ export function useTodayWorkout(): TodayWorkout {
  * "Use what I did last time" is on and there is a last time, else the standard sets and reps at weight 0.
  */
 export function startingSets(last: { sets: number; reps: number; weight: number } | undefined, workout: TodayWorkout = current): PlannedSet[] {
-  const from = workout.useLastTime && last ? last : { sets: workout.standardSets, reps: workout.standardReps, weight: 0 };
+  const useLast = workout.useLastTime && last;
+  const from = useLast ? last : { sets: workout.standardSets, reps: workout.standardReps, weight: 0 };
+  const perSet = useLast ? undefined : workout.standardRepsPerSet;
   const whole = Math.floor(from.sets);
-  const rows: PlannedSet[] = Array.from({ length: whole }, () => ({ weight: from.weight, reps: from.reps, done: false }));
-  if (from.sets > whole) rows.push({ weight: from.weight, reps: from.reps, done: false, half: true });
+  const rows: PlannedSet[] = Array.from({ length: whole }, (_, index) => ({
+    weight: from.weight,
+    reps: perSet?.[index] ?? from.reps,
+    done: false,
+  }));
+  if (from.sets > whole) rows.push({ weight: from.weight, reps: perSet?.[whole] ?? from.reps, done: false, half: true });
   return rows;
 }
 
