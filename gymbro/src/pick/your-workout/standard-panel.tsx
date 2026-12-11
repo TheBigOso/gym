@@ -115,11 +115,11 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                 // Plus, minus, or the same number typed again clear an old message (validation, GYM-90).
                 onLess={() => {
                   setMessage('');
-                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, -1) });
+                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, -1), standardRepsPerSet: undefined });
                 }}
                 onMore={() => {
                   setMessage('');
-                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, 1) });
+                  setTodayWorkout({ standardReps: stepStandardReps(workout.standardReps, 1), standardRepsPerSet: undefined });
                 }}
                 onSame={() => setMessage('')}
                 onMinus={() => setMessage('The least is 1 standard rep.')}
@@ -131,7 +131,7 @@ export function StandardPanel({ visible, onClose }: { visible?: boolean; onClose
                     return checked.message;
                   }
                   setMessage('');
-                  setTodayWorkout({ standardReps: checked.value });
+                  setTodayWorkout({ standardReps: checked.value, standardRepsPerSet: undefined });
                   return null;
                 }}
               />

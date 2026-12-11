@@ -40,12 +40,29 @@ function load() {
   return index;
 }
 
+/** Everyday muscle nicknames so typing "pecs", "lats" or "abs" finds the muscle group (GYM-13, GYM-120). */
+const groupWords: Record<string, string> = {
+  Chest: ' chest pecs pec pectorals',
+  Back: ' back lats lat traps rhomboids',
+  Shoulders: ' shoulders shoulder delts delt deltoids',
+  Arms: ' arms arm biceps bicep bis triceps tricep tris forearms',
+  Legs: ' legs leg quads quadriceps hamstrings hams calves',
+  Glutes: ' glutes glute butt booty hips',
+  Core: ' core abs ab obliques',
+  Cardio: ' cardio',
+  Stretching: ' stretching stretch',
+};
+
 export function search(raw: string): SearchResults {
   const typed = words(raw);
   if (typed.length === 0) return { groups: [], exercises: [], moreExercises: 0 };
   const joined = typed.join(' ');
 
-  const groups = muscleGroups.filter((group) => group.toLowerCase().includes(joined));
+  const groups = muscleGroups.filter((group) => {
+    if (group.toLowerCase().includes(joined)) return true;
+    const text = groupWords[group] ?? ` ${group.toLowerCase()}`;
+    return typed.every((word) => text.includes(` ${word}`));
+  });
 
   // An exercise matches when every typed word starts a word of its name or an alias.
   const found = load().filter(({ text }) => typed.every((word) => text.includes(` ${word}`)));
