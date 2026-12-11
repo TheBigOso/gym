@@ -1,76 +1,19 @@
 $ python3 scripts/check-youtube.py 10
 {"checks": 11, "runs": 10, "unit_tests_passed": 70, "failed": 0}
 $ python3 scripts/check-watch-it-done.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 131, in <module>
-    asyncio.run(run(size, times))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 88, in run
-    await check_exercise(pg, size, IDS[0])
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 68, in check_exercise
-    await (await visible(pg, 'videos')).scroll_into_view_if_needed()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'scroll_into_view_if_needed'
+{"size": "phone", "checks": 30, "thumbnails_loaded": "8 of 8", "failed": 1}
+FAIL: phone the video did not play once back online
 $ python3 scripts/check-watch-it-done.py tablet 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 131, in <module>
-    asyncio.run(run(size, times))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 88, in run
-    await check_exercise(pg, size, IDS[0])
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 68, in check_exercise
-    await (await visible(pg, 'videos')).scroll_into_view_if_needed()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'scroll_into_view_if_needed'
+{"size": "tablet", "checks": 30, "thumbnails_loaded": "8 of 8", "failed": 1}
+FAIL: tablet the video did not play once back online
 $ python3 scripts/check-watch-it-done.py desktop 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 131, in <module>
-    asyncio.run(run(size, times))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 88, in run
-    await check_exercise(pg, size, IDS[0])
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-watch-it-done.py", line 68, in check_exercise
-    await (await visible(pg, 'videos')).scroll_into_view_if_needed()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'scroll_into_view_if_needed'
+{"size": "desktop", "checks": 30, "thumbnails_loaded": "8 of 8", "failed": 1}
+FAIL: desktop the video did not play once back online
 $ python3 scripts/check-workout.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 451, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2])))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 124, in run
-    await tap(pg, f'tile-{ids[2]}'); ok(not await shown(pg, 'sets-finish', 300), f'{size} Finish: see your stats shown with no workout going')
-                          ~~~^^^
-IndexError: list index out of range
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 197,
+ "fails": [],
+ "notes": []
+}
