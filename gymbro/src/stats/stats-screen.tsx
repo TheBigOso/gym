@@ -10,9 +10,9 @@
  * goes Home instead of to the Workout screen, so it never seems to reopen the finished workout.
  */
 
-import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -21,7 +21,7 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
 import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
-import { screens } from '@/shell/routes';
+import { href, screens } from '@/shell/routes';
 import { getSession, setSession, useSession } from '@/state/session';
 import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
@@ -29,7 +29,7 @@ import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
 import { discardFinished, finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
 import { BarChart } from './bar-chart';
 import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, NothingLoggedCard, RecordsCard, SaveAsWorkout, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
-import { nothingLogged, recordsIn, unloggedSets } from './finish';
+import { finishedText, nothingLogged, recordsIn, unloggedSets } from './finish';
 import { shareWorkout } from './share';
 import { RangeSlider } from './range-slider';
 import { ShowFor } from './controls';
@@ -45,13 +45,12 @@ import {
   minutesText,
   numberText,
   rangeStops,
+  setText,
   showForOptions,
   totalStats,
   weightText,
 } from './data';
 import { setStats, useBodyWeight, useLiveExercise, useLiveTotal, useStats } from './store';
-
-type BeforeRemove = { data: { action: { type: string } }; preventDefault: () => void };
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
@@ -92,7 +91,6 @@ export function StatsScreen() {
       onOpenSaved={openSaved}
     />
   ) : null;
-  const navigation = useNavigation();
   // Back from the finish (GYM-253): the finished workout is done, so the top bar's Back says Home, not Workout.
   useFocusEffect(
     useCallback(() => {
@@ -101,18 +99,29 @@ export function StatsScreen() {
       if (trail.includes(screens.workout.path)) setSession({ trail: [screens.home.path, ...trail.filter((p) => p === screens.stats.path)] });
     }, [fromFinish])
   );
-  // The browser's back and the phone's back do the same: Home, never the Workout screen of the finished workout.
+  // The phone's back (Android) does the same: Home, never the Workout screen of the finished workout.
+  useFocusEffect(
+    useCallback(() => {
+      if (!fromFinish) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goTo(screens.home.path);
+        return true;
+      });
+      return () => sub.remove();
+    }, [fromFinish, goTo])
+  );
+  // The browser's back lands on the entry before Stats, the Workout screen. With no workout in progress there (the
+  // one just finished was cleared), it is replaced by Home. Back to the workout and Undo reopen the workout first,
+  // so they still land on it.
   useEffect(() => {
-    if (!fromFinish) return;
-    // Typed here: @react-navigation is not a direct dependency of the app, so its types are not imported.
-    const stack = navigation as unknown as { addListener: (name: 'beforeRemove', listener: (event: BeforeRemove) => void) => () => void };
-    return stack.addListener('beforeRemove', (event) => {
-      const kind = event.data.action.type;
-      if (kind !== 'GO_BACK' && kind !== 'POP' && kind !== 'RESET') return;
-      event.preventDefault();
-      goTo(screens.home.path);
-    });
-  }, [fromFinish, navigation, goTo]);
+    if (!fromFinish || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onPop = () => {
+      if (window.location.pathname !== screens.workout.path || getSession().workoutInProgress) return;
+      setTimeout(() => router.replace(href(screens.home.path)), 0);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [fromFinish]);
   const closeEmpty = () => {
     if (!shown?.today) return;
     discardFinished(shown.today);
@@ -355,7 +364,7 @@ export function StatsScreen() {
           <RangeSlider value={state.range} onChange={(next) => setStats({ range: next })} rangeWord={rangeWord} />
         </View>
         {numbers}
-        {fromFinish ? <RecordsCard records={recordsIn(shown, workouts, units)} /> : null}
+        {fromFinish ? <RecordsCard records={recordsIn(shown, workouts, (set) => setText(set, units))} /> : null}
         {fromFinish ? (
           <FinishUpCard
             note={state.draftFor === shown.key ? state.draftNote : ''}
@@ -395,10 +404,10 @@ export function StatsScreen() {
             <Text accessibilityRole="header" style={type.title}>
               Stats
             </Text>
-            {undoShown ? (
+            {undoShown && !empty0 ? (
               <View style={styles.undoBar} testID="stats-undo-bar" accessibilityLiveRegion="polite" role="status">
                 <Text style={[type.bodyBold, styles.undoText]} testID="stats-undo-text">
-                  {left0 > 0 ? `Workout finished. ${left0} ${left0 === 1 ? 'set' : 'sets'} not checked off ${left0 === 1 ? 'was' : 'were'} left out.` : 'Workout finished.'}
+                  {finishedText(left0)}
                 </Text>
                 <Button label="Undo" variant="secondary" testID="stats-undo" onPress={undo} style={styles.undoButton} />
               </View>
