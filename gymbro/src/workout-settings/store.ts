@@ -115,6 +115,13 @@ export async function loadWorkoutSettings(userId: string): Promise<void> {
   const today: Parameters<typeof setTodayWorkout>[0] = {};
   if (saved.standardSets !== null) today.standardSets = saved.standardSets;
   if (saved.standardReps !== null) today.standardReps = saved.standardReps;
+  const styleStandard = standardFor(style);
+  const matchesStyle =
+    (saved.standardSets === null || saved.standardSets === styleStandard.standardSets) &&
+    (saved.standardReps === null || saved.standardReps === styleStandard.standardReps);
+  if (styleStandard.standardRepsPerSet && matchesStyle) {
+    today.standardRepsPerSet = styleStandard.standardRepsPerSet;
+  }
   if (saved.useLastTime !== null) today.useLastTime = saved.useLastTime;
   if (saved.useStandard !== null) today.useStandard = saved.useStandard;
   if (Object.keys(today).length) setTodayWorkout(today);

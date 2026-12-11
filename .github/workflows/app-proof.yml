@@ -1,0 +1,85 @@
+# GYM-28.1: proof of every change. On a pull request that adds or changes docs/changes/media/<id>/shots.json,
+# this builds the app's web test build for the pull request (after) and for its base (before), takes the listed
+# screenshots at phone, tablet and desktop sizes, marks what changed, turns recordings into MP4, runs the listed
+# checks, and commits the pictures back into docs/changes/media/<id>/ on the pull request's branch.
+name: App proof
+on:
+  pull_request:
+    paths: ['docs/changes/media/**/shots.json']
+  workflow_dispatch:
+    inputs:
+      id: { description: 'Change id (folder under docs/changes/media)', required: true }
+permissions:
+  contents: write
+concurrency:
+  group: app-proof-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Which changes need pictures
+        id: ids
+        run: |
+          if [ -n "${{ github.event.inputs.id }}" ]; then echo "ids=${{ github.event.inputs.id }}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          ids=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- 'docs/changes/media/**/shots.json' | sed -E 's#docs/changes/media/([^/]+)/shots.json#\1#' | tr '\n' ' ')
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"; echo "Changes: $ids"
+      - name: Install root tools and the browser
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          pip install playwright==1.49.1 && python3 -m playwright install chromium
+          sudo apt-get install -y -qq imagemagick ffmpeg > /dev/null
+      - name: Build the pull request (after)
+        working-directory: gymbro
+        run: npm ci && EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web --output-dir ../.proof/after-dist
+      - name: Build the base (before)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          git worktree add ../base origin/${{ github.base_ref }}
+          cd ../base/gymbro && npm ci && EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web --output-dir "$GITHUB_WORKSPACE/.proof/before-dist"
+      - name: Pictures, marked changes, videos and checks
+        run: |
+          for id in ${{ steps.ids.outputs.ids }}; do
+            dir="docs/changes/media/$id"; spec="$dir/shots.json"
+            npx serve -s .proof/after-dist -l 8082 > /dev/null 2>&1 & A=$!
+            sleep 3
+            node gymbro/scripts/proof/shots.mjs "$spec" "$dir" after http://localhost:8082 || echo "::warning::some after shots failed for $id"
+            if [ -n "$(node -e "console.log((require('./$spec').checks||[]).join('\n'))")" ]; then
+              (cd gymbro && node -e "console.log((require('../$spec').checks||[]).join('\n'))" | while read -r c; do echo "\$ $c"; GYM_BASE=http://localhost:8082 bash -c "$c" 2>&1 | tail -40; done) > "$dir/checks.txt" || true
+            fi
+            kill $A || true
+            if [ -d .proof/before-dist ]; then
+              npx serve -s .proof/before-dist -l 8083 > /dev/null 2>&1 & B=$!
+              sleep 3
+              node gymbro/scripts/proof/shots.mjs "$spec" "$dir" before http://localhost:8083 || true
+              kill $B || true
+              for a in "$dir"/after-*.png; do
+                b="${a/after-/before-}"; d="${a/after-/changed-}"
+                [ -f "$b" ] || continue
+                compare -metric AE -fuzz 2% -highlight-color '#FF7A1A' -lowlight-color 'rgba(0,0,0,0.65)' "$b" "$a" "$d" 2>/dev/null || true
+              done
+            fi
+            for v in "$dir"/*.webm; do [ -f "$v" ] || continue; ffmpeg -loglevel error -y -i "$v" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p "${v%.webm}.mp4" && rm "$v"; done
+            true
+          done
+      - name: Commit the pictures to the branch
+        run: |
+          git config user.name "gym-proof-bot"; git config user.email "actions@users.noreply.github.com"
+          git add docs/changes/media
+          if git diff --cached --quiet; then echo "No new pictures"; exit 0; fi
+          git commit -m "Proof pictures for: ${{ steps.ids.outputs.ids }} (App proof workflow)"
+          git push origin HEAD:${{ github.head_ref || github.ref_name }}

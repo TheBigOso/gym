@@ -85,7 +85,7 @@ export function MenuLines({
   only?: 'plan' | 'rest';
   activePath?: string;
 }) {
-  const { plan, isDeveloper } = useSession();
+  const { plan, isDeveloper, coachOpened } = useSession();
   // Which Pro plan comes from Go Pro's store (GYM-75): "Pro, monthly" or "Pro, yearly".
   const { proKind } = usePlanState();
   // How many workouts are saved, the coach row included; no number when none (GYM-189).
@@ -110,6 +110,7 @@ export function MenuLines({
           line={line}
           label={line.planLine ? planLineLabel(plan, proKind) : line.label}
           count={line.key === 'saved-workouts' && savedCount > 0 ? savedCount : undefined}
+          badge={line.key === 'coach' && !coachOpened ? 'New' : undefined}
           active={where === 'sideMenu' && !line.planLine && isLineActive(line, activePath)}
           compact={where === 'sideMenu'}
           onPress={() => openLine(withFrom(line))}
@@ -133,20 +134,24 @@ function MenuLineButton({
   compact,
   onPress,
   count,
+  badge,
 }: {
   line: MenuLine;
   label: string;
   /** A number shown at the end of the line, like how many workouts are saved. */
   count?: number;
+  /** A short pill tag shown at the end of the line, like "New" on AI coach (GYM-186). */
+  badge?: string;
   active: boolean;
   /** Tighter rows for the computer side menu, where a mouse is used. */
   compact: boolean;
   onPress: () => void;
 }) {
+  const accessible = [label, badge, count !== undefined ? String(count) : undefined].filter(Boolean).join(', ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
+      accessibilityLabel={accessible}
       aria-current={active ? 'page' : undefined}
       testID={`line-${line.key}`}
       onPress={onPress}
@@ -165,6 +170,11 @@ function MenuLineButton({
       <Text numberOfLines={1} style={[styles.rowLabel, active && { color: colors.accent }]}>
         {label}
       </Text>
+      {badge ? (
+        <View style={styles.badge} testID={`badge-${line.key}`}>
+          <Text style={styles.badgeText}>{badge}</Text>
+        </View>
+      ) : null}
       {count !== undefined ? (
         <Text style={styles.count} testID={`count-${line.key}`}>
           {count}
@@ -201,6 +211,13 @@ const styles = StyleSheet.create({
   rowCompact: { minHeight: touchTarget },
   rowActive: { backgroundColor: colors.accentSoft },
   count: { ...type.bodyBold, color: colors.textMuted },
+  badge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+  },
+  badgeText: { ...type.label, color: colors.onAccent },
   rowLabel: { ...type.bodyBold, flex: 1 },
   planLine: {
     borderWidth: 1.5,

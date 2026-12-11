@@ -45,14 +45,15 @@ export function changeSet(id: string, index: number, change: Partial<Pick<Planne
 }
 
 /** One exercise's rows set to the standard sets and reps, keeping every checked set as it is. */
-export function standardKeepingChecked(rows: PlannedSet[], standardSets: number, reps: number): PlannedSet[] {
+export function standardKeepingChecked(rows: PlannedSet[], standardSets: number, reps: number, repsPerSet?: number[]): PlannedSet[] {
   const checked = rows.filter((row) => row.done);
-  if (checked.length === 0) return toStandard(rows, standardSets, reps);
+  if (checked.length === 0) return toStandard(rows, standardSets, reps, repsPerSet);
   const left = standardSets - checked.length;
   if (left <= 0) return checked;
   const unchecked = rows.filter((row) => !row.done);
   const base = unchecked.length > 0 ? unchecked : [{ ...checked[checked.length - 1], done: false, half: undefined }];
-  return [...checked, ...toStandard(base, left, reps).map((row) => ({ ...row, done: false }))];
+  const remainingReps = repsPerSet ? repsPerSet.slice(checked.length) : undefined;
+  return [...checked, ...toStandard(base, left, reps, remainingReps).map((row) => ({ ...row, done: false }))];
 }
 
 /** "Set today's exercises to my standard": sets and reps on every picked exercise, weights untouched. */
@@ -61,7 +62,9 @@ export function setTodayToStandard(picks: string[], history: HistoryEntry[]) {
   const sets = { ...workout.sets };
   // Checked sets (from the Workout screen's gear) are never changed or removed (wire diagram): they stay first,
   // and only the unchecked ones follow the standard, so the total is the standard or the checked count if higher.
-  for (const id of picks) sets[id] = standardKeepingChecked(rowsFor(id, history), workout.standardSets, workout.standardReps);
+  for (const id of picks) {
+    sets[id] = standardKeepingChecked(rowsFor(id, history), workout.standardSets, workout.standardReps, workout.standardRepsPerSet);
+  }
   setTodayWorkout({ sets });
   setView({ openSet: null, stash: {} });
 }
