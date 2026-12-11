@@ -35,6 +35,7 @@ export function BarChart({
   lineLegend,
   summary,
   testID,
+  framed = true,
 }: {
   title: string;
   bars: Bar[];
@@ -42,6 +43,8 @@ export function BarChart({
   lineLegend?: string;
   summary: string;
   testID: string;
+  /** False inside another card (the Exercise page's Your stats): no border, padding or background of its own. */
+  framed?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const max = Math.max(1, ...bars.map((bar) => bar.value));
@@ -53,7 +56,7 @@ export function BarChart({
     : [];
 
   return (
-    <View style={styles.card} testID={testID}>
+    <View style={framed ? styles.card : styles.bare} testID={testID}>
       <Text accessibilityRole="header" style={type.heading}>
         {title}
       </Text>
@@ -143,6 +146,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
+  bare: { gap: spacing.sm },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, minWidth: 0 },
   legendText: { flexShrink: 1 },
