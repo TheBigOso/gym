@@ -65,7 +65,10 @@ async def thumbs_loaded(pg, ids):
 
 async def check_exercise(pg, size, exercise):
     ids = EXERCISES[exercise]
-    await (await visible(pg, 'videos')).scroll_into_view_if_needed()
+    section = await visible(pg, 'videos', 8000)
+    ok(section is not None, f'{size} {exercise}: no Watch it done section')
+    if not section: return
+    await section.scroll_into_view_if_needed()
     got = await shown_videos(pg)
     ok(got == ids, f'{size} {exercise}: videos {got}, expected {ids}')
     line = await visible(pg, 'videos-for')
@@ -118,7 +121,8 @@ async def run(size, times):
             await ctx.route('**/i.ytimg.com/**', lambda route: route.abort())
             pg = await ctx.new_page()
             await pg.goto(URL, wait_until='networkidle')
-            await (await visible(pg, 'videos', 8000)).scroll_into_view_if_needed()
+            section = await visible(pg, 'videos', 8000)
+            if section: await section.scroll_into_view_if_needed()
             for vid in EXERCISES[IDS[0]]:
                 ok(await visible(pg, f'video-fallback-{vid}') is not None, f'{size} no plain card when the thumbnail {vid} fails')
             await ctx.close()

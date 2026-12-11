@@ -52,19 +52,21 @@ jobs:
           git worktree add ../base origin/${{ github.base_ref }}
           cd ../base/gymbro && npm ci && EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web --output-dir "$GITHUB_WORKSPACE/.proof/before-dist"
       - name: Pictures, marked changes, videos and checks
+        # The app exports with web output "server" (client/ and server/ folders), so a plain static server answers 404;
+        # expo serve hosts that export the way the app runs it (it serves gymbro/dist, so dist points at the build).
         run: |
           for id in ${{ steps.ids.outputs.ids }}; do
             dir="docs/changes/media/$id"; spec="$dir/shots.json"
-            npx serve -s .proof/after-dist -l 8082 > /dev/null 2>&1 & A=$!
-            sleep 3
+            ln -sfn "$GITHUB_WORKSPACE/.proof/after-dist" gymbro/dist; (cd gymbro && CI=1 exec node node_modules/expo/bin/cli serve --port 8082) > /dev/null 2>&1 & A=$!
+            sleep 8
             node gymbro/scripts/proof/shots.mjs "$spec" "$dir" after http://localhost:8082 || echo "::warning::some after shots failed for $id"
             if [ -n "$(node -e "console.log((require('./$spec').checks||[]).join('\n'))")" ]; then
               (cd gymbro && node -e "console.log((require('../$spec').checks||[]).join('\n'))" | while read -r c; do echo "\$ $c"; GYM_BASE=http://localhost:8082 bash -c "$c" 2>&1 | tail -40; done) > "$dir/checks.txt" || true
             fi
             kill $A || true
             if [ -d .proof/before-dist ]; then
-              npx serve -s .proof/before-dist -l 8083 > /dev/null 2>&1 & B=$!
-              sleep 3
+              ln -sfn "$GITHUB_WORKSPACE/.proof/before-dist" gymbro/dist; (cd gymbro && CI=1 exec node node_modules/expo/bin/cli serve --port 8083) > /dev/null 2>&1 & B=$!
+              sleep 8
               node gymbro/scripts/proof/shots.mjs "$spec" "$dir" before http://localhost:8083 || true
               kill $B || true
               for a in "$dir"/after-*.png; do
