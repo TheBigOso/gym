@@ -505,7 +505,9 @@ export function WorkoutScreen() {
       {page}
       {logBar}
       {inProgress ? (
-        <View style={wide ? styles.finishSlotWide : [styles.finishSlot, showLogBar && styles.finishSlotAboveLogBar]} pointerEvents="box-none">
+        <View
+          style={wide ? [styles.finishSlotWide, size === 'desktop' ? styles.finishBesideSideDesktop : styles.finishBesideSide] : [styles.finishSlot, showLogBar && styles.finishSlotAboveLogBar]}
+          pointerEvents="box-none">
           <Button label="Finish workout" variant="primary" testID="finish-workout" onPress={finish} style={styles.finishButton} />
         </View>
       ) : null}
@@ -567,7 +569,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
   // Reaches across the page's side padding so nothing scrolls past beside the pinned chips.
-  chipsBar: { backgroundColor: colors.background, paddingVertical: spacing.sm, marginVertical: spacing.sm, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
+  // Padding, not margin: a pinned header keeps its top margin as a gap that the page shows through.
+  chipsBar: { backgroundColor: colors.background, paddingVertical: spacing.md, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
   chipsBarWide: { marginHorizontal: -spacing.xl, paddingHorizontal: spacing.xl },
   chipsInner: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
   mainScroll: { flex: 1 },
@@ -579,6 +582,9 @@ const styles = StyleSheet.create({
   sideStack: { gap: spacing.lg },
   logBarSlot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   finishSlotAboveLogBar: { bottom: layout.logBarHeight + spacing.md },
+  // Tablet and computer: the floating Finish sits over the exercise column, clear of the logger column's buttons.
+  finishBesideSide: { right: layout.loggerColumnWidth + spacing.xl },
+  finishBesideSideDesktop: { right: layout.loggerColumnWidthDesktop + spacing.xl },
   finishSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
   finishSlotWide: { position: 'absolute', right: spacing.xl, bottom: spacing.xl },
   finishButton: { minWidth: 220, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
