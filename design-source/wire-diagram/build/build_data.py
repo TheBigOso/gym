@@ -61,7 +61,8 @@ for p,ids in PR.items():
     b='PR-'+re.sub(r'\W+','',p); pr_boards.append(b)
     ids=[i for i in ids if i in R]
     S[b]={'type':'screen','board':b,'number':'P'+str(len(pr_boards)),'title':p,'purpose':PRP[p],'sections':[{'name':'Tickets','controls':[{'label':re.sub(r'\s+',' ',next(t['title'] for t in T if t['id']==i))[:110],'kind':'part','does':clean(R[i]['evidence']),'goes_to':None,'tickets':[i],'answers':[],'status':'covered','plan':'both','state':'backend','uses':[]} for i in ids]}]}
-for b in order+be_boards+pr_boards: out.append(S[b])
+fu=json.load(open(W+'future.json'));S[fu['board']]=dict(fu,type='screen')
+for b in order+be_boards+pr_boards+[fu['board']]: out.append(S[b])
 # tickets
 for t in T:
     r=R[t['id']]; ix=IDX[t['id']]
