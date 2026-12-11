@@ -558,3 +558,15 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Friend search by name#tag only finds people with "Let people find me" on (off by default): keep it as is. (GYM-158, GYM-20)
 - Keep Pro until the end of the paid period on cancel (the 2026-12-05 decision, kept and built into the RevenueCat billing). (GYM-117)
 - Pending Ryan's OK: deleting a profile picture is allowed on any plan (upload stays Pro only). Built that way in server wave 2 (migration 10020); not yet confirmed by Ryan. (GYM-94)
+
+## 2026-12-11 (voice call, openGym comparisons)
+- Approved the body picture on each workout card, built from the muscle group pictures. (#929)
+- Approved saving workouts and weigh-ins to Apple Health and Health Connect, off by default, plus a home-screen widget for this week. (#930)
+- Approved smaller 3D files: the clay body ships once in the app, animations are compressed, and every exercise gets a still picture; files stay on Supabase Storage. (#928 Part A)
+- Keep Supabase Storage for now. Moving the model files to Cloudflare R2 (no download bandwidth charges) is the plan for when users grow; not to build yet, and it needs its own yes. (#928 Part B)
+- Keep Fly.io and Rust; cheap hosting idea closed. (#921)
+- AI coach runs on Ryan's own account while users are few; the scale-up plan is ticketed for later. (#924 to #927)
+- Keep all 36 ready-made workouts with sets and reps (#909); more workouts across most of the library (#931); later, defaults from real averages (#932); Push, Pull, Legs tags as an off-by-default Settings option, not in workout names (#933).
+- AI coach spending (for later): $100 monthly cap on Ryan's account, email alerts at $50, $80 and $95, backed by a $100 spend limit in the Anthropic Console. At $100 the coach pauses until the 1st of the month; no switch to a cheaper model. While paused, users see the coach marked as unavailable, with a notice until it comes back. (#924)
+- Everyone gets Pro for now. The Free plan is not deleted: its code, limits and paywall stay, and it is turned back on later (#936). (GYM-94)
+- Running the AI coach on each user's own Claude account (the hybrid coach) is a later project, kept in #926; the coach demo page is the reference.
