@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Which changes need pictures
         id: ids
         run: |
@@ -70,7 +73,8 @@ jobs:
                 compare -metric AE -fuzz 2% -highlight-color '#FF7A1A' -lowlight-color 'rgba(0,0,0,0.65)' "$b" "$a" "$d" 2>/dev/null || true
               done
             fi
-            for v in "$dir"/*.webm; do [ -f "$v" ] && ffmpeg -loglevel error -y -i "$v" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p "${v%.webm}.mp4" && rm "$v"; done
+            for v in "$dir"/*.webm; do [ -f "$v" ] || continue; ffmpeg -loglevel error -y -i "$v" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p "${v%.webm}.mp4" && rm "$v"; done
+            true
           done
       - name: Commit the pictures to the branch
         run: |
