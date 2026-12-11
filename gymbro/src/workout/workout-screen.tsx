@@ -341,7 +341,7 @@ export function WorkoutScreen() {
   );
   const why = (
     <View ref={whyRef}>
-      <WhyItWorks />
+      <WhyItWorks key={current} id={current} name={name} />
     </View>
   );
   const stats = (
