@@ -14,6 +14,8 @@ import { setSession, useSession } from '@/state/session';
 
 import { savedTitle, useSaved } from '@/pick/saved/saved-store';
 
+import { savedLine, savedOnHomeRows } from './home-layout';
+
 import { favoriteLine, setsText, standInNames, whenDone } from './history';
 
 function useOpenExercise() {
@@ -154,14 +156,11 @@ export function RecentWorkouts() {
   );
 }
 
-/** How many saved workouts Home lists; See all opens the full list. */
-const savedOnHome = 3;
-
 export function SavedOnHome() {
   const session = useSession();
   const store = useSaved();
   const goTo = useGoTo();
-  const rows = [...(store.coachWorkout ? [store.coachWorkout] : []), ...store.saved];
+  const rows = savedOnHomeRows(store);
   // The Saved workouts list sits at the top of the muscle groups step of Pick exercises, like the menu line.
   const openList = () => {
     if (session.pickStep !== 'groups') setSession({ pickStep: 'groups' });
@@ -189,10 +188,9 @@ export function SavedOnHome() {
           Finish a workout and tap Save as a workout to keep it here.
         </Text>
       ) : (
-        rows.slice(0, savedOnHome).map((workout) => {
+        rows.map((workout) => {
           const title = savedTitle(workout);
-          const count = workout.exercises.length;
-          const line = `${count} ${count === 1 ? 'exercise' : 'exercises'}: ${workout.groups.join(', ')}`;
+          const line = savedLine(workout);
           return (
             <Pressable
               key={workout.id}

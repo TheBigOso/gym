@@ -1,0 +1,13 @@
+{
+  "shots": [
+    { "name": "home-start", "path": "/?plan=pro&picked=Chest:2,Back:1", "steps": [ {"waitFor": "start-workout"} ], "fullPage": true },
+    { "name": "home-workout", "path": "/?plan=pro&workout=1", "steps": [ {"waitFor": "resume-workout"} ], "fullPage": true },
+    { "name": "home-new", "path": "/?history=0&saved=0", "steps": [ {"waitFor": "today-card"} ], "fullPage": true }
+  ],
+  "checks": [
+    "python3 scripts/check-home-layout.py 10",
+    "python3 scripts/check-home.py phone 1",
+    "python3 scripts/check-home.py tablet 1",
+    "python3 scripts/check-home.py desktop 1"
+  ]
+}

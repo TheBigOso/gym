@@ -24,15 +24,12 @@ import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
 import { WelcomeCard } from '@/home/welcome-card';
+import { hasSavedWorkouts, homeLayout, homeSections } from '@/home/home-layout';
 import { useSaved } from '@/pick/saved/saved-store';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { setSession, useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
 
-/** From this content width the Today card lays out in a row and the lists take two columns. */
-const twoColumnsFrom = 640;
-/** From this content width Recent workouts sits beside the tiles. */
-const besideTilesFrom = 1100;
 /** Room under the content for the Next bar that floats over the bottom of Home. */
 const nextBarRoom = 192;
 /** The right column beside the tiles on a computer. */
@@ -48,18 +45,18 @@ export default function Screen() {
   );
   const [width, setWidth] = useState(0);
   const wide = size !== 'phone';
-  const twoColumns = wide && width >= twoColumnsFrom;
-  const besideTiles = wide && width >= besideTilesFrom;
+  const { twoColumns, besideTiles, tileColumns } = homeLayout(size, width);
 
   // A brand new person: no history, so no recent workouts, no last session and (usually) nothing starred or saved.
-  const isNew = session.history.length === 0;
-  const hasSaved = saved.saved.length > 0 || saved.coachWorkout !== null;
-  const showFavorites = !isNew || session.starredExercises.length > 0;
-  const showSaved = !isNew || hasSaved;
+  const { isNew, showFavorites, showSaved } = homeSections(
+    session.history.length,
+    session.starredExercises.length,
+    hasSavedWorkouts(saved)
+  );
 
   const tiles = (
     <View style={styles.tiles}>
-      <MuscleGroups maxColumns={twoColumns ? 5 : wide ? 3 : 2} />
+      <MuscleGroups maxColumns={tileColumns} />
       {/* The banner's place is straight after the muscle groups (GYM-42). */}
       <BannerAd />
     </View>
@@ -139,6 +136,7 @@ export default function Screen() {
         <View style={styles.stack}>
           {size === 'phone' ? <SearchBox /> : null}
           <TodayCard wide={twoColumns} />
+          {/* Anything that belongs between the main action and the tiles on every size (such as the GYM-272 week strip) goes on its own line here. */}
           {body}
         </View>
       </ScrollView>
