@@ -84,7 +84,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .t.none{background:var(--badbg);color:var(--bad);border-color:var(--bad);font-family:inherit;font-weight:600}
 .t.st{font-family:inherit;font-size:10.5px;color:var(--soft);border-color:var(--line)}
 .ctl.s-missing{border-color:var(--bad);background:var(--badbg)}
-.ctl.st-to_add{border-style:dashed;border-color:var(--add)}
+.ctl.st-to_add{border-style:dashed;border-color:var(--add)}.ctl.st-now .t.st{color:#0A0A0A;background:#FF7A1A;border-color:#FF7A1A;font-weight:700}
 .ctl.st-to_add .t.st{color:var(--add);border-color:var(--add);background:var(--addbg)}
 .ctl.st-to_remove .nm{text-decoration:line-through;color:var(--soft)}
 .ctl.st-later{border-style:dotted}
@@ -156,7 +156,7 @@ const REPO='https://github.com/TheBigOso/gym';
 const LANES=[['Getting in',['Main','AdVideo','Paywall']],['Training',['Home','Group','Picker','SavedDetail','SavedEdit','Player','Stats']],['Ranking and friends',['Board','WeightClass','Social','Consent']],['You and your coach',['Profile','Photos','Coach','Routine']],['Around the app',['Menu','Dev']]];
 const SPINE=[['Main','AdVideo'],['AdVideo','Paywall'],['AdVideo','Home'],['Home','Group'],['Group','Picker'],['Group','Player'],['Player','Stats'],['Stats','Board'],['Board','WeightClass'],['Social','Consent'],['Profile','Photos'],['Coach','Group'],['Routine','Home'],['Menu','Profile'],['Group','SavedDetail'],['SavedDetail','SavedEdit']];
 const KIND={button:'btn',link:'link',input:'box',switch:'sw',tile:'tile',list:'list',card:'card',text:'text',sheet:'sheet',part:'part',message:'msg',notice:'note'};
-const STATE={to_add:'To add to the mockup',to_remove:'Removed',later:'Later, not first build'};
+const STATE={to_add:'To add to the mockup',to_remove:'Removed',later:'Later, planned',now:'Now'};
 const FILTERS=[['all','All'],['built','Built, check it'],['partly','Partly built'],['branch','On a branch'],['not_started','Not started'],['new','New since Dec 6'],['noissue','No GitHub issue'],['cost','Adds running cost'],['core','Core: ideas and tracking'],['to_add','Not on the mockup yet'],['pro','Pro only'],['missing','No ticket']];
 const TS={built:'Built on main, needs your check',partly:'Partly built',branch:'Built only on an unmerged branch',not_started:'Not started',process_done:'Done (process, not a feature)',process_open:'Open (process, not a feature)',merged_into_other:'Folded into another ticket'};
 const CS={built:'Built, check it',partly:'Partly built',branch:'On a branch',not_started:'Not started'};
