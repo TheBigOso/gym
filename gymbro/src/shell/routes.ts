@@ -41,6 +41,14 @@ export const screens = {
     back: { label: 'Home', path: '/' },
   },
   home: { number: '3', name: 'Home', path: '/', frame: 'full', place: 'home' },
+  history: {
+    number: '3a',
+    name: 'Workout history',
+    path: '/history',
+    frame: 'full',
+    place: 'home',
+    back: { label: 'Home', path: '/' },
+  },
   pickExercises: {
     number: '4',
     name: 'Pick exercises',
