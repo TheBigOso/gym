@@ -39,6 +39,7 @@ import {
   passwordRuleProblem,
   profileNameProblem,
 } from '@/auth/rules';
+import { linkSecondsLeft, linkWaitLabel, linkWaits, noteLinkSent } from '@/auth/link-wait';
 import { Button, TextLink } from '@/components/button';
 import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
@@ -370,7 +371,7 @@ function useRunner(say: (text: string, problem?: boolean) => void) {
   const run = (
     work: () => Promise<import('@/auth/server').Outcome>,
     done?: () => void,
-    refused?: (answer: { message: string; code?: string }) => void,
+    refused?: (answer: { message: string; code?: string; retryAfter?: number }) => void,
   ) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -430,6 +431,19 @@ function SignInForm({
   const say = (text: string, problem = true) => setMessage({ text, problem });
   const { run } = useRunner(say);
 
+  // GYM-107: after a sign-in link, the button waits 20 seconds before it sends another to that email.
+  const [now, setNow] = useState(() => Date.now());
+  const linkWait = linkSecondsLeft(linkWaits, email, now);
+  useEffect(() => {
+    if (linkWait <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), 250);
+    return () => clearTimeout(timer);
+  }, [linkWait, now]);
+  const startLinkWait = (address: string, seconds?: number) => {
+    noteLinkSent(linkWaits, address, Date.now(), seconds);
+    setNow(Date.now());
+  };
+
   const focusBox = (ref: { current: TextFieldHandle | null }) => ref.current?.focus();
 
   /** Where a person goes after any successful sign in (GYM-97). */
@@ -470,10 +484,24 @@ function SignInForm({
       focusBox(emailRef);
       return;
     }
+    // During the wait nothing is sent and the "link sent" message stays (GYM-107).
+    if (linkSecondsLeft(linkWaits, email, Date.now()) > 0) return;
+    const address = email;
     if (auth) {
-      run(() => auth.sendSignInLink(email), () => say(messages.signInLinkSent, false));
+      run(
+        () => auth.sendSignInLink(address),
+        () => {
+          startLinkWait(address);
+          say(messages.signInLinkSent, false);
+        },
+        // The server's own wait (a second device, or a reloaded page): wait the seconds it gives.
+        (answer) => {
+          if (answer.retryAfter) startLinkWait(address, answer.retryAfter);
+        },
+      );
       return;
     }
+    startLinkWait(address);
     say(messages.signInLinkSent + messages.standInNote, false);
   };
 
@@ -554,7 +582,12 @@ function SignInForm({
       <View style={styles.linkRow}>
         {/* Opens its own step with the email carried over (GYM-227). */}
         <TextLink label="Create account" testID="create-account" onPress={onCreateAccount} />
-        <TextLink label="Email me a sign-in link" testID="email-link" onPress={emailLink} />
+        <TextLink
+          label={linkWait > 0 ? linkWaitLabel(linkWait) : 'Email me a sign-in link'}
+          testID="email-link"
+          disabled={linkWait > 0}
+          onPress={emailLink}
+        />
       </View>
       {TestBox && !auth ? (
         <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />

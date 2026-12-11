@@ -1,4 +1,4 @@
-"""Checks the Sign in screen (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-227, GYM-228) in a real
+"""Checks the Sign in screen (GYM-03, GYM-97, GYM-101, GYM-107, GYM-110, GYM-111, GYM-93, GYM-227, GYM-228) in a real
 browser: every button and box, every message that needs no server, the Create account step (email, password,
 the rule under it, the 13 or older box), the Forgot password step (email, Send reset link), the email carried
 between steps, Back, the password rule, the profile name step, and the test-only box.
@@ -151,6 +151,19 @@ async def run(size,reps,mode):
             await fill(pg,'bad'); await click(pg,'email-link'); ok(await msg(pg)=='Enter a correct email address.', f'{size} link bad {await msg(pg)!r}')
             await fill(pg,'me@example.com'); await click(pg,'email-link'); ok((await msg(pg)).startswith('Check your email for a sign-in link.'), f'{size} link ok {await msg(pg)!r}')
             ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} link left screen')
+            # GYM-107: 20 seconds before another link to the same email; the button counts down, the message stays
+            lab=(await pg.inner_text(T('email-link'))).strip()
+            ok(re.fullmatch(r'Send again in (1\d|20) seconds',lab) is not None, f'{size} link wait label {lab!r}')
+            ok(await pg.get_attribute(T('email-link'),'aria-disabled')=='true', f'{size} link button not greyed out during the wait')
+            await pg.click(T('email-link'),force=True); await pg.wait_for_timeout(200)
+            ok((await msg(pg)).startswith('Check your email for a sign-in link.'), f'{size} link message gone during the wait {await msg(pg)!r}')
+            await fill(pg,'other@example.com'); await pg.wait_for_timeout(400)
+            ok((await pg.inner_text(T('email-link'))).strip()=='Email me a sign-in link', f'{size} another email still waits')
+            await fill(pg,' ME@example.com'); await pg.wait_for_timeout(400)
+            ok((await pg.inner_text(T('email-link'))).strip().startswith('Send again in'), f'{size} capital letters skipped the wait')
+            await pg.wait_for_timeout(20500)
+            ok((await pg.inner_text(T('email-link'))).strip()=='Email me a sign-in link', f'{size} link button not back after 20 seconds: {await pg.inner_text(T("email-link"))!r}')
+            await click(pg,'email-link'); ok((await pg.inner_text(T('email-link'))).strip().startswith('Send again in'), f'{size} second link did not start a new wait')
             # 5 Apple, Google, Facebook
             for t,n in [('continue-apple','Apple'),('continue-google','Google'),('continue-facebook','Facebook')]:
                 await click(pg,t); ok(f'Continue with {n}' in await msg(pg), f'{size} {t} note {await msg(pg)!r}'); ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} {t} left screen')
