@@ -2,128 +2,37 @@ $ python3 scripts/check-flow-sheets.py phone 1
 {
  "size": "phone",
  "reps": 1,
- "checks": 19,
- "fails": [
-  "phone Start workout did not open the workout",
-  "phone no set 1",
-  "phone set 1 did not open",
-  "phone no ask-coach on the Exercise page",
-  "phone no all-stats on the Exercise page",
-  "phone no ask-coach on the Exercise page",
-  "phone no all-stats on the Exercise page",
-  "phone Free: no Ask the coach",
-  "phone Free: no Go Pro in the coach sheet",
-  "phone did not reach the workout: /pick-exercises",
-  "phone workout already in progress",
-  "phone no Ask the coach outside a workout",
-  "phone outside a workout Ask the coach went to /pick-exercises",
-  "phone no All your stats outside a workout",
-  "phone outside a workout All your stats went to /pick-exercises"
- ]
+ "checks": 69,
+ "fails": []
 }
 $ python3 scripts/check-flow-sheets.py tablet 1
 {
  "size": "tablet",
  "reps": 1,
- "checks": 19,
- "fails": [
-  "tablet Start workout did not open the workout",
-  "tablet no set 1",
-  "tablet set 1 did not open",
-  "tablet no ask-coach on the Exercise page",
-  "tablet no all-stats on the Exercise page",
-  "tablet no ask-coach on the Exercise page",
-  "tablet no all-stats on the Exercise page",
-  "tablet Free: no Ask the coach",
-  "tablet Free: no Go Pro in the coach sheet",
-  "tablet did not reach the workout: /pick-exercises",
-  "tablet workout already in progress",
-  "tablet no Ask the coach outside a workout",
-  "tablet outside a workout Ask the coach went to /pick-exercises",
-  "tablet no All your stats outside a workout",
-  "tablet outside a workout All your stats went to /pick-exercises"
- ]
+ "checks": 65,
+ "fails": []
 }
 $ python3 scripts/check-flow-sheets.py desktop 1
 {
  "size": "desktop",
  "reps": 1,
- "checks": 19,
- "fails": [
-  "desktop Start workout did not open the workout",
-  "desktop no set 1",
-  "desktop set 1 did not open",
-  "desktop no ask-coach on the Exercise page",
-  "desktop no all-stats on the Exercise page",
-  "desktop no ask-coach on the Exercise page",
-  "desktop no all-stats on the Exercise page",
-  "desktop Free: no Ask the coach",
-  "desktop Free: no Go Pro in the coach sheet",
-  "desktop did not reach the workout: /pick-exercises",
-  "desktop workout already in progress",
-  "desktop no Ask the coach outside a workout",
-  "desktop outside a workout Ask the coach went to /pick-exercises",
-  "desktop no All your stats outside a workout",
-  "desktop outside a workout All your stats went to /pick-exercises"
- ]
+ "checks": 65,
+ "fails": []
 }
 $ python3 scripts/check-workout.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 447, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2])))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 124, in run
-    await tap(pg, f'tile-{ids[2]}'); ok(not await shown(pg, 'sets-finish', 300), f'{size} Finish: see your stats shown with no workout going')
-                          ~~~^^^
-IndexError: list index out of range
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 198,
+ "fails": [],
+ "notes": []
+}
 $ python3 scripts/check-joining.py phone 1
-  "phone Ask the coach did not open the coach sheet (/)",
-  "phone Ask the coach box None",
-  "phone back label after Leaderboard: None",
-  "phone fresh-load back label None",
-  "phone Profile world switch did not turn on",
-  "phone Leaderboard world switch not from Profile",
-  "phone opening sort from Profile not used: None",
-  "phone Leaderboard ratio switch did not reach Profile",
-  "phone no Go Pro on the locked Leaderboard",
-  "phone Go Pro not opened with from: ",
-  "phone no buy button",
-  "phone Leaderboard still locked after buying",
-  "phone plan line after buying yearly: None",
-  "phone no Workout settings line",
-  "phone line went to /",
-  "phone Workout settings from ",
-  "phone Save did not go back to the Menu: /",
-  "phone no saved note in the Menu",
-  "phone no Change link on Home",
-  "phone Home Change from ",
-  "phone no saved note on Profile",
-  "phone restored workout not counted: None",
-  "phone proEnds=0 reads None",
-  "phone Allow contacts did not turn on the Profile switch",
-  "phone no Save a copy on the shared routine",
-  "phone saved copy not in Saved workouts: ''",
-  "phone Choose what to share went to /consent?kind=share",
-  "phone privacy part not scrolled into view (top None)",
-  "phone Privacy line went to /",
-  "phone Free: no strip Finish",
-  "phone Free: strip Finish went to /",
-  "phone Free: no Undo after the strip Finish",
-  "phone Free: Undo gone before 8 seconds",
-  "phone Free: Back to the workout went to /",
-  "phone Free: Undo went to /",
-  "phone Free: workout not in progress after Undo",
-  "phone Free: no Undo after the second Finish",
-  "phone Free: Undo still offered after leaving Stats (/)"
- ]
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 76,
+ "fails": []
 }
 $ python3 scripts/check-stats-server.py 10
 {"checks": 331, "unit_tests_passed": 280, "runs": 10, "failed": 0}
