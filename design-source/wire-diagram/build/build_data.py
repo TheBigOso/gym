@@ -21,7 +21,7 @@ for r in sorted(R.values(),key=lambda r:num(r['id'])):
             nav=[i for i,x in enumerate(s['sections']) if re.match('navigation',x['name'],re.I)]
             s['sections'].insert(nav[0] if nav else len(s['sections']),sec)
         sec['controls'].append({'label':clean(c['label']),'kind':c.get('kind') or 'text','does':clean(c['does']),'goes_to':c.get('goes_to'),
-            'tickets':c.get('tickets') or [r['id']],'answers':[],'status':'covered','plan':c.get('plan') or 'both','state':c.get('state') or 'to_add','added':c.get('added') or '2026-12-11'})
+            'tickets':c['tickets'] if 'tickets' in c else [r['id']],'answers':[],'status':'covered','plan':c.get('plan') or 'both','state':c.get('state') or 'to_add','added':c.get('added') or '2026-12-11'})
         added+=1
 # back end lane
 BE=['Database','Sign-in','Rust service','Storage and models','Exercise content pipeline','Payments and plans','Email','Push','AI','Roles and admin','Abuse limits and moderation','Backups and monitoring','Release and stores']
