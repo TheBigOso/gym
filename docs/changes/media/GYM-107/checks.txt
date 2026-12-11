@@ -1,36 +1,11 @@
 $ python3 scripts/check-auth-server.py 10
 {"checks": 317, "unit_tests_passed": 300, "runs": 10, "failed": 0}
 $ python3 scripts/check-sign-in.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-sign-in.py", line 292, in <module>
-    asyncio.run(run(sys.argv[1],int(sys.argv[2]),mode))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-sign-in.py", line 66, in run
-    await fresh(pg,base)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-sign-in.py", line 28, in fresh
-    await pg.goto(base+'/sign-in'+q,wait_until='networkidle'); await pg.wait_for_selector(T('sign-in'),timeout=8000); await pg.wait_for_timeout(300)
-                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 8162, in wait_for_selector
-    await self._impl_obj.wait_for_selector(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 424, in wait_for_selector
-    return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 323, in wait_for_selector
-    await self._channel.send("waitForSelector", locals_to_params(locals()))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 8000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"sign-in\"]") to be visible
-
+{
+ "size": "phone",
+ "mode": "test",
+ "reps": 1,
+ "checks": 189,
+ "fails": [],
+ "fail_count": 0
+}
