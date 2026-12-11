@@ -51,7 +51,7 @@ Taken by the App proof check on the pull request (after = this change, before = 
 - [x] Unit tests: `python3 scripts/check-stats-server.py 10` gives `{"checks": 371, "unit_tests_passed": 320, "runs": 10, "failed": 0}` (includes the 8 new tests in `src/workout/stop.test.ts`, run 10 times).
 - [x] `npx tsc --noEmit`: no errors. `npx expo lint` on every touched file: no errors.
 - [x] `EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web`: builds.
-- [x] `scripts/check-home.py` updated: new part 9b goes through the whole flow in a browser (pick, start, check 2 sets, Home, Stop, message, groups kept, no Resume bar, See stats shows 2 sets) and the stop message checks now expect the new wording. It cannot run in the sandbox (no browser); the App proof check runs it at phone size into `media/GYM-92.2/checks.txt`.
+- [x] `scripts/check-home.py` updated: new part 9b goes through the whole flow in a browser (pick, start, check 2 sets, Home, Stop, message, groups kept, no Resume bar, See stats shows 2 sets) and the stop message checks now expect the new wording. It cannot run in the sandbox (no browser); the App proof check ran it at phone size: 187 checks, 0 fails ([checks.txt](media/GYM-92.2/checks.txt)).
 - [ ] Checked on iPhone, Android and tablets: not done here (validation, GYM-92.4).
 
 ## Validation
@@ -70,6 +70,7 @@ A new `stopWorkout` action in `src/workout/store.ts` builds a workout from only 
 - `gymbro/scripts/check-stats-server.py`: runs the new unit test.
 - `gymbro/scripts/check-home.py`: new stop-saves-sets flow; new message wording.
 - `docs/changes/media/GYM-92.2/shots.json`: the proof shots.
+- `.github/workflows/app-proof.yml` (separate commit): serves the web build with `expo serve`; before, every proof picture was a 404 page because the export has no index.html (`web.output: "server"`). Can be moved to the App proof branch on its own.
 
 ## Not done / follow-ups
 - The rest of GYM-92.2 (Resume and Stop workout on the Home card, groups already selected, no bottom Resume bar on Home, the question on Next) was already in the app before this change; this pull request adds only the saving of checked sets on Stop.
