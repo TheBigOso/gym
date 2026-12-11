@@ -1,113 +1,23 @@
 $ python3 scripts/check-stats-latest-bar.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 87, in <module>
-    asyncio.run(main())
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 84, in main
-    await run(size, reps)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 57, in run
-    await click(pg, 'stats-show-for'); await click(pg, 'stats-show-for-barbell-bench-press')
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 40, in click
-    await pg.click(f'{ROOT} [data-testid="{tid}"] >> visible=true'); await pg.wait_for_timeout(250)
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9854, in click
-    await self._impl_obj.click(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 827, in click
-    return await self._main_frame.click(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 488, in click
-    await self._channel.send("click", locals_to_params(locals()))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-6\"] [data-testid=\"stats-show-for\"]").locator("visible=true")
-
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 13,
+ "fails": []
+}
 $ python3 scripts/check-stats-latest-bar.py tablet 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 87, in <module>
-    asyncio.run(main())
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 84, in main
-    await run(size, reps)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 57, in run
-    await click(pg, 'stats-show-for'); await click(pg, 'stats-show-for-barbell-bench-press')
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 40, in click
-    await pg.click(f'{ROOT} [data-testid="{tid}"] >> visible=true'); await pg.wait_for_timeout(250)
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9854, in click
-    await self._impl_obj.click(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 827, in click
-    return await self._main_frame.click(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 488, in click
-    await self._channel.send("click", locals_to_params(locals()))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-6\"] [data-testid=\"stats-show-for\"]").locator("visible=true")
-
+{
+ "size": "tablet",
+ "reps": 1,
+ "checks": 13,
+ "fails": []
+}
 $ python3 scripts/check-stats-latest-bar.py desktop 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 87, in <module>
-    asyncio.run(main())
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 84, in main
-    await run(size, reps)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 57, in run
-    await click(pg, 'stats-show-for'); await click(pg, 'stats-show-for-barbell-bench-press')
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats-latest-bar.py", line 40, in click
-    await pg.click(f'{ROOT} [data-testid="{tid}"] >> visible=true'); await pg.wait_for_timeout(250)
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9854, in click
-    await self._impl_obj.click(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 827, in click
-    return await self._main_frame.click(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 488, in click
-    await self._channel.send("click", locals_to_params(locals()))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-6\"] [data-testid=\"stats-show-for\"]").locator("visible=true")
-
+{
+ "size": "desktop",
+ "reps": 1,
+ "checks": 13,
+ "fails": []
+}
 $ python3 scripts/check-stats-server.py 1
 {"checks": 36, "unit_tests_passed": 30, "runs": 1, "failed": 0}
