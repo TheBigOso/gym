@@ -565,3 +565,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Compare gymbro with openGym (website and repo), 20 agents each, and propose ideas for approval before any tickets. (Issue 847)
 - Week calendar design picked (typed in the app, 2:07 PM): "Home strip plus calendar". That is option A, the week strip on Home, with option C, the history calendar, opened from it. Option B (the strip on the workout screen) is not in. (GYM-272)
 - The week calendar starts on Monday (typed in the app, 2:41 PM). (GYM-272)
+- Make tickets for openGym website ideas 1 to 5 (typed in the app, 3:00 PM): workout ideas list (GYM-273, issue 963), Surprise me (GYM-274, issue 964), New to you and Not done lately filters (GYM-275, issue 965), Due for a turn on the group tiles (GYM-276, issue 966), workout history list (GYM-277, issue 967). Ideas 6 to 16 are not approved.
