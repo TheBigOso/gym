@@ -564,3 +564,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Add a week calendar like openGym's: flip between days, see which days he trained and which he didn't, page back the last week or two. Possibly on Home and possibly during a workout; placement left to the team, with a few examples first. This replaces "no weekly row of days" from 2026-12-05 (GYM-81). (GYM-272)
 - Compare gymbro with openGym (website and repo), 20 agents each, and propose ideas for approval before any tickets. (Issue 847)
 - Week calendar design picked (typed in the app, 2:07 PM): "Home strip plus calendar". That is option A, the week strip on Home, with option C, the history calendar, opened from it. Option B (the strip on the workout screen) is not in. (GYM-272)
+- The week calendar starts on Monday (typed in the app, 2:41 PM). (GYM-272)
