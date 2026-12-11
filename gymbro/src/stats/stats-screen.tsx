@@ -21,6 +21,7 @@ import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
+import { statsFocusKey } from '@/workout/sheet-rules';
 import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
 
 import { finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
@@ -50,25 +51,18 @@ const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 /**
  * `inSheet`: shown in the sheet over a workout (GYM-251). The sheet is narrow, so it uses the phone layout, the
- * sheet's own header carries the title, and it is never the after-Finish view. `onLeave` closes the sheet before
- * any button here moves to another screen. `focusExercise`: Show for starts on that exercise when the workout shown has it.
+ * sheet's own header carries the title, and it is never the after-Finish view. A button here that moves to another
+ * screen closes the sheet first (src/shell/sheet-leave.ts). `focusExercise`: Show for starts on that exercise when the
+ * workout shown has it.
  */
-export function StatsScreen({
-  inSheet = false,
-  focusExercise,
-  onLeave,
-}: { inSheet?: boolean; focusExercise?: string; onLeave?: () => void } = {}) {
+export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: boolean; focusExercise?: string } = {}) {
   const screenSize = useScreenSize();
   const size = inSheet ? 'phone' : screenSize;
   const wide = size !== 'phone';
   const session = useSession();
   const today = useTodayWorkout();
   const state = useStats();
-  const navigate = useGoTo();
-  const goTo = (path: string) => {
-    onLeave?.();
-    navigate(path);
-  };
+  const goTo = useGoTo();
   const params = useLocalSearchParams<{ from?: string }>();
   const from = inSheet ? undefined : params.from;
   const units = today.units;
@@ -77,7 +71,7 @@ export function StatsScreen({
   // The first of today's finished workouts, else the newest finished one in the history (GYM-144).
   const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
   // In the sheet over a workout, Show for starts on the exercise on the page when the workout shown has it (GYM-251).
-  const focusKey = shown && focusExercise && showForOptions(shown).some((option) => option.key === focusExercise) ? focusExercise : '';
+  const focusKey = shown ? statsFocusKey(showForOptions(shown).map((option) => option.key), focusExercise) : '';
   useEffect(() => {
     if (focusKey) setStats({ view: focusKey });
   }, [focusKey]);
@@ -144,11 +138,7 @@ export function StatsScreen({
       setTimeout(focusFirstSet, 80);
     }
   };
-  const openGoPro = useOpenGoPro();
-  const goPro = () => {
-    onLeave?.();
-    openGoPro();
-  };
+  const goPro = useOpenGoPro();
   const isPro = session.plan === 'pro';
   const showDone = isPro && fromFinish;
 

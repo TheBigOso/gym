@@ -5,7 +5,8 @@
  * over the bottom bar; on tablet and computer it is a side sheet at the right and the frame behind it is
  * dimmed and cannot be used. The frame is covered the one way the shell offers (useCoverFrame).
  * The only ways out are the sheet's own Close button, Escape and the phone's back button. Leaving the
- * Exercise page from inside the sheet (for example Go Pro) closes it first.
+ * Exercise page from inside the sheet (for example Go Pro) closes it first (SheetLeaveContext), and the
+ * page losing focus closes it as a backstop.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -19,11 +20,12 @@ import { colors, layout, radius, spacing, touchTarget, type } from '@/constants/
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { useCoverFrame } from '@/shell/frame-cover';
+import { SheetLeaveContext } from '@/shell/sheet-leave';
 import { StatsScreen } from '@/stats/stats-screen';
 
-export type WorkoutSheetKind = 'coach' | 'stats';
+import { closeLabel, sheetTitles, sheetWidth, type WorkoutSheetKind } from './sheet-rules';
 
-const titles: Record<WorkoutSheetKind, string> = { coach: 'AI coach', stats: 'Your stats' };
+export type { WorkoutSheetKind } from './sheet-rules';
 
 /** `exercise`: the exercise on the page; Stats opens on it when Stats has it. */
 export function WorkoutSheet({ kind, exercise, onClose }: { kind: WorkoutSheetKind; exercise: string; onClose: () => void }) {
@@ -40,7 +42,8 @@ export function WorkoutSheet({ kind, exercise, onClose }: { kind: WorkoutSheetKi
   }, [onClose]);
   useFocusEffect(useCallback(() => () => closeRef.current(), []));
 
-  const title = titles[kind];
+  const title = sheetTitles[kind];
+  const width = sheetWidth(size, { tablet: layout.sideSheetWidth, desktop: layout.sideSheetWidthDesktop });
   return (
     <Modal transparent visible animationType={phone ? 'slide' : 'fade'} onRequestClose={onClose}>
       <View style={[styles.area, !phone && styles.areaWide]} testID="workout-sheet-area">
@@ -52,7 +55,7 @@ export function WorkoutSheet({ kind, exercise, onClose }: { kind: WorkoutSheetKi
           testID={`workout-sheet-${kind}`}
           style={[
             styles.sheet,
-            phone ? { paddingTop: insets.top, paddingBottom: insets.bottom } : [styles.sheetWide, size === 'desktop' && styles.sheetDesktop],
+            phone ? { paddingTop: insets.top, paddingBottom: insets.bottom } : [styles.sheetWide, { width }],
           ]}>
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[type.title, styles.title]}>
@@ -60,14 +63,17 @@ export function WorkoutSheet({ kind, exercise, onClose }: { kind: WorkoutSheetKi
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Close ${title} and go back to your set`}
+              accessibilityLabel={closeLabel(kind)}
               testID="workout-sheet-close"
               onPress={onClose}
               style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
               <Icon name="close" />
             </Pressable>
           </View>
-          <View style={styles.body}>{kind === 'coach' ? <CoachScreen inSheet /> : <StatsScreen inSheet focusExercise={exercise} onLeave={onClose} />}</View>
+          {/* Any button inside that moves to another screen closes the sheet first (Go Pro, Start workout). */}
+          <SheetLeaveContext.Provider value={onClose}>
+            <View style={styles.body}>{kind === 'coach' ? <CoachScreen inSheet /> : <StatsScreen inSheet focusExercise={exercise} />}</View>
+          </SheetLeaveContext.Provider>
         </View>
       </View>
     </Modal>
@@ -84,12 +90,10 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 1,
     flexBasis: 'auto',
-    width: layout.sideSheetWidth,
     maxWidth: '100%',
     borderLeftWidth: 1,
     borderLeftColor: colors.line,
   },
-  sheetDesktop: { width: layout.sideSheetWidthDesktop },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

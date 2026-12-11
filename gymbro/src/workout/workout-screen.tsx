@@ -37,6 +37,7 @@ import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
+import { opensAsSheet } from './sheet-rules';
 import { WorkoutSheet, type WorkoutSheetKind } from './workout-sheet';
 
 const showTestButtons = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
@@ -339,7 +340,7 @@ export function WorkoutScreen() {
           // The coach's message box starts with "About (exercise name): " (GYM-133).
           onAskCoach={() => {
             // During a workout the coach opens as a sheet over this page, so the set stays underneath (GYM-251).
-            if (!session.workoutInProgress) return openCoach({ about: name });
+            if (!opensAsSheet(session.workoutInProgress)) return openCoach({ about: name });
             prepareCoach({ about: name });
             setSheet('coach');
           }}
@@ -364,7 +365,7 @@ export function WorkoutScreen() {
         last={last && historyEntry ? { ...last, daysAgo: historyEntry.daysAgo } : undefined}
         onAllStats={() => {
           // During a workout Stats opens as a sheet over this page, on this exercise when Stats has it (GYM-251).
-          if (!inProgress) return open(screens.stats.path);
+          if (!opensAsSheet(inProgress)) return open(screens.stats.path);
           setSheet('stats');
         }}
         onGoPro={openGoPro}
