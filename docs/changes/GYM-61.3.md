@@ -58,10 +58,12 @@ The pictures are taken by the App proof check on GitHub and committed to this br
 [media/GYM-61.3/after-exercise-stats-slider-phone.mp4](media/GYM-61.3/after-exercise-stats-slider-phone.mp4): dragging the slider back and forth and tapping a stop; the numbers, the comparison line and the chart redraw for each range.
 
 ## How it was tested
+- [x] Looked at the App proof pictures: 90 days opens with "Today you are 10.7 lb above where this range started." and one orange "This week" bar; 7 days shows a grey bar for yesterday (154.3 lb, 8 reps) and an orange bar for today (165 lb, 6 reps); 1 day shows Set 1 and Set 2; Dumbbell Lateral Raise shows today's sets with "Do this exercise again to see your progress"; the Leaderboard shows the same slider on Last 1 year.
+- [x] App proof checks.txt: check-stats-server 421 checks, 0 failed; check-workout.py phone: 200 checks, no fails; check-leaderboard.py phone: 187 checks, no fails.
 - [x] `python3 scripts/check-stats-server.py 10`: {"checks": 421, "unit_tests_passed": 370, "runs": 10, "failed": 0}. Includes 13 tests in src/workout/your-stats.test.ts, each run 10 times: sessions from the workout list plus the workout in progress, part size for all eleven stops, labels (Today, Dec 10, This week, Nov, Nov '25, Q4, Q3 '25, 2025), bars per part with pounds and reps from the same set, today's bar marked, update on check-off, best set, one-rep max and sessions, the comparison line (above, below, level, kg, bodyweight reps, only session, nothing checked yet), not enough history.
 - [x] `npx tsc --noEmit`: no errors. `npx eslint` on every touched file: clean.
 - [x] `EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web`: builds.
-- [x] scripts/check-workout.py: new checks that Your stats opens on 90 days, has eleven stops and that a tap moves the slider. check-workout.py and check-leaderboard.py run on GitHub in the App proof check (checks.txt); browsers cannot run in this sandbox.
+- [x] scripts/check-workout.py: new checks that Your stats opens on 90 days, has eleven stops and that a tap moves the slider (run on GitHub by the App proof check; no browser in this sandbox).
 - [ ] iPhone, Android and tablet: left to the validation run (GYM-61.6, GYM-65.6).
 
 ## Validation
