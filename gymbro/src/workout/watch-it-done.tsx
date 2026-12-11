@@ -8,7 +8,7 @@
  */
 
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -23,6 +23,28 @@ const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 /** Test builds on the web take ?offline=1 to show the no-signal state in pictures (the same switch the coach uses). */
 const testOffline =
   testBuild && Platform.OS === 'web' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('offline') === '1';
+
+const web = Platform.OS === 'web' && typeof window !== 'undefined';
+
+function watchBrowser(notify: () => void) {
+  if (!web) return () => undefined;
+  window.addEventListener('online', notify);
+  window.addEventListener('offline', notify);
+  return () => {
+    window.removeEventListener('online', notify);
+    window.removeEventListener('offline', notify);
+  };
+}
+
+/**
+ * Online or not. Phones use the app's network status (NetInfo). In a browser NetInfo follows Chrome's connection
+ * "change" event, which does not always come when the signal returns, so the browser's own online flag decides there.
+ */
+function useVideoOnline(): boolean {
+  const app = useOnline();
+  const browser = useSyncExternalStore(watchBrowser, () => (web ? navigator.onLine : true), () => true);
+  return (web ? browser : app) && !testOffline;
+}
 
 /** The orange round play button drawn over a thumbnail. */
 function PlayBadge({ size }: { size: number }) {
@@ -81,7 +103,7 @@ function Labels({ video, large }: { video: ExerciseVideo; large?: boolean }) {
 
 export function WatchItDone({ exerciseId, name }: { exerciseId: string; name: string }) {
   const videos = videosFor(exerciseId);
-  const online = useOnline() && !testOffline;
+  const online = useVideoOnline();
   const [selected, setSelected] = useState(videos[0]?.id ?? '');
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState('');
