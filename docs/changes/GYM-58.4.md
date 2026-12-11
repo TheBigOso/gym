@@ -65,6 +65,7 @@ A new data file holds the summaries and the source rows with the GYM-39.1 fields
 - `gymbro/src/workout/sections.tsx`: the old placeholder card is replaced by a re-export of the new one.
 - `gymbro/src/workout/workout-screen.tsx`: one line, passes the exercise on screen to the card.
 - `docs/changes/GYM-58.4.md`, `docs/changes/GYM-39.6.md`, `docs/changes/media/GYM-58.4/shots.json`.
+- `.github/workflows/app-proof.yml`: the proof check now hosts the web build with Expo's own server (the build uses web output "server", so the old static server showed a folder list instead of the app). Same fix as the other builders' branches (for example GYM-84.2).
 
 ## Not done / follow-ups
 - GYM-58.3: the rows still live in the app, not in the database. When the `exercise_sources` table exists, `why-it-works.ts` reads from it instead (the JSON already uses its fields).
