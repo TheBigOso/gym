@@ -55,16 +55,20 @@ jobs:
         run: |
           for id in ${{ steps.ids.outputs.ids }}; do
             dir="docs/changes/media/$id"; spec="$dir/shots.json"
-            npx serve -s .proof/after-dist -l 8082 > /dev/null 2>&1 & A=$!
-            sleep 3
+            # The app exports a server build (client/ and server/), so a plain file server shows a folder list:
+            # serve it with expo serve, which reads gymbro/dist (linked to the build) and renders every route.
+            ln -sfn "$GITHUB_WORKSPACE/.proof/after-dist" gymbro/dist
+            (cd gymbro && exec node node_modules/expo/bin/cli serve --port 8082 > /dev/null 2>&1) & A=$!
+            for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8082/ && break; sleep 1; done
             node gymbro/scripts/proof/shots.mjs "$spec" "$dir" after http://localhost:8082 || echo "::warning::some after shots failed for $id"
             if [ -n "$(node -e "console.log((require('./$spec').checks||[]).join('\n'))")" ]; then
               (cd gymbro && node -e "console.log((require('../$spec').checks||[]).join('\n'))" | while read -r c; do echo "\$ $c"; GYM_BASE=http://localhost:8082 bash -c "$c" 2>&1 | tail -40; done) > "$dir/checks.txt" || true
             fi
             kill $A || true
             if [ -d .proof/before-dist ]; then
-              npx serve -s .proof/before-dist -l 8083 > /dev/null 2>&1 & B=$!
-              sleep 3
+              ln -sfn "$GITHUB_WORKSPACE/.proof/before-dist" gymbro/dist
+              (cd gymbro && exec node node_modules/expo/bin/cli serve --port 8083 > /dev/null 2>&1) & B=$!
+              for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8083/ && break; sleep 1; done
               node gymbro/scripts/proof/shots.mjs "$spec" "$dir" before http://localhost:8083 || true
               kill $B || true
               for a in "$dir"/after-*.png; do
