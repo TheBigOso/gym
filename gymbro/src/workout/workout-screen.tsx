@@ -30,6 +30,7 @@ import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout
 import { clipLength, hasModel, ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
 import { LogBar } from './log-bar';
+import { setsMostlyOut, type SetsPlace } from './log-bar-rules';
 import { RecordMessageBox } from './record-message';
 import { SaveOffline } from './save-offline';
 import { noteSetChecked } from './records';
@@ -53,9 +54,6 @@ const jumps: { key: Jump; label: string }[] = [
   { key: 'related', label: 'Easier, harder, similar' },
 ];
 
-/** The pinned set logger shows on a phone once less than this much of the Sets and reps card is in view (GYM-250). */
-const logBarShowBelow = 240;
-
 export function WorkoutScreen() {
   const session = useSession();
   const today = useTodayWorkout();
@@ -70,14 +68,9 @@ export function WorkoutScreen() {
   const sideContent = useRef<React.ComponentRef<typeof View>>(null);
   // Where things sit in the main scroll, for the jump chips and the pinned logger (GYM-250).
   // Kept in a ref so scrolling only renders the page again when the logger comes or goes.
-  const geo = useRef({ scrollY: 0, view: 0, contentY: 0, chips: 0, setsY: 0, setsHeight: 0 });
+  const geo = useRef<SetsPlace>({ scrollY: 0, view: 0, contentY: 0, chips: 0, setsY: 0, setsHeight: 0 });
   const [setsOut, setSetsOut] = useState(false);
-  const measure = (change: Partial<typeof geo.current>) => {
-    const g = Object.assign(geo.current, change);
-    const top = g.contentY + g.setsY;
-    const seen = Math.min(top + g.setsHeight, g.scrollY + g.view) - Math.max(top, g.scrollY + g.chips);
-    setSetsOut(g.setsHeight > 0 && g.view > 0 && seen < Math.min(logBarShowBelow, g.setsHeight));
-  };
+  const measure = (change: Partial<SetsPlace>) => setSetsOut(setsMostlyOut(Object.assign(geo.current, change)));
   const [openRequest, setOpenRequest] = useState<{ index: number; stamp: number } | undefined>(undefined);
   const howRef = useRef<React.ComponentRef<typeof View>>(null);
   const setsRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -436,7 +429,7 @@ export function WorkoutScreen() {
   );
   // Pinned under the title while the page scrolls (stickyHeaderIndices below).
   const chipsBar = (
-    <View style={styles.chipsBar} onLayout={(e) => measure({ chips: e.nativeEvent.layout.height })}>
+    <View style={[styles.chipsBar, wide && styles.chipsBarWide]} onLayout={(e) => measure({ chips: e.nativeEvent.layout.height })}>
       <View style={styles.chipsInner}>{chips}</View>
     </View>
   );
@@ -573,7 +566,9 @@ const styles = StyleSheet.create({
   star: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
-  chipsBar: { backgroundColor: colors.background, paddingVertical: spacing.sm, marginVertical: spacing.sm },
+  // Reaches across the page's side padding so nothing scrolls past beside the pinned chips.
+  chipsBar: { backgroundColor: colors.background, paddingVertical: spacing.sm, marginVertical: spacing.sm, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
+  chipsBarWide: { marginHorizontal: -spacing.xl, paddingHorizontal: spacing.xl },
   chipsInner: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
   mainScroll: { flex: 1 },
   bodyWithLogBar: { paddingBottom: 120 + layout.logBarHeight },

@@ -10,6 +10,7 @@ scripts/check-sync.py does (TypeScript, no type check: `npx tsc --noEmit` does t
   weight_moved_by_range and the newest body weight, mapped to what the screen shows.
 - src/workout-settings/adapter.test.ts: goal and style keys, save_workout_settings, the offline outbox path, load.
 - src/workout/records-text.test.ts: the Workout screen's record message words and order (GYM-226).
+- src/workout/log-bar-rules.test.ts: the pinned set logger's set line, Log set, and when it shows (GYM-250).
 
 Run from gymbro/:
     python3 scripts/check-stats-server.py [times]
@@ -19,7 +20,8 @@ import json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts']
+TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts',
+         'workout/log-bar-rules.test.ts']
 checks = 0
 fails = []
 

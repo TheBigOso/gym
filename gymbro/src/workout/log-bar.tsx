@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, layout, radius, spacing, touchTarget, type } from '@/constants/theme';
 import type { PlannedSet } from '@/state/today-workout';
 
-import { formatNumber, upNextIndex } from './sets';
+import { logUpNext, upNextLine } from './log-bar-rules';
 import { saveRows } from './store';
 
 export function LogBar({
@@ -38,19 +38,18 @@ export function LogBar({
   onOpenSet: (index: number) => void;
   onNext: () => void;
 }) {
-  const upNext = upNextIndex(rows);
-  const row = upNext === -1 ? undefined : rows[upNext];
-  const numbers = row ? `${row.weight > 0 ? `${formatNumber(row.weight)} ${units}` : 'Bodyweight'} × ${formatNumber(row.reps)}` : '';
-  const setName = row ? `Set ${upNext + 1} of ${rows.length}` : '';
+  const line = upNextLine(rows, units);
+  const row = line !== null;
+  const upNext = line?.index ?? -1;
+  const numbers = line?.numbers ?? '';
+  const setName = line?.setName ?? '';
 
+  // Checks the up next set off with its numbers, the same as its check box in Sets and reps.
   const log = () => {
-    if (upNext === -1) return;
+    if (!line) return;
     onBeforeLog();
-    saveRows(
-      id,
-      rows.map((item, i) => (i === upNext ? { ...item, done: true } : item))
-    );
-    onChecked(upNext + 1);
+    saveRows(id, logUpNext(rows));
+    onChecked(line.index + 1);
   };
 
   return (
