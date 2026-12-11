@@ -182,9 +182,9 @@ export function lastRows(last: { sets: number; reps: number; weight: number } | 
 }
 
 /**
- * "Set today's exercises to my standard" (GYM-89): the standard count of sets and the standard reps
- * on every set. Weights do not change; a new row takes the weight of the row before it.
+ * "Set today's exercises to my standard" (GYM-89, GYM-183): the standard count of sets and the standard reps
+ * (or per-set pyramid reps when active). Weights do not change; a new row takes the weight of the row before it.
  */
-export function toStandard(rows: PlannedSet[], sets: number, reps: number): PlannedSet[] {
-  return resize(rows, sets, []).rows.map((row) => ({ ...row, reps }));
+export function toStandard(rows: PlannedSet[], sets: number, reps: number, repsPerSet?: number[]): PlannedSet[] {
+  return resize(rows, sets, []).rows.map((row, index) => ({ ...row, reps: repsPerSet?.[index] ?? reps }));
 }

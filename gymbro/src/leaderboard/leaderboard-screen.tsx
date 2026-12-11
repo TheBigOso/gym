@@ -17,6 +17,7 @@ import { Dropdown } from '@/pick/dropdown';
 import { href, screens } from '@/shell/routes';
 import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { useSession } from '@/state/session';
+import { useTodayWorkout } from '@/state/today-workout';
 
 import { Chip, LinkButton, Section, SwitchRow, shared } from './controls';
 import { ageGroups, classesText, summarySentence, weightClasses, type Scope } from './data';
@@ -95,6 +96,7 @@ function ProBoard({
   leave: (path: string) => void;
 }) {
   const session = useSession();
+  const { units } = useTodayWorkout();
   const state = useLeaderboard();
   const goTo = useGoTo();
   const privacy = useMyPrivacy();
@@ -160,7 +162,7 @@ function ProBoard({
           {state.liveError}
         </Text>
       ) : null}
-      <RankedList ranking={ranking} showRatio={state.exercise !== 'all'} direction={state.direction} onHeading={tapHeading} />
+      <RankedList ranking={ranking} showRatio={state.exercise !== 'all'} direction={state.direction} units={units} onHeading={tapHeading} />
     </Section>
   );
 

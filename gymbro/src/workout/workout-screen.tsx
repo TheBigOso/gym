@@ -103,6 +103,10 @@ export function WorkoutScreen() {
 
   const viewing = opened && !picks.includes(opened) ? opened : '';
   const current = viewing || (picks.includes(today.currentExercise) ? today.currentExercise : picks[0] ?? '');
+  // Always start at the top when switching to a different exercise, including from Home search.
+  useEffect(() => {
+    if (current) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [current]);
   // The stand-in clip moves while Play is on, so the controls visibly do something. A real model keeps its own time (GYM-238).
   const standIn = !hasModel(current);
   useEffect(() => {
