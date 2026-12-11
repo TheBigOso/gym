@@ -570,3 +570,4 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - AI coach spending (for later): $100 monthly cap on Ryan's account, email alerts at $50, $80 and $95, backed by a $100 spend limit in the Anthropic Console. At $100 the coach pauses until the 1st of the month; no switch to a cheaper model. While paused, users see the coach marked as unavailable, with a notice until it comes back. (#924)
 - Everyone gets Pro for now. The Free plan is not deleted: its code, limits and paywall stay, and it is turned back on later (#936). (GYM-94)
 - Running the AI coach on each user's own Claude account (the hybrid coach) is a later project, kept in #926; the coach demo page is the reference.
+- AI coach spending alerts at $50, $80 and $95 go to Ryan only; users get no advance warning ("No, I don't want to warn users. That's for me." "You got to warn me though."). (#924)
