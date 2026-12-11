@@ -558,3 +558,8 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Friend search by name#tag only finds people with "Let people find me" on (off by default): keep it as is. (GYM-158, GYM-20)
 - Keep Pro until the end of the paid period on cancel (the 2026-12-05 decision, kept and built into the RevenueCat billing). (GYM-117)
 - Pending Ryan's OK: deleting a profile picture is allowed on any plan (upload stays Pro only). Built that way in server wave 2 (migration 10020); not yet confirmed by Ryan. (GYM-94)
+
+## 2026-12-11 (voice call, while comparing gymbro with openGym; from the notes of what he said aloud, not word for word)
+- For now the app should be as cheap as possible, basically free. The number one goal is going through a list of workouts to get ideas when tired of the routine; the second is tracking what he has done over time. He may roll some things back.
+- Add a week calendar like openGym's: flip between days, see which days he trained and which he didn't, page back the last week or two. Possibly on Home and possibly during a workout; placement left to the team, with a few examples first. This replaces "no weekly row of days" from 2026-12-05 (GYM-81). (GYM-272)
+- Compare gymbro with openGym (website and repo), 20 agents each, and propose ideas for approval before any tickets. (Issue 847)
