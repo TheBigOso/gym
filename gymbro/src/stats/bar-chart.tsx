@@ -2,6 +2,8 @@
  * The Stats charts (GYM-65, GYM-84, GYM-10.2): bars, with an optional line on top, drawn with plain views.
  * The line (reps) has its own band above the bars, with its value over each dot, so it never sits on a bar's value label.
  * Each bar carries its own spoken label, and the whole chart a one line summary for screen readers.
+ * Optional (GYM-61.2): today's bar orange and the others grey, a note above the bars (not enough history yet),
+ * and other words when there is nothing to show.
  */
 
 import { useState } from 'react';
@@ -19,6 +21,8 @@ export type Bar = {
   line?: number;
   /** What a screen reader says for this bar. */
   spoken: string;
+  /** Set on any bar to mark today's bar(s) orange and draw the rest grey (GYM-61.2). */
+  highlight?: boolean;
 };
 
 const HEIGHT = 150;
@@ -36,6 +40,8 @@ export function BarChart({
   summary,
   testID,
   framed = true,
+  note,
+  emptyText = 'Nothing logged in this range.',
 }: {
   title: string;
   bars: Bar[];
@@ -45,11 +51,16 @@ export function BarChart({
   testID: string;
   /** False inside another card (the Exercise page's Your stats): no border, padding or background of its own. */
   framed?: boolean;
+  /** A line above the bars, such as "Do this exercise again to see your progress" (GYM-61.2). */
+  note?: string;
+  /** What shows when there are no bars. */
+  emptyText?: string;
 }) {
   const [width, setWidth] = useState(0);
   const max = Math.max(1, ...bars.map((bar) => bar.value));
   const lineMax = Math.max(1, ...bars.map((bar) => bar.line ?? 0));
   const hasLine = !!lineLegend && bars.some((bar) => bar.line !== undefined);
+  const marking = bars.some((bar) => bar.highlight !== undefined);
   const column = bars.length ? width / bars.length : 0;
   const points = hasLine
     ? bars.map((bar, index) => ({ x: column * (index + 0.5), y: LINE_BOTTOM - ((bar.line ?? 0) / lineMax) * (LINE_BOTTOM - LINE_TOP), value: bar.line ?? 0 }))
@@ -72,9 +83,14 @@ export function BarChart({
           </View>
         ) : null}
       </View>
+      {note ? (
+        <Text style={[type.bodyBold, styles.note]} testID={`${testID}-note`}>
+          {note}
+        </Text>
+      ) : null}
       {bars.length === 0 ? (
         <Text style={type.small} testID={`${testID}-empty`}>
-          Nothing logged in this range.
+          {emptyText}
         </Text>
       ) : (
         <View accessible accessibilityLabel={summary} role="img" aria-label={summary}>
@@ -120,7 +136,10 @@ export function BarChart({
                 <Text numberOfLines={1} style={styles.value} testID={`${testID}-value`}>
                   {bar.valueText}
                 </Text>
-                <View style={[styles.bar, { height: Math.max(2, (bar.value / max) * (HEIGHT - 28)) }]} />
+                <View
+                  testID={marking && bar.highlight ? `${testID}-bar-today` : undefined}
+                  style={[styles.bar, marking && !bar.highlight && styles.barOther, { height: Math.max(2, (bar.value / max) * (HEIGHT - 28)) }]}
+                />
               </View>
             ))}
           </View>
@@ -157,6 +176,8 @@ const styles = StyleSheet.create({
   column: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 2, paddingHorizontal: 3 },
   value: { fontFamily: fonts.bodySemiBold, fontSize: 11, color: colors.textMuted, maxWidth: '100%' },
   bar: { width: '70%', maxWidth: 48, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.accent },
+  barOther: { backgroundColor: colors.textMuted },
+  note: { color: colors.accent },
   segment: { position: 'absolute', height: 2, backgroundColor: colors.text },
   dotLabel: { position: 'absolute', textAlign: 'center', fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: colors.text },
   dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.text, borderWidth: 1, borderColor: colors.background },

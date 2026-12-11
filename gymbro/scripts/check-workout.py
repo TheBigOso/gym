@@ -422,7 +422,11 @@ async def run(size, reps):
             hid = await pg.evaluate("""()=>{const e=document.querySelector('[data-testid="screen-4"] [data-testid^="ex-how-"]');return e&&e.dataset.testid.slice(7)}""")
             el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="ex-how-{hid}"]'); await el.click(); await on(pg, '/workout')
             ok(await shown(pg, 'stats-numbers') and not await shown(pg, 'stats-locked', 200), f'{size} Pro stats')
+            # GYM-61, GYM-65.5: the shared eleven-stop slider opens on 90 days; a tap moves it
+            ok(await attr(pg, 'range-slider', 'aria-valuetext') == 'Last 90 days', f'{size} Your stats does not open on 90 days')
+            ok(len(await pg.query_selector_all(f'{ROOT} [data-testid="your-stats"] [data-testid^="range-"][aria-pressed]')) == 11, f'{size} Your stats slider does not have eleven stops')
             await tap(pg, 'range-1y'); ok(await attr(pg, 'range-1y', 'aria-pressed') == 'true' and await attr(pg, 'range-90d', 'aria-pressed') == 'false', f'{size} range button')
+            ok(await attr(pg, 'range-slider', 'aria-valuenow') == '6', f'{size} 1y stop did not move the slider')
             ok(not await shown(pg, 'banner-ad', 300), f'{size} banner on Pro')
             await tap(pg, 'all-stats'); ok(await on(pg, '/stats'), f'{size} All your stats went to {await path(pg)}')
         for rw in (320, 360, 480, 600, 768, 1024, 1280, 1440):

@@ -10,7 +10,8 @@ scripts/check-sync.py does (TypeScript, no type check: `npx tsc --noEmit` does t
   weight_moved_by_range and the newest body weight, mapped to what the screen shows.
 - src/workout-settings/adapter.test.ts: goal and style keys, save_workout_settings, the offline outbox path, load.
 - src/workout/records-text.test.ts: the Workout screen's record message words and order (GYM-226).
-- src/workout/your-stats.test.ts: the points of the Exercise page's Your stats chart (GYM-84.2, GYM-61).
+- src/workout/your-stats.test.ts: the Exercise page's Your stats for one exercise and one slider stop: bars per
+  part, today's bar, the three numbers, the comparison line, not enough history (GYM-61, GYM-84.2).
 
 Run from gymbro/:
     python3 scripts/check-stats-server.py [times]
