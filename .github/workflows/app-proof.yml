@@ -55,16 +55,18 @@ jobs:
         run: |
           for id in ${{ steps.ids.outputs.ids }}; do
             dir="docs/changes/media/$id"; spec="$dir/shots.json"
-            npx serve -s .proof/after-dist -l 8082 > /dev/null 2>&1 & A=$!
-            sleep 3
+            # The web build is a server export (app.json web.output "server": dist/client and dist/server), so `expo serve`
+            # hosts it; a plain static server finds no index.html and every page is a 404.
+            (cd gymbro && exec npx expo serve ../.proof/after-dist --port 8082) > /tmp/serve-after.log 2>&1 & A=$!
+            sleep 8
             node gymbro/scripts/proof/shots.mjs "$spec" "$dir" after http://localhost:8082 || echo "::warning::some after shots failed for $id"
             if [ -n "$(node -e "console.log((require('./$spec').checks||[]).join('\n'))")" ]; then
               (cd gymbro && node -e "console.log((require('../$spec').checks||[]).join('\n'))" | while read -r c; do echo "\$ $c"; GYM_BASE=http://localhost:8082 bash -c "$c" 2>&1 | tail -40; done) > "$dir/checks.txt" || true
             fi
             kill $A || true
             if [ -d .proof/before-dist ]; then
-              npx serve -s .proof/before-dist -l 8083 > /dev/null 2>&1 & B=$!
-              sleep 3
+              (cd gymbro && exec npx expo serve ../.proof/before-dist --port 8083) > /tmp/serve-before.log 2>&1 & B=$!
+              sleep 8
               node gymbro/scripts/proof/shots.mjs "$spec" "$dir" before http://localhost:8083 || true
               kill $B || true
               for a in "$dir"/after-*.png; do
