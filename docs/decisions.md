@@ -568,3 +568,5 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - AI coach runs on Ryan's own account while users are few; the scale-up plan is ticketed for later. (#924 to #927)
 - Keep all 36 ready-made workouts with sets and reps (#909); more workouts across most of the library (#931); later, defaults from real averages (#932); Push, Pull, Legs tags as an off-by-default Settings option, not in workout names (#933).
 - AI coach spending (for later): $100 monthly cap on Ryan's account, email alerts at $50, $80 and $95, backed by a $100 spend limit in the Anthropic Console. At $100 the coach pauses until the 1st of the month; no switch to a cheaper model. While paused, users see the coach marked as unavailable, with a notice until it comes back. (#924)
+- Everyone gets Pro for now. The Free plan is not deleted: its code, limits and paywall stay, and it is turned back on later (#936). (GYM-94)
+- Running the AI coach on each user's own Claude account (the hybrid coach) is a later project, kept in #926; the coach demo page is the reference.
