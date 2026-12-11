@@ -1,0 +1,163 @@
+$ python3 scripts/check-finish.py phone 1
+{
+ "size": "phone",
+ "checks": 39,
+ "failed": 29,
+ "fails": [
+  "start did not open Workout: /pick-exercises",
+  "phone Finish went to /pick-exercises",
+  "phone Undo bar does not name the unchecked sets: ''",
+  "phone no summary tiles",
+  "phone no exercises table",
+  "phone no records card",
+  "phone no finish-up card or note",
+  "phone no floating Done",
+  "phone Share said nothing",
+  "phone no name box for Save",
+  "phone saved message ''",
+  "phone no Open Saved workouts link",
+  "phone back button says None",
+  "phone Back went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "phone browser Back went to blank",
+  "start did not open Workout: /pick-exercises",
+  "phone saved workout not listed: ",
+  "start did not open Workout: /pick-exercises",
+  "phone Done went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "phone no Nothing logged card",
+  "phone Close without saving went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "phone Back to the workout did not continue it",
+  "start did not open Workout: /pick-exercises",
+  "phone no Free summary",
+  "phone no name box on the Free summary",
+  "phone Free Done went to /pick-exercises"
+ ]
+}
+$ python3 scripts/check-finish.py tablet 1
+{
+ "size": "tablet",
+ "checks": 39,
+ "failed": 29,
+ "fails": [
+  "start did not open Workout: /pick-exercises",
+  "tablet Finish went to /pick-exercises",
+  "tablet Undo bar does not name the unchecked sets: ''",
+  "tablet no summary tiles",
+  "tablet no exercises table",
+  "tablet no records card",
+  "tablet no finish-up card or note",
+  "tablet no floating Done",
+  "tablet Share said nothing",
+  "tablet no name box for Save",
+  "tablet saved message ''",
+  "tablet no Open Saved workouts link",
+  "tablet back button says None",
+  "tablet Back went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "tablet browser Back went to blank",
+  "start did not open Workout: /pick-exercises",
+  "tablet saved workout not listed: ",
+  "start did not open Workout: /pick-exercises",
+  "tablet Done went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "tablet no Nothing logged card",
+  "tablet Close without saving went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "tablet Back to the workout did not continue it",
+  "start did not open Workout: /pick-exercises",
+  "tablet no Free summary",
+  "tablet no name box on the Free summary",
+  "tablet Free Done went to /pick-exercises"
+ ]
+}
+$ python3 scripts/check-finish.py desktop 1
+{
+ "size": "desktop",
+ "checks": 39,
+ "failed": 29,
+ "fails": [
+  "start did not open Workout: /pick-exercises",
+  "desktop Finish went to /pick-exercises",
+  "desktop Undo bar does not name the unchecked sets: ''",
+  "desktop no summary tiles",
+  "desktop no exercises table",
+  "desktop no records card",
+  "desktop no finish-up card or note",
+  "desktop no floating Done",
+  "desktop Share said nothing",
+  "desktop no name box for Save",
+  "desktop saved message ''",
+  "desktop no Open Saved workouts link",
+  "desktop back button says None",
+  "desktop Back went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "desktop browser Back went to blank",
+  "start did not open Workout: /pick-exercises",
+  "desktop saved workout not listed: ",
+  "start did not open Workout: /pick-exercises",
+  "desktop Done went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "desktop no Nothing logged card",
+  "desktop Close without saving went to /pick-exercises",
+  "start did not open Workout: /pick-exercises",
+  "desktop Back to the workout did not continue it",
+  "start did not open Workout: /pick-exercises",
+  "desktop no Free summary",
+  "desktop no name box on the Free summary",
+  "desktop Free Done went to /pick-exercises"
+ ]
+}
+$ python3 scripts/check-stats.py phone 1
+Traceback (most recent call last):
+  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats.py", line 339, in <module>
+    asyncio.run(main())
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats.py", line 336, in main
+    await run(size, reps)
+  File "/home/runner/work/gym/gym/gymbro/scripts/check-stats.py", line 126, in run
+    txt = await pg.evaluate("document.querySelector('[data-testid=\"screen-6\"]').innerText")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 8495, in evaluate
+    await self._impl_obj.evaluate(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 467, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 278, in evaluate
+    await self._channel.send(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')
+    at eval (eval at evaluate (:234:30), <anonymous>:1:51)
+    at eval (<anonymous>)
+    at UtilityScript.evaluate (<anonymous>:234:30)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+$ python3 scripts/check-workout.py phone 1
+Traceback (most recent call last):
+  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 446, in <module>
+    asyncio.run(run(sys.argv[1], int(sys.argv[2])))
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/home/runner/work/gym/gym/gymbro/scripts/check-workout.py", line 124, in run
+    await tap(pg, f'tile-{ids[2]}'); ok(not await shown(pg, 'sets-finish', 300), f'{size} Finish: see your stats shown with no workout going')
+                          ~~~^^^
+IndexError: list index out of range
