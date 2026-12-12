@@ -32,6 +32,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { afterRefusedSignIn, messageAfterTyping, standInWrongLogin, type Refusal } from '@/auth/wrong-login';
 import {
   assignNumber,
   emailProblem,
@@ -467,14 +468,32 @@ function SignInForm({
     return true;
   };
 
+  // GYM-108: a wrong email or a wrong password shows one message; the email stays and the password box is cleared.
+  const refusedSignIn = (answer: Refusal) => {
+    const next = afterRefusedSignIn({ email, password }, answer);
+    say(next.message);
+    if (next.password !== password) {
+      setPassword(next.password);
+      focusBox(passwordRef);
+    }
+  };
+  // Typing again in either box clears that one message (GYM-108).
+  const typed = () => setMessage((m) => messageAfterTyping(m));
+
   const signIn = () => {
     if (!checkEmailAndPassword()) return;
     if (auth) {
       // The screen sends the person on once the server says they are through (see SignInScreen).
-      run(() => auth.signIn(email, password), () => setMessage(null));
+      run(() => auth.signIn(email, password), () => setMessage(null), refusedSignIn);
       return;
     }
     afterSignIn(); // Stand-in: the real check against the server comes with GYM-97.1.
+  };
+
+  // Test builds only: what a refused sign in looks like, without a server (GYM-108).
+  const testWrongPassword = () => {
+    if (!checkEmailAndPassword()) return;
+    refusedSignIn(standInWrongLogin);
   };
 
   const emailLink = () => {
@@ -542,7 +561,10 @@ function SignInForm({
         label="Email"
         testID="email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          typed();
+        }}
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -561,7 +583,10 @@ function SignInForm({
         label="Password"
         testID="password"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(text) => {
+          setPassword(text);
+          typed();
+        }}
         placeholder="Your password"
         secureTextEntry
         autoCapitalize="none"
@@ -590,7 +615,11 @@ function SignInForm({
         />
       </View>
       {TestBox && !auth ? (
-        <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
+        <TestBox
+          onNewSession={() => testSignIn(false)}
+          onCurrentSession={() => testSignIn(true)}
+          onWrongPassword={testWrongPassword}
+        />
       ) : null}
       {quickLogin && auth ? (
         <Button
