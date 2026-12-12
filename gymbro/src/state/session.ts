@@ -151,6 +151,9 @@ function startingSession(): Session {
         if (group && Number(count) > 0) session.pickedToday[group] = Number(count);
       }
     }
+    // ?exercises=id,id picks those library exercises for today, in that order (proof pictures, GYM-56).
+    const exercises = query.get('exercises');
+    if (exercises) session.pickedExercises = exercises.split(',').filter(Boolean);
     if (query.get('history') === '0') {
       session.history = [];
       session.starredExercises = [];

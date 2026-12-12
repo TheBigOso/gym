@@ -344,7 +344,12 @@ async def run(size, reps):
             ok('already' in (await text(pg, 'related-message') or ''), f'{size} adding twice: {await text(pg,"related-message")!r}')
             await tap(pg, f'related-{fresh[1]}'); await tap(pg, 'related-swap')
             ok(await text(pg, 'strip-count') == 'Exercise 1 of 4' and await attr(pg, f'tile-{fresh[1]}', 'aria-current') == 'true' and not await q(pg, f'tile-{ids[0]}'), f'{size} Swap it in did not replace in place')
-            await tap(pg, 'video-a'); ok('Playing' in (await text(pg, 'video-a') or ''), f'{size} video did not play')
+            # Watch it done (GYM-56): the first video card plays YouTube's embedded player; an exercise with no video says so.
+            first = await pg.evaluate("""()=>{const e=document.querySelector('[data-testid="screen-5"] [data-testid="videos-list"] [role="button"][data-testid^="video-"]');return e?e.dataset.testid:null}""")
+            if first:
+                await tap(pg, first); ok(await shown(pg, 'video-player-' + first[len('video-'):]), f'{size} video did not play')
+            else:
+                ok(await shown(pg, 'videos-none'), f'{size} no video cards and no "No video" line')
             await tap(pg, 'video-add'); ok(await text(pg, 'video-message') == 'Paste a YouTube link first.', f'{size} empty link')
             await typein(pg, 'video-link', 'https://example.com/x'); await tap(pg, 'video-add'); ok(await text(pg, 'video-message') == 'That is not a YouTube link.', f'{size} wrong link')
             await typein(pg, 'video-link', 'https://youtu.be/dQw4w9WgXcQ'); await tap(pg, 'video-add'); ok(await shown(pg, 'video-waiting'), f'{size} link not waiting')

@@ -17,6 +17,7 @@ import { NextBar } from '@/home/next-bar';
 import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
+import { WeekStrip } from '@/home/week-strip';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { setSession, useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
@@ -44,6 +45,7 @@ export default function Screen() {
         {sideBySide ? (
           <View style={styles.columns}>
             <View style={styles.main}>
+              <WeekStrip style={styles.stripAbove} />
               <MuscleGroups maxColumns={3} />
               <Lists />
             </View>
@@ -54,6 +56,7 @@ export default function Screen() {
         ) : (
           <View style={styles.stack}>
             {size === 'phone' ? <SearchBox /> : null}
+            <WeekStrip />
             <TodayCard />
             <MuscleGroups maxColumns={wide ? 3 : 2} />
             <Lists />
@@ -89,6 +92,7 @@ const styles = StyleSheet.create({
   stack: { gap: spacing.xl },
   columns: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
+  stripAbove: { marginBottom: spacing.xl },
   side: { flexShrink: 0 },
   barSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
   barSlotWide: { left: spacing.xl, right: spacing.xl, bottom: spacing.xl },

@@ -1,7 +1,7 @@
 /**
  * Stand-in content for the Workout screen until the server and the reviewed exercise guide exist.
  * Working muscles come from GYM-07 (per exercise, from the library), the steps from GYM-35, the
- * related exercises from GYM-54, videos from GYM-39, comments from GYM-15. Every line here is
+ * related exercises from GYM-54, comments from GYM-15 (videos moved to youtube.ts, GYM-56). Every line here is
  * sample wording, shown so the screen can be used and checked; none of it is a reviewed fact.
  */
 
@@ -45,14 +45,6 @@ export function relatedExercises(exercise: Exercise | undefined) {
   const at = Math.max(0, exercisesIn([exercise.group]).findIndex((item) => item.id === exercise.id));
   const around = [...list.slice(at), ...list.slice(0, at)];
   return { easier: around.slice(0, 1), harder: around.slice(1, 2), similar: around.slice(2, 5) };
-}
-
-/** Two stand-in video cards from two different channels (GYM-39). The real ones are reviewed YouTube links. */
-export function standInVideos(name: string) {
-  return [
-    { key: 'a', title: `${name}: form walkthrough`, channel: 'Sample channel A' },
-    { key: 'b', title: `${name}: common mistakes`, channel: 'Sample channel B' },
-  ];
 }
 
 export type Comment = {
