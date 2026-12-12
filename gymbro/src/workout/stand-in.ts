@@ -63,6 +63,10 @@ export type Comment = {
   minutesAgo: number;
   likes: number;
   mine?: boolean;
+  /** Posted by Ryan's admin account as the App team: shows the orange App team badge (GYM-15.4). */
+  appTeam?: boolean;
+  /** The comment this one answers (parent_comment_id on the server, GYM-136). Shown under that comment. */
+  replyTo?: string;
 };
 
 /** Stand-in comments, the same for every exercise until GYM-15 brings the real ones. */
@@ -71,6 +75,7 @@ export function standInComments(): Comment[] {
     { id: 'c1', author: 'LiftLarry#1024', text: 'Slowing down the way back made a big difference for me.', minutesAgo: 90, likes: 12 },
     { id: 'c2', author: 'IronAmy#3302', text: 'Lighter weight, full range. Felt it much more.', minutesAgo: 600, likes: 30 },
     { id: 'c3', author: 'GymJoe#0007', text: 'Anyone else do these at the end of the session?', minutesAgo: 20, likes: 2 },
+    { id: 'team-1', author: 'TheBigOso#7777', text: 'Thanks for the tip. Lighter weight and the full range is how the animation shows it too.', minutesAgo: 300, likes: 4, appTeam: true, replyTo: 'c2' },
   ];
 }
 

@@ -5,6 +5,8 @@
 // shots.json: { "shots": [ { "name": "home", "path": "/", "steps": [ {"click": "testid"}, {"fill": ["testid", "text"]},
 //   {"press": "Enter"}, {"wait": 500}, {"scroll": "testid"}, {"waitFor": "testid"}, {"goto": "/stats"} ],
 //   "sizes": ["phone", "tablet", "desktop"], "fullPage": false, "record": false } ], "checks": ["python3 scripts/check-home.py phone 1"] }
+// Playwright comes from the repo root (installed by the App proof workflow), not from gymbro.
+// eslint-disable-next-line import/no-unresolved
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
