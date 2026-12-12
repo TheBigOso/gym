@@ -13,7 +13,8 @@ scripts/check-sync.py does (TypeScript, no type check: `npx tsc --noEmit` does t
 - src/workout/comment-threads.test.ts: App team replies under the comment they answer, admin only (GYM-15.4).
 - src/workout/suggestion-limit.test.ts: the suggestion box's one per kind per exercise per day rule (GYM-16.2).
 - src/workout/stop.test.ts: Stop workout keeps only the checked sets for Stats, and its message (GYM-92.2).
-- src/workout/your-stats.test.ts: the points of the Exercise page's Your stats chart (GYM-84.2, GYM-61).
+- src/workout/your-stats.test.ts: the Exercise page's Your stats for one exercise and one slider stop: bars per
+  part, today's bar, the three numbers, the comparison line, not enough history (GYM-61, GYM-84.2).
 - src/stats/bar-tone.test.ts: the newest bar orange, the older bars grey, and the spoken "newest" (GYM-33.2).
 
 Run from gymbro/:

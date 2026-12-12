@@ -114,7 +114,6 @@ export function WorkoutScreen() {
   const exercise = current ? exerciseById(current) : undefined;
   const name = current ? exerciseName(current) : '';
   const last = current ? lastTime(session, current, today.units) : undefined;
-  const historyEntry = session.history.find((item) => item.id === current);
   const rows = current ? setsFor(current, last, today) : [];
   const starred = session.starredExercises.includes(current);
 
@@ -349,10 +348,10 @@ export function WorkoutScreen() {
       <YourStats
         key={current}
         plan={session.plan}
+        id={current}
         name={name}
         units={today.units}
         rows={rows}
-        last={last && historyEntry ? { ...last, daysAgo: historyEntry.daysAgo } : undefined}
         onAllStats={() => open(screens.stats.path)}
         onGoPro={openGoPro}
       />

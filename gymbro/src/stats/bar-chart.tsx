@@ -2,6 +2,8 @@
  * The Stats charts (GYM-65, GYM-84, GYM-10.2): bars, with an optional line on top, drawn with plain views.
  * The line (reps) has its own band above the bars, with its value over each dot, so it never sits on a bar's value label.
  * Each bar carries its own spoken label, and the whole chart a one line summary for screen readers.
+ * Optional (GYM-61.2): today's bar orange and the others grey, a note above the bars (not enough history yet),
+ * and other words when there is nothing to show.
  * Charts over time (GYM-33.2) pass latestLegend: the newest bar (the last, bars run oldest to newest) is bright orange,
  * its value and label white, and the older bars a quieter grey, with a legend square for each.
  */
@@ -23,6 +25,8 @@ export type Bar = {
   line?: number;
   /** What a screen reader says for this bar. */
   spoken: string;
+  /** Set on any bar to mark today's bar(s) orange and draw the rest grey (GYM-61.2). */
+  highlight?: boolean;
 };
 
 const HEIGHT = 150;
@@ -41,6 +45,8 @@ export function BarChart({
   summary,
   testID,
   framed = true,
+  note,
+  emptyText = 'Nothing logged in this range.',
 }: {
   title: string;
   bars: Bar[];
@@ -52,11 +58,16 @@ export function BarChart({
   testID: string;
   /** False inside another card (the Exercise page's Your stats): no border, padding or background of its own. */
   framed?: boolean;
+  /** A line above the bars, such as "Do this exercise again to see your progress" (GYM-61.2). */
+  note?: string;
+  /** What shows when there are no bars. */
+  emptyText?: string;
 }) {
   const [width, setWidth] = useState(0);
   const max = Math.max(1, ...bars.map((bar) => bar.value));
   const lineMax = Math.max(1, ...bars.map((bar) => bar.line ?? 0));
   const hasLine = !!lineLegend && bars.some((bar) => bar.line !== undefined);
+  const marking = bars.some((bar) => bar.highlight !== undefined);
   const column = bars.length ? width / bars.length : 0;
   const tones = barTones(bars.length, !!latestLegend);
   const split = showsLatestSplit(bars.length, !!latestLegend);
@@ -89,9 +100,14 @@ export function BarChart({
           </View>
         ) : null}
       </View>
+      {note ? (
+        <Text style={[type.bodyBold, styles.note]} testID={`${testID}-note`}>
+          {note}
+        </Text>
+      ) : null}
       {bars.length === 0 ? (
         <Text style={type.small} testID={`${testID}-empty`}>
-          Nothing logged in this range.
+          {emptyText}
         </Text>
       ) : (
         <View accessible accessibilityLabel={spokenSummary} role="img" aria-label={spokenSummary}>
@@ -133,15 +149,20 @@ export function BarChart({
           ) : null}
           <View style={styles.plot}>
             {bars.map((bar, index) => {
-              const older = tones[index] === 'older';
-              const latest = split && !older;
+              // Today's bar(s) (GYM-61.2) win over the newest-bar split (GYM-33.2) when a chart marks them.
+              const older = marking ? !bar.highlight : tones[index] === 'older';
+              const latest = marking ? !!bar.highlight : split && !older;
               return (
-                <View key={bar.key} style={styles.column} testID={`${testID}-bar`} aria-label={spokenWithTone(bar.spoken, tones[index], split)}>
+                <View
+                  key={bar.key}
+                  style={styles.column}
+                  testID={`${testID}-bar`}
+                  aria-label={marking ? bar.spoken : spokenWithTone(bar.spoken, tones[index], split)}>
                   <Text numberOfLines={1} style={[styles.value, latest && styles.valueLatest]} testID={`${testID}-value`}>
                     {bar.valueText}
                   </Text>
                   <View
-                    testID={`${testID}-bar-fill`}
+                    testID={marking && bar.highlight ? `${testID}-bar-today` : `${testID}-bar-fill`}
                     style={[styles.bar, older && styles.barOlder, { height: Math.max(2, (bar.value / max) * (HEIGHT - 28)) }]}
                   />
                 </View>
@@ -184,6 +205,7 @@ const styles = StyleSheet.create({
   valueLatest: { fontFamily: fonts.bodyBold, color: colors.text },
   bar: { width: '70%', maxWidth: 48, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.accent },
   barOlder: { backgroundColor: olderBarColor },
+  note: { color: colors.accent },
   segment: { position: 'absolute', height: 2, backgroundColor: colors.text },
   dotLabel: { position: 'absolute', textAlign: 'center', fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: colors.text },
   dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.text, borderWidth: 1, borderColor: colors.background },
