@@ -1,6 +1,6 @@
 # Top 50 YouTube verification
 
-All 50 IDs and 125 original or shortlisted video IDs were screened. YouTube returned HTTP 200 for all 125 embed routes. That response can contain a player shell, so app playback is pending for every video.
+All 50 IDs and 125 original or shortlisted video IDs were screened. YouTube returned HTTP 200 for all 125 embed routes. An HTTP 200 can contain a player shell. The bench press result below records the playback checks completed in gymbro.
 
 The workbook proposes 67 links across 40 exercises. Ten exercises have no shortlisted link and 13 have one. This leaves 33 slots before removing any candidates that fail review.
 
@@ -15,7 +15,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Shortlisted slots** 2 of 2
 
 - Shortlisted | Playback started | YouTube watch page advanced through the intro. Full demonstration and app playback pending. | ScottHermanFitness. [How To: Barbell Bench Press](https://www.youtube.com/watch?v=rT7DgCr-3pg)
-- Shortlisted | Motion match | 20 s | Flat bench, free bar, feet planted, lowering and return observed. Played on YouTube and in the publisher embed. App playback pending. | Muscle & Strength. [Barbell Bench Press](https://www.youtube.com/watch?v=tuwHzzPdaGc)
+- Shortlisted | Motion match | App start 0:00 | Flat bench, free bar, and a full rep observed. Gymbro dev preview passed on web and Android. Ryan confirmed playback from the beginning on Android. iPhone playback and the regular Exercise page still need testing. The Supabase entry remains pending. | Muscle & Strength. [Barbell Bench Press](https://www.youtube.com/watch?v=tuwHzzPdaGc)
 - Original | Watch pending | Jeremy Ethier. [How to PROPERLY Bench Press for Growth (5 Easy Steps)](https://www.youtube.com/watch?v=4Y2ZdHCOXok)
 
 ## 2. Incline Dumbbell Press
