@@ -23,8 +23,10 @@ $ python3 scripts/check-workout.py phone 1
 {
  "size": "phone",
  "reps": 1,
- "checks": 198,
- "fails": [],
+ "checks": 208,
+ "fails": [
+  "phone empty suggestion sent"
+ ],
  "notes": []
 }
 $ python3 scripts/check-joining.py phone 1
@@ -35,4 +37,4 @@ $ python3 scripts/check-joining.py phone 1
  "fails": []
 }
 $ python3 scripts/check-stats-server.py 10
-{"checks": 331, "unit_tests_passed": 280, "runs": 10, "failed": 0}
+{"checks": 791, "unit_tests_passed": 690, "runs": 10, "failed": 0}
