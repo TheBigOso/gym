@@ -1,26 +1,34 @@
 $ python3 scripts/check-stats-server.py 1
-{"checks": 35, "unit_tests_passed": 29, "runs": 1, "failed": 0}
+{"checks": 81, "unit_tests_passed": 70, "runs": 1, "failed": 0}
+$ python3 scripts/check-exercise-order.py 10
+{"checks": 480, "runs": 10, "failed": 0}
 $ python3 scripts/check-workout.py phone 1
 {
  "size": "phone",
  "reps": 1,
- "checks": 209,
- "fails": [],
+ "checks": 219,
+ "fails": [
+  "phone empty suggestion sent"
+ ],
  "notes": []
 }
 $ python3 scripts/check-workout.py tablet 1
 {
  "size": "tablet",
  "reps": 1,
- "checks": 204,
- "fails": [],
+ "checks": 213,
+ "fails": [
+  "tablet empty suggestion sent"
+ ],
  "notes": []
 }
 $ python3 scripts/check-workout.py desktop 1
 {
  "size": "desktop",
  "reps": 1,
- "checks": 204,
- "fails": [],
+ "checks": 213,
+ "fails": [
+  "desktop empty suggestion sent"
+ ],
  "notes": []
 }
