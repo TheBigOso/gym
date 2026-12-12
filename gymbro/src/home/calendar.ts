@@ -119,6 +119,7 @@ export function rangeText(first: string, last: string): string {
 export function weekTitle(today: string, offset: number): string {
   if (offset === 0) return 'This week';
   if (offset === -1) return 'Last week';
+  if (offset === 1) return 'Next week';
   const start = weekStartFor(today, offset);
   return rangeText(start, addDays(start, 6));
 }
@@ -225,6 +226,7 @@ export function earliestOffset<T>(days: Map<string, T[]>, today: string): number
 
 /** "2 workouts this week", "1 workout last week", "No workouts that week". */
 export function weekCountText(count: number, offset: number): string {
+  if (offset > 0) return 'Tap a day to plan it';
   const when = offset === 0 ? 'this week' : offset === -1 ? 'last week' : 'that week';
   if (count === 0) return `No workouts ${when}`;
   return `${count} ${count === 1 ? 'workout' : 'workouts'} ${when}`;
@@ -281,4 +283,40 @@ export function movedBy(sets: DaySet[]): number {
 /** "8,430 lb moved". */
 export function movedText(value: number, units: 'lb' | 'kg'): string {
   return `${amount(value)} ${units} moved`;
+}
+
+/** "Friday, December 11", the day's workout title on Home (GYM-280), with the year when it is not this year's. */
+export function fullDay(key: string, today?: string): string {
+  const { y, m, d } = parts(key);
+  const year = today && parts(today).y !== y ? `, ${y}` : '';
+  return `${WEEKDAYS[weekday(key)]}, ${MONTHS_LONG[m]} ${d}${year}`;
+}
+
+/** The two days before today, newest first: yesterday, then the day before (GYM-280). */
+export function lastTwoDays(today: string): [string, string] {
+  return [addDays(today, -1), addDays(today, -2)];
+}
+
+/** "Yesterday", "Wednesday": how the last two days are named under the week strip (GYM-280). */
+export function recentDayName(key: string, today: string): string {
+  return daysFrom(key, today) === 1 ? 'Yesterday' : WEEKDAYS[weekday(key)];
+}
+
+/** Today and days still to come can have a workout planned on them (GYM-280). */
+export function canPlan(key: string, today: string): boolean {
+  return daysFrom(key, today) <= 0;
+}
+
+/** Adds a muscle group to a day's plan, or takes it off, keeping the order of the nine groups (GYM-280). */
+export function togglePlanned(groups: string[], group: string, order: readonly string[]): string[] {
+  const next = groups.includes(group) ? groups.filter((item) => item !== group) : [...groups, group];
+  return order.filter((item) => next.includes(item));
+}
+
+/** How many weeks ahead the week strip pages, so the next days can be planned (GYM-280). */
+export const planAheadWeeks = 1;
+
+/** Which week a day is in, counted from this week: 0 this week, -1 last week, 1 next week (GYM-280). */
+export function weekOffsetOf(key: string, today: string): number {
+  return Math.round(daysFrom(weekStart(today), weekStart(key)) / 7);
 }
