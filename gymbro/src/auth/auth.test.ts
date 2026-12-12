@@ -33,6 +33,8 @@ class FakeSupabase {
   offline = false;
   /** Supabase's email limit: every call that sends an email answers 429 over_email_send_rate_limit. */
   emailLimited = false;
+  /** Supabase's wait between emails to one address (max_frequency, GYM-107): seconds left, 0 for none. */
+  linkWait = 0;
   tables: Record<string, Map<string, Row>> = { profiles: new Map(), entitlements: new Map(), account_roles: new Map() };
   adStatus: Row = { show_video_ad: true, show_banners: true, is_pro: false };
   factors: { id: string; factor_type: string; status: string }[] = [];
@@ -108,6 +110,10 @@ class FakeSupabase {
         async signInWithOtp({ email, options }: { email: string; options?: { emailRedirectTo?: string } }) {
           self.calls.push(`signInWithOtp ${email} ${options?.emailRedirectTo}`);
           await self.net(null);
+          if (self.linkWait > 0) {
+            const message = `For security purposes, you can only request this after ${self.linkWait} seconds.`;
+            return { error: { message, code: 'over_email_send_rate_limit', status: 429 } };
+          }
           return { error: self.limit() };
         },
         async resetPasswordForEmail(email: string, options?: { redirectTo?: string }) {
@@ -557,4 +563,33 @@ test('helpers: stage, Pro ends days, facts', () => {
   assert.equal(proEndsInDays({ plan: 'pro', will_renew: false, ends_at: '2027-02-01T00:00:00Z' }, now), null);
   const facts = factsFrom({ profile_name: 'Ry', tag_number: 7777 }, null, 'owner', { show_banners: true, is_pro: false }, 'aal1', now);
   assert.deepEqual(facts, { profileName: 'Ry#7777', plan: 'free', proPeriod: 'monthly', isDeveloper: false, noAdsToday: false, proEndsInDays: null });
+});
+
+test('a second sign-in link inside the 20 second wait: the server refusal reads plainly, with the seconds (GYM-107)', async () => {
+  const { fake, auth } = harness();
+  fake.linkWait = 17;
+  const answer = await auth.sendSignInLink('a@example.com');
+  assert.deepEqual(answer, {
+    ok: false,
+    message: 'Wait 17 seconds, then ask for another link.',
+    code: 'over_email_send_rate_limit',
+    retryAfter: 17,
+  });
+  fake.linkWait = 1;
+  assert.deepEqual(await auth.sendSignInLink('a@example.com'), {
+    ok: false,
+    message: 'Wait 1 second, then ask for another link.',
+    code: 'over_email_send_rate_limit',
+    retryAfter: 1,
+  });
+  // The hourly email limit has no seconds, so it keeps its own message.
+  fake.linkWait = 0;
+  fake.emailLimited = true;
+  assert.deepEqual(await auth.sendSignInLink('a@example.com'), {
+    ok: false,
+    message: authMessages.emailRateLimit,
+    code: 'over_email_send_rate_limit',
+  });
+  fake.emailLimited = false;
+  assert.deepEqual(await auth.sendSignInLink('a@example.com'), { ok: true });
 });
