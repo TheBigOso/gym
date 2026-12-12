@@ -20,11 +20,12 @@ import { formatNumber, oneRepMax } from './sets';
 import { useAppTeamAdmin } from './app-team';
 import { appTeamDraft, appTeamPostedText, appTeamReply, canReplyAsAppTeam, commentThreads } from './comment-threads';
 import { addWaiting, commentsFor, newCommentId, setComments, toggleLike, useCommunity } from './community';
-import { rangeDays, standInVideos, statsRanges, timeText, youTubeId, type Comment } from './stand-in';
+import { rangeDays, statsRanges, timeText, youTubeId, type Comment } from './stand-in';
 import { suggestionKinds } from './suggestion-limit';
 import { saveSuggestion } from './suggestions';
 import { Chip, LinkButton, Note, Section, styles as ui } from './ui';
 import { chartPoints, isBodyweight, sessionCount, topSet } from './your-stats';
+import { WatchItDone } from './watch-it-done';
 
 type Layout = (event: LayoutChangeEvent) => void;
 
@@ -199,7 +200,6 @@ export function Related({
 }
 
 export function Videos({ id, name, onLayout, children }: { id: string; name: string; onLayout?: Layout; children?: ReactNode }) {
-  const [playing, setPlaying] = useState('');
   const [link, setLink] = useState('');
   const [message, setMessage] = useState('');
   const community = useCommunity();
@@ -217,25 +217,7 @@ export function Videos({ id, name, onLayout, children }: { id: string; name: str
   };
   return (
     <Section title="Watch it done" testID="videos" onLayout={onLayout}>
-      <View style={styles.relGrid}>
-        {standInVideos(name).map((video) => (
-          <Pressable
-            key={video.key}
-            accessibilityRole="button"
-            accessibilityLabel={`${playing === video.key ? 'Stop' : 'Play'} video: ${video.title}, ${video.channel}`}
-            testID={`video-${video.key}`}
-            onPress={() => setPlaying(playing === video.key ? '' : video.key)}
-            style={({ pressed }) => [styles.video, pressed && ui.pressed]}>
-            <View style={styles.videoFrame}>
-              <Text style={styles.videoText}>{playing === video.key ? 'Playing (stand-in)' : '▶ Video goes here'}</Text>
-            </View>
-            <Text numberOfLines={2} style={type.bodyBold}>
-              {video.title}
-            </Text>
-            <Text style={type.small}>{video.channel}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <WatchItDone exerciseId={id} name={name} />
       {mine.map((videoId) => (
         <Text key={videoId} style={type.small} testID="video-waiting">
           youtu.be/{videoId}: Waiting for review
@@ -471,9 +453,6 @@ const styles = StyleSheet.create({
   relCard: { flexGrow: 1, flexBasis: 140, minHeight: touchTarget + 20, gap: 2, padding: spacing.md, borderRadius: radius.md, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
   relOn: { borderColor: colors.accent },
   grow: { flexGrow: 1, flexBasis: 200 },
-  video: { flexGrow: 1, flexBasis: 200, gap: spacing.xs },
-  videoFrame: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.background },
-  videoText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.textMuted },
   inputRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   input: {
     flexGrow: 1,
