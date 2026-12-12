@@ -4,9 +4,11 @@ All 50 IDs and 125 original or shortlisted video IDs were screened. YouTube retu
 
 The workbook proposes 67 links across 40 exercises. Ten exercises have no shortlisted link and 13 have one. This leaves 33 slots before removing any candidates that fail review.
 
-The browser review sampled four clips. One matched the app movement, one showed an equipment mismatch, one showed a grip variation, and one advanced through the intro. The app YouTube unit suite passed 70 tests across ten runs.
+The current playback review records **49 of 67 shortlist verdicts**. Exact match: 32 · Labeled variation: 16 · Wrong exercise: 1 · Unavailable: 0 · Pending visual review: 18.
 
-Each section lists the required equipment and both the original and shortlisted videos. Add the demonstration start time after observing it and record each app playback result.
+The review compares equipment, grip, body position, and movement direction against the app animation and cues. Demonstration timestamps are approximate review markers. App playback starts at **0:00** so viewers see the creator’s intro. An observed equipment mismatch can be marked before a full rep is located, with the incomplete check stated in that row. A video that is still buffering or showing an ad stays pending.
+
+Each section lists both the original and shortlisted videos. The playback verdict count covers the shortlisted videos.
 
 ## 1. Barbell Bench Press
 
@@ -14,8 +16,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Barbell, Flat bench, Bench-press stands  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Playback started | YouTube watch page advanced through the intro. Full demonstration and app playback pending. | ScottHermanFitness. [How To: Barbell Bench Press](https://www.youtube.com/watch?v=rT7DgCr-3pg)
-- Shortlisted | Motion match | App start 0:00 | Flat bench, free bar, and a full rep observed. Gymbro dev preview passed on web and Android. Ryan confirmed playback from the beginning on Android. iPhone playback and the regular Exercise page still need testing. The Supabase entry remains pending. | Muscle & Strength. [Barbell Bench Press](https://www.youtube.com/watch?v=tuwHzzPdaGc)
+- Shortlisted | Pending visual review | Intro played in an earlier check. The rep still needs verification. | ScottHermanFitness. [How To: Barbell Bench Press](https://www.youtube.com/watch?v=rT7DgCr-3pg)
+- Shortlisted | Exact match | Demo ~0:20 | Flat bench and free barbell with an overhand grip. Lower to the chest and press back up with feet planted. Prior gymbro dev checks passed on web and Android from 0:00. The Supabase entry remains pending and iPhone playback is deferred. | Muscle & Strength. [Barbell Bench Press](https://www.youtube.com/watch?v=tuwHzzPdaGc)
 - Original | Watch pending | Jeremy Ethier. [How to PROPERLY Bench Press for Growth (5 Easy Steps)](https://www.youtube.com/watch?v=4Y2ZdHCOXok)
 
 ## 2. Incline Dumbbell Press
@@ -24,8 +26,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell, Adjustable bench  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Dumbbell Incline Press | 3 GOLDEN RULES (MADE BETTER!)](https://www.youtube.com/watch?v=hChjZQhX1Ls)
-- Shortlisted | Watch pending | Muscle & Strength. [Incline Dumbbell Bench Press](https://www.youtube.com/watch?v=8nNi8jbbUPE)
+- Shortlisted | Exact match | Demo 0:12 | Intro cutaway shows two overhand dumbbells, back against the incline pad and an up-and-in press. Rep segment 0:12–0:17. | ScottHermanFitness. [How To: Dumbbell Incline Press | 3 GOLDEN RULES (MADE BETTER!)](https://www.youtube.com/watch?v=hChjZQhX1Ls)
+- Shortlisted | Exact match | Demo 0:18 | Incline bench, two dumbbells held overhand, chest-side bottom to up-and-in press. Rep segment 0:18–0:26. | Muscle & Strength. [Incline Dumbbell Bench Press](https://www.youtube.com/watch?v=8nNi8jbbUPE)
 - Original | Watch pending | Renaissance Periodization. [Incline Dumbbell Press BETTER | Targeting The Muscle Series](https://www.youtube.com/watch?v=0f6-uCUKqgA)
 
 ## 3. Dumbbell Bench Press
@@ -34,8 +36,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell, Flat bench  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Muscle & Strength. [Dumbbell Bench Press](https://www.youtube.com/watch?v=dGqI0Z5ul4k)
-- Shortlisted | Watch pending | Testosterone Nation. [Dumbbell Bench Press](https://www.youtube.com/watch?v=MvlqSLXgugY)
+- Shortlisted | Exact match | Demo 0:20 | Flat bench, two dumbbells held overhand, lower beside the chest and press overhead. Rep segment 0:20–0:26. | Muscle & Strength. [Dumbbell Bench Press](https://www.youtube.com/watch?v=dGqI0Z5ul4k)
+- Shortlisted | Exact match | Demo 0:41 | Flat bench, overhand dumbbells, chest-side bottom to overhead, with a trainer observing. Rep segment 0:41–0:44. | Testosterone Nation. [Dumbbell Bench Press](https://www.youtube.com/watch?v=MvlqSLXgugY)
 - Original | Watch pending | Jeremy Ethier. [STOP Doing Dumbbell Press Like This (5 Mistakes Slowing Your Chest Gains)](https://www.youtube.com/watch?v=QsYre__-aro)
 - Original | Watch pending | Jack Hanrahan Fitness. [How To Do Dumbbell Bench Press Correctly](https://www.youtube.com/watch?v=5Y3VZsLb1Ys)
 
@@ -45,8 +47,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Calisthenicmovement. [The Perfect Push Up | Do it right!](https://www.youtube.com/watch?v=IODxDxX7oi4)
-- Shortlisted | Watch pending | Muscle & Strength. [Pushup](https://www.youtube.com/watch?v=KEFQyLkDYtI)
+- Shortlisted | Exact match | Demo 0:21 | Hands and toes on the same surface, feet fixed, straight body line. Chest comes down and arms straighten to finish by 0:26. | Calisthenicmovement. [The Perfect Push Up | Do it right!](https://www.youtube.com/watch?v=IODxDxX7oi4)
+- Shortlisted | Exact match | Demo 0:13 | Floor push-up on hands and toes. Straight body line, chest drops by 0:18 and returns to straight arms around 0:20. | Muscle & Strength. [Pushup](https://www.youtube.com/watch?v=KEFQyLkDYtI)
 - Original | Watch pending | National Academy of Sports Medicine (NASM). [How to do a Push-Up | Proper Form & Technique | NASM](https://www.youtube.com/watch?v=WDIpL0pjun0)
 
 ## 5. Dumbbell Fly
@@ -55,8 +57,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell, Flat bench  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Mind Pump TV. [How to Properly Do a DUMBBELL FLY | Mind Pump](https://www.youtube.com/watch?v=QENKPHhQVi4)
-- Shortlisted | Watch pending | Muscle & Strength. [Flat Dumbbell Fly](https://www.youtube.com/watch?v=-lcbvOddoi8)
+- Shortlisted | Exact match | Demo 2:44 | Bilateral section from 2:44–2:52 shows feet planted, neutral grip, soft elbow bend and a wide arc back over the chest on a flat bench. A later teaching segment uses one arm. | Mind Pump TV. [How to Properly Do a DUMBBELL FLY | Mind Pump](https://www.youtube.com/watch?v=QENKPHhQVi4)
+- Shortlisted | Labeled variation | Demo 0:32 | Bent-elbow dumbbell fly. Same flat bench, neutral grip and open/close arc. Elbows bend considerably on the way down and straighten on the way up in 0:32–0:39. | Muscle & Strength. [Flat Dumbbell Fly](https://www.youtube.com/watch?v=-lcbvOddoi8)
 - Original | Watch pending | ATHLEAN-X™. [Stop Doing Chest Flys - I'm Begging You!!](https://www.youtube.com/watch?v=6rr5p1jCZC4)
 
 ## 6. Cable Standing Crossover
@@ -65,8 +67,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable crossover (two high pulleys), D-handle x2  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | OriGym. [How To Do Standing Cable Crossover | Exercise Demo](https://www.youtube.com/watch?v=NzYVC6HnNbk)
-- Shortlisted | Watch pending | LIVESTRONG. [How to Do Cable Crossovers](https://www.youtube.com/watch?v=taI4XduLpTk)
+- Shortlisted | Exact match | Demo ~0:04 | Two high pulleys with individual handles, split stance, open at 0:04 and 0:07, hands together low at 0:08 and opening again at 0:09. | OriGym. [How To Do Standing Cable Crossover | Exercise Demo](https://www.youtube.com/watch?v=NzYVC6HnNbk)
+- Shortlisted | Exact match | Demo ~0:35 | Twin high pulleys and separate handles, staggered feet and slight forward lean. Pulls from wide to hands meeting below the chest at 0:43, then returns wide by 0:52. | LIVESTRONG. [How to Do Cable Crossovers](https://www.youtube.com/watch?v=taI4XduLpTk)
 - Original | Watch pending | ATHLEAN-X™. [STOP F*cking Up Cable Flys (PROPER FORM!)](https://www.youtube.com/watch?v=JUDTGZh4rhg)
 
 ## 7. Lever Chest Press
@@ -75,8 +77,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Chest press machine (selectorized, iso-lateral lever arms)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Life Fitness / Hammer Strength. [Life Fitness Pro2 Chest Press Instructions](https://www.youtube.com/watch?v=sEfN2Gebvag)
-- Shortlisted | Watch pending | UC Davis Health. [Gym basics: Chest press for beginners w/ Prof. Keith Baar](https://www.youtube.com/watch?v=0hiM3PE4f-Y)
+- Shortlisted | Labeled variation | Demo Rep visible around 2:03 | Seated selectorized Pro2 press with palms down. Press and return occur around 2:03–2:23. The Pro2 has a single pressing arm with two grips. The app specifies independent arms. [Pro 2 owner’s manual](https://camera.manualsonline.com/manuals/mfg/life_fitness/pro_2_series.html?p=32) | Life Fitness / Hammer Strength. [Life Fitness Pro2 Chest Press Instructions](https://www.youtube.com/watch?v=sEfN2Gebvag)
+- Shortlisted | Labeled variation | Demo Rep visible by 1:22 | Plate-loaded chest press with angled handles. Seated with back on the pad. Handles are back at 1:10 and forward at 1:22 and 1:34. The app shows a selectorized press with horizontal handles. Rep start and return need closer timing. | UC Davis Health. [Gym basics: Chest press for beginners w/ Prof. Keith Baar](https://www.youtube.com/watch?v=0hiM3PE4f-Y)
 - Original | Watch pending | PureGym. [How To Use The Chest Press Machine](https://www.youtube.com/watch?v=sqNwDkUU_Ps)
 
 ## 8. Pull-up
@@ -85,8 +87,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Pull-up bar  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Calisthenicmovement. [The Perfect Pull Up  - Do it right!](https://www.youtube.com/watch?v=eGo4IYlbE5g)
-- Shortlisted | Watch pending | StrengthLog. [Pull-Up: Demonstration](https://www.youtube.com/watch?v=ivej7xcU5Cw)
+- Shortlisted | Exact match | Demo ~1:21 | Correct-form segment on a straight bar, overhand at shoulder width or wider, chin reaches bar height or higher and lowers. Earlier red-X segments show deliberate errors. | Calisthenicmovement. [The Perfect Pull Up  - Do it right!](https://www.youtube.com/watch?v=eGo4IYlbE5g)
+- Shortlisted | Exact match | Demo Visible by 0:02 | Bodyweight pull-up with overhand grip around shoulder width or wider. Ankles crossed and knees bent. Returns down to a straight-arm hang by 0:06. | StrengthLog. [Pull-Up: Demonstration](https://www.youtube.com/watch?v=ivej7xcU5Cw)
 - Original | Watch pending | ATHLEAN-X™. [The Official Pull-Up Checklist (AVOID MISTAKES!)](https://www.youtube.com/watch?v=sIvJTfGxdFo)
 
 ## 9. Lat Pulldown
@@ -95,8 +97,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable machine (high pulley), Lat bar attachment, Box or bench seat  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | SilverSneakers. [Beginner's Guide: Lat Pulldown](https://www.youtube.com/watch?v=AOpi-p0cJkc)
-- Shortlisted | Watch pending | Muscle & Strength. [Lat Pulldown (Double Overhand)](https://www.youtube.com/watch?v=iKrKgWR9wbY)
+- Shortlisted | Pending visual review | SilverSneakers. [Beginner's Guide: Lat Pulldown](https://www.youtube.com/watch?v=AOpi-p0cJkc)
+- Shortlisted | Pending visual review | Muscle & Strength. [Lat Pulldown (Double Overhand)](https://www.youtube.com/watch?v=iKrKgWR9wbY)
 - Original | Watch pending | ATHLEAN-X™. [How to do Lat Pulldowns (AVOID MISTAKES!)](https://www.youtube.com/watch?v=SALxEARiMkw)
 
 ## 10. Cable Low Seated Row
@@ -105,8 +107,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable machine (low pulley), Close-grip V-handle, Box or bench seat, Foot plate  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Seated Cable Low-Row || PERFECT FORM](https://www.youtube.com/watch?v=7o2oolbmzeI)
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Seated Low Row (LF Cable)](https://www.youtube.com/watch?v=GZbfZ033f74)
+- Shortlisted | Exact match | Demo ~2:23 | Seated low cable row with V handle, braced feet and bent knees. Tucked contraction around 2:25 and complete forward reach around 2:27. Coaching chapter begins at 1:56. | ScottHermanFitness. [How To: Seated Cable Low-Row || PERFECT FORM](https://www.youtube.com/watch?v=7o2oolbmzeI)
+- Shortlisted | Labeled variation | Demo ~0:54 | Same seated footplates, low cable, neutral V handle and pull to abdomen. The tutorial cues pinning shoulder blades and staying back on the return at 0:59–1:03. The app allows shoulder blades to reach forward with a slight forward lean. | ScottHermanFitness. [How To: Seated Low Row (LF Cable)](https://www.youtube.com/watch?v=GZbfZ033f74)
 
 ## 11. Barbell Bent Over Wide Grip Row
 
@@ -114,7 +116,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Barbell  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Broser Built. [Wide Grip Barbell Bent Over Row](https://www.youtube.com/watch?v=zzyfv72ZJ5U)
+- Shortlisted | Labeled variation | Demo ~0:34 | Wide overhand free-bar row with soft knees and elbows out. The torso is closer to horizontal than the app's 30–40° torso angle. Bar up at about 0:36 and arms long again by 0:39. | Broser Built. [Wide Grip Barbell Bent Over Row](https://www.youtube.com/watch?v=zzyfv72ZJ5U)
 - Original | Watch pending | ATHLEAN-X™. [How to do Barbell Rows PROPERLY for a Big Back (AVOID MISTAKES!)](https://www.youtube.com/watch?v=T3N-TO4reLQ)
 
 ## 12. One-Arm Dumbbell Row
@@ -132,8 +134,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Pull-up bar  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | KILO Strength Society Education. [Proper Chin-Up Form](https://www.youtube.com/watch?v=mRy9m2Q9_1I)
-- Shortlisted | Watch pending | Muscle & Strength. [Chin-up](https://www.youtube.com/watch?v=1EJ3A3rEtlo)
+- Shortlisted | Labeled variation | Demo ~0:16 | Angled-handle chin-up. Hands are between neutral and fully underhand on separate angled handles. The app shows a fully underhand grip on a straight bar. Top around 0:18–0:23 with a return to full extension. | KILO Strength Society Education. [Proper Chin-Up Form](https://www.youtube.com/watch?v=mRy9m2Q9_1I)
+- Shortlisted | Exact match | Demo ~0:13 | Shoulder-width underhand straight bar, quiet knees, chin rises above bar and returns to full hang. The unlisted clip plays by direct link. | Muscle & Strength. [Chin-up](https://www.youtube.com/watch?v=1EJ3A3rEtlo)
 - Original | Watch pending | Simonster Strength. [PERFECT CHIN-UPS | The Only Chin-up Tutorial You'll Ever Need (Full Guide)](https://www.youtube.com/watch?v=e1YSApl-QcM)
 
 ## 14. Lever T-bar Row (plate loaded)
@@ -142,8 +144,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Plate-loaded T-bar row machine (standing platform, lever with handles), Weight plates  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Colossus Fitness. [How to PROPERLY Machine T-Bar Row (FIX YOUR FORM)](https://www.youtube.com/watch?v=TyLoy3n_a10)
-- Shortlisted | Reject as exact match | Visible chest support pad. The app shows an unsupported standing platform T-bar row. | Peak Strength Equipment. [Plate Loaded T-Bar Row Machine](https://www.youtube.com/watch?v=kkgoRNHA9fg)
+- Shortlisted | Labeled variation | Demo Rep start pending | Chest-supported T-bar row. Chest pad visible at 0:43 and supported bottom position around 1:11. App shows a standing, unsupported row. Full rep and its start still need checking. | Colossus Fitness. [How to PROPERLY Machine T-Bar Row (FIX YOUR FORM)](https://www.youtube.com/watch?v=TyLoy3n_a10)
+- Shortlisted | Wrong exercise | Demo Rep start pending | Equipment preview shows a chest-supported T-bar machine from 0:00. The app requires the unsupported standing model. A rep was not confirmed in the footage reviewed. | Peak Strength Equipment. [Plate Loaded T-Bar Row Machine](https://www.youtube.com/watch?v=kkgoRNHA9fg)
 - Original | Close variation | 0 s | Unsupported standing platform T-bar row with return observed. Uses wide horizontal grips. The app specifies neutral handles. | Renaissance Periodization. [T Bar Row](https://www.youtube.com/watch?v=yPis7nlbqdY)
 
 ## 15. Hyperextension (45-Degree Back Extension)
@@ -179,8 +181,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | National Academy of Sports Medicine (NASM). [How to do a Dumbbell Lateral Raise](https://www.youtube.com/watch?v=XPPfnSEATJA)
-- Shortlisted | Watch pending | Max Euceda. [How to do the DUMBBELL LATERAL RAISE! | 2 Minute Tutorial](https://www.youtube.com/watch?v=PzsMitRdI_8)
+- Shortlisted | Exact match | Demo 0:00 | Upright bilateral dumbbell lateral raise. Soft elbows, upper arms travel out to about shoulder height, then weights return to thighs by roughly 0:05. | National Academy of Sports Medicine (NASM). [How to do a Dumbbell Lateral Raise](https://www.youtube.com/watch?v=XPPfnSEATJA)
+- Shortlisted | Pending visual review | Max Euceda. [How to do the DUMBBELL LATERAL RAISE! | 2 Minute Tutorial](https://www.youtube.com/watch?v=PzsMitRdI_8)
 
 ## 19. Cable Standing Face Pull
 
@@ -188,8 +190,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable machine (pulley at about eye level), Rope attachment  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | OPEX Fitness. [Cable Rope Face Pull](https://www.youtube.com/watch?v=5ZC4LagfDQ4)
-- Shortlisted | Watch pending | Muscle & Strength. [Cable Face Pull](https://www.youtube.com/watch?v=7ZvpXA_mFpQ)
+- Shortlisted | Labeled variation | Demo ~0:03 | High-pulley rope face pull. Arms reach at 0:03, rope comes toward the face at 0:04 and arms reach again at 0:06. The cable slopes down more steeply than the app’s eye-level setup. | OPEX Fitness. [Cable Rope Face Pull](https://www.youtube.com/watch?v=5ZC4LagfDQ4)
+- Shortlisted | Labeled variation | Demo ~0:09 | High-pulley rope face pull in split stance. Arms extended at 0:08, rope at face at 0:14, arms extended again at 0:16. App uses a hip-width stance and eye-level pulley. | Muscle & Strength. [Cable Face Pull](https://www.youtube.com/watch?v=7ZvpXA_mFpQ)
 - Original | Watch pending | ATHLEAN-X™. [STOP F*cking Up Face Pulls (PROPER FORM!)](https://www.youtube.com/watch?v=ljgqer1ZpXg)
 - Original | Watch pending | ScottHermanFitness. [How To: Face Pull](https://www.youtube.com/watch?v=rep-qVOkqgk)
 
@@ -199,7 +201,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Mind Pump TV. [How To Do A PROPER Dumbbell Rear Delt Fly](https://www.youtube.com/watch?v=lPt0GqwaqEw)
+- Shortlisted | Labeled variation | Demo 3:22 | Chest-supported dumbbell rear-delt fly. Two neutral-grip dumbbells move out and return by about 3:27. Chest rests on an incline bench, while the app uses an unsupported standing hip hinge. | Mind Pump TV. [How To Do A PROPER Dumbbell Rear Delt Fly](https://www.youtube.com/watch?v=lPt0GqwaqEw)
 - Original | Watch pending | ScottHermanFitness. [How To: Dumbbell Bent-Over Raise](https://www.youtube.com/watch?v=ttvfGg9d76c)
 
 ## 21. Dumbbell Front Raise
@@ -208,8 +210,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Dumbbell Front Raise](https://www.youtube.com/watch?v=-t7fuZ0KhDA)
-- Shortlisted | Watch pending | Fit Father Project - Fitness For Busy Fathers. [How To Do The Front Raise With Dumbbells OR Kettlebells](https://www.youtube.com/watch?v=H6RPefFMfjg)
+- Shortlisted | Pending visual review | ScottHermanFitness. [How To: Dumbbell Front Raise](https://www.youtube.com/watch?v=-t7fuZ0KhDA)
+- Shortlisted | Pending visual review | Fit Father Project - Fitness For Busy Fathers. [How To Do The Front Raise With Dumbbells OR Kettlebells](https://www.youtube.com/watch?v=H6RPefFMfjg)
 
 ## 22. Dumbbell Biceps Curl
 
@@ -226,7 +228,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [HOW TO: Dumbbell Hammer Curl (BICEPS PEAK BUILDER!) || PERFECT FORM](https://www.youtube.com/watch?v=8XLxfXROrTo)
+- Shortlisted | Pending visual review | ScottHermanFitness. [HOW TO: Dumbbell Hammer Curl (BICEPS PEAK BUILDER!) || PERFECT FORM](https://www.youtube.com/watch?v=8XLxfXROrTo)
 - Original | Watch pending | Buff Dudes Workouts. [How To Perform HAMMER CURLS | Biceps Exercise Tutorial](https://www.youtube.com/watch?v=BRVDS6HVR9Q)
 
 ## 24. Cable Pushdown
@@ -235,7 +237,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable machine, Straight bar attachment  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Tricep Pushdown (Life Fitness Cable)](https://www.youtube.com/watch?v=2-LAMcpzODU)
+- Shortlisted | Exact match | Demo ~0:52 | Standing high cable, short straight bar, palms down, slight forward lean. Elbows stay near the sides as bar presses toward thighs and returns by 0:59. | ScottHermanFitness. [How To: Tricep Pushdown (Life Fitness Cable)](https://www.youtube.com/watch?v=2-LAMcpzODU)
 - Original | Watch pending | Bodybuilding.com. [Triceps Pushdown - Tricep Exercise - Bodybuilding.com](https://www.youtube.com/watch?v=HIKzvHkibWc)
 
 ## 25. EZ Barbell Curl
@@ -244,8 +246,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** EZ curl bar  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Inside-Grip Bicep Curl With E-Z Bar Curl](https://www.youtube.com/watch?v=zG2xJ0Q5QtI)
-- Shortlisted | Watch pending | Renaissance Periodization. [EZ Bar Curl For Growth | Targeting The Muscle](https://www.youtube.com/watch?v=tJIFTI9wZOw)
+- Shortlisted | Labeled variation | Demo Visible by 1:00 | Standing inside-grip EZ-bar curl. Both hands are on the inner bends with an underhand grip. The app uses the outer bends. Bar reaches chest height and lowers under elbow control. | ScottHermanFitness. [How To: Inside-Grip Bicep Curl With E-Z Bar Curl](https://www.youtube.com/watch?v=zG2xJ0Q5QtI)
+- Shortlisted | Pending visual review | Renaissance Periodization. [EZ Bar Curl For Growth | Targeting The Muscle](https://www.youtube.com/watch?v=tJIFTI9wZOw)
 
 ## 26. Barbell Lying Triceps Extension Skull Crusher
 
@@ -262,8 +264,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell, Adjustable bench  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | ScottHermanFitness. [How To: Dumbbell Seated Overhead Tricep Extension](https://www.youtube.com/watch?v=YbX7Wd8jQ-Q)
-- Shortlisted | Watch pending | KairosRx. [Seated Dumbbell Overhead Tricep Extension](https://www.youtube.com/watch?v=iHgtJiwcODo)
+- Shortlisted | Pending visual review | ScottHermanFitness. [How To: Dumbbell Seated Overhead Tricep Extension](https://www.youtube.com/watch?v=YbX7Wd8jQ-Q)
+- Shortlisted | Pending visual review | KairosRx. [Seated Dumbbell Overhead Tricep Extension](https://www.youtube.com/watch?v=iHgtJiwcODo)
 - Original | Watch pending | ScottHermanFitness. [HOW TO: Overhead Triceps Extension (BEST EXERCISE FOR HUGE TRICEPS) || PERFECT FORM (POWERBOMB)](https://www.youtube.com/watch?v=fYqswDVbJDg)
 
 ## 28. Barbell Preacher Curl
@@ -272,7 +274,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Barbell, Preacher bench  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | menandmuscles. [Greg Plitt - Straight Bar Preacher Curl (Bodybuilding)](https://www.youtube.com/watch?v=qsi2z8vJrHM)
+- Shortlisted | Pending visual review | menandmuscles. [Greg Plitt - Straight Bar Preacher Curl (Bodybuilding)](https://www.youtube.com/watch?v=qsi2z8vJrHM)
 - Original | Reject by title | EZ bar conflicts with the straight barbell in the app. | Men's Health. [Conquer the EZ-Bar Preacher Curl, Max Out Your Biceps](https://www.youtube.com/watch?v=Gydpcouclx8)
 - Original | Watch pending | Jim Stoppani, PhD. [Preacher Curls: Do This for Bigger Biceps | Dr. Jim Stoppani](https://www.youtube.com/watch?v=vngli9UR6Hw)
 
@@ -282,7 +284,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Flat bench  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Live Lean TV Daily Exercises. [How To Do A BENCH DIP WITH KNEES BENT | Exercise Demonstration Video and Guide](https://www.youtube.com/watch?v=7TPMgerGbXI)
+- Shortlisted | Exact match | Demo ~0:19 | Bench dip with hands on the edge by the hips, fingers forward, planted feet and bent knees. Elbows bend back at 0:20 and straighten as hips rise back by 0:28. | Live Lean TV Daily Exercises. [How To Do A BENCH DIP WITH KNEES BENT | Exercise Demonstration Video and Guide](https://www.youtube.com/watch?v=7TPMgerGbXI)
 - Original | Watch pending | LIVESTRONG. [How to Do Triceps Bench Dips](https://www.youtube.com/watch?v=0326dy_-CzM)
 
 ## 30. Barbell Full Squat
@@ -291,7 +293,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Barbell, Squat rack  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | LIVESTRONG. [How to Do Barbell Full Squats](https://www.youtube.com/watch?v=1xMaFs0L3ao)
+- Shortlisted | Exact match | Demo 1:06 | Free bar on upper back, two hands outside shoulders and feet planted. Hips travel back/down, knees bend, and the lifter returns upright at 1:10. | LIVESTRONG. [How to Do Barbell Full Squats](https://www.youtube.com/watch?v=1xMaFs0L3ao)
 - Original | Watch pending | Jeremy Ethier. [How to PROPERLY Squat for Growth (4 Easy Steps)](https://www.youtube.com/watch?v=gcNh17Ckjgg)
 
 ## 31. Sled 45 degrees Leg Press
@@ -309,7 +311,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Mobility Doc. [Dumbbell Romanian Deadlift (RDL) | TECHNIQUE for Beginners](https://www.youtube.com/watch?v=uUjqvxEWcbo)
+- Shortlisted | Exact match | Demo ~1:15 | Two dumbbells held at thighs, standing with knees soft. Hip hinge guides dumbbells down near the knees, then returns upright around 1:24. | Mobility Doc. [Dumbbell Romanian Deadlift (RDL) | TECHNIQUE for Beginners](https://www.youtube.com/watch?v=uUjqvxEWcbo)
 - Original | Watch pending | Mike | J2FIT Strength & Conditioning. [Dumbbell Romanian (RDL) Deadlift |TECHNIQUE for Beginners](https://www.youtube.com/watch?v=hQgFixeXdZo)
 
 ## 33. Dumbbell Lunge
@@ -318,8 +320,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell (pair)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Fit Father Project - Fitness For Busy Fathers. [How to Do Dumbbell Lunges Properly for Men - The Beginner's Guide](https://www.youtube.com/watch?v=qQyCK_rxzN0)
-- Shortlisted | Watch pending | SIXSTAR Pro Nutrition. [Dumbbell Lunges](https://www.youtube.com/watch?v=VcU3dUr0UEE)
+- Shortlisted | Exact match | Demo 2:12 | Forward lunge segment shows two side-held dumbbells, upright torso, both knees bending and front foot pushing back to start. Repeats through 2:18. | Fit Father Project - Fitness For Busy Fathers. [How to Do Dumbbell Lunges Properly for Men - The Beginner's Guide](https://www.youtube.com/watch?v=qQyCK_rxzN0)
+- Shortlisted | Exact match | Demo 0:00 | Two side-held dumbbells, forward step, rear knee lowers and lead foot returns to start by 0:02. | SIXSTAR Pro Nutrition. [Dumbbell Lunges](https://www.youtube.com/watch?v=VcU3dUr0UEE)
 - Original | Watch pending | Rehab My Patient. [Dumbbell Lunge | Lunge | Strength and Conditioning Exercises](https://www.youtube.com/watch?v=lf4gJgKyLpI)
 
 ## 34. Lever Leg Extension
@@ -328,8 +330,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Leg extension machine (selectorized lever)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Morgan, M.S., CPT, WFS, FNS. [Leg Extension Machine Tutorial](https://www.youtube.com/watch?v=xd9m2S_Rw4s)
-- Shortlisted | Watch pending | UC Davis Health. [Gym basics: Leg extension & isolation machines for beginners w/ Prof. Keith Baar](https://www.youtube.com/watch?v=oc2WyfmUuj0)
+- Shortlisted | Exact match | Demo ~0:30 | Seated selectorized lever with front shin roller, back support and side grips. Both knees extend at 0:31 and bend again by about 0:33. | Morgan, M.S., CPT, WFS, FNS. [Leg Extension Machine Tutorial](https://www.youtube.com/watch?v=xd9m2S_Rw4s)
+- Shortlisted | Labeled variation | Demo ~0:55 | Plate-loaded leg extension with hands on thighs. Front shin pad and the seated bilateral extension and return match the motion. Back down around 1:02. | UC Davis Health. [Gym basics: Leg extension & isolation machines for beginners w/ Prof. Keith Baar](https://www.youtube.com/watch?v=oc2WyfmUuj0)
 - Original | Watch pending | PureGym. [How To Do A Leg Extension](https://www.youtube.com/watch?v=4ZDm5EbiFI8)
 - Original | Watch pending | Physique Development. [How to Do Leg Extensions with GREAT Technique (Grow Your Quads)](https://www.youtube.com/watch?v=o90ocSBDJis)
 
@@ -339,8 +341,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Seated leg curl machine (lever on the knee axis, heel roller, thigh hold-down pad)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Julie & Zach @ Mindset Fitness. [How to Use the Seated Leg Curl Machine Correctly From Setup to Exit](https://www.youtube.com/watch?v=gck4V5W4m98)
-- Shortlisted | Watch pending | SilverSneakers. [Beginner's Guide: Seated Leg Curl](https://www.youtube.com/watch?v=t9sTSr-JYSs)
+- Shortlisted | Exact match | Demo ~0:30 | Selectorized seated curl with thigh restraint, roller behind ankles and integral front grips. Knees curl down and under by 0:31 and return near straight by 0:34. | Julie & Zach @ Mindset Fitness. [How to Use the Seated Leg Curl Machine Correctly From Setup to Exit](https://www.youtube.com/watch?v=gck4V5W4m98)
+- Shortlisted | Exact match | Demo 1:12 | Seated selectorized curl, thigh restraint, behind-ankle roller, front grips and supported torso. Curls down by 1:13–1:15 and returns near straight at 1:18. | SilverSneakers. [Beginner's Guide: Seated Leg Curl](https://www.youtube.com/watch?v=t9sTSr-JYSs)
 - Original | Watch pending | Renaissance Periodization. [Seated Leg Curl](https://www.youtube.com/watch?v=Orxowest56U)
 
 ## 36. Dumbbell Goblet Squat
@@ -349,8 +351,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Physique Development. [How to Perform Dumbbell Goblet Squat](https://www.youtube.com/watch?v=CkFzgR55gho)
-- Shortlisted | Watch pending | Muscle & Strength. [Dumbbell Goblet Squat](https://www.youtube.com/watch?v=5Y3KW5rWMh4)
+- Shortlisted | Exact match | Demo ~1:04 | Two hands cup one vertical dumbbell at the chest. Feet stay planted as hips and knees bend and extend. Coach partly blocks the descent, but start, bottom and return by 1:19 are visible. | Physique Development. [How to Perform Dumbbell Goblet Squat](https://www.youtube.com/watch?v=CkFzgR55gho)
+- Shortlisted | Exact match | Demo ~0:13 | Two hands hold one vertical dumbbell at upper chest, knees and hips bend together and extend while feet stay planted. Bottom at 0:18 and upright at 0:21. Unlisted clip plays by direct link. | Muscle & Strength. [Dumbbell Goblet Squat](https://www.youtube.com/watch?v=5Y3KW5rWMh4)
 - Original | Watch pending | BuiltLean®. [Goblet Squats: Proper Form & Technique](https://www.youtube.com/watch?v=gCESNsDsbqk)
 
 ## 37. Dumbbell Bulgarian Split Squat
@@ -359,7 +361,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Dumbbell (pair), Flat bench  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | The Active Life. [Bulgarian Split Squat with Dumbbells](https://www.youtube.com/watch?v=Fmjj7wFJWRE)
+- Shortlisted | Pending visual review | The Active Life. [Bulgarian Split Squat with Dumbbells](https://www.youtube.com/watch?v=Fmjj7wFJWRE)
 - Original | Watch pending | ATHLEAN-X™. [Stop F*cking Up Bulgarian Split Squats (PROPER FORM!)](https://www.youtube.com/watch?v=hiLF_pF3EJM)
 
 ## 38. Standing Calf Raise
@@ -368,7 +370,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Wall (fingertip balance)  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | ChadMollickDotCom. [Standing Calf Raise](https://www.youtube.com/watch?v=k67UjgvJdEk)
+- Shortlisted | Pending visual review | ChadMollickDotCom. [Standing Calf Raise](https://www.youtube.com/watch?v=k67UjgvJdEk)
 - Original | Watch pending | MGHOrthopaedics. [Calf Raises](https://www.youtube.com/watch?v=nnPGrBLNlaw)
 
 ## 39. Barbell Deadlift
@@ -395,7 +397,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Exercise mat (optional)  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Hinge Health. [How to Do a Glute Bridge Exercise: A Guide from Physical Therapists](https://www.youtube.com/watch?v=PhTDzR0TpZs)
+- Shortlisted | Pending visual review | Hinge Health. [How to Do a Glute Bridge Exercise: A Guide from Physical Therapists](https://www.youtube.com/watch?v=PhTDzR0TpZs)
 - Original | Watch pending | Airrosti Rehab Centers. [How to Perform the Perfect Glute Bridge](https://www.youtube.com/watch?v=OUgsJ8-Vi0E)
 
 ## 42. Step-up
@@ -404,7 +406,7 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Box (about 40 cm)  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Get Exercise Confident. [How to do the STEP UP: technique and common mistakes](https://www.youtube.com/watch?v=WCFCdxzFBa4)
+- Shortlisted | Pending visual review | Get Exercise Confident. [How to do the STEP UP: technique and common mistakes](https://www.youtube.com/watch?v=WCFCdxzFBa4)
 - Original | Watch pending | [P]rehab. [Proper Step Ups/Downs](https://www.youtube.com/watch?v=elhu-WC1qk4)
 
 ## 43. Cable Kneeling Glute Kickback
@@ -413,8 +415,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Cable machine (low pulley), Ankle strap, Mat  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | OPEX Fitness. [Quadruped Cable Glute Kickback](https://www.youtube.com/watch?v=Ibwp50t3b1Y)
-- Shortlisted | Watch pending | Michelle MacDonald. [Quadruped Cable Kickback](https://www.youtube.com/watch?v=-WQzTby1uXo)
+- Shortlisted | Labeled variation | Demo Visible by 0:07 | Bent-knee quadruped cable kickback. Low cable and ankle cuff, hands on floor. The knee stays bent and heel rises above the hip instead of traveling back near torso level. Setup visible at 0:02. | OPEX Fitness. [Quadruped Cable Glute Kickback](https://www.youtube.com/watch?v=Ibwp50t3b1Y)
+- Shortlisted | Labeled variation | Demo Visible by 0:02 | Bench-supported cable kickback. Low cable and ankle cuff, with a hand and knee braced on the bench and the free hand on the upright. Leg extends and folds back. | Michelle MacDonald. [Quadruped Cable Kickback](https://www.youtube.com/watch?v=-WQzTby1uXo)
 - Original | Watch pending | Energise Coaching. [Kneeling Glute Kickback (Cable)](https://www.youtube.com/watch?v=HISXB1yB1Is)
 - Original | Check body position | Title omits the floor quadruped position. Confirm mat, ankle strap and low pulley. | Coach Jazz. [How To Cable Kickback (Glute Kickback Form Tutorial)](https://www.youtube.com/watch?v=l4zReIOfPCQ)
 
@@ -424,8 +426,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Hip abduction machine (selectorized, two lever arms on vertical axles)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Morgan, M.S., CPT, WFS, FNS. [Seated Hip Abduction Machine Tutorial](https://www.youtube.com/watch?v=tn-ABeb1QAM)
-- Shortlisted | Watch pending | Kelly Matthews. [HOW TO USE THE SEATED ABDUCTION MACHINE | Coach Kelly Cues](https://www.youtube.com/watch?v=Nw09BzZPyVs)
+- Shortlisted | Exact match | Demo ~0:28 | Seated hip abduction with supported torso and feet, outside knee pads and side grips. Knees open by 0:29 and close around 0:31. | Morgan, M.S., CPT, WFS, FNS. [Seated Hip Abduction Machine Tutorial](https://www.youtube.com/watch?v=tn-ABeb1QAM)
+- Shortlisted | Exact match | Demo 1:32 | Upright segment at 1:32–1:34 shows footrests, outside pads, hands beside the seat and opening/closing. Clearly introduces different postures from about 1:36. | Kelly Matthews. [HOW TO USE THE SEATED ABDUCTION MACHINE | Coach Kelly Cues](https://www.youtube.com/watch?v=Nw09BzZPyVs)
 - Original | Watch pending | Colossus Fitness. [How to PROPERLY Use The Abductor Machine (STOP DOING THIS)](https://www.youtube.com/watch?v=OjI5OpV6IWA)
 
 ## 45. Front Plank
@@ -443,8 +445,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Exercise mat (optional)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Howcast. [How to Do a Stomach Crunch Properly | Gym Workout](https://www.youtube.com/watch?v=MKmrqcoCZ-M)
-- Shortlisted | Watch pending | LIVESTRONG. [How to Do Crunches](https://www.youtube.com/watch?v=Xyd_fa5zoEU)
+- Shortlisted | Pending visual review | Correct-form section shows a floor crunch around 0:35–0:49. Verify a full cycle with the app’s two hands behind the head. The early common-mistake chapter is a deliberate contrast. | Howcast. [How to Do a Stomach Crunch Properly | Gym Workout](https://www.youtube.com/watch?v=MKmrqcoCZ-M)
+- Shortlisted | Exact match | Demo ~0:26 | Floor crunch with bent knees, feet flat and fingers lightly at back of head. Small shoulder lift and controlled lowering; lower back stays on the mat. | LIVESTRONG. [How to Do Crunches](https://www.youtube.com/watch?v=Xyd_fa5zoEU)
 - Original | Watch pending | P4P WORKOUTS. [Best abs exercises: Abdominal Crunch - Upper Abs - How to do crunch exercise](https://www.youtube.com/watch?v=_M2Etme-tfE)
 
 ## 47. Hanging Knee Raise
@@ -453,8 +455,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Pull-up bar  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Renaissance Periodization. [Hanging Knee Raise](https://www.youtube.com/watch?v=RD_A-Z15ER4)
-- Shortlisted | Watch pending | Signum Fitness & Nutrition. [The Hanging Knee Raise | A Tutorial](https://www.youtube.com/watch?v=p9hhX_Sx5v0)
+- Shortlisted | Exact match | Demo Visible by 0:02 | Overhead overhand hang from the bar handles. Both knees lift together and the pelvis curls forward, then the legs lower toward the hang at 0:05. | Renaissance Periodization. [Hanging Knee Raise](https://www.youtube.com/watch?v=RD_A-Z15ER4)
+- Shortlisted | Labeled variation | Demo ~0:28 | Hanging knee raise to parallel. Straight bar with shoulder-width overhand grip and vertical hang and return. Tutorial stops thighs around parallel, with a shallower finish than the app’s knees-past-hips pelvic curl. Setup at 0:18. | Signum Fitness & Nutrition. [The Hanging Knee Raise | A Tutorial](https://www.youtube.com/watch?v=p9hhX_Sx5v0)
 
 ## 48. Russian Twist
 
@@ -462,8 +464,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Exercise mat (optional)  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | Leap Fitness. [How to Do: RUSSIAN TWIST](https://www.youtube.com/watch?v=DJQGX2J4IVw)
-- Shortlisted | Watch pending | Get Exercise Confident. [How to do the perfect Russian Twist and the most common mistakes](https://www.youtube.com/watch?v=nhFynCkYtD4)
+- Shortlisted | Labeled variation | Demo Visible by 0:17 | Feet-elevated Russian twist. Hands together and torso turning side to side with bent knees. Feet stay off the mat, while the app shows heels supported. Setup visible at 0:10. | Leap Fitness. [How to Do: RUSSIAN TWIST](https://www.youtube.com/watch?v=DJQGX2J4IVw)
+- Shortlisted | Pending visual review | Heels-down setup visible at 0:52. The video also shows mistakes and a feet-up progression. A complete rep in the correct-form section still needs confirmation. | Get Exercise Confident. [How to do the perfect Russian Twist and the most common mistakes](https://www.youtube.com/watch?v=nhFynCkYtD4)
 
 ## 49. Side Plank
 
@@ -471,8 +473,8 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Mat  
 **Shortlisted slots** 2 of 2
 
-- Shortlisted | Watch pending | AskDoctorJo. [Side Planks - Ask Doctor Jo](https://www.youtube.com/watch?v=9dNL_mtObGQ)
-- Shortlisted | Watch pending | Children's Hospital Colorado. [Core Exercise: Side Plank](https://www.youtube.com/watch?v=N_s9em1xTqU)
+- Shortlisted | Exact match | Demo ~0:10 | Forearm on floor, elbow below shoulder, straight legs, lift and hold through about 0:24. The top hand briefly helps with setup. | AskDoctorJo. [Side Planks - Ask Doctor Jo](https://www.youtube.com/watch?v=9dNL_mtObGQ)
+- Shortlisted | Exact match | Demo Visible by 0:07 | Forearm side plank with elbow below shoulder, straight legs, raised hips and a sustained hold. Tutorial labels the posture-error examples separately. | Children's Hospital Colorado. [Core Exercise: Side Plank](https://www.youtube.com/watch?v=N_s9em1xTqU)
 
 ## 50. Lying Leg Raise
 
@@ -480,6 +482,6 @@ Each section lists the required equipment and both the original and shortlisted 
 **Equipment** Body weight, Exercise mat (optional)  
 **Shortlisted slots** 1 of 2
 
-- Shortlisted | Watch pending | Mobility Doc. [Perfect Lying Leg Raises Form to Strengthen Your Core & Avoid Back Pain](https://www.youtube.com/watch?v=3oIpxsn6FxQ)
+- Shortlisted | Pending visual review | Mobility Doc. [Perfect Lying Leg Raises Form to Strengthen Your Core & Avoid Back Pain](https://www.youtube.com/watch?v=3oIpxsn6FxQ)
 - Original | Watch pending | LivestrongWoman. [Lying Leg Raises](https://www.youtube.com/watch?v=Wp4BlxcFTkE)
 
