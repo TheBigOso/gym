@@ -193,9 +193,9 @@ async def main():
             ok(result[size]['lines'] == ref['lines'], f'{size} lines differ from phone: {result[size]["lines"]} vs {ref["lines"]}')
             ok(result[size]['labels'] == ref['labels'], f'{size} words differ from phone: {result[size]["labels"]}')
             ok(result[size]['places'] == ref['places'], f'{size} places differ from phone: {result[size]["places"]}')
-    print(json.dumps({'checks': checks, 'failed': len(fails), 'fails': fails[:40],
-                      'menus': {s: list(zip(r['lines'], [r['places'].get(k) for k in r['lines']])) for s, r in result.items()}},
-                     indent=1))
+    # The menus first and the totals last, so a cut-off log (the App proof keeps the last 40 lines) still shows them.
+    menus = {s: ' '.join(f'{k}={r["places"].get(k)}' for k in r['lines']) for s, r in result.items()}
+    print(json.dumps({'menus': menus, 'checks': checks, 'failed': len(fails), 'fails': fails[:40]}, indent=1))
     sys.exit(1 if fails else 0)
 
 
