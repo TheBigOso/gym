@@ -43,15 +43,14 @@ import { Chip, Note, Section } from './ui';
 const showTestButtons = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 type Jump = 'how' | 'sets' | 'why' | 'stats' | 'related' | 'videos' | 'comments';
-// In the order GYM-48 lists them (GYM-250 keeps its labels and its Easier, harder, similar chip).
 const jumps: { key: Jump; label: string }[] = [
   { key: 'sets', label: 'Log sets' },
   { key: 'how', label: 'How to' },
-  { key: 'videos', label: 'Videos' },
   { key: 'why', label: 'Why it works' },
-  { key: 'comments', label: 'Comments' },
   { key: 'stats', label: 'Your stats' },
   { key: 'related', label: 'Easier, harder, similar' },
+  { key: 'videos', label: 'Videos' },
+  { key: 'comments', label: 'Comments' },
 ];
 
 export function WorkoutScreen() {
@@ -63,9 +62,6 @@ export function WorkoutScreen() {
   const openGoPro = useOpenGoPro();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
-  // Tablet and computer: the logger has its own side column with its own scroll (GYM-250).
-  const sideScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const sideContent = useRef<React.ComponentRef<typeof View>>(null);
   // Where things sit in the main scroll, for the jump chips and the pinned logger (GYM-250).
   // Kept in a ref so scrolling only renders the page again when the logger comes or goes.
   const geo = useRef<SetsPlace>({ scrollY: 0, view: 0, contentY: 0, chips: 0, setsY: 0, setsHeight: 0 });
@@ -135,7 +131,6 @@ export function WorkoutScreen() {
     setHowOpen(false);
     setMessage('');
     scroll.current?.scrollTo({ y: 0, animated: false });
-    sideScroll.current?.scrollTo({ y: 0, animated: false });
   };
   const step = (direction: 1 | -1) => {
     if (picks.length === 0) return;
@@ -157,18 +152,13 @@ export function WorkoutScreen() {
   const jump = (key: Jump) => {
     if (key === 'how') setHowOpen(true);
     const target = { how: howRef, sets: setsRef, why: whyRef, stats: statsRef, related: relatedRef, videos: videosRef, comments: commentsRef }[key].current;
-    // On tablet and computer Log sets lives in the side column, which scrolls on its own.
-    const inSide = wide && key === 'sets';
-    const host = inSide ? sideContent.current : content.current;
-    const scroller = inSide ? sideScroll.current : scroll.current;
+    const host = content.current;
     if (!target || !host) return;
-    // The chips stay pinned at the top of the main scroll, so a section lands just under them.
-    const offset = inSide ? spacing.sm : spacing.sm + geo.current.chips - geo.current.contentY;
     // Wait a frame so an opening How to do it bar has its height.
     requestAnimationFrame(() =>
       target.measureLayout(
         host,
-        (_x: number, y: number) => scroller?.scrollTo({ y: Math.max(0, y - offset), animated: true }),
+        (_x: number, y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true }),
         () => {}
       )
     );
@@ -420,77 +410,46 @@ export function WorkoutScreen() {
     </View>
   ) : null;
 
-  const top = (
-    <View style={styles.stack}>
-      {strip}
-      {heading}
-    </View>
-  );
-  // Pinned under the title while the page scrolls (stickyHeaderIndices below).
-  const chipsBar = (
-    <View style={[styles.chipsBar, wide && styles.chipsBarWide]} onLayout={(e) => measure({ chips: e.nativeEvent.layout.height })}>
-      <View style={styles.chipsInner}>{chips}</View>
-    </View>
-  );
-  const mainScroll = (main: ReactNode) => (
-    <ScrollView
-      ref={scroll}
-      style={styles.mainScroll}
-      stickyHeaderIndices={[1]}
-      scrollEventThrottle={32}
-      onScroll={(e) => measure({ scrollY: e.nativeEvent.contentOffset.y })}
-      onLayout={(e) => measure({ view: e.nativeEvent.layout.height })}
-      contentContainerStyle={[styles.body, wide && styles.bodyWide, inProgress && styles.bodyWithFinish, showLogBar && styles.bodyWithLogBar]}>
-      {top}
-      {chipsBar}
-      <View ref={content} style={styles.stack} onLayout={(e) => measure({ contentY: e.nativeEvent.layout.y })}>
-        <Note text={message} testID="workout-message" onPress={() => setMessage('')} />
-        {main}
-        <TestButtons />
-      </View>
-    </ScrollView>
-  );
-
+  // Order from a workout (Ryan, 2026-12-11, GYM-283 #973): sets and reps first, then Picked for today, the 3D model,
+  // How to, Why it works and Your stats. The jump buttons come after those, then the rest of the page.
   let page: ReactNode;
   if (wide) {
-    // Tablet and computer: the page scrolls on the left and the logger keeps its own column on the right (GYM-250).
+    // Two columns read left then right: sets and reps, Picked for today | 3D model, How to, Why it works, Your stats.
     page = (
-      <View style={styles.split}>
-        {mainScroll(
-          <>
+      <>
+        <View style={styles.columns}>
+          <View style={styles.column} testID="workout-column-first">
+            {sets}
+            {startCard}
+            {tiles}
+            {saveOffline}
+          </View>
+          <View style={styles.column} testID="workout-column-second">
             {modelBox}
             {howTo}
             {why}
-            {videos}
             {stats}
-            {related}
-            {suggestion}
-            {comments}
-          </>
-        )}
-        <View style={[styles.side, size === 'desktop' && styles.sideDesktop]} testID="logger-column">
-          <ScrollView ref={sideScroll} contentContainerStyle={[styles.sideBody, inProgress && styles.bodyWithFinish]}>
-            <View ref={sideContent} style={styles.sideStack}>
-              {startCard}
-              {sets}
-              {tiles}
-              {saveOffline}
-            </View>
-          </ScrollView>
+          </View>
         </View>
-      </View>
+        {chips}
+        {related}
+        {videos}
+        {suggestion}
+        {comments}
+      </>
     );
   } else {
-    page = mainScroll(
+    page = (
       <>
+        {sets}
         {startCard}
-        {modelBox}
         {tiles}
         {saveOffline}
+        {modelBox}
         {howTo}
-        {sets}
         {why}
         {stats}
+        {chips}
         {related}
         {videos}
         {suggestion}
@@ -501,11 +460,24 @@ export function WorkoutScreen() {
 
   return (
     <View style={styles.root} testID={`screen-${screens.workout.number}`}>
-      {page}
+      <ScrollView
+        ref={scroll}
+        scrollEventThrottle={32}
+        onScroll={(e) => measure({ scrollY: e.nativeEvent.contentOffset.y })}
+        onLayout={(e) => measure({ view: e.nativeEvent.layout.height })}
+        contentContainerStyle={[styles.body, wide && styles.bodyWide, inProgress && styles.bodyWithFinish, showLogBar && styles.bodyWithLogBar]}>
+        <View ref={content} style={styles.stack} onLayout={(e) => measure({ contentY: e.nativeEvent.layout.y })}>
+          {strip}
+          {heading}
+          <Note text={message} testID="workout-message" onPress={() => setMessage('')} />
+          {page}
+          <TestButtons />
+        </View>
+      </ScrollView>
       {logBar}
       {inProgress ? (
         <View
-          style={wide ? [styles.finishSlotWide, size === 'desktop' ? styles.finishBesideSideDesktop : styles.finishBesideSide] : [styles.finishSlot, showLogBar && styles.finishSlotAboveLogBar]}
+          style={wide ? styles.finishSlotWide : [styles.finishSlot, showLogBar && styles.finishSlotAboveLogBar]}
           pointerEvents="box-none">
           <Button label="Finish workout" variant="primary" testID="finish-workout" onPress={finish} style={styles.finishButton} />
         </View>
@@ -567,23 +539,11 @@ const styles = StyleSheet.create({
   star: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
-  // Reaches across the page's side padding so nothing scrolls past beside the pinned chips.
-  // Padding, not margin: a pinned header keeps its top margin as a gap that the page shows through.
-  chipsBar: { backgroundColor: colors.background, paddingVertical: spacing.md, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
-  chipsBarWide: { marginHorizontal: -spacing.xl, paddingHorizontal: spacing.xl },
-  chipsInner: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
-  mainScroll: { flex: 1 },
+  columns: { flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' },
+  column: { flex: 1, minWidth: 0, gap: spacing.lg },
   bodyWithLogBar: { paddingBottom: 120 + layout.logBarHeight },
-  split: { flex: 1, flexDirection: 'row' },
-  side: { width: layout.loggerColumnWidth, borderLeftWidth: 1, borderLeftColor: colors.line, backgroundColor: colors.background },
-  sideDesktop: { width: layout.loggerColumnWidthDesktop },
-  sideBody: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  sideStack: { gap: spacing.lg },
   logBarSlot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   finishSlotAboveLogBar: { bottom: layout.logBarHeight + spacing.md },
-  // Tablet and computer: the floating Finish sits over the exercise column, clear of the logger column's buttons.
-  finishBesideSide: { right: layout.loggerColumnWidth + spacing.xl },
-  finishBesideSideDesktop: { right: layout.loggerColumnWidthDesktop + spacing.xl },
   finishSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
   finishSlotWide: { position: 'absolute', right: spacing.xl, bottom: spacing.xl },
   finishButton: { minWidth: 220, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },

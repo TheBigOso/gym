@@ -326,9 +326,9 @@ async def run(size, reps):
                 top = await pg.evaluate(f"""()=>{{const e=document.querySelector('{ROOT} [data-testid="{tid}"]');if(!e)return null;const r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}}""")
                 ok(top, f'{size} jump {key} did not bring {tid} into view')
 
-            # 12b GYM-250: chips in the GYM-48 order and pinned under the title; the logger stays in view
+            # 12b GYM-250 on the GYM-283 order: chips in #977's order, below the sets card; the phone logger stays in view
             chip_order = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="jump-"][role=button]')].map(e=>e.dataset.testid.slice(5))""")
-            ok(chip_order == ['sets', 'how', 'videos', 'why', 'comments', 'stats', 'related'], f'{size} chip order {chip_order}')
+            ok(chip_order == ['sets', 'how', 'why', 'stats', 'related', 'videos', 'comments'], f'{size} chip order {chip_order}')
             await tap(pg, 'strip-next')
             async def to_bottom():
                 await pg.evaluate("""()=>{const c=document.querySelector('[data-testid="screen-5"] [data-testid="comments"]');let n=c;while(n&&!(n.scrollHeight>n.clientHeight+4&&['auto','scroll'].includes(getComputedStyle(n).overflowY)))n=n.parentElement;if(n)n.scrollTop=n.scrollHeight}""")
@@ -337,8 +337,8 @@ async def run(size, reps):
                 return await pg.evaluate(f"""()=>{{const e=[...document.querySelectorAll('{ROOT} [data-testid="{tid}"]')].find(n=>n.getBoundingClientRect().height>0);if(!e)return false;const r=e.getBoundingClientRect();return r.top<innerHeight-10&&r.bottom>10}}""")
             await to_bottom()
             ok(await in_view('comments'), f'{size} could not scroll to the comments')
-            chips_top = await pg.evaluate(f"""()=>{{const e=document.querySelector('{ROOT} [data-testid="jump-chips"]');return e?e.getBoundingClientRect().top:-1}}""")
-            ok(0 <= chips_top < 200, f'{size} chips not pinned under the title after scrolling: top {chips_top}')
+            below = await pg.evaluate(f"""()=>{{const v=t=>[...document.querySelectorAll('{ROOT} [data-testid="'+t+'"]')].find(n=>n.getBoundingClientRect().height>0);const c=v('jump-chips'),s=v('sets-card');return !!(c&&s)&&c.getBoundingClientRect().top>s.getBoundingClientRect().top}}""")
+            ok(below, f'{size} jump chips are not below the sets card')
             if size in ('phone', 'narrow'):
                 ok(await shown(pg, 'logbar', 1500), f'{size} no pinned logger with the sets out of view')
                 bar_clear = await pg.evaluate("""()=>{const v=e=>[...document.querySelectorAll('[data-testid="'+e+'"]')].find(n=>n.getBoundingClientRect().height>0);const r=v('logbar'),b=v('bottom-bar'),f=v('finish-workout');if(!r)return false;const rb=r.getBoundingClientRect();if(b&&rb.bottom>b.getBoundingClientRect().top+1)return false;if(f&&f.getBoundingClientRect().bottom>rb.top+1)return false;return rb.bottom<=innerHeight+1}""")
@@ -357,9 +357,8 @@ async def run(size, reps):
                 await tap(pg, 'strip-previous')
             else:
                 ok(not await shown(pg, 'logbar', 300), f'{size} pinned logger on a wide screen')
-                ok(await shown(pg, 'logger-column') and await in_view('sets-card'), f'{size} logger not in view in its side column while the page is scrolled')
-                await tap(pg, 'jump-sets'); await pg.wait_for_timeout(600)
-                ok(await in_view('sets-card') and await in_view('comments'), f'{size} Log sets moved the page away from the comments')
+                await tap(pg, 'jump-sets'); await pg.wait_for_timeout(700)
+                ok(await in_view('sets-card'), f'{size} Log sets did not bring the sets card into view')
             await tap(pg, 'strip-previous')
             ok(await text(pg, 'strip-count') == 'Exercise 1 of 3', f'{size} back to the first exercise: {await text(pg, "strip-count")!r}')
 
