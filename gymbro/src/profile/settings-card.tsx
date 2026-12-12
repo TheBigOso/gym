@@ -20,7 +20,8 @@ import { useSession } from '@/state/session';
 
 import { DownloadsLine } from './downloads-line';
 import { showsSecurityCard } from './security-card';
-import { setNotices, setProfile, useProfile, type NoticeKind } from './store';
+import { setNotices, setProfile, useProfile, type NoticeKind, type Suggestion } from './store';
+import { dayText } from './units';
 import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
 
 const noticeSwitches: { key: NoticeKind; label: string }[] = [
@@ -222,6 +223,12 @@ export function SignInCard() {
   );
 }
 
+/** GYM-16.2: what's wrong, the marked moment and the day, for suggestions sent from the suggestion box. */
+function suggestionLine(s: Suggestion): string {
+  const moment = s.momentSeconds === undefined ? null : `Moment 0:${String(Math.floor(s.momentSeconds)).padStart(2, '0')}`;
+  return [s.kind, moment, s.day === undefined ? null : dayText(s.day)].filter(Boolean).join(' · ');
+}
+
 export function SuggestionsCard() {
   const profile = useProfile();
   return (
@@ -235,6 +242,7 @@ export function SuggestionsCard() {
               <Text style={[type.bodyBold, shared.grow]}>{s.exercise}</Text>
               <Text style={[type.label, styles.status]}>{s.status}</Text>
             </View>
+            {s.kind ? <Text style={type.small}>{suggestionLine(s)}</Text> : null}
             <Text style={type.body}>{s.text}</Text>
             <Text style={type.small}>{s.reply ? `App team: ${s.reply}` : 'No reply yet.'}</Text>
           </View>
