@@ -80,4 +80,8 @@ export const layout = {
   sideMenuWidth: 264,
   menuPanelWidth: 320,
   topBarHeight: 56,
+  /** Coach and Stats as a side sheet over a workout on tablet (GYM-251). */
+  sideSheetWidth: 480,
+  /** The same side sheet on a computer. */
+  sideSheetWidthDesktop: 560,
 } as const;

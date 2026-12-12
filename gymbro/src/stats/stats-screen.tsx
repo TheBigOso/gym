@@ -8,7 +8,7 @@
  */
 
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -21,6 +21,7 @@ import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
+import { statsFocusKey } from '@/workout/sheet-rules';
 import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
 import { NotTrainedCard } from '@/home/not-trained-card';
 
@@ -49,20 +50,33 @@ import { setStats, useBodyWeight, useLiveExercise, useLiveTotal, useStats } from
 
 const testBuild = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
-export function StatsScreen() {
-  const size = useScreenSize();
+/**
+ * `inSheet`: shown in the sheet over a workout (GYM-251). The sheet is narrow, so it uses the phone layout, the
+ * sheet's own header carries the title, and it is never the after-Finish view. A button here that moves to another
+ * screen closes the sheet first (src/shell/sheet-leave.ts). `focusExercise`: Show for starts on that exercise when the
+ * workout shown has it.
+ */
+export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: boolean; focusExercise?: string } = {}) {
+  const screenSize = useScreenSize();
+  const size = inSheet ? 'phone' : screenSize;
   const wide = size !== 'phone';
   const session = useSession();
   const today = useTodayWorkout();
   const state = useStats();
   const goTo = useGoTo();
   const goBack = useGoBack();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string }>();
+  const from = inSheet ? undefined : params.from;
   const units = today.units;
 
   const workouts = allWorkouts(today.finished, session.history, units);
   // The first of today's finished workouts, else the newest finished one in the history (GYM-144).
   const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
+  // In the sheet over a workout, Show for starts on the exercise on the page when the workout shown has it (GYM-251).
+  const focusKey = shown ? statsFocusKey(showForOptions(shown).map((option) => option.key), focusExercise) : '';
+  useEffect(() => {
+    if (focusKey) setStats({ view: focusKey });
+  }, [focusKey]);
   const fromFinish = from === 'finish' && !!shown?.today && !state.closed.includes(shown.key);
   const savedAs = shown ? state.savedAs[shown.key] : undefined;
   const save = () => shown && saveAsWorkout(shown, units);
@@ -339,9 +353,11 @@ export function StatsScreen() {
       <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide, showDone && styles.bodyWithDone]}>
         <View style={[styles.columns, size === 'desktop' && styles.columnsDesktop]}>
           <View style={[styles.main, size === 'desktop' && isPro && styles.mainDesktop]}>
-            <Text accessibilityRole="header" style={type.title}>
-              Stats
-            </Text>
+            {inSheet ? null : (
+              <Text accessibilityRole="header" style={type.title}>
+                Stats
+              </Text>
+            )}
             {undoShown ? (
               <View style={styles.undoBar} testID="stats-undo-bar" accessibilityLiveRegion="polite" role="status">
                 <Text style={[type.bodyBold, styles.undoText]}>Workout finished.</Text>
@@ -351,7 +367,7 @@ export function StatsScreen() {
             {body}
             {/* Not trained lately (GYM-906): which muscle groups have waited longest. */}
             <NotTrainedCard />
-            {testBuild ? (
+            {testBuild && !inSheet ? (
               <PlaceholderButton
                 label={`Open ${screens.leaderboard.number} ${screens.leaderboard.name}`}
                 testID={`open-${screens.leaderboard.number}`}
