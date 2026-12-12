@@ -26,8 +26,13 @@ export type ScreenInfo = {
   frame: FrameMode;
   /** Which of the five main buttons is highlighted on this screen, if any. */
   place?: MainPlace;
-  /** The back button: what it says and where it goes. */
+  /**
+   * The back button's fixed place: where it goes, and what it says, when the person did not come from another screen
+   * (a fresh load or a link). Otherwise the back button goes to the screen they came from (src/shell/trail.ts, GYM-248).
+   */
   back?: { label: string; path: string };
+  /** The back button always goes to `back`, wherever the person came from (a ticket fixes it, such as GYM-113 for Go Pro). */
+  fixedBack?: boolean;
 };
 
 export const screens = {
@@ -39,6 +44,8 @@ export const screens = {
     path: '/go-pro',
     frame: 'full',
     back: { label: 'Home', path: '/' },
+    // Stay on Free and Back open Home whichever way the person came in (GYM-113).
+    fixedBack: true,
   },
   home: { number: '3', name: 'Home', path: '/', frame: 'full', place: 'home' },
   history: {

@@ -16,7 +16,7 @@ import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { Favorites } from '@/home/exercise-lists';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
-import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { open, useGoBack, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
@@ -55,6 +55,7 @@ export function StatsScreen() {
   const today = useTodayWorkout();
   const state = useStats();
   const goTo = useGoTo();
+  const goBack = useGoBack();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const units = today.units;
 
@@ -67,7 +68,8 @@ export function StatsScreen() {
   const back = () => {
     if (!shown?.today) return;
     reopenWorkout(shown.today, session.pickedExercises);
-    goTo(screens.workout.path);
+    // "Back to the workout" is a step back (GYM-248): the Workout screen's own back button then names where it came from.
+    goBack(screens.workout.path);
   };
   const done = () => {
     if (!shown) return;
