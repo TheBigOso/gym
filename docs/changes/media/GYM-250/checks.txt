@@ -1,13 +1,15 @@
 $ python3 scripts/check-stats-server.py 1
-{"checks": 81, "unit_tests_passed": 70, "runs": 1, "failed": 0}
+{"checks": 91, "unit_tests_passed": 78, "runs": 1, "failed": 0}
 $ python3 scripts/check-exercise-order.py 10
-{"checks": 480, "runs": 10, "failed": 0}
+{"checks": 680, "runs": 10, "failed": 0}
 $ python3 scripts/check-workout.py phone 1
 {
  "size": "phone",
  "reps": 1,
- "checks": 219,
+ "checks": 220,
  "fails": [
+  "phone Free has no locked stats card",
+  "phone stats Go Pro went to /workout",
   "phone empty suggestion sent"
  ],
  "notes": []
@@ -16,8 +18,10 @@ $ python3 scripts/check-workout.py tablet 1
 {
  "size": "tablet",
  "reps": 1,
- "checks": 213,
+ "checks": 214,
  "fails": [
+  "tablet Free has no locked stats card",
+  "tablet stats Go Pro went to /workout",
   "tablet empty suggestion sent"
  ],
  "notes": []
@@ -26,8 +30,10 @@ $ python3 scripts/check-workout.py desktop 1
 {
  "size": "desktop",
  "reps": 1,
- "checks": 213,
+ "checks": 214,
  "fails": [
+  "desktop Free has no locked stats card",
+  "desktop stats Go Pro went to /workout",
   "desktop empty suggestion sent"
  ],
  "notes": []
