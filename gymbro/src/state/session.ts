@@ -76,6 +76,8 @@ export type Session = {
    */
   /** True once the person has opened the AI coach screen; clears the Menu's "New" tag (GYM-186). */
   coachOpened: boolean;
+  /** Set by Home's Give me a workout button; Pick exercises makes the workout as it opens, then clears it (GYM-905). */
+  giveMeAsk: boolean;
   trail: string[];
 };
 
@@ -129,6 +131,7 @@ function startingSession(): Session {
     proEndsInDays: null,
     lastScreen: '',
     coachOpened: false,
+    giveMeAsk: false,
     trail: [],
   };
   if (fromServer) {
