@@ -82,6 +82,10 @@ Research links (2026-12-11, GYM-39.1 and GYM-58.3):
 
 Every function made at 10000 or later revokes EXECUTE from `public` and `anon` itself (and from `authenticated` when it is for the service only), because 9990 is no longer last. Test 9990 still checks every function.
 
+Two channels per exercise (2026-12-11, GYM-56.3), after the files above:
+
+- `migrations/11510_exercise_video_channels.sql` (the view `exercise_video_channel_check` and the helper `youtube_channel_key`, service role only)
+
 ### How to push: supabase/scripts/push.sh
 
 ```
