@@ -101,7 +101,7 @@ async def run(size, reps):
             # 1 the screen and its cards
             await go(pg, '/profile')
             ok(await pg.query_selector('[data-testid="screen-9"]') is not None, f'{size} no screen 9')
-            for card in ('name', 'details', 'body', 'photos', 'friends', 'world', 'contacts', 'settings', 'notices', 'sign-in', 'suggestions', 'delete-account'):
+            for card in ('name', 'details', 'body', 'photos', 'friends', 'world', 'contacts', 'settings', 'notices', 'sign-in', 'security', 'suggestions', 'delete-account'):
                 ok(await has(pg, f'card-{card}'), f'{size} no card {card}')
             ok(await text(pg, 'profile-full-name') == 'TheBigOso#7777', f'{size} name shown {await text(pg,"profile-full-name")!r}')
             ok(await has(pg, 'profile-initial'), f'{size} Free does not show the initial')
@@ -473,6 +473,39 @@ async def run(size, reps):
             await tap(pg, 'delete-account')
             ok('Cancel it first' in (await text(pg, 'delete-account-subscription') or ''), f'{size} Pro is not told to cancel the subscription')
             await tap(pg, 'delete-account-cancel')
+
+            # 14b Security (GYM-03.9, stand-in): two-factor on with the QR code and a code, backup phone add, change and
+            # remove, and Turn off refused for the owner and developers. Hidden for other accounts (first build).
+            await go(pg, '/profile')
+            ok(await text(pg, 'security-status') == 'Two-factor sign-in is off.', f'{size} security status {await text(pg, "security-status")!r}')
+            ok('under Security' in (await text(pg, 'sign-in-ways') or ''), f'{size} sign-in card does not point to Security')
+            ok(await tap(pg, 'security-turn-on'), f'{size} no Turn on two-factor')
+            ok(await has(pg, 'security-setup') and await has(pg, 'security-qr') and await has(pg, 'security-stand-in'), f'{size} setup panel')
+            ok(await text(pg, 'security-key') == 'GYMB ROST ANDI NKEY', f'{size} stand-in key {await text(pg, "security-key")!r}')
+            await tap(pg, 'security-cancel')
+            ok(await text(pg, 'security-status') == 'Two-factor sign-in is off.' and await text(pg, 'security-message') == 'Two-factor is still off.', f'{size} setup cancel')
+            await tap(pg, 'security-turn-on'); await fill(pg, 'security-code', '12a3'); await tap(pg, 'security-verify')
+            ok(await attr(pg, 'security-code', 'value') == '123' and (await text(pg, 'security-message') or '').startswith('Type the 6 digit code'), f'{size} short code accepted')
+            await fill(pg, 'security-code', '123456'); await tap(pg, 'security-verify')
+            ok(await text(pg, 'security-status') == 'Two-factor sign-in is on.' and not await has(pg, 'security-setup', wait=200), f'{size} two-factor did not turn on')
+            ok(await has(pg, 'security-phone-none'), f'{size} no backup phone line')
+            await tap(pg, 'security-phone-add'); await fill(pg, 'security-phone-number', '555'); await tap(pg, 'security-phone-send')
+            ok((await text(pg, 'security-message') or '').startswith('Enter a phone number'), f'{size} short phone accepted')
+            await fill(pg, 'security-phone-number', '+1 775 555 0123'); await tap(pg, 'security-phone-send')
+            ok(await has(pg, 'security-phone-check') and 'ending in 0123' in (await text(pg, 'security-message') or ''), f'{size} phone code not sent')
+            await fill(pg, 'security-phone-code', '222222'); await tap(pg, 'security-phone-confirm')
+            ok('ending in 0123' in (await text(pg, 'security-phone') or ''), f'{size} backup phone not saved')
+            await tap(pg, 'security-phone-change'); await fill(pg, 'security-phone-number', '775 555 0199'); await tap(pg, 'security-phone-send')
+            await tap(pg, 'security-phone-cancel')
+            ok('ending in 0123' in (await text(pg, 'security-phone') or ''), f'{size} Cancel on Change lost the old phone')
+            await tap(pg, 'security-phone-remove')
+            ok(await has(pg, 'security-phone-none') and (await text(pg, 'security-message') or '').startswith('Backup phone removed'), f'{size} remove phone')
+            await tap(pg, 'security-turn-off')
+            ok('must keep two-factor on' in (await text(pg, 'security-message') or '') and await text(pg, 'security-status') == 'Two-factor sign-in is on.', f'{size} developer turned two-factor off')
+            ok(not await small_targets(pg, ROOT), f'{size} small targets with Security open: {(await small_targets(pg, ROOT))[:6]}')
+            ok(not await unnamed(pg, ROOT), f'{size} unnamed controls with Security open: {(await unnamed(pg, ROOT))[:6]}')
+            await go(pg, '/profile', '?developer=0')
+            ok(not await has(pg, 'card-security', wait=300) and 'not on this page yet' in (await text(pg, 'sign-in-ways') or ''), f'{size} Security shown to an account that is not a developer')
 
             # 15 back buttons
             await go(pg, '/progress-photos'); await pg.click('[data-testid="back-button"] >> visible=true')

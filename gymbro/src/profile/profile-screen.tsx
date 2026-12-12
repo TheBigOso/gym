@@ -23,6 +23,7 @@ import { PhotosCard } from './photos-card';
 import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
 import { DeleteAccountCard } from './delete-account-card';
+import { SecurityCard } from './security-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
 import { refreshProfile } from './store';
 
@@ -36,8 +37,10 @@ export function ProfileScreen() {
   const behind = useInert(qr);
   // /profile?part=privacy (the Menu's Privacy line, Social's "Choose what to share") opens at the privacy part,
   // which starts with "What friends can see". On the web the card is scrolled to the top of the page.
+  // /profile?part=suggestions (the suggestion box's "See My suggestions", GYM-16.2) opens at My suggestions the same way.
   const { part } = useLocalSearchParams<{ part?: string }>();
   const privacyRef = useRef<ComponentRef<typeof View>>(null);
+  const suggestionsRef = useRef<ComponentRef<typeof View>>(null);
   // Server on: the profile comes from the server each time the screen opens (no-op with the stand-in).
   useFocusEffect(
     useCallback(() => {
@@ -46,9 +49,10 @@ export function ProfileScreen() {
   );
   useFocusEffect(
     useCallback(() => {
-      if (part !== 'privacy' || Platform.OS !== 'web') return;
+      const target = part === 'privacy' ? privacyRef : part === 'suggestions' ? suggestionsRef : null;
+      if (!target || Platform.OS !== 'web') return;
       const timer = setTimeout(() => {
-        (privacyRef.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'start' });
+        (target.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'start' });
       }, 200);
       return () => clearTimeout(timer);
     }, [part])
@@ -72,7 +76,10 @@ export function ProfileScreen() {
       <SettingsCard />
       <NoticesCard />
       <SignInCard />
-      <SuggestionsCard />
+      <SecurityCard />
+      <View ref={suggestionsRef} testID="profile-suggestions-part">
+        <SuggestionsCard />
+      </View>
       <DeleteAccountCard />
     </>
   );
