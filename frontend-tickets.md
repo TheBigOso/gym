@@ -7263,6 +7263,31 @@ Ideas for later; explore before committing.
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
 
+## GYM-250 Set logger stays in view, and section chips under the exercise name
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** 5 Exercise page
+**Build**
+- Asked for by Ryan on 2026-12-09: he picked this from the ranked flow and design list ("the app flow should be number one and app design should be number one"). It comes from the flow review (docs/reviews/2026-11-30-flow-review.md, finding 4 and fix 5): the Exercise page is five to six screens long on a phone, and the open set and Next scroll out of view.
+- Phone: while the Sets and reps card is mostly out of view, a compact bar is pinned at the bottom of the page, above the bottom bar: the set that is up next ("Set 2 of 4") with its weight and reps, Log set (checks that set off with those numbers, and starts the workout if none is going, the same as the card), and Next (the next exercise; not shown on the last exercise, where the floating Finish is). Tapping the set line goes back to Sets and reps with that set open to change weight and reps. When every set is done the bar says so and keeps Next. When the Sets and reps card is in view the bar goes away, so the same buttons are not on screen twice.
+- Tablet and computer: no pinned bar. The page splits into two columns: the exercise (model, How to, Why it works, Videos, Your stats, Easier harder similar, Suggestion box, Comments) scrolls on the left, and the logger keeps its own column on the right (Start card, Sets and reps, Today's exercises, Save for offline), so the logger stays in view while the left side scrolls.
+- Section chips sit under the exercise name and stay pinned there while the page scrolls, at all three sizes. They jump to each part, in the order and with the labels GYM-48 gave: Log sets, How to, Videos, Why it works, Comments, Your stats, Easier, harder, similar. (The item listed shorter labels, Log, How to, Videos, Why, Comments, Stats; GYM-48 is Ryan's earlier ticket, so its labels and its seventh chip are kept.)
+- No rest timer: Ryan removed it on 2026-12-02 (GYM-85), which wins over the flow review's idea of a rest timer in the bar. If he wants it back, the bar has room for it.
+- Unchanged: the Resume bar rules (GYM-48, GYM-92; the Workout screen itself never shows it), the sheet rule (GYM-130), the workout strip and the floating Finish (GYM-253 owns those; on a phone the floating Finish only moves up to sit above the pinned bar), Coach and Stats (GYM-251).
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- Phone: scroll to the comments; the bar shows above the bottom bar and below the floating Finish, with the up next set. Log set checks it off and the bar moves to the next set. The set line opens that set in view. Next goes to the next exercise. Scrolling the Sets and reps card into view hides the bar.
+- Tablet and computer: scroll the left column to the comments; Sets and reps is still in view on the right; no pinned bar.
+- Chips: in the GYM-48 order; each one brings its section into view just under the pinned chips; the chips stay in view after scrolling.
+- Edge cases: a viewed exercise that is not in today's workout has no bar; the last exercise has no Next in the bar; every button is at least 44 by 44 and named; no sideways scroll from 320 to 1440 wide.
+**Acceptance**
+- [ ] On a phone the set that is up next, Log set and Next stay in view while you scroll the how-to, videos, why and comments.
+- [ ] On tablet and computer the logger has its own column and stays in view.
+- [ ] The chips under the exercise name stay in view and jump to each part.
+- [ ] It holds on phone, tablet and web.
+**Skill tasks**
+- [ ] GYM-250.1 `skill:expo-app` Pinned logger on phone, logger side column on tablet and computer, pinned section chips
+- [ ] GYM-250.2 `skill:qa` scripts/check-workout.py section 12b at phone, tablet and desktop, plus proof screenshots scrolled down
+
 ---
 
 ## GYM-251 Coach and Stats open as a sheet over your workout

@@ -49,6 +49,7 @@ export function SetsCard({
   onAskCoach,
   inProgress,
   onChecked,
+  openRequest,
   suggested,
 }: {
   id: string;
@@ -68,10 +69,18 @@ export function SetsCard({
   inProgress: boolean;
   /** After a set is checked off, with its number from 1 (the record message, GYM-203). */
   onChecked?: (setNumber: number) => void;
+  /** Opens a set's editor from outside, for example the pinned logger's set line (GYM-250). */
+  openRequest?: { index: number; stamp: number };
   /** The suggested weight and reps for each set (GYM-282). */
   suggested?: Suggestion[];
 }) {
   const [open, setOpen] = useState(-1);
+  // Only a new request opens a set; later changes to the rows do not.
+  const [seenRequest, setSeenRequest] = useState(openRequest?.stamp ?? 0);
+  if (openRequest && openRequest.stamp !== seenRequest) {
+    setSeenRequest(openRequest.stamp);
+    if (openRequest.index < rows.length) setOpen(openRequest.index);
+  }
   const [message, setMessage] = useState('');
   const [countDraft, setCountDraft] = useState<string | null>(null);
   const upNext = upNextIndex(rows);
