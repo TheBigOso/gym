@@ -1,43 +1,13 @@
 $ python3 scripts/check-menu.py 1
-   ],
-   [
-    "workout-settings",
-    "/workout-settings"
-   ],
-   [
-    "saved-workouts",
-    "/pick-exercises"
-   ],
-   [
-    "coach",
-    "/ai-coach"
-   ],
-   [
-    "friends",
-    "/social"
-   ],
-   [
-    "stats",
-    "/stats"
-   ],
-   [
-    "settings",
-    "/profile?part=settings"
-   ],
-   [
-    "privacy",
-    "/profile?part=privacy"
-   ],
-   [
-    "developer",
-    "/developer"
-   ],
-   [
-    "sign-out",
-    "/sign-in"
-   ]
-  ]
- }
+{
+ "menus": {
+  "phone": "plan=/go-pro exercises=/pick-exercises profile=/profile workout-settings=/workout-settings saved-workouts=/pick-exercises coach=/ai-coach friends=/social stats=/stats settings=/profile?part=settings privacy=/profile?part=privacy developer=/developer sign-out=/sign-in",
+  "tablet": "plan=/go-pro exercises=/pick-exercises profile=/profile workout-settings=/workout-settings saved-workouts=/pick-exercises coach=/ai-coach friends=/social stats=/stats settings=/profile?part=settings privacy=/profile?part=privacy developer=/developer sign-out=/sign-in",
+  "desktop": "plan=/go-pro exercises=/pick-exercises profile=/profile workout-settings=/workout-settings saved-workouts=/pick-exercises coach=/ai-coach friends=/social stats=/stats settings=/profile?part=settings privacy=/profile?part=privacy developer=/developer sign-out=/sign-in"
+ },
+ "checks": 195,
+ "failed": 0,
+ "fails": []
 }
 $ python3 scripts/check-shell.py desktop 1
 {
