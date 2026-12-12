@@ -77,6 +77,8 @@ export type Session = {
   /** True once the person has opened the AI coach screen; clears the Menu's "New" tag (GYM-186). */
   coachOpened: boolean;
   trail: string[];
+  /** Workout settings: show Push, Pull, Legs tags on workouts (GYM-933). Off by default; kept on sign out. */
+  showPplTags: boolean;
 };
 
 /** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
@@ -130,6 +132,7 @@ function startingSession(): Session {
     lastScreen: '',
     coachOpened: false,
     trail: [],
+    showPplTags: false,
   };
   if (fromServer) {
     // Signed out until the stored sign-in has been read (the root layout waits for that before drawing).
@@ -162,6 +165,8 @@ function startingSession(): Session {
       session.starredExercises = [];
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
+    // ?ppl=1 turns the Push, Pull, Legs tags on (proof pictures, GYM-933).
+    if (query.get('ppl') === '1') session.showPplTags = true;
     if (query.get('noAds') === '1' && !fromServer) session.noAdsToday = true;
     // Test builds also take 0, the last day ("Pro ends today").
     const proEndsText = query.get('proEnds');

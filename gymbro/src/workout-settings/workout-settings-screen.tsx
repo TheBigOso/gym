@@ -12,6 +12,9 @@ import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { useScreenSize } from '@/hooks/use-screen-size';
 
+import { SwitchRow } from '@/profile/ui';
+import { setSession, useSession } from '@/state/session';
+
 import { goalFor, goals, styleFor, styles as workoutStyles } from './options';
 import { useReturn } from './came-from';
 import { pickGoal, pickStyle, saveWorkoutSettings, startEditing, useWorkoutSettings } from './store';
@@ -32,6 +35,7 @@ function keyboardPick(pick: () => void) {
 
 export function WorkoutSettingsScreen() {
   const settings = useWorkoutSettings();
+  const session = useSession();
   const size = useScreenSize();
   const wide = size !== 'phone';
   const goBack = useReturn();
@@ -172,6 +176,21 @@ export function WorkoutSettingsScreen() {
             </Text>
             {styleChips}
             {styleNumbers}
+          </View>
+
+          <View style={styles.section} testID="ppl-section">
+            <Text accessibilityRole="header" style={type.heading}>
+              Tags
+            </Text>
+            <View style={styles.card}>
+              <SwitchRow
+                label="Show Push, Pull, Legs tags"
+                hint="Adds a small Push, Pull or Legs tag to saved workouts and the workout in progress bar. Mixed workouts get none. Changes right away."
+                on={session.showPplTags}
+                onChange={(next) => setSession({ showPplTags: next })}
+                testID="ppl-switch"
+              />
+            </View>
           </View>
 
           {!wide && saveBlock}

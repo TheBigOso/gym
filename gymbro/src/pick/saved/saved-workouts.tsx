@@ -14,6 +14,8 @@ import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/t
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 
+import { PplChip, pplTagFor, usePplTagsOn } from '@/workout/ppl-chip';
+
 import { lastDoneText } from './detail-text';
 import { removeSaved, savedTitle, setSavedAsking, setViewing, useSaved, type SavedWorkout } from './saved-store';
 
@@ -22,6 +24,7 @@ type Ask = { kind: 'remove'; id: string } | null;
 export function SavedWorkouts() {
   const store = useSaved();
   const [ask, setAsk] = useState<Ask>(null);
+  const tagsOn = usePplTagsOn();
   const rows: { workout: SavedWorkout; coach: boolean }[] = [
     ...(store.coachWorkout ? [{ workout: store.coachWorkout, coach: true }] : []),
     ...store.saved.map((workout) => ({ workout, coach: false })),
@@ -61,12 +64,13 @@ export function SavedWorkouts() {
             const count = workout.exercises.length;
             const detail = `${count} ${count === 1 ? 'exercise' : 'exercises'} · ${workout.groups.join(', ')} · ${lastDoneText(store.lastDone[workout.id])}`;
             const asking = ask?.id === workout.id ? ask.kind : null;
+            const ppl = pplTagFor(tagsOn, workout.groups, workout.exercises.map((exercise) => exercise.id));
             return (
               <View key={workout.id} style={styles.item}>
                 <View style={[styles.row, coach && styles.rowCoach]} testID={`saved-row-${workout.id}`}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Open ${title}. ${detail}${coach ? '. From your AI coach' : ''}`}
+                    accessibilityLabel={`Open ${title}${ppl ? `, ${ppl}` : ''}. ${detail}${coach ? '. From your AI coach' : ''}`}
                     testID={`saved-load-${workout.id}`}
                     onPress={() => openDetail(workout)}
                     style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
@@ -78,6 +82,7 @@ export function SavedWorkouts() {
                     <Text numberOfLines={2} style={styles.name}>
                       {title}
                     </Text>
+                    <PplChip tag={ppl} testID={`saved-ppl-${workout.id}`} />
                     <Text numberOfLines={2} style={type.small}>
                       {detail}
                     </Text>
