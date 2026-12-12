@@ -77,7 +77,7 @@ async def checks_once(pg, size, first):
     ok(await text(pg, SD, 'saved-detail-groups') == 'Chest, Shoulders, Arms', f'{size} groups {await text(pg, SD, "saved-detail-groups")}')
     meta = await text(pg, SD, 'saved-detail-meta') or ''
     ok('4 exercises' in meta and 'Last done 5 Dec' in meta and 'Saved 1 Dec' in meta, f'{size} meta {meta}')
-    ok(await ids(pg, SD, 'saved-detail-exercise-') == ['barbell-bench-press', 'dumbbell-bench-press', 'dumbbell-lateral-raise', 'dumbbell-hammer-curl'], f'{size} exercise order {await ids(pg, SD, "saved-detail-exercise-")}')
+    ok(await ids(pg, SD, 'saved-detail-exercise-') == ['barbell-bench-press', 'dumbbell-bench-press', 'dumbbell-lateral-raise', 'cable-pushdown'], f'{size} exercise order {await ids(pg, SD, "saved-detail-exercise-")}')
     row = await text(pg, SD, 'saved-detail-exercise-barbell-bench-press') or ''
     ok('4 sets of 8 at 155 lb' in row, f'{size} sets line {row}')
     for tid in ('saved-start', 'saved-edit', 'saved-share', 'back-button'):
@@ -103,13 +103,13 @@ async def checks_once(pg, size, first):
     ok(await on(pg, '/saved-workout-edit') and await shown(pg, SE, 'saved-edit-name'), f'{size} Edit did not open: {await path(pg)}')
     ok(await attr(pg, '', 'back-button', 'aria-label') == 'Back to Saved workout', f'{size} edit back label {await attr(pg, "", "back-button", "aria-label")}')
     ok(await attr(pg, SE, 'saved-edit-up-barbell-bench-press', 'aria-disabled') == 'true', f'{size} first Up not disabled')
-    ok(await attr(pg, SE, 'saved-edit-down-dumbbell-hammer-curl', 'aria-disabled') == 'true', f'{size} last Down not disabled')
+    ok(await attr(pg, SE, 'saved-edit-down-cable-pushdown', 'aria-disabled') == 'true', f'{size} last Down not disabled')
     for tid in ('saved-edit-up-dumbbell-bench-press', 'saved-edit-remove-dumbbell-bench-press', 'saved-edit-save', 'saved-edit-cancel'):
         r = await rect(pg, SE, tid); ok(r and r['height'] >= 44 and r['width'] >= 44, f'{size} {tid} too small {r}')
     name = await el(pg, SE, 'saved-edit-name'); await name.fill('Push day heavy')
     await tap(pg, SE, 'saved-edit-down-barbell-bench-press')
     ok((await ids(pg, SE, 'saved-edit-row-'))[:2] == ['dumbbell-bench-press', 'barbell-bench-press'], f'{size} move down {await ids(pg, SE, "saved-edit-row-")}')
-    await tap(pg, SE, 'saved-edit-up-dumbbell-hammer-curl')
+    await tap(pg, SE, 'saved-edit-up-cable-pushdown')
     await tap(pg, SE, 'saved-edit-remove-dumbbell-lateral-raise')
     box = await el(pg, SE, 'saved-edit-search'); await box.fill('push up'); await pg.wait_for_timeout(300)
     ok(await shown(pg, SE, 'saved-edit-add-push-up'), f'{size} search found no push-up {await ids(pg, SE, "saved-edit-add-")}')
@@ -117,11 +117,11 @@ async def checks_once(pg, size, first):
     ok(await attr(pg, SE, 'saved-edit-add-push-up', 'aria-disabled') == 'true', f'{size} added exercise can be added twice')
     if first: await shot(pg, size, '2-edit')
     await box.fill('')
-    ok(await ids(pg, SE, 'saved-edit-row-') == ['dumbbell-bench-press', 'barbell-bench-press', 'dumbbell-hammer-curl', 'push-up'], f'{size} edit list {await ids(pg, SE, "saved-edit-row-")}')
+    ok(await ids(pg, SE, 'saved-edit-row-') == ['dumbbell-bench-press', 'barbell-bench-press', 'cable-pushdown', 'push-up'], f'{size} edit list {await ids(pg, SE, "saved-edit-row-")}')
     ok(await no_sideways(pg), f'{size} sideways scroll on Edit')
     await tap(pg, SE, 'saved-edit-save')
     ok(await on(pg, '/saved-workout') and await text(pg, SD, 'saved-detail-name') == 'Push day heavy', f'{size} save did not return with the new name: {await path(pg)} {await text(pg, SD, "saved-detail-name")}')
-    ok(await ids(pg, SD, 'saved-detail-exercise-') == ['dumbbell-bench-press', 'barbell-bench-press', 'dumbbell-hammer-curl', 'push-up'], f'{size} saved order {await ids(pg, SD, "saved-detail-exercise-")}')
+    ok(await ids(pg, SD, 'saved-detail-exercise-') == ['dumbbell-bench-press', 'barbell-bench-press', 'cable-pushdown', 'push-up'], f'{size} saved order {await ids(pg, SD, "saved-detail-exercise-")}')
     # an added exercise starts with the standard sets and reps (Workout settings) at weight 0
     ok(', bodyweight' in (await text(pg, SD, 'saved-detail-exercise-push-up') or ''), f'{size} added sets {await text(pg, SD, "saved-detail-exercise-push-up")}')
     ok(await text(pg, SD, 'saved-detail-groups') == 'Chest, Arms', f'{size} groups after edit {await text(pg, SD, "saved-detail-groups")}')

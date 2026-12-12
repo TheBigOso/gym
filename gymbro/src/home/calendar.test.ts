@@ -10,6 +10,12 @@ import { test } from 'node:test';
 
 import {
   addDays,
+  canPlan,
+  weekOffsetOf,
+  fullDay,
+  lastTwoDays,
+  recentDayName,
+  togglePlanned,
   addMonths,
   byDay,
   countOn,
@@ -175,4 +181,38 @@ test('the line under each exercise and weight moved', () => {
   assert.equal(setsLine([row(100, 5, false)], 'kg'), 'No sets checked');
   assert.equal(movedBy([row(245, 5), row(245, 5), row(100, 10, false)]), 2450);
   assert.equal(movedText(8430, 'lb'), '8,430 lb moved');
+});
+
+test('the day title, the last two days and planning future days (GYM-280)', () => {
+  assert.equal(fullDay('2026-12-11'), 'Friday, December 11');
+  assert.equal(fullDay('2025-12-31', '2026-01-02'), 'Wednesday, December 31, 2025');
+  assert.deepEqual(lastTwoDays('2026-12-11'), ['2026-12-10', '2026-12-09']);
+  // Across a month, a year and a Monday (the week strip starts Monday, the last two days still show).
+  assert.deepEqual(lastTwoDays('2026-03-01'), ['2026-02-28', '2026-02-27']);
+  assert.deepEqual(lastTwoDays('2027-01-01'), ['2026-12-31', '2026-12-30']);
+  assert.deepEqual(lastTwoDays('2026-12-14'), ['2026-12-13', '2026-12-12']);
+  assert.equal(recentDayName('2026-12-10', '2026-12-11'), 'Yesterday');
+  assert.equal(recentDayName('2026-12-09', '2026-12-11'), 'Wednesday');
+  assert.equal(canPlan('2026-12-12', '2026-12-11'), true);
+  assert.equal(canPlan('2026-12-13', '2026-12-11'), true);
+  assert.equal(canPlan('2026-12-11', '2026-12-11'), true);
+  assert.equal(canPlan('2026-12-10', '2026-12-11'), false);
+  const order = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core'];
+  assert.deepEqual(togglePlanned([], 'Shoulders', order), ['Shoulders']);
+  assert.deepEqual(togglePlanned(['Shoulders'], 'Chest', order), ['Chest', 'Shoulders']);
+  assert.deepEqual(togglePlanned(['Chest', 'Shoulders'], 'Chest', order), ['Shoulders']);
+});
+
+test('GYM-280: weeks ahead are named and counted from this week', () => {
+  for (let run = 0; run < 10; run += 1) {
+    assert.equal(weekOffsetOf('2026-12-11', '2026-12-11'), 0);
+    assert.equal(weekOffsetOf('2026-12-13', '2026-12-11'), 0);
+    assert.equal(weekOffsetOf('2026-12-14', '2026-12-11'), 1);
+    assert.equal(weekOffsetOf('2026-12-06', '2026-12-11'), -1);
+    assert.equal(weekOffsetOf('2026-12-09', '2026-12-11'), 0);
+    assert.equal(weekOffsetOf('2027-01-01', '2026-12-31'), 0);
+    assert.equal(weekTitle('2026-12-11', 1), 'Next week');
+    assert.equal(weekCountText(0, 1), 'Tap a day to plan it');
+    assert.equal(weekCountText(2, 0), '2 workouts this week');
+  }
 });

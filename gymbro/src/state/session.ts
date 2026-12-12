@@ -13,6 +13,7 @@
  * local sync store.
  */
 
+import { planFor } from '@/plan/everyone-pro';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
@@ -76,7 +77,13 @@ export type Session = {
    */
   /** True once the person has opened the AI coach screen; clears the Menu's "New" tag (GYM-186). */
   coachOpened: boolean;
+  /** Set by Home's Give me a workout button; Pick exercises makes the workout as it opens, then clears it (GYM-905). */
+  giveMeAsk: boolean;
   trail: string[];
+  /** Workout settings: show Push, Pull, Legs tags on workouts (GYM-933). Off by default; kept on sign out. */
+  showPplTags: boolean;
+  /** Muscle groups planned on today or days still to come, by local day ("2026-12-12": ['Legs']) (GYM-280). */
+  plannedDays: Record<string, string[]>;
 };
 
 /** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
@@ -104,7 +111,8 @@ const SIGNED_OUT_FACTS = {
 function startingSession(): Session {
   const session: Session = {
     signedIn: true,
-    plan: 'free',
+    // Everyone gets Pro for now (GYM-94, GYM-278); the Free plan stays in the code for #936.
+    plan: planFor('free'),
     proPeriod: 'monthly',
     // Developer status comes from the server (GYM-77.1). Until then only test builds have it.
     isDeveloper: testBuild,
@@ -129,7 +137,10 @@ function startingSession(): Session {
     proEndsInDays: null,
     lastScreen: '',
     coachOpened: false,
+    giveMeAsk: false,
     trail: [],
+    showPplTags: false,
+    plannedDays: {},
   };
   if (fromServer) {
     // Signed out until the stored sign-in has been read (the root layout waits for that before drawing).
@@ -140,6 +151,8 @@ function startingSession(): Session {
     // With the server on, these facts belong to the server and the address cannot change them.
     if (!fromServer) {
       if (query.get('plan') === 'pro') session.plan = 'pro';
+      // Free stays testable while everyone is Pro (#936).
+      if (query.get('plan') === 'free') session.plan = 'free';
       if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
       if (query.get('developer') === '0') session.isDeveloper = false;
       if (query.get('signedOut') === '1') session.signedIn = false;
@@ -162,6 +175,8 @@ function startingSession(): Session {
       session.starredExercises = [];
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
+    // ?ppl=1 turns the Push, Pull, Legs tags on (proof pictures, GYM-933).
+    if (query.get('ppl') === '1') session.showPplTags = true;
     if (query.get('noAds') === '1' && !fromServer) session.noAdsToday = true;
     // Test builds also take 0, the last day ("Pro ends today").
     const proEndsText = query.get('proEnds');
@@ -239,6 +254,7 @@ if (fromServer && live) {
         unfinishedEarlier: false,
         lastScreen: '',
         trail: [],
+        plannedDays: {},
       });
     }
     if (snap.facts && (snap.facts !== lastFacts || userId !== lastUser)) Object.assign(change, snap.facts);

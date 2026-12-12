@@ -107,6 +107,18 @@ export function TodayCard() {
           {picked > 0 && !asking ? (
             <Button label="Start workout" variant="primary" testID="start-workout" onPress={start} />
           ) : null}
+          {picked === 0 && !asking ? (
+            <Button
+              label="Give me a workout"
+              variant="secondary"
+              testID="home-give-me-workout"
+              onPress={() => {
+                // Opens Pick exercises with a workout already made from the groups trained least recently (GYM-905).
+                setSession({ giveMeAsk: true, pickStep: 'groups' });
+                goTo(screens.pickExercises.path);
+              }}
+            />
+          ) : null}
           {asking ? (
             <View accessibilityRole="alert" style={styles.ask} testID="add-exercises-ask">
               <Text style={type.heading}>Add exercises first?</Text>

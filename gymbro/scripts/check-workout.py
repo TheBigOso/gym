@@ -427,12 +427,13 @@ async def run(size, reps):
             ok(len(badges) == 1, f'{size} posted App team reply has no badge: {badges}')
             ok(not await q(pg, 'comment-team-reply-team-1'), f'{size} Reply as app team on an App team reply')
             # 14 links out of the screen
-            await tap(pg, 'ask-coach'); ok(await on(pg, '/ai-coach'), f'{size} Ask the coach went to {await path(pg)}')
+            # GYM-251: during a workout Ask the coach opens the coach as a sheet over this page (check-flow-sheets.py has the rest)
+            await tap(pg, 'ask-coach'); ok(await shown(pg, 'workout-sheet-coach', root=False) and await on(pg, '/workout'), f'{size} Ask the coach did not open the coach sheet ({await path(pg)})')
             await pg.wait_for_timeout(300)
             box = await pg.evaluate("""()=>{const e=[...document.querySelectorAll('[data-testid="coach-input"]')].find(n=>n.getBoundingClientRect().height>0);return e?e.value:null}""")
             # Free sees the coach's locked card (no message box); check-joining.py checks the About text on Pro.
             ok(box is None or box.startswith('About '), f'{size} Ask the coach did not start the message with About: {box!r}')
-            await tap(pg, 'main-workout', root=False); await on(pg, '/workout')
+            await tap(pg, 'workout-sheet-close', root=False); ok(not await shown(pg, 'workout-sheet-coach', 300, root=False), f'{size} coach sheet did not close')
             await tap(pg, 'change-groups'); ok(await on(pg, '/pick-exercises') and await shown(pg, 'step-switch', root=False), f'{size} Change groups went to {await path(pg)}')
             await tap(pg, 'main-workout', root=False); await on(pg, '/workout')
             await tap(pg, 'tiles-edit'); ok(await on(pg, '/pick-exercises') and await shown(pg, 'pick-exercises-step', root=False), f'{size} Edit did not open the exercise step')

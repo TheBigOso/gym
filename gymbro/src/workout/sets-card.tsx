@@ -28,6 +28,7 @@ import {
   upNextIndex,
 } from './sets';
 import { clearRemoved, popRemoved, pushRemoved, saveRows } from './store';
+import { suggestedLabel, suggestedRepsText, suggestedWeightText, type Suggestion } from './suggested';
 import { LinkButton, Note, Section, StepButton, styles as ui } from './ui';
 
 function rowName(rows: PlannedSet[], index: number) {
@@ -49,6 +50,7 @@ export function SetsCard({
   inProgress,
   onChecked,
   openRequest,
+  suggested,
 }: {
   id: string;
   name: string;
@@ -69,6 +71,8 @@ export function SetsCard({
   onChecked?: (setNumber: number) => void;
   /** Opens a set's editor from outside, for example the pinned logger's set line (GYM-250). */
   openRequest?: { index: number; stamp: number };
+  /** The suggested weight and reps for each set (GYM-282). */
+  suggested?: Suggestion[];
 }) {
   const [open, setOpen] = useState(-1);
   // Only a new request opens a set; later changes to the rows do not.
@@ -196,6 +200,7 @@ export function SetsCard({
             rows={rows}
             units={units}
             last={last}
+            suggestion={suggested?.[index]}
             upNext={index === upNext}
             open={open === index}
             onToggle={() => setOpen(open === index ? -1 : index)}
@@ -222,6 +227,7 @@ function SetRow({
   rows,
   units,
   last,
+  suggestion,
   upNext,
   open,
   onToggle,
@@ -234,6 +240,7 @@ function SetRow({
   rows: PlannedSet[];
   units: 'lb' | 'kg';
   last?: { sets: number; reps: number; weight: number };
+  suggestion?: Suggestion;
   upNext: boolean;
   open: boolean;
   onToggle: () => void;
@@ -248,7 +255,11 @@ function SetRow({
     <View style={[styles.row, row.done && styles.rowDone, upNext && styles.rowNext, open && styles.rowOpen]} testID={`set-row-${index + 1}`}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={open ? `Close ${label}` : `${label}: ${numbers}${row.done ? ', done' : upNext ? ', up next' : ''}. Change weight and reps`}
+        accessibilityLabel={
+          open
+            ? `Close ${label}`
+            : `${label}: ${numbers}${row.done ? ', done' : upNext ? ', up next' : ''}.${suggestion ? ` ${suggestedLabel(suggestion, units)}.` : ''} Change weight and reps`
+        }
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
         testID={`set-${index + 1}`}
@@ -272,6 +283,18 @@ function SetRow({
           <Text style={styles.setNumbers} testID={`set-numbers-${index + 1}`}>
             {numbers}
           </Text>
+          {suggestion ? (
+            // The suggested weight beside the suggested reps (GYM-282). No last time: the weight is a dash.
+            <View style={styles.suggested} testID={`set-suggested-${index + 1}`}>
+              <Text style={styles.suggestedLabel}>Suggested</Text>
+              <Text style={styles.suggestedValue} testID={`set-suggested-weight-${index + 1}`}>
+                {suggestedWeightText(suggestion, units)}
+              </Text>
+              <Text style={styles.suggestedValue} testID={`set-suggested-reps-${index + 1}`}>
+                {suggestedRepsText(suggestion)}
+              </Text>
+            </View>
+          ) : null}
           <Text style={type.small}>{lastLine}</Text>
         </View>
       </Pressable>
@@ -406,6 +429,9 @@ const styles = StyleSheet.create({
   rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   badge: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
+  suggested: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 2 },
+  suggestedLabel: { ...type.small, color: colors.textMuted },
+  suggestedValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   editor: { gap: spacing.md, padding: spacing.md, paddingTop: 0 },
   numberPair: { flexDirection: 'row', gap: spacing.md },
   numberLine: { flex: 1, minWidth: 0, gap: spacing.xs },

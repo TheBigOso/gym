@@ -82,4 +82,8 @@ export const layout = {
   topBarHeight: 56,
   /** The pinned set logger on the phone Workout screen (GYM-250). */
   logBarHeight: 62,
+  /** Coach and Stats as a side sheet over a workout on tablet (GYM-251). */
+  sideSheetWidth: 480,
+  /** The same side sheet on a computer. */
+  sideSheetWidthDesktop: 560,
 } as const;
