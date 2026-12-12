@@ -6,8 +6,9 @@
  *
  * GYM-254 works inside that order: the Today card carries the one main action (Start workout, or Resume and Stop
  * workout, GYM-92), sections are spaced by one bigger step so each reads as its own block, the banner ad comes after
- * the Today card, then Favorites, Recent workouts and Saved workouts, then the small Last session glance and the
- * Pro ends card. A brand new person (no history) gets the first workout card in place of the empty Recent list.
+ * the Today card, then Not trained lately (GYM-906), Favorites, Recent workouts and Saved workouts, then the small
+ * Last session glance and the Pro ends card. A brand new person (no history) gets the first workout card in place of
+ * the empty Recent list.
  *
  * Wider screens use the width (GYM-254): from 640 wide the Today card puts its buttons beside its words, the tiles
  * take more columns and the lists sit in two columns; from 1100 wide the Today card sits beside the calendar, tiles
@@ -24,6 +25,7 @@ import { BannerAd } from '@/home/banner-ad';
 import { Favorites, RecentWorkouts, SavedOnHome } from '@/home/exercise-lists';
 import { LastSession } from '@/home/last-session';
 import { NextBar } from '@/home/next-bar';
+import { NotTrainedCard } from '@/home/not-trained-card';
 import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
@@ -87,6 +89,7 @@ export default function Screen() {
           <View style={[styles.side, styles.section]}>
             <TodayCard />
             <BannerAd />
+            <NotTrainedCard />
           </View>
         </View>
         <View style={styles.row}>
@@ -106,6 +109,7 @@ export default function Screen() {
         {top}
         <TodayCard wide />
         <BannerAd />
+        <NotTrainedCard />
         {favorites}
         {recent}
         {saves}
@@ -118,6 +122,7 @@ export default function Screen() {
         {top}
         <TodayCard wide />
         <BannerAd />
+        <NotTrainedCard />
         <View style={styles.row}>
           <View style={styles.half}>
             {favorites ?? recent}
@@ -136,6 +141,7 @@ export default function Screen() {
         {top}
         <TodayCard />
         <BannerAd />
+        <NotTrainedCard />
         {favorites}
         {recent}
         {saves}

@@ -119,6 +119,21 @@ export function TodayCard({ wide = false }: { wide?: boolean }) {
               <Button label="Start workout" variant="primary" testID="start-workout" onPress={start} />
             </View>
           ) : null}
+          {picked === 0 && !asking ? (
+            // Beside the words on wider screens, like Start workout (GYM-254).
+            <View style={[styles.actions, wide && styles.actionsWide]}>
+              <Button
+                label="Give me a workout"
+                variant="secondary"
+                testID="home-give-me-workout"
+                onPress={() => {
+                  // Opens Pick exercises with a workout already made from the groups trained least recently (GYM-905).
+                  setSession({ giveMeAsk: true, pickStep: 'groups' });
+                  goTo(screens.pickExercises.path);
+                }}
+              />
+            </View>
+          ) : null}
           {asking ? (
             <View accessibilityRole="alert" style={styles.ask} testID="add-exercises-ask">
               <Text style={type.heading}>Add exercises first?</Text>

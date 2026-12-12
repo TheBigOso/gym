@@ -90,7 +90,7 @@ const standInSaved: SavedWorkout[] = [
       { id: 'barbell-bench-press', sets: sets(4, 8, 155) },
       { id: 'dumbbell-bench-press', sets: sets(3, 10, 55) },
       { id: 'dumbbell-lateral-raise', sets: sets(3, 12, 20) },
-      { id: 'dumbbell-hammer-curl', sets: sets(3, 10, 30) },
+      { id: 'cable-pushdown', sets: sets(3, 12, 40) },
     ],
   },
   {

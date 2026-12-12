@@ -3,16 +3,20 @@
  * (GYM-81.4, GYM-125, GYM-126, GYM-127, GYM-128, GYM-177). Tap a row to open its detail screen (GYM-249), where
  * Start loads it (and asks first when exercises are already picked). Remove asks first.
  * The AI coach workout, when there is one, is the first row.
+ * Each row has a small body picture of the groups it trains (GYM-929).
  */
 
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BodyPicture } from '@/body/body-picture-view';
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
+
+import { PplChip, pplTagFor, usePplTagsOn } from '@/workout/ppl-chip';
 
 import { lastDoneText } from './detail-text';
 import { removeSaved, savedTitle, setSavedAsking, setViewing, useSaved, type SavedWorkout } from './saved-store';
@@ -22,6 +26,7 @@ type Ask = { kind: 'remove'; id: string } | null;
 export function SavedWorkouts() {
   const store = useSaved();
   const [ask, setAsk] = useState<Ask>(null);
+  const tagsOn = usePplTagsOn();
   const rows: { workout: SavedWorkout; coach: boolean }[] = [
     ...(store.coachWorkout ? [{ workout: store.coachWorkout, coach: true }] : []),
     ...store.saved.map((workout) => ({ workout, coach: false })),
@@ -61,12 +66,13 @@ export function SavedWorkouts() {
             const count = workout.exercises.length;
             const detail = `${count} ${count === 1 ? 'exercise' : 'exercises'} · ${workout.groups.join(', ')} · ${lastDoneText(store.lastDone[workout.id])}`;
             const asking = ask?.id === workout.id ? ask.kind : null;
+            const ppl = pplTagFor(tagsOn, workout.groups, workout.exercises.map((exercise) => exercise.id));
             return (
               <View key={workout.id} style={styles.item}>
                 <View style={[styles.row, coach && styles.rowCoach]} testID={`saved-row-${workout.id}`}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Open ${title}. ${detail}${coach ? '. From your AI coach' : ''}`}
+                    accessibilityLabel={`Open ${title}${ppl ? `, ${ppl}` : ''}. ${detail}${coach ? '. From your AI coach' : ''}`}
                     testID={`saved-load-${workout.id}`}
                     onPress={() => openDetail(workout)}
                     style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
@@ -75,12 +81,18 @@ export function SavedWorkouts() {
                         <Text style={styles.tagText}>From your AI coach</Text>
                       </View>
                     ) : null}
-                    <Text numberOfLines={2} style={styles.name}>
-                      {title}
-                    </Text>
-                    <Text numberOfLines={2} style={type.small}>
-                      {detail}
-                    </Text>
+                    <View style={styles.mainRow}>
+                      <View style={styles.mainText}>
+                        <Text numberOfLines={2} style={styles.name}>
+                          {title}
+                        </Text>
+                        <PplChip tag={ppl} testID={`saved-ppl-${workout.id}`} />
+                        <Text numberOfLines={2} style={type.small}>
+                          {detail}
+                        </Text>
+                      </View>
+                      <BodyPicture groups={workout.groups} testID={`saved-body-${workout.id}`} />
+                    </View>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -137,6 +149,8 @@ const styles = StyleSheet.create({
   tag: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.accent, marginBottom: 2 },
   tagText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
+  mainRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  mainText: { flex: 1, minWidth: 0, gap: 2 },
   remove: {
     minWidth: touchTarget + 40,
     minHeight: touchTarget,

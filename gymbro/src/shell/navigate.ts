@@ -5,6 +5,7 @@ import { signOut } from '@/server/auth';
 import { getSession, setSession } from '@/state/session';
 
 import { goProPath, href, screenForPath, screens, type MenuLine } from './routes';
+import { useSheetLeave } from './sheet-leave';
 import { markMove } from './trail';
 
 /** Opens a screen on top of the one showing, for example a sheet or the Menu. */
@@ -62,7 +63,15 @@ export function openMenuLine(line: MenuLine, fromPath: string) {
 /** goTo for components: it reads the screen showing now by itself. */
 export function useGoTo() {
   const pathname = usePathname();
-  return useCallback((path: string) => goTo(path, pathname), [pathname]);
+  // Inside a sheet over a workout, the sheet closes first (GYM-251).
+  const leaveSheet = useSheetLeave();
+  return useCallback(
+    (path: string) => {
+      leaveSheet?.();
+      goTo(path, pathname);
+    },
+    [pathname, leaveSheet],
+  );
 }
 
 /** goBack for components: it reads the screen showing now by itself. */
@@ -79,5 +88,9 @@ export function useOpenMenuLine() {
 /** For locked cards: opens Go Pro with ?from= the screen showing, so a buyer lands back on it (GYM-75). */
 export function useOpenGoPro() {
   const pathname = usePathname();
-  return useCallback(() => goTo(goProPath(pathname), pathname), [pathname]);
+  const leaveSheet = useSheetLeave();
+  return useCallback(() => {
+    leaveSheet?.();
+    goTo(goProPath(pathname), pathname);
+  }, [pathname, leaveSheet]);
 }
