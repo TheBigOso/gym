@@ -2,6 +2,8 @@
  * Screen 3, Home (GYM-05). Slices 1 to 3B: the search box (in the top bar on tablet and computer), the goal tag,
  * the Today card (with the Unfinished workout card), the nine muscle group tiles, the banner ad,
  * Favorites, Recent workouts, Last session and the Pro ends card.
+ * GYM-280 (Ryan, 2026-12-11): the order is the week calendar (with the last two days), the muscle groups, then the
+ * picked day's workout ("Friday, December 11 · Shoulders, Chest"), then favorites and recents.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -14,10 +16,11 @@ import { BannerAd } from '@/home/banner-ad';
 import { Favorites, RecentWorkouts } from '@/home/exercise-lists';
 import { LastSession } from '@/home/last-session';
 import { NextBar } from '@/home/next-bar';
+import { NotTrainedCard } from '@/home/not-trained-card';
 import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
-import { WeekStrip } from '@/home/week-strip';
+import { PickedDay, useWeek, WeekStrip } from '@/home/week-strip';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { setSession, useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
@@ -35,6 +38,7 @@ export default function Screen() {
   const wide = size !== 'phone';
   const [width, setWidth] = useState(0);
   const sideBySide = wide && width >= sideBySideFrom;
+  const week = useWeek();
 
   return (
     <View
@@ -45,8 +49,11 @@ export default function Screen() {
         {sideBySide ? (
           <View style={styles.columns}>
             <View style={styles.main}>
-              <WeekStrip style={styles.stripAbove} />
+              <WeekStrip week={week} style={styles.stripAbove} />
               <MuscleGroups maxColumns={3} />
+              <View style={styles.dayBelow}>
+                <PickedDay week={week} />
+              </View>
               <Lists />
             </View>
             <View style={[styles.side, { width: width < 1000 ? 320 : 360 }]}>
@@ -56,9 +63,10 @@ export default function Screen() {
         ) : (
           <View style={styles.stack}>
             {size === 'phone' ? <SearchBox /> : null}
-            <WeekStrip />
-            <TodayCard />
+            <WeekStrip week={week} />
             <MuscleGroups maxColumns={wide ? 3 : 2} />
+            <PickedDay week={week} />
+            <TodayCard />
             <Lists />
           </View>
         )}
@@ -71,11 +79,12 @@ export default function Screen() {
   );
 }
 
-/** Under the tiles: the banner ad, Favorites, Recent workouts, Last session and the Pro ends card. */
+/** Under the tiles: the banner ad, Not trained lately (GYM-906), Favorites, Recent workouts, Last session and the Pro ends card. */
 function Lists() {
   return (
     <View style={styles.lists}>
       <BannerAd />
+      <NotTrainedCard />
       <Favorites />
       <RecentWorkouts />
       <LastSession />
@@ -93,6 +102,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
   stripAbove: { marginBottom: spacing.xl },
+  dayBelow: { marginTop: spacing.xl },
   side: { flexShrink: 0 },
   barSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
   barSlotWide: { left: spacing.xl, right: spacing.xl, bottom: spacing.xl },

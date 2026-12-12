@@ -3,12 +3,14 @@
  * (GYM-81.4, GYM-125, GYM-126, GYM-127, GYM-128, GYM-177). Tap a row to open its detail screen (GYM-249), where
  * Start loads it (and asks first when exercises are already picked). Remove asks first.
  * The AI coach workout, when there is one, is the first row.
+ * Each row has a small body picture of the groups it trains (GYM-929).
  */
 
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BodyPicture } from '@/body/body-picture-view';
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import { open } from '@/shell/navigate';
@@ -79,13 +81,18 @@ export function SavedWorkouts() {
                         <Text style={styles.tagText}>From your AI coach</Text>
                       </View>
                     ) : null}
-                    <Text numberOfLines={2} style={styles.name}>
-                      {title}
-                    </Text>
-                    <PplChip tag={ppl} testID={`saved-ppl-${workout.id}`} />
-                    <Text numberOfLines={2} style={type.small}>
-                      {detail}
-                    </Text>
+                    <View style={styles.mainRow}>
+                      <View style={styles.mainText}>
+                        <Text numberOfLines={2} style={styles.name}>
+                          {title}
+                        </Text>
+                        <PplChip tag={ppl} testID={`saved-ppl-${workout.id}`} />
+                        <Text numberOfLines={2} style={type.small}>
+                          {detail}
+                        </Text>
+                      </View>
+                      <BodyPicture groups={workout.groups} testID={`saved-body-${workout.id}`} />
+                    </View>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -142,6 +149,8 @@ const styles = StyleSheet.create({
   tag: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.accent, marginBottom: 2 },
   tagText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
+  mainRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  mainText: { flex: 1, minWidth: 0, gap: 2 },
   remove: {
     minWidth: touchTarget + 40,
     minHeight: touchTarget,

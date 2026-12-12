@@ -6,6 +6,7 @@
  * functions refusing with their hints, and TOTP factors. Nothing here talks to a real server.
  */
 
+import { planFor, PRO_FOR_EVERYONE } from '../plan/everyone-pro';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -562,7 +563,8 @@ test('helpers: stage, Pro ends days, facts', () => {
   assert.equal(proEndsInDays({ plan: 'pro', will_renew: true, ends_at: '2026-12-17T13:00:00Z' }, now), null);
   assert.equal(proEndsInDays({ plan: 'pro', will_renew: false, ends_at: '2027-02-01T00:00:00Z' }, now), null);
   const facts = factsFrom({ profile_name: 'Ry', tag_number: 7777 }, null, 'owner', { show_banners: true, is_pro: false }, 'aal1', now);
-  assert.deepEqual(facts, { profileName: 'Ry#7777', plan: 'free', proPeriod: 'monthly', isDeveloper: false, noAdsToday: false, proEndsInDays: null });
+  // No entitlements row: Free, which reads as Pro while everyone gets Pro (GYM-94, GYM-278).
+  assert.deepEqual(facts, { profileName: 'Ry#7777', plan: planFor('free'), proPeriod: 'monthly', isDeveloper: false, noAdsToday: false, proEndsInDays: null });
 });
 
 test('a second sign-in link inside the 20 second wait: the server refusal reads plainly, with the seconds (GYM-107)', async () => {
@@ -592,4 +594,15 @@ test('a second sign-in link inside the 20 second wait: the server refusal reads 
   });
   fake.emailLimited = false;
   assert.deepEqual(await auth.sendSignInLink('a@example.com'), { ok: true });
+});
+
+test('everyone gets Pro for now: a Free account reads as Pro, and the switch keeps Free in the code (GYM-278)', () => {
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  for (let run = 0; run < 10; run++) {
+    const free = factsFrom({ profile_name: 'Ry', tag_number: 7777 }, { plan: 'free', billing_period: null, will_renew: false, ends_at: null }, null, null, 'aal1', now);
+    const pro = factsFrom({ profile_name: 'Ry', tag_number: 7777 }, { plan: 'pro', billing_period: 'yearly', will_renew: true, ends_at: null }, null, null, 'aal1', now);
+    assert.equal(free.plan, PRO_FOR_EVERYONE ? 'pro' : 'free');
+    assert.equal(pro.plan, 'pro');
+    assert.equal(planFor('pro'), 'pro');
+  }
 });
