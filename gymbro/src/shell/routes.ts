@@ -1,5 +1,5 @@
 /**
- * The 18 screens of the app (wire diagram), written once.
+ * The screens of the app (the 18 of the wire diagram, plus 4b and 4c from GYM-249), written once.
  * The frame, the Menu and the placeholders all read from this list, so they cannot drift apart.
  */
 
@@ -48,6 +48,14 @@ export const screens = {
     fixedBack: true,
   },
   home: { number: '3', name: 'Home', path: '/', frame: 'full', place: 'home' },
+  history: {
+    number: '3a',
+    name: 'Workout history',
+    path: '/history',
+    frame: 'full',
+    place: 'home',
+    back: { label: 'Home', path: '/' },
+  },
   pickExercises: {
     number: '4',
     name: 'Pick exercises',
@@ -62,6 +70,25 @@ export const screens = {
     frame: 'sheet',
     place: 'workout',
     back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  // Saved workout detail and its Edit page (GYM-249). Not on the wire diagram yet: 4b and 4c are new numbers.
+  // The workout shown is the one last opened (setViewing in src/pick/saved/saved-store.ts), so a back button that
+  // drops the ?id= still lands on it.
+  savedWorkout: {
+    number: '4b',
+    name: 'Saved workout',
+    path: '/saved-workout',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  savedWorkoutEdit: {
+    number: '4c',
+    name: 'Edit workout',
+    path: '/saved-workout-edit',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Saved workout', path: '/saved-workout' },
   },
   workout: {
     number: '5',

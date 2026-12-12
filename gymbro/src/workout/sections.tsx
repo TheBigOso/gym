@@ -5,7 +5,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -13,53 +13,58 @@ import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/t
 import type { Exercise } from '@/pick/library';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
-import type { PlannedSet } from '@/state/today-workout';
+import { useSession } from '@/state/session';
+import { useTodayWorkout, type PlannedSet } from '@/state/today-workout';
 import { BarChart } from '@/stats/bar-chart';
+import { allWorkouts, rangeStops } from '@/stats/data';
+import { RangeSlider, rangeIds } from '@/stats/range-slider';
 
-import { formatNumber, oneRepMax } from './sets';
+import { formatNumber } from './sets';
 import { useAppTeamAdmin } from './app-team';
 import { appTeamDraft, appTeamPostedText, appTeamReply, canReplyAsAppTeam, commentThreads } from './comment-threads';
 import { addWaiting, commentsFor, newCommentId, setComments, toggleLike, useCommunity } from './community';
-import { rangeDays, standInVideos, statsRanges, timeText, youTubeId, type Comment } from './stand-in';
+import { timeText, youTubeId, type Comment } from './stand-in';
 import { suggestionKinds } from './suggestion-limit';
 import { saveSuggestion } from './suggestions';
 import { Chip, LinkButton, Note, Section, styles as ui } from './ui';
-import { chartPoints, isBodyweight, sessionCount, topSet } from './your-stats';
+import { openingStop, rangeStats, sessionsFor } from './your-stats';
+import { WatchItDone } from './watch-it-done';
 
 type Layout = (event: LayoutChangeEvent) => void;
 
-export function WhyItWorks({ onLayout }: { onLayout?: Layout }) {
-  return (
-    <Section title="Why it works" testID="why-it-works" onLayout={onLayout}>
-      <Text style={type.body}>
-        The reviewed summary for this exercise is not written yet. It comes with the exercise guide (GYM-35), backed by checked research and reviewed by a physical therapist.
-      </Text>
-      <Text style={type.small}>Sources are listed here once the summary is written. American College of Sports Medicine first:</Text>
-      <LinkButton label="American College of Sports Medicine (acsm.org)" testID="source-link" onPress={() => Linking.openURL('https://acsm.org/')} />
-    </Section>
-  );
-}
+// Why it works (GYM-58.4, GYM-39.6) lives in its own file.
+export { WhyItWorks } from './why-it-works-section';
 
+/** The slider stop Your stats shows, kept while the app is open, so switching exercise keeps the range (GYM-61). */
+let yourStatsStop = openingStop;
+
+/**
+ * Your stats (GYM-61, GYM-84, GYM-65.5): the person's own stats for the exercise on screen, from every finished
+ * workout and the history (the same list as the Stats page) plus the workout in progress, for one stop of the
+ * shared eleven-stop slider. Checking off a set updates everything at once.
+ */
 export function YourStats({
   plan,
+  id,
   name,
   units,
   rows,
-  last,
   onLayout,
   onAllStats,
   onGoPro,
 }: {
   plan: 'free' | 'pro';
+  id: string;
   name: string;
   units: 'lb' | 'kg';
   rows: PlannedSet[];
-  last?: { sets: number; reps: number; weight: number; daysAgo: number };
   onLayout?: Layout;
   onAllStats: () => void;
   onGoPro: () => void;
 }) {
-  const [range, setRange] = useState<(typeof statsRanges)[number]>('90d');
+  const session = useSession();
+  const today = useTodayWorkout();
+  const [stop, setStopState] = useState(yourStatsStop);
   if (plan === 'free') {
     return (
       <Section title="Your stats" testID="your-stats" onLayout={onLayout}>
@@ -72,51 +77,55 @@ export function YourStats({
       </Section>
     );
   }
-  // Today's checked sets and the last time from the stand-in history (GYM-18 brings the real history).
-  // Pounds and reps of every point come from the same set (GYM-84.2), drawn by the shared chart (GYM-84.1).
-  const days = rangeDays[range];
-  const points = chartPoints(days, last, rows);
-  const best = topSet(points);
-  const sessions = sessionCount(days, last, rows);
-  const bodyweight = isBodyweight(points);
+  const setStop = (next: number) => {
+    yourStatsStop = next;
+    setStopState(next);
+  };
+  const { days, spoken: rangeWord } = rangeStops[stop];
+  const stats = rangeStats(sessionsFor(allWorkouts(today.finished, session.history, units), id, rows), days, units);
+  const { bars, best, bodyweight } = stats;
   const spokenSet = (weight: number, reps: number) => (weight > 0 ? `${formatNumber(weight)} ${units} for ${formatNumber(reps)} reps` : `bodyweight for ${formatNumber(reps)} reps`);
+  const what = bodyweight ? 'Reps in the top set' : 'Top set';
   return (
     <Section title="Your stats" testID="your-stats" onLayout={onLayout}>
-      <View style={ui.row} accessibilityLabel="Time range">
-        {statsRanges.map((key) => (
-          <Chip key={key} label={key} accessibilityLabel={`Range ${key}`} selected={range === key} testID={`range-${key}`} onPress={() => setRange(key)} />
-        ))}
-      </View>
+      {stats.comparison ? (
+        <Text style={type.bodyBold} testID="stats-compare" accessibilityLiveRegion="polite">
+          {stats.comparison}
+        </Text>
+      ) : null}
+      <RangeSlider value={stop} onChange={setStop} rangeWord={rangeWord} ids={rangeIds} />
       <View style={styles.numbers} testID="stats-numbers">
-        <Stat label="Best set" value={best ? (best.weight > 0 ? `${formatNumber(best.weight)} ${units} × ${best.reps}` : `Bodyweight × ${best.reps}`) : 'None yet'} />
-        <Stat label="Est. one-rep max" value={best && best.weight > 0 ? `${formatNumber(oneRepMax(best.weight, best.reps))} ${units}` : 'None yet'} />
-        <Stat label={`Sessions in ${range}`} value={String(sessions)} />
+        <Stat label="Best set" testID="stats-best" value={best ? (best.weight > 0 ? `${formatNumber(best.weight)} ${units} × ${formatNumber(best.reps)}` : `Bodyweight × ${formatNumber(best.reps)}`) : 'None yet'} />
+        <Stat label="Est. one-rep max" testID="stats-one-rep-max" value={stats.oneRepMax > 0 ? `${formatNumber(stats.oneRepMax)} ${units}` : 'None yet'} />
+        <Stat label="Sessions" testID="stats-sessions" value={String(stats.sessions)} />
       </View>
       <BarChart
         framed={false}
         testID="stats-chart"
-        title={bodyweight ? `Reps in the top set, ${name} (bodyweight)` : `Top set, ${name}`}
-        barLegend={bodyweight ? 'Bars: reps (bodyweight)' : units === 'lb' ? 'Pounds (bars)' : 'Kilograms (bars)'}
+        title={stats.enoughHistory ? `${what}, ${name}` : `Today's sets, ${name}`}
+        note={stats.enoughHistory ? undefined : 'Do this exercise again to see your progress'}
+        emptyText={stats.enoughHistory ? 'Nothing logged in this range.' : 'Check off a set to see it here.'}
+        barLegend={bodyweight ? 'Bars: reps (bodyweight), today in orange' : `${units === 'lb' ? 'Pounds' : 'Kilograms'} (bars), today in orange`}
         lineLegend={bodyweight ? undefined : 'Reps (line)'}
-        summary={`${bodyweight ? 'Reps in the top set' : 'Top set'} of ${name}, ${range}: ${points.map((point) => `${point.label} ${spokenSet(point.weight, point.reps)}`).join('; ')}`}
-        bars={points.map((point) => ({
-          key: point.key,
-          label: point.label,
-          value: bodyweight ? point.reps : point.weight,
-          valueText: formatNumber(bodyweight ? point.reps : point.weight),
-          ...(bodyweight ? {} : { line: point.reps }),
-          spoken: `${point.label}: ${spokenSet(point.weight, point.reps)}`,
+        summary={`${what} of ${name}, ${rangeWord}: ${bars.length ? bars.map((bar) => `${bar.label} ${spokenSet(bar.weight, bar.reps)}`).join('; ') : 'nothing logged'}`}
+        bars={bars.map((bar) => ({
+          key: bar.key,
+          label: bar.label,
+          value: bodyweight ? bar.reps : bar.weight,
+          valueText: formatNumber(bodyweight ? bar.reps : bar.weight),
+          ...(bodyweight ? {} : { line: bar.reps }),
+          highlight: bar.today,
+          spoken: `${bar.label}${bar.today && bar.label !== 'Today' ? ', today' : ''}: ${spokenSet(bar.weight, bar.reps)}`,
         }))}
       />
-      <Text style={type.small}>Stand-in numbers until the history is on the server.</Text>
       <LinkButton label="All your stats" testID="all-stats" onPress={onAllStats} />
     </Section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, testID }: { label: string; value: string; testID?: string }) {
   return (
-    <View style={styles.stat}>
+    <View style={styles.stat} testID={testID}>
       <Text style={type.label}>{label}</Text>
       <Text style={type.bodyBold}>{value}</Text>
     </View>
@@ -208,7 +217,6 @@ export function Related({
 }
 
 export function Videos({ id, name, onLayout, children }: { id: string; name: string; onLayout?: Layout; children?: ReactNode }) {
-  const [playing, setPlaying] = useState('');
   const [link, setLink] = useState('');
   const [message, setMessage] = useState('');
   const community = useCommunity();
@@ -226,25 +234,7 @@ export function Videos({ id, name, onLayout, children }: { id: string; name: str
   };
   return (
     <Section title="Watch it done" testID="videos" onLayout={onLayout}>
-      <View style={styles.relGrid}>
-        {standInVideos(name).map((video) => (
-          <Pressable
-            key={video.key}
-            accessibilityRole="button"
-            accessibilityLabel={`${playing === video.key ? 'Stop' : 'Play'} video: ${video.title}, ${video.channel}`}
-            testID={`video-${video.key}`}
-            onPress={() => setPlaying(playing === video.key ? '' : video.key)}
-            style={({ pressed }) => [styles.video, pressed && ui.pressed]}>
-            <View style={styles.videoFrame}>
-              <Text style={styles.videoText}>{playing === video.key ? 'Playing (stand-in)' : '▶ Video goes here'}</Text>
-            </View>
-            <Text numberOfLines={2} style={type.bodyBold}>
-              {video.title}
-            </Text>
-            <Text style={type.small}>{video.channel}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <WatchItDone exerciseId={id} name={name} />
       {mine.map((videoId) => (
         <Text key={videoId} style={type.small} testID="video-waiting">
           youtu.be/{videoId}: Waiting for review
@@ -480,9 +470,6 @@ const styles = StyleSheet.create({
   relCard: { flexGrow: 1, flexBasis: 140, minHeight: touchTarget + 20, gap: 2, padding: spacing.md, borderRadius: radius.md, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
   relOn: { borderColor: colors.accent },
   grow: { flexGrow: 1, flexBasis: 200 },
-  video: { flexGrow: 1, flexBasis: 200, gap: spacing.xs },
-  videoFrame: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.background },
-  videoText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.textMuted },
   inputRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   input: {
     flexGrow: 1,
