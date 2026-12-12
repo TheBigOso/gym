@@ -53,9 +53,10 @@ jobs:
           cd ../base/gymbro && npm ci && EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web --output-dir "$GITHUB_WORKSPACE/.proof/before-dist"
       - name: Pictures, marked changes, videos and checks
         run: |
-          # The app exports with web output "server" (client/ and server/ folders), which a plain static server answers
-          # with 404; Expo's own server hosts it. A static export (index.html at the top) still uses serve -s.
-          serve_dist() { if [ -d "$1/server" ]; then node gymbro/node_modules/expo/bin/cli serve "$PWD/$1" --port "$2"; else npx serve -s "$1" -l "$2"; fi; }
+          # The app exports with web output "server" (client/ and server/ folders, no index.html), which a plain static
+          # server cannot show; Expo's own server hosts it (it needs a package.json in the folder). A static export
+          # (index.html at the top) still uses serve -s.
+          serve_dist() { if [ -d "$1/server" ]; then echo '{}' > "$1/package.json"; node gymbro/node_modules/expo/bin/cli serve "$PWD/$1" --port "$2"; else npx serve -s "$1" -l "$2"; fi; }
           wait_up() { for i in $(seq 1 40); do curl -sf -o /dev/null "http://localhost:$1/" && return 0; sleep 1; done; echo "::warning::server on port $1 did not answer"; }
           for id in ${{ steps.ids.outputs.ids }}; do
             dir="docs/changes/media/$id"; spec="$dir/shots.json"
