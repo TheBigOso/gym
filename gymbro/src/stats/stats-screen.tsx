@@ -5,11 +5,14 @@
  * Opened from Finish (address ?from=finish) it adds the finish-up card and the floating Done.
  * Free sees the locked card; after Finish, the short summary with the two locked cards.
  * Anyone who has never finished a workout, Free too, sees "No workouts yet" with Start workout (Ryan, 2026-12-07).
+ * The finish path (GYM-253): a name for Save as a workout, Share, the records, the count of sets left unchecked on
+ * the Undo bar, a "Nothing logged yet" card for an empty workout, and Back (the top bar, the browser or the phone)
+ * goes Home instead of to the Workout screen, so it never seems to reopen the finished workout.
  */
 
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
@@ -18,14 +21,16 @@ import { useScreenSize } from '@/hooks/use-screen-size';
 import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
 import { open, useGoBack, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
-import { screens } from '@/shell/routes';
-import { useSession } from '@/state/session';
+import { href, screens } from '@/shell/routes';
+import { getSession, setSession, useSession } from '@/state/session';
 import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
 
-import { finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
+import { discardFinished, finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
 import { BarChart } from './bar-chart';
-import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
+import { ExercisesTable, FinishUpCard, FreeSummary, LeftOffCard, LockedCard, NothingLoggedCard, RecordsCard, SaveAsWorkout, SaveButton, ScoreCard, SetsTable, Tiles } from './cards';
+import { finishedText, nothingLogged, recordsIn, unloggedSets } from './finish';
+import { shareWorkout } from './share';
 import { RangeSlider } from './range-slider';
 import { ShowFor } from './controls';
 import { dayKey } from './adapter';
@@ -40,6 +45,7 @@ import {
   minutesText,
   numberText,
   rangeStops,
+  setText,
   showForOptions,
   totalStats,
   weightText,
@@ -64,7 +70,64 @@ export function StatsScreen() {
   const shown = workouts.find((workout) => workout.today === today.finished[0] && workout.today) ?? workouts.find((workout) => !workout.today);
   const fromFinish = from === 'finish' && !!shown?.today && !state.closed.includes(shown.key);
   const savedAs = shown ? state.savedAs[shown.key] : undefined;
-  const save = () => shown && saveAsWorkout(shown, units);
+  const save = (name?: string) => shown && saveAsWorkout(shown, units, name);
+  const empty0 = fromFinish && !!shown && nothingLogged(shown);
+  const [shareMessage, setShareMessage] = useState('');
+  const shareNow = () => {
+    if (!shown) return;
+    setShareMessage('');
+    void shareWorkout(shown).then(setShareMessage);
+  };
+  const openSaved = () => {
+    setSession({ pickStep: 'groups' });
+    goTo(screens.pickExercises.path);
+  };
+  const saveBlock = shown ? (
+    <SaveAsWorkout
+      key={shown.key}
+      savedAs={savedAs}
+      startName={shown.today?.name.trim() ?? ''}
+      fallbackName={shown.name}
+      onSave={(name) => save(name)}
+      onOpenSaved={openSaved}
+    />
+  ) : null;
+  // Back from the finish (GYM-253): the finished workout is done, so the top bar's Back says Home, not Workout.
+  useFocusEffect(
+    useCallback(() => {
+      if (!fromFinish) return;
+      const trail = getSession().trail;
+      if (trail.includes(screens.workout.path)) setSession({ trail: [screens.home.path, ...trail.filter((p) => p === screens.stats.path)] });
+    }, [fromFinish])
+  );
+  // The phone's back (Android) does the same: Home, never the Workout screen of the finished workout.
+  useFocusEffect(
+    useCallback(() => {
+      if (!fromFinish) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goTo(screens.home.path);
+        return true;
+      });
+      return () => sub.remove();
+    }, [fromFinish, goTo])
+  );
+  // The browser's back lands on the entry before Stats, the Workout screen. With no workout in progress there (the
+  // one just finished was cleared), it is replaced by Home. Back to the workout and Undo reopen the workout first,
+  // so they still land on it.
+  useEffect(() => {
+    if (!fromFinish || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onPop = () => {
+      if (window.location.pathname !== screens.workout.path || getSession().workoutInProgress) return;
+      setTimeout(() => router.replace(href(screens.home.path)), 0);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [fromFinish]);
+  const closeEmpty = () => {
+    if (!shown?.today) return;
+    discardFinished(shown.today);
+    goTo(screens.home.path);
+  };
   const back = () => {
     if (!shown?.today) return;
     reopenWorkout(shown.today, session.pickedExercises);
@@ -128,7 +191,8 @@ export function StatsScreen() {
   };
   const goPro = useOpenGoPro();
   const isPro = session.plan === 'pro';
-  const showDone = isPro && fromFinish;
+  const showDone = isPro && fromFinish && !empty0;
+  const left0 = undoShown && shown ? unloggedSets(shown) : 0;
 
   // Server build: the range shown, asked of the server (null answers keep the numbers added up on the device).
   const liveView = shown && showForOptions(shown).some((option) => option.key === state.view) ? state.view : 'total';
@@ -151,6 +215,8 @@ export function StatsScreen() {
   const body = (() => {
     // Never finished a workout: the same "No workouts yet" for Free and Pro; Free gets the locked card once there is one.
     if (!shown) return empty;
+    // Finish with nothing checked off: no numbers to show, Free or Pro (GYM-253).
+    if (empty0) return <NothingLoggedCard onBack={back} onClose={closeEmpty} />;
 
     if (!isPro) {
       const lockedStats = (
@@ -169,8 +235,7 @@ export function StatsScreen() {
               moved={weightText(total.moved, units)}
               sets={numberText(total.sets)}
               time={minutesText(total.minutes)}
-              savedAs={savedAs}
-              onSave={save}
+              save={saveBlock}
               onBack={back}
               onDone={done}
             />
@@ -303,6 +368,7 @@ export function StatsScreen() {
           <RangeSlider value={state.range} onChange={(next) => setStats({ range: next })} rangeWord={rangeWord} />
         </View>
         {numbers}
+        {fromFinish ? <RecordsCard records={recordsIn(shown, workouts, (set) => setText(set, units))} /> : null}
         {fromFinish ? (
           <FinishUpCard
             note={state.draftFor === shown.key ? state.draftNote : ''}
@@ -310,12 +376,13 @@ export function StatsScreen() {
             onNote={(text) => setStats({ draftFor: shown.key, draftNote: text, draftShare: state.draftFor === shown.key ? state.draftShare : false })}
             onShare={(next) => setStats({ draftFor: shown.key, draftShare: next, draftNote: state.draftFor === shown.key ? state.draftNote : '' })}
             onBack={back}
-            savedAs={savedAs}
-            onSave={save}
+            save={saveBlock}
+            onShareNow={shareNow}
+            shareMessage={shareMessage}
           />
         ) : (
           <View style={styles.card} testID="stats-save-card">
-            <SaveButton savedAs={savedAs} onSave={save} />
+            <SaveButton savedAs={savedAs} onSave={() => save()} />
           </View>
         )}
         {left ? (
@@ -341,9 +408,11 @@ export function StatsScreen() {
             <Text accessibilityRole="header" style={type.title}>
               Stats
             </Text>
-            {undoShown ? (
+            {undoShown && !empty0 ? (
               <View style={styles.undoBar} testID="stats-undo-bar" accessibilityLiveRegion="polite" role="status">
-                <Text style={[type.bodyBold, styles.undoText]}>Workout finished.</Text>
+                <Text style={[type.bodyBold, styles.undoText]} testID="stats-undo-text">
+                  {finishedText(left0)}
+                </Text>
                 <Button label="Undo" variant="secondary" testID="stats-undo" onPress={undo} style={styles.undoButton} />
               </View>
             ) : null}

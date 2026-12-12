@@ -4,12 +4,14 @@
  * (GYM-65, GYM-76, GYM-94, GYM-139 to GYM-146, GYM-202).
  */
 
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 
 import { Toggle } from './controls';
+import type { FinishRecord } from './finish';
 import {
   compareText,
   doneCount,
@@ -163,6 +165,95 @@ export function SaveButton({ savedAs, onSave }: { savedAs: string | undefined; o
   );
 }
 
+/**
+ * Save as a workout on the finish path (GYM-253, GYM-192): an optional name, then the button. Blank keeps the
+ * name from Your workout, else the list shows the muscle groups and date. Once saved, a link opens Saved workouts.
+ */
+export function SaveAsWorkout({
+  savedAs,
+  startName,
+  fallbackName,
+  onSave,
+  onOpenSaved,
+}: {
+  savedAs: string | undefined;
+  /** The name typed on Your workout, if any. */
+  startName: string;
+  /** What the list shows when the name is left blank. */
+  fallbackName: string;
+  onSave: (name: string) => void;
+  onOpenSaved: () => void;
+}) {
+  const [name, setName] = useState(startName);
+  if (savedAs) {
+    return (
+      <View style={styles.saveWrap}>
+        <SaveButton savedAs={savedAs} onSave={() => {}} />
+        <Pressable accessibilityRole="link" accessibilityLabel="Open Saved workouts" testID="stats-open-saved" onPress={onOpenSaved} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+          <Text style={styles.linkText}>Open Saved workouts</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.saveWrap}>
+      <Text style={type.label}>Name it (optional)</Text>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder={fallbackName}
+        placeholderTextColor={colors.textMuted}
+        maxLength={60}
+        accessibilityLabel={`Workout name. Leave blank to save it as ${fallbackName}.`}
+        testID="stats-save-name"
+        returnKeyType="done"
+        onSubmitEditing={() => onSave(name)}
+        style={styles.nameInput}
+      />
+      <Button label="Save as a workout" variant="secondary" testID="stats-save" onPress={() => onSave(name)} />
+    </View>
+  );
+}
+
+/** Records this workout set (GYM-253). Stand-in sums on the device, see src/stats/finish.ts. */
+export function RecordsCard({ records }: { records: FinishRecord[] }) {
+  return (
+    <Card testID="stats-records">
+      <Text accessibilityRole="header" style={type.heading}>
+        Records
+      </Text>
+      {records.length === 0 ? (
+        <Text style={type.small} testID="stats-records-none">
+          No new records this time. Each exercise against last time is in the table above.
+        </Text>
+      ) : (
+        records.map((record) => (
+          <View key={record.id} style={styles.recordRow} testID={`stats-record-${record.id}`} accessible accessibilityLabel={`New best on ${record.name}: ${record.now}. Before: ${record.before}.`}>
+            <Text style={type.bodyBold}>New best: {record.name}</Text>
+            <Text style={type.small}>
+              {record.now}, best before {record.before}
+            </Text>
+          </View>
+        ))
+      )}
+    </Card>
+  );
+}
+
+/** Finish with nothing checked off (GYM-253): nothing counts, so the choice is to go back or close it. */
+export function NothingLoggedCard({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
+  return (
+    <Card testID="stats-nothing-logged">
+      <Text accessibilityRole="header" style={type.title}>
+        Nothing logged yet
+      </Text>
+      <Text style={type.body}>No sets were checked off, so this workout does not count toward your stats or the Leaderboard.</Text>
+      <Button label="Back to the workout" variant="primary" testID="stats-back-to-workout" onPress={onBack} />
+      <Button label="Close without saving" variant="secondary" testID="stats-close-empty" onPress={onClose} />
+    </Card>
+  );
+}
+
 /** Shown only when Stats opens from Finish (GYM-76): note, Share, Back to the workout, Save as a workout. */
 export function FinishUpCard({
   note,
@@ -170,16 +261,20 @@ export function FinishUpCard({
   onNote,
   onShare,
   onBack,
-  savedAs,
-  onSave,
+  save,
+  onShareNow,
+  shareMessage,
 }: {
   note: string;
   share: boolean;
   onNote: (text: string) => void;
   onShare: (next: boolean) => void;
   onBack: () => void;
-  savedAs: string | undefined;
-  onSave: () => void;
+  /** The Save as a workout block (name and button). */
+  save: React.ReactNode;
+  /** Share this workout through the share sheet (GYM-253). */
+  onShareNow: () => void;
+  shareMessage: string;
 }) {
   return (
     <Card testID="stats-finish-up">
@@ -206,8 +301,14 @@ export function FinishUpCard({
         onChange={onShare}
         testID="stats-share"
       />
+      {save}
+      <Button label="Share this workout" variant="secondary" testID="stats-share-now" onPress={onShareNow} />
+      {shareMessage ? (
+        <Text accessibilityLiveRegion="polite" role="status" style={styles.savedMessage} testID="stats-share-message">
+          {shareMessage}
+        </Text>
+      ) : null}
       <Button label="Back to the workout" variant="secondary" testID="stats-back-to-workout" onPress={onBack} />
-      <SaveButton savedAs={savedAs} onSave={onSave} />
     </Card>
   );
 }
@@ -237,16 +338,15 @@ export function FreeSummary({
   moved,
   sets,
   time,
-  savedAs,
-  onSave,
+  save,
   onBack,
   onDone,
 }: {
   moved: string;
   sets: string;
   time: string;
-  savedAs: string | undefined;
-  onSave: () => void;
+  /** The Save as a workout block (name and button), above Done (GYM-145). */
+  save: React.ReactNode;
   onBack: () => void;
   onDone: () => void;
 }) {
@@ -263,7 +363,7 @@ export function FreeSummary({
           { key: 'time', label: 'Time', value: time },
         ]}
       />
-      <SaveButton savedAs={savedAs} onSave={onSave} />
+      {save}
       <Button label="Back to the workout" variant="secondary" testID="stats-back-to-workout" onPress={onBack} />
       <Button label="Done" variant="primary" testID="stats-free-done" onPress={onDone} />
     </Card>
@@ -323,7 +423,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   savedLabel: { fontFamily: fonts.displayBold, fontSize: 21, letterSpacing: 0.4, color: colors.textMuted },
-  savedMessage: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.accent },
+  savedMessage: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.text },
+  nameInput: {
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.background,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 16,
+  },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.accent, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.7 },
+  recordRow: { gap: 2, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },
   note: {
     minHeight: 88,
     padding: spacing.md,
