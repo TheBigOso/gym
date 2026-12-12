@@ -14,6 +14,7 @@ import type { Exercise } from '@/pick/library';
 import { open } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import type { PlannedSet } from '@/state/today-workout';
+import { BarChart } from '@/stats/bar-chart';
 
 import { formatNumber, oneRepMax } from './sets';
 import { addWaiting, commentsFor, newCommentId, setComments, toggleLike, useCommunity } from './community';
@@ -21,6 +22,7 @@ import { rangeDays, standInVideos, statsRanges, timeText, youTubeId, type Commen
 import { suggestionKinds } from './suggestion-limit';
 import { saveSuggestion } from './suggestions';
 import { Chip, LinkButton, Note, Section, styles as ui } from './ui';
+import { chartPoints, isBodyweight, sessionCount, topSet } from './your-stats';
 
 type Layout = (event: LayoutChangeEvent) => void;
 
@@ -68,18 +70,14 @@ export function YourStats({
       </Section>
     );
   }
-  // Stand-in numbers: today's checked sets and the last time from the stand-in history (GYM-18 brings the real history).
+  // Today's checked sets and the last time from the stand-in history (GYM-18 brings the real history).
+  // Pounds and reps of every point come from the same set (GYM-84.2), drawn by the shared chart (GYM-84.1).
   const days = rangeDays[range];
-  const sessions: { label: string; weight: number; reps: number }[] = [];
-  if (last && last.daysAgo <= days) sessions.push({ label: last.daysAgo === 0 ? 'Today' : `${last.daysAgo}d ago`, weight: last.weight, reps: last.reps });
-  const doneToday = rows.filter((row) => row.done);
-  if (doneToday.length > 0) {
-    const best = doneToday.reduce((a, b) => (b.weight * b.reps > a.weight * a.reps ? b : a));
-    sessions.push({ label: 'Today', weight: best.weight, reps: best.reps });
-  }
-  const best = sessions.reduce<{ weight: number; reps: number } | null>((a, b) => (!a || b.weight > a.weight ? b : a), null);
-  const top = Math.max(1, ...sessions.map((s) => s.weight));
-  const topReps = Math.max(1, ...sessions.map((s) => s.reps));
+  const points = chartPoints(days, last, rows);
+  const best = topSet(points);
+  const sessions = sessionCount(days, last, rows);
+  const bodyweight = isBodyweight(points);
+  const spokenSet = (weight: number, reps: number) => (weight > 0 ? `${formatNumber(weight)} ${units} for ${formatNumber(reps)} reps` : `bodyweight for ${formatNumber(reps)} reps`);
   return (
     <Section title="Your stats" testID="your-stats" onLayout={onLayout}>
       <View style={ui.row} accessibilityLabel="Time range">
@@ -88,26 +86,27 @@ export function YourStats({
         ))}
       </View>
       <View style={styles.numbers} testID="stats-numbers">
-        <Stat label="Best set" value={best ? `${formatNumber(best.weight)} ${units} × ${best.reps}` : 'None yet'} />
+        <Stat label="Best set" value={best ? (best.weight > 0 ? `${formatNumber(best.weight)} ${units} × ${best.reps}` : `Bodyweight × ${best.reps}`) : 'None yet'} />
         <Stat label="Est. one-rep max" value={best && best.weight > 0 ? `${formatNumber(oneRepMax(best.weight, best.reps))} ${units}` : 'None yet'} />
-        <Stat label={`Sessions in ${range}`} value={String(sessions.length)} />
+        <Stat label={`Sessions in ${range}`} value={String(sessions)} />
       </View>
-      <View style={styles.chart} testID="stats-chart" accessibilityLabel={`Chart of ${sessions.length} sessions in ${range}`}>
-        {sessions.length === 0 ? (
-          <Text style={type.small}>Nothing logged in this range yet.</Text>
-        ) : (
-          sessions.map((s, i) => (
-            <View key={i} style={styles.barCol}>
-              <View style={styles.barArea}>
-                <View style={[styles.bar, { height: `${Math.max(6, (s.weight / top) * 100)}%` }]} />
-                <View style={[styles.repDot, { bottom: `${(s.reps / topReps) * 92}%` }]} />
-              </View>
-              <Text style={type.label}>{s.label}</Text>
-            </View>
-          ))
-        )}
-      </View>
-      <Text style={type.small}>Bars are the weight, dots are reps. Stand-in numbers until the history is on the server.</Text>
+      <BarChart
+        framed={false}
+        testID="stats-chart"
+        title={bodyweight ? `Reps in the top set, ${name} (bodyweight)` : `Top set, ${name}`}
+        barLegend={bodyweight ? 'Bars: reps (bodyweight)' : units === 'lb' ? 'Pounds (bars)' : 'Kilograms (bars)'}
+        lineLegend={bodyweight ? undefined : 'Reps (line)'}
+        summary={`${bodyweight ? 'Reps in the top set' : 'Top set'} of ${name}, ${range}: ${points.map((point) => `${point.label} ${spokenSet(point.weight, point.reps)}`).join('; ')}`}
+        bars={points.map((point) => ({
+          key: point.key,
+          label: point.label,
+          value: bodyweight ? point.reps : point.weight,
+          valueText: formatNumber(bodyweight ? point.reps : point.weight),
+          ...(bodyweight ? {} : { line: point.reps }),
+          spoken: `${point.label}: ${spokenSet(point.weight, point.reps)}`,
+        }))}
+      />
+      <Text style={type.small}>Stand-in numbers until the history is on the server.</Text>
       <LinkButton label="All your stats" testID="all-stats" onPress={onAllStats} />
     </Section>
   );
@@ -431,11 +430,6 @@ const styles = StyleSheet.create({
   locked: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentSoft },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   stat: { flexGrow: 1, flexBasis: 120, gap: 2, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg, minHeight: 140, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.background },
-  barCol: { alignItems: 'center', gap: spacing.xs, width: 56 },
-  barArea: { height: 110, width: 32, justifyContent: 'flex-end' },
-  bar: { width: 32, backgroundColor: colors.accent, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  repDot: { position: 'absolute', left: 10, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.text },
   relGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   relCard: { flexGrow: 1, flexBasis: 140, minHeight: touchTarget + 20, gap: 2, padding: spacing.md, borderRadius: radius.md, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
   relOn: { borderColor: colors.accent },

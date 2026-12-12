@@ -1,4 +1,4 @@
-"""Checks the Sign in screen (GYM-03, GYM-97, GYM-101, GYM-110, GYM-111, GYM-93, GYM-227, GYM-228) in a real
+"""Checks the Sign in screen (GYM-03, GYM-97, GYM-101, GYM-107, GYM-110, GYM-111, GYM-93, GYM-227, GYM-228) in a real
 browser: every button and box, every message that needs no server, the Create account step (email, password,
 the rule under it, the 13 or older box), the Forgot password step (email, Send reset link), the email carried
 between steps, Back, the password rule, the profile name step, and the test-only box.
@@ -151,6 +151,19 @@ async def run(size,reps,mode):
             await fill(pg,'bad'); await click(pg,'email-link'); ok(await msg(pg)=='Enter a correct email address.', f'{size} link bad {await msg(pg)!r}')
             await fill(pg,'me@example.com'); await click(pg,'email-link'); ok((await msg(pg)).startswith('Check your email for a sign-in link.'), f'{size} link ok {await msg(pg)!r}')
             ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} link left screen')
+            # GYM-107: 20 seconds before another link to the same email; the button counts down, the message stays
+            lab=(await pg.inner_text(T('email-link'))).strip()
+            ok(re.fullmatch(r'Send again in (1\d|20) seconds',lab) is not None, f'{size} link wait label {lab!r}')
+            ok(await pg.get_attribute(T('email-link'),'aria-disabled')=='true', f'{size} link button not greyed out during the wait')
+            await pg.click(T('email-link'),force=True); await pg.wait_for_timeout(200)
+            ok((await msg(pg)).startswith('Check your email for a sign-in link.'), f'{size} link message gone during the wait {await msg(pg)!r}')
+            await fill(pg,'other@example.com'); await pg.wait_for_timeout(400)
+            ok((await pg.inner_text(T('email-link'))).strip()=='Email me a sign-in link', f'{size} another email still waits')
+            await fill(pg,' ME@example.com'); await pg.wait_for_timeout(400)
+            ok((await pg.inner_text(T('email-link'))).strip().startswith('Send again in'), f'{size} capital letters skipped the wait')
+            await pg.wait_for_timeout(20500)
+            ok((await pg.inner_text(T('email-link'))).strip()=='Email me a sign-in link', f'{size} link button not back after 20 seconds: {await pg.inner_text(T("email-link"))!r}')
+            await click(pg,'email-link'); ok((await pg.inner_text(T('email-link'))).strip().startswith('Send again in'), f'{size} second link did not start a new wait')
             # 5 Apple, Google, Facebook
             for t,n in [('continue-apple','Apple'),('continue-google','Google'),('continue-facebook','Facebook')]:
                 await click(pg,t); ok(f'Continue with {n}' in await msg(pg), f'{size} {t} note {await msg(pg)!r}'); ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} {t} left screen')
@@ -271,6 +284,19 @@ async def run(size,reps,mode):
             await click(pg,'main-workout'); ok(await on(pg,'/pick-exercises'), f'{size} new session Workout opened {await pg.evaluate("location.pathname")}')
             await fresh(pg,base); await click(pg,'test-current-session'); ok(await on(pg,'/'), f'{size} test current session went to {await pg.evaluate("location.pathname")}')
             await click(pg,'main-workout'); ok(await on(pg,'/workout'), f'{size} current session Workout opened {await pg.evaluate("location.pathname")}')
+            # GYM-108: a wrong email or password shows one message, keeps the email and clears the password box
+            await fresh(pg,base); await fill(pg,'pat@example.com','not my password 1!'); await click(pg,'test-wrong-password')
+            ok(await msg(pg)=='Email or password is not right.', f'{size} wrong password message {await msg(pg)!r}')
+            ok(await pg.input_value(T('email'))=='pat@example.com', f'{size} email not kept after a wrong password')
+            ok(await pg.input_value(T('password'))=='', f'{size} password box not cleared after a wrong password')
+            ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} wrong password left Sign in')
+            ok(await focused(pg)=='password', f'{size} wrong password focus {await focused(pg)}')
+            await pg.type(T('password'),'n'); await pg.wait_for_timeout(200)
+            ok(await msg(pg)=='', f'{size} wrong password message not cleared by typing {await msg(pg)!r}')
+            await fresh(pg,base); await fill(pg,'nobody@example.com','any password 1!'); await click(pg,'test-wrong-password')
+            ok(await msg(pg)=='Email or password is not right.', f'{size} unknown email message {await msg(pg)!r}')
+            await fill(pg,'pat@example.com'); await pg.wait_for_timeout(200)
+            ok(await msg(pg)=='', f'{size} wrong password message not cleared by typing the email {await msg(pg)!r}')
             # 9 signed in people are not bounced to Sign in, signed out people are
             await pg.goto(base+'/stats?signedOut=1'); await pg.wait_for_timeout(800); ok(await pg.evaluate("location.pathname")=='/sign-in', f'{size} signed out stats went to {await pg.evaluate("location.pathname")}')
         ok(not errs, f'{size} page errors: {errs[:3]}')
