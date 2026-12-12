@@ -174,7 +174,7 @@ export function SetsCard({
           style={styles.countBox}
         />
         <StepButton sign="+" label="One more set" testID="sets-more" onPress={more} />
-        <Text style={[type.body, styles.countWord]}>sets</Text>
+        <Text style={[type.bodyBold, styles.countWord]}>sets</Text>
       </View>
       <Note text={message} testID="sets-message" onPress={() => setMessage('')} />
 
@@ -250,14 +250,17 @@ function SetRow({
         </View>
         <View style={styles.rowText}>
           <View style={styles.rowTitleLine}>
-            <Text style={type.bodyBold}>{label}</Text>
+            {/* Sets in orange, weight and reps in white, so they read apart (GYM-283). */}
+            <Text style={styles.setLabel} testID={`set-label-${index + 1}`}>
+              {label}
+            </Text>
             {upNext ? (
               <View style={styles.badge} testID={`set-up-next-${index + 1}`}>
                 <Text style={styles.badgeText}>Up next</Text>
               </View>
             ) : null}
           </View>
-          <Text style={type.body} testID={`set-numbers-${index + 1}`}>
+          <Text style={styles.setNumbers} testID={`set-numbers-${index + 1}`}>
             {numbers}
           </Text>
           <Text style={type.small}>{lastLine}</Text>
@@ -265,30 +268,33 @@ function SetRow({
       </Pressable>
       {open ? (
         <View style={styles.editor} testID={`set-editor-${index + 1}`}>
-          <NumberLine
-            what="weight"
-            label={`Weight, ${units}`}
-            value={row.weight}
-            index={index}
-            onStep={(direction) => onChange({ weight: stepWeight(row.weight, units, direction) })}
-            parse={(typed) => parseWeight(typed, units)}
-            onValue={(weight) => onChange({ weight })}
-            onMessage={onMessage}
-            lessLabel="Less weight"
-            moreLabel="More weight"
-          />
-          <NumberLine
-            what="reps"
-            label="Reps"
-            value={row.reps}
-            index={index}
-            onStep={(direction) => onChange({ reps: stepReps(row.reps, direction) })}
-            parse={parseReps}
-            onValue={(reps) => onChange({ reps })}
-            onMessage={onMessage}
-            lessLabel="Less reps"
-            moreLabel="More reps"
-          />
+          {/* Weight and reps side by side, on a phone too (GYM-283). */}
+          <View style={styles.numberPair} testID={`set-number-pair-${index + 1}`}>
+            <NumberLine
+              what="weight"
+              label={`Weight, ${units}`}
+              value={row.weight}
+              index={index}
+              onStep={(direction) => onChange({ weight: stepWeight(row.weight, units, direction) })}
+              parse={(typed) => parseWeight(typed, units)}
+              onValue={(weight) => onChange({ weight })}
+              onMessage={onMessage}
+              lessLabel="Less weight"
+              moreLabel="More weight"
+            />
+            <NumberLine
+              what="reps"
+              label="Reps"
+              value={row.reps}
+              index={index}
+              onStep={(direction) => onChange({ reps: stepReps(row.reps, direction) })}
+              parse={parseReps}
+              onValue={(reps) => onChange({ reps })}
+              onMessage={onMessage}
+              lessLabel="Less reps"
+              moreLabel="More reps"
+            />
+          </View>
           <View style={styles.editorButtons}>
             {!row.done ? <Button label={`${label} done`} variant="primary" testID={`set-done-${index + 1}`} onPress={onDone} style={styles.grow} /> : null}
             <Button label={`Close set ${index + 1}`} variant="secondary" testID={`set-close-${index + 1}`} onPress={onToggle} style={styles.grow} />
@@ -335,23 +341,23 @@ function NumberLine({
     onValue(parsed.value);
   };
   return (
-    <View style={styles.numberLine}>
+    <View style={styles.numberLine} testID={`set-${what}-line-${index + 1}`}>
       <Text style={[type.label, styles.numberLabel]}>{label}</Text>
+      <TextInput
+        accessibilityLabel={`${label}, set ${index + 1}`}
+        testID={`set-${what}-${index + 1}`}
+        value={draft ?? String(value)}
+        onChangeText={setDraft}
+        onFocus={() => setDraft(String(value))}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        inputMode="decimal"
+        keyboardType="decimal-pad"
+        selectTextOnFocus
+        style={styles.numberBox}
+      />
       <View style={styles.numberControls}>
         <StepButton sign="-" label={lessLabel} testID={`set-${what}-less-${index + 1}`} onPress={() => onStep(-1)} />
-        <TextInput
-          accessibilityLabel={`${label}, set ${index + 1}`}
-          testID={`set-${what}-${index + 1}`}
-          value={draft ?? String(value)}
-          onChangeText={setDraft}
-          onFocus={() => setDraft(String(value))}
-          onBlur={commit}
-          onSubmitEditing={commit}
-          inputMode="decimal"
-          keyboardType="decimal-pad"
-          selectTextOnFocus
-          style={styles.numberBox}
-        />
         <StepButton sign="+" label={moreLabel} testID={`set-${what}-more-${index + 1}`} onPress={() => onStep(1)} />
       </View>
     </View>
@@ -368,35 +374,37 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: fonts.bodyBold,
     fontSize: 20,
-    color: colors.text,
+    color: colors.accent,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.accent,
     backgroundColor: colors.background,
   },
-  countWord: { marginLeft: spacing.xs },
+  countWord: { marginLeft: spacing.xs, color: colors.accent },
   rows: { gap: spacing.sm },
   row: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
   rowDone: { borderColor: '#3A3A3A' },
   rowNext: { borderColor: colors.accent },
   rowOpen: { backgroundColor: '#202020' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: touchTarget + 12 },
-  check: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.textMuted, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkMark: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.onAccent },
-  checkNumber: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMuted },
+  checkNumber: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.accent },
+  setLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accent },
+  setNumbers: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   badge: { borderRadius: radius.sm, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
   editor: { gap: spacing.md, padding: spacing.md, paddingTop: 0 },
-  numberLine: { gap: spacing.xs },
-  numberLabel: {},
-  numberControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  numberPair: { flexDirection: 'row', gap: spacing.md },
+  numberLine: { flex: 1, minWidth: 0, gap: spacing.xs },
+  numberLabel: { color: colors.text },
+  numberControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   numberBox: {
-    flex: 1,
+    alignSelf: 'stretch',
     minWidth: 0,
-    maxWidth: 160,
     minHeight: touchTarget + 4,
     textAlign: 'center',
     fontFamily: fonts.bodyBold,
