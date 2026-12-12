@@ -6,7 +6,7 @@
 const B = require('./families/b8-53');
 const { r1, clone, dg, L } = B;
 const meta = B.meta('seated-turn-and-crunch');
-const S = B.src('russian-twist'), C = S.contacts, c0 = S.poses.center, Rk = S.poses.R;
+const S = B.src('russian-twist'), C = S.contacts, c0 = S.poses.center, Rk = S.poses.R1000;
 const pose = ({ hip, knee, ank = -30, rot = 0, crunch = 0 }) => { const p = clone(c0);
   for (const s of ['r', 'l']) { p.ik[`leg_${s}`].weight = 0; p.ch[`hip_${s}`] = { flex: r1(hip), abd: c0.ch.hip_r.abd + 3, rot: c0.ch.hip_r.rot }; p.ch[`knee_${s}`] = { flex: r1(knee) }; p.ch[`ankle_${s}`] = { dorsi: ank }; }
   const k = rot / 19.8;
