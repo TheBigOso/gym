@@ -1,124 +1,40 @@
 $ python3 scripts/check-saved-detail.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 198, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 187, in run
-    await checks_once(pg, size, rep == 0)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 99, in checks_once
-    ok('From your AI coach' in (await pg.inner_text(SD)), f'{size} coach tag missing')
-                                ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 10715, in inner_text
-    await self._impl_obj.inner_text(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 954, in inner_text
-    return await self._main_frame.inner_text(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 618, in inner_text
-    return await self._channel.send("innerText", locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.inner_text: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-4b\"]")
-
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 60,
+ "fails": [
+  "phone back label Back to Muscle groups",
+  "phone list not renamed",
+  "phone Start groups None"
+ ]
+}
 $ python3 scripts/check-saved-detail.py tablet 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 198, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 187, in run
-    await checks_once(pg, size, rep == 0)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 99, in checks_once
-    ok('From your AI coach' in (await pg.inner_text(SD)), f'{size} coach tag missing')
-                                ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 10715, in inner_text
-    await self._impl_obj.inner_text(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 954, in inner_text
-    return await self._main_frame.inner_text(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 618, in inner_text
-    return await self._channel.send("innerText", locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.inner_text: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-4b\"]")
-
+{
+ "size": "tablet",
+ "reps": 1,
+ "checks": 60,
+ "fails": [
+  "tablet back label Back to Muscle groups",
+  "tablet list not renamed",
+  "tablet Start groups None"
+ ]
+}
 $ python3 scripts/check-saved-detail.py desktop 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 198, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 187, in run
-    await checks_once(pg, size, rep == 0)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-detail.py", line 99, in checks_once
-    ok('From your AI coach' in (await pg.inner_text(SD)), f'{size} coach tag missing')
-                                ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 10715, in inner_text
-    await self._impl_obj.inner_text(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py", line 954, in inner_text
-    return await self._main_frame.inner_text(**locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 618, in inner_text
-    return await self._channel.send("innerText", locals_to_params(locals()))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 61, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 528, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.TimeoutError: Page.inner_text: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator("[data-testid=\"screen-4b\"]")
-
+{
+ "size": "desktop",
+ "reps": 1,
+ "checks": 60,
+ "fails": [
+  "desktop back label Back to Muscle groups",
+  "desktop list not renamed",
+  "desktop Start groups None"
+ ]
+}
 $ python3 scripts/check-saved-search.py phone 1
-Traceback (most recent call last):
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-search.py", line 325, in <module>
-    asyncio.run(run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1))
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 195, in run
-    return runner.run(main)
-           ^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-search.py", line 296, in run
-    await saved_checks(pg, size)
-  File "/home/runner/work/gym/gym/gymbro/scripts/check-saved-search.py", line 162, in saved_checks
-    await (await el(pg, S4, 'saved-load-saved-push-day')).focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'focus'
+{
+ "size": "phone",
+ "reps": 1,
+ "checks": 125,
+ "fails": []
+}
