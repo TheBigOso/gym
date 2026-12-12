@@ -68,8 +68,9 @@ async def on(pg, p, wait=2500):
 async def go(pg, p, q_=''):
     await pg.goto(BASE + p + q_, wait_until='networkidle'); await pg.wait_for_timeout(700)
 
-async def pick_rows(pg, n, query='?selected=Chest&step=exercises&noAds=1'):
-    """Picks the first n exercises on Pick exercises and returns their ids, in order."""
+async def pick_rows(pg, n, query='?selected=Chest&step=exercises&noAds=1&plan=free'):
+    """Picks the first n exercises on Pick exercises and returns their ids, in order.
+    plan=free: everyone reads as Pro for now (GYM-278), and these checks are written for the Free plan (#936)."""
     await go(pg, '/pick-exercises', query)
     ids = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-4"] [data-testid^="ex-pick-"]')].map(e=>e.dataset.testid.slice(8))""")
     ids = ids[:n]
