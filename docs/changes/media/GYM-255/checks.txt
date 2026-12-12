@@ -1,41 +1,27 @@
-$ python3 scripts/check-a11y.py phone tablet desktop narrow small --out ../docs/changes/media/GYM-255/a11y-before.txt
-FAIL size | Stats | stats-chart-label "Push-up" | 11 px label (needs 12 px): 'Push-up' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-chart-value "0" | 11 px label (needs 12 px): '0' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-chart-value "5,850" | 11 px label (needs 12 px): '5,850' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-chart-value "550" | 11 px label (needs 12 px): '550' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-left-off-next "Up next: Dumbbell Bench Press, set 2" | 14 px sentence (needs 15 px): 'Up next: Dumbbell Bench Press, set 2' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-score "Today. The same two numbers rank you on " | 14 px sentence (needs 15 px): 'Today. The same two numbers rank you on the Leaderboard.' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-score-ratio "Best lift ÷ body weight" | 12 px sentence (needs 15 px): 'Best lift ÷ body weight' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-show-for "▼" | 11 px label (needs 12 px): '▼' | phone,tablet,desktop,narrow,small
-FAIL size | Stats | stats-workout-name "Chest and Arms, Dec 12" | 14 px sentence (needs 15 px): 'Chest and Arms, Dec 12' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | fav-row-barbell-bench-press "Yesterday: 4 sets of 8 at 70 kg" | 14 px sentence (needs 15 px): 'Yesterday: 4 sets of 8 at 70 kg' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | goal-tag "Your goal: muscle size" | 13 px sentence (needs 15 px): 'Your goal: muscle size' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | last-session-change "+590 kg from last time" | 14 px sentence (needs 15 px): '+590 kg from last time' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | muscle-groups "Tap one muscle group or several. Nothing" | 14 px sentence (needs 15 px): 'Tap one muscle group or several. Nothing opens until you pre' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | not-trained "Days since each muscle group was last tr" | 14 px sentence (needs 15 px): 'Days since each muscle group was last trained.' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-barbell-bench-press "Yesterday: 4 sets of 8 at 70 kg" | 14 px sentence (needs 15 px): 'Yesterday: 4 sets of 8 at 70 kg' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-barbell-deadlift "3 days ago: 3 sets of 5 at 110 kg" | 14 px sentence (needs 15 px): '3 days ago: 3 sets of 5 at 110 kg' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-barbell-full-squat "12 days ago: 4 sets of 6 at 90 kg" | 14 px sentence (needs 15 px): '12 days ago: 4 sets of 6 at 90 kg' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-dumbbell-bench-press "5 days ago: 3 sets of 10 at 26 kg" | 14 px sentence (needs 15 px): '5 days ago: 3 sets of 10 at 26 kg' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-pull-up "9 days ago: 3 sets of 8, bodyweight" | 14 px sentence (needs 15 px): '9 days ago: 3 sets of 8, bodyweight' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | recent-row-push-up "Yesterday: 3 sets of 15, bodyweight" | 14 px sentence (needs 15 px): 'Yesterday: 3 sets of 15, bodyweight' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | today-sub "Pick your muscle groups below to build t" | 14 px sentence (needs 15 px): 'Pick your muscle groups below to build today’s workout.' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | wc-help "Tick one class, several, or all of them." | 14 px sentence (needs 15 px): 'Tick one class, several, or all of them. Clear weight class ' | phone,tablet,desktop,narrow,small
-FAIL size | Weight class | week-summary "3 workouts this week · last: Fri, Chest" | 14 px sentence (needs 15 px): '3 workouts this week · last: Fri, Chest' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | changes-card "The app does not plan your days. You pic" | 14 px sentence (needs 15 px): 'The app does not plan your days. You pick the muscle groups ' | tablet,desktop
-FAIL size | Workout settings | main-coach "AI coach" | 11 px label (needs 12 px): 'AI coach' | phone,tablet,narrow,small
-FAIL size | Workout settings | main-home "Home" | 11 px label (needs 12 px): 'Home' | phone,tablet,narrow,small
-FAIL size | Workout settings | main-leaderboard "Leaderboard" | 11 px label (needs 12 px): 'Leaderboard' | phone,tablet,narrow,small
-FAIL size | Workout settings | main-social "Social" | 11 px label (needs 12 px): 'Social' | phone,tablet,narrow,small
-FAIL size | Workout settings | main-workout "Workout" | 11 px label (needs 12 px): 'Workout' | phone,tablet,narrow,small
-FAIL size | Workout settings | ppl-switch "Adds a small Push, Pull or Legs tag to s" | 14 px sentence (needs 15 px): 'Adds a small Push, Pull or Legs tag to saved workouts and th' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | settings-save-note "Saved when you tap Save or leave this sc" | 14 px sentence (needs 15 px): 'Saved when you tap Save or leave this screen.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-line-drop "Drop sets, 3 sets of 10 with the last se" | 14 px sentence (needs 15 px): 'Drop sets, 3 sets of 10 with the last set the drop set.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-line-pyramid "Pyramid 10-8-6-4-2, 5 sets of 10, 8, 6, " | 14 px sentence (needs 15 px): 'Pyramid 10-8-6-4-2, 5 sets of 10, 8, 6, 4, 2.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-line-reverse-pyramid "Reverse pyramid, 5 sets of 2, 4, 6, 8, 1" | 14 px sentence (needs 15 px): 'Reverse pyramid, 5 sets of 2, 4, 6, 8, 10.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-line-straight "Straight sets, 4 sets of 10." | 14 px sentence (needs 15 px): 'Straight sets, 4 sets of 10.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-line-super "Supersets, 3 sets of 10 with exercises p" | 14 px sentence (needs 15 px): 'Supersets, 3 sets of 10 with exercises paired two by two.' | phone,tablet,desktop,narrow,small
-FAIL size | Workout settings | style-note "Your style sets your standard sets and r" | 14 px sentence (needs 15 px): 'Your style sets your standard sets and reps. You can still c' | phone,tablet,desktop,narrow,small
-== load: 1
-FAIL load | Ad | /ad | opened / instead | phone,tablet,desktop,narrow,small
-{"checks": 53405, "screens": 21, "sizes": ["phone", "tablet", "desktop", "narrow", "small"], "text_over_pictures_skipped": 55, "contrast": 18, "icon": 5, "tap": 0, "name": 0, "role": 0, "size": 362, "scroll": 0, "bar": 0, "load": 1, "failed": 386}
+$ python3 scripts/check-a11y.py units 10
+{"checks": 12, "runs": 10, "unit_tests_passed": 80, "font_sizes_under_floor": 0, "failed": 0}
+$ python3 scripts/check-a11y.py phone tablet desktop narrow small --out ../docs/changes/media/GYM-255/a11y-after.txt
+{"checks": 41867, "screens": 21, "sizes": ["phone", "tablet", "desktop", "narrow", "small"], "texts_seen": 9829, "icons_seen": 2589, "controls_seen": 6430, "text_over_pictures_skipped": 4, "contrast": 5, "icon": 0, "tap": 0, "name": 0, "role": 0, "size": 0, "scroll": 0, "bar": 15, "load": 0, "failed": 20}
+== contrast: 5
+FAIL contrast | History | history-day-# "11" | 2.61:1, needs 4.5:1 (#ffffff on #ff7a1a, 17 px) | phone,tablet,desktop,narrow,small
+FAIL contrast | History | history-day-# "3" | 2.61:1, needs 4.5:1 (#ffffff on #ff7a1a, 17 px) | phone,tablet,desktop,narrow,small
+FAIL contrast | History | history-day-# "7" | 2.61:1, needs 4.5:1 (#ffffff on #ff7a1a, 17 px) | phone,tablet,desktop,narrow,small
+FAIL contrast | History | history-day-# "9" | 2.61:1, needs 4.5:1 (#ffffff on #ff7a1a, 17 px) | phone,tablet,desktop,narrow,small
+FAIL contrast | History | history-mode-month "Month" | 2.61:1, needs 4.5:1 (#ffffff on #ff7a1a, 15 px) | phone,tablet,desktop,narrow,small
+== bar: 15
+FAIL bar | AI coach | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Edit saved workout | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Exercise page | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Go Pro | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | History | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Home | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Leaderboard | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Pick exercises | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Pick muscle groups | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Profile | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Progress photos | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Saved workout | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Social | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Stats | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+FAIL bar | Workout settings | main-leaderboard | bottom bar label 'Leaderboard' is cut off or wraps (64 px wide) | small
+{"checks": 41867, "screens": 21, "sizes": ["phone", "tablet", "desktop", "narrow", "small"], "texts_seen": 9829, "icons_seen": 2589, "controls_seen": 6430, "text_over_pictures_skipped": 4, "contrast": 5, "icon": 0, "tap": 0, "name": 0, "role": 0, "size": 0, "scroll": 0, "bar": 15, "load": 0, "failed": 20}
