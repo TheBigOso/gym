@@ -35,6 +35,8 @@ import { noteSetChecked } from './records';
 import { SetsCard } from './sets-card';
 import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
+import { TodayPlan } from './today-plan';
+import { todayPlanLine } from './today-plan-line';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
 
@@ -289,6 +291,11 @@ export function WorkoutScreen() {
     </Section>
   ) : null;
 
+  // Today's groups and Back to muscle groups at the top of the page in a workout (Ryan, 2026-12-11, GYM-281 #971).
+  const todayPlan = !viewing && picks.length > 0 ? (
+    <TodayPlan line={todayPlanLine(session.selectedGroups, picks.map((id) => exerciseById(id)?.group))} onBack={() => toPick('groups')} />
+  ) : null;
+
   const modelBox = (
     <ModelBox
       slug={current}
@@ -428,6 +435,7 @@ export function WorkoutScreen() {
     <View style={styles.root} testID={`screen-${screens.workout.number}`}>
       <ScrollView ref={scroll} contentContainerStyle={[styles.body, wide && styles.bodyWide, inProgress && styles.bodyWithFinish]}>
         <View ref={content} style={styles.stack}>
+          {todayPlan}
           {strip}
           {heading}
           <Note text={message} testID="workout-message" onPress={() => setMessage('')} />

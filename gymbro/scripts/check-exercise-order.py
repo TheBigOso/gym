@@ -1,4 +1,5 @@
-"""Checks the Exercise page opened from a workout (GYM-283, #973) in a real browser, `times` times at each size.
+"""Checks the Exercise page opened from a workout (GYM-283, #973; GYM-281, #971) in a real browser, `times` times at
+each size. GYM-281: "Today: Chest and Back" and Back to muscle groups sit at the very top.
 
 Order, top to bottom (Ryan, 2026-12-11): sets and reps, Picked for today, the 3D model, How to, Why it works,
 Your stats. On a tablet or computer the page has two columns that read left then right. The page opens with
@@ -82,6 +83,27 @@ async def one(pg, size, run):
         ok(inside, f'{tag}: a weight or reps control is cut off {pair["parts"]} row {pair["row"]}')
     # The page must not scroll sideways.
     ok(await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), f'{tag}: page scrolls sideways')
+    await today_plan(pg, tag)
+
+async def today_plan(pg, tag):
+    """GYM-281 (#971): "Today: Chest and Back" at the very top, Back to muscle groups right under it, which opens the
+    muscle group step with today's exercises kept."""
+    await pg.goto(BASE + PATH, wait_until='networkidle'); await pg.wait_for_timeout(700)
+    info = await pg.evaluate("""() => {
+      const root = document.querySelector('[data-testid="screen-5"]');
+      const r = (t) => { const e = [...root.querySelectorAll(`[data-testid="${t}"]`)].find(x => x.offsetParent !== null); return e ? {top: e.getBoundingClientRect().top + window.scrollY, text: e.innerText} : null; };
+      return { plan: r('today-plan'), line: r('today-plan-line'), back: r('today-plan-back'), sets: r('sets-card'), strip: r('workout-strip') };
+    }""")
+    ok(info['plan'] and info['line'] and info['back'], f'{tag}: today plan or its button missing')
+    if not (info['plan'] and info['line'] and info['back']): return
+    text = info['line']['text'].strip()
+    ok(text.startswith('Today: ') and 'Chest' in text and 'Back' in text, f'{tag}: today line reads {text!r}')
+    ok(info['line']['top'] < info['back']['top'] < info['sets']['top'], f'{tag}: today line, button and sets not in that order')
+    await pg.click(f'{ROOT} [data-testid="today-plan-back"]'); await pg.wait_for_timeout(900)
+    on = await pg.evaluate("""() => { const e = document.querySelector('[data-testid="step-groups"]'); return e ? e.getAttribute('aria-selected') : null; }""")
+    ok(on == 'true', f'{tag}: Back to muscle groups did not open the muscle group step ({on})')
+    kept = await pg.evaluate("""() => { const e = document.querySelector('[data-testid="picked-count"]'); return e ? e.innerText : ''; }""")
+    ok('4' in kept or kept == '', f'{tag}: today\'s exercises not kept ({kept!r})')
 
 async def main():
     times = int(sys.argv[1]) if len(sys.argv) > 1 else 10
