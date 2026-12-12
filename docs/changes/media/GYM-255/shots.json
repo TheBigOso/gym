@@ -71,6 +71,18 @@
           "wait": 1500
         }
       ]
+    },
+    {
+      "name": "history",
+      "path": "/history",
+      "steps": [
+        {
+          "waitFor": "history-calendar"
+        },
+        {
+          "wait": 900
+        }
+      ]
     }
   ],
   "checks": [

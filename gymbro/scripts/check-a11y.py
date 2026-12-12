@@ -12,6 +12,9 @@
        python3 scripts/check-a11y.py phone tablet desktop [narrow] [small] [--out report.txt]
    Opens each screen in SCREENS at each size and reports, for every element it can see:
      - contrast: text against the colour behind it (4.5:1, or 3:1 for large text: 24 px, or 18.66 px bold)
+     - notbold:  white lettering on Ryan's bright orange #FF7A1A that is not bold. White on that orange is
+                 about 2.6:1, under AA, but it is Ryan's decision (CLAUDE.md, Look), so bold white-on-orange
+                 text is listed separately as "decided: Ryan's bright orange" and not counted as failed.
      - icon:     a tinted icon against the colour behind it (3:1)
      - tap:      a button, link, field or other tappable control under 44 x 44 px
      - name:     a tappable control with no accessible name (an icon-only button with no label)
@@ -209,8 +212,10 @@ AUDIT = r"""
     if (bg && fg && !disabled(el)) cr = ratio(mix(fg, fg.a * opacityOf(el), bg), bg);
     if (!bg) res.skipped++;
     const large = px >= 24 || (bold && px >= 18.66);
-    res.text.push({ who: who(el), text: own.slice(0, 60), px, sentence, cr, need: large ? 3 : 4.5,
-      fg: fg ? hex(fg) : '', bg: bg ? hex(bg) : 'picture' });
+    // Bold enough for lettering on Ryan's orange: a 700 weight or heavier (SemiBold does not count).
+    const strong = weight >= 700 || /_[7-9]00|(?<!Semi)Bold|Black/i.test(s.fontFamily);
+    res.text.push({ who: who(el), text: own.slice(0, 60), px, sentence, cr, need: large ? 3 : 4.5, strong,
+      fg: fg ? hex(fg) : '', bg: bg ? hex(bg) : 'picture', fgAlpha: fg ? fg.a * opacityOf(el) : 1 });
   }
 
   // icons: expo-image tints an icon with an SVG flood filter; its colour is the filter's flood-color
@@ -281,9 +286,21 @@ AUDIT = r"""
 """
 
 
+# Ryan's decision (CLAUDE.md, Look): white lettering on the bright orange #FF7A1A, chosen over a deeper,
+# higher-contrast orange, with the lettering kept bold. It measures about 2.6:1, under WCAG AA, so the check
+# lists it on its own as "decided: Ryan's bright orange" and does not count it as failed; it fails only
+# when that lettering is not bold.
+DECIDED_FG, DECIDED_BG = '#ffffff', '#ff7a1a'
+
+
+def decided_white_on_orange(t):
+    return t['fg'] == DECIDED_FG and t['bg'] == DECIDED_BG and t.get('fgAlpha', 1) >= 0.99
+
+
 async def audit(sizes, out_file):
     from playwright.async_api import async_playwright
     issues = {}   # (kind, screen, who) -> {detail, sizes}
+    decided = {}  # (screen, who) -> {detail, sizes}: white on #FF7A1A, Ryan's decided exception
     checks = 0
     skipped = 0
     seen = {'text': 0, 'icons': 0, 'controls': 0}
@@ -324,7 +341,19 @@ async def audit(sizes, out_file):
                     if t['px'] < floor - 0.01:
                         add('size', screen, t['who'], f"{t['px']:g} px {'sentence' if t['sentence'] else 'label'} (needs {floor} px): {t['text']!r}", size)
                     if t['cr'] is not None and t['cr'] < t['need'] - 0.005:
-                        add('contrast', screen, t['who'], f"{t['cr']:.2f}:1, needs {t['need']}:1 ({t['fg']} on {t['bg']}, {t['px']:g} px)", size)
+                        detail = f"{t['cr']:.2f}:1, needs {t['need']}:1 ({t['fg']} on {t['bg']}, {t['px']:g} px)"
+                        if decided_white_on_orange(t):
+                            # Ryan's decision (CLAUDE.md, Look): white lettering on the bright orange, kept bold.
+                            # Listed on its own, not counted as failed, as long as it is bold.
+                            checks += 1
+                            if t['strong']:
+                                decided.setdefault((screen, t['who']), {'detail': detail, 'sizes': []})
+                                if size not in decided[(screen, t['who'])]['sizes']:
+                                    decided[(screen, t['who'])]['sizes'].append(size)
+                            else:
+                                add('notbold', screen, t['who'], f"white on Ryan's orange is not bold: {detail}", size)
+                        else:
+                            add('contrast', screen, t['who'], detail, size)
                 for i in r['icons']:
                     checks += 1
                     if i['cr'] < 3 - 0.005:
@@ -350,7 +379,7 @@ async def audit(sizes, out_file):
             await ctx.close()
         await browser.close()
 
-    kinds = ['contrast', 'icon', 'tap', 'name', 'role', 'size', 'scroll', 'bar', 'load']
+    kinds = ['contrast', 'notbold', 'icon', 'tap', 'name', 'role', 'size', 'scroll', 'bar', 'load']
     counts = {k: sum(1 for key in issues if key[0] == k) for k in kinds}
     lines = []
     for k in kinds:
@@ -360,9 +389,13 @@ async def audit(sizes, out_file):
         lines.append(f'== {k}: {len(rows)}')
         for (kind, screen, who_), v in rows:
             lines.append(f"FAIL {kind} | {screen} | {who_} | {v['detail']} | {','.join(v['sizes'])}")
+    if decided:
+        lines.append(f"== decided: Ryan's bright orange (white bold lettering on #FF7A1A, not counted as failed): {len(decided)}")
+        for (screen, who_), v in sorted(decided.items()):
+            lines.append(f"DECIDED white-on-orange | {screen} | {who_} | {v['detail']}, bold | {','.join(v['sizes'])}")
     summary = {'checks': checks, 'screens': len(seen_screens), 'sizes': sizes, 'texts_seen': seen['text'],
                'icons_seen': seen['icons'], 'controls_seen': seen['controls'], 'text_over_pictures_skipped': skipped,
-               **counts, 'failed': sum(counts.values())}
+               **counts, 'decided_white_on_orange': len(decided), 'failed': sum(counts.values())}
     report = '\n'.join(lines + [json.dumps(summary)])
     if out_file:
         os.makedirs(os.path.dirname(os.path.abspath(out_file)), exist_ok=True)

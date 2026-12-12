@@ -41,16 +41,15 @@ test('every theme colour pair meets WCAG AA', () => {
   assert.deepEqual(contrastProblems(), []);
 });
 
-test("Ryan's bright orange stays #FF7A1A and lettering on it is black and bold", () => {
+test("Ryan's bright orange and white stay as he chose them, and lettering on orange is bold", () => {
   assert.equal(colors.accent, '#FF7A1A');
-  assert.equal(colors.onAccent, '#000000');
-  const black = contrast(colors.onAccent, colors.accent);
-  assert.ok(black >= 7.5, `black on orange is ${black.toFixed(2)}:1`);
-  // White lettering on this orange fails AA, which is why lettering on orange is black.
+  assert.equal(colors.text, '#FFFFFF');
+  // White on this orange is under AA (about 2.6:1). Ryan chose it over a deeper orange (CLAUDE.md, Look),
+  // so scripts/check-a11y.py lists it as a decided exception, and lettering on orange is kept bold.
   const white = contrast(colors.text, colors.accent);
-  assert.ok(white < minimumContrast.body, `white on orange is ${white.toFixed(2)}:1`);
-  assert.equal(type.tag.color, colors.onAccent);
+  assert.ok(white > 2.5 && white < minimumContrast.body, `white on orange is ${white.toFixed(2)}:1`);
   assert.equal(type.tag.fontFamily, fonts.bodyBold);
+  assert.equal(type.tag.color, colors.onAccent);
 });
 
 test('orange text on black passes as body text', () => {

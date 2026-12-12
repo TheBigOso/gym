@@ -71,8 +71,10 @@ export const type = {
   small: { fontSize: 15, fontFamily: fonts.body, color: colors.textMuted },
   label: { fontSize: 13, fontFamily: fonts.bodySemiBold, color: colors.textMuted },
   /**
-   * Lettering on an orange badge or tag: black and bold. Black on #FF7A1A is about 8:1; white on it is
-   * about 2.6:1, which fails WCAG AA, so lettering on orange is the one place that is not white.
+   * Lettering on an orange badge or tag: always bold (Ryan, CLAUDE.md "Look": lettering on the bright orange
+   * stays bold). Its colour is onAccent, unchanged by GYM-255. White on #FF7A1A measures about 2.6:1, under
+   * WCAG AA; Ryan chose the bright orange anyway, so scripts/check-a11y.py lists bold white-on-orange text as
+   * a decided exception rather than a failure.
    */
   tag: { fontSize: 13, fontFamily: fonts.bodyBold, color: colors.onAccent },
 } as const;
