@@ -370,7 +370,7 @@ export function WorkoutScreen() {
       </Videos>
     </View>
   );
-  const suggestion = <SuggestionBox key={current} at={model.at} />;
+  const suggestion = <SuggestionBox key={current} id={current} name={name} at={model.at} />;
   const comments = (
     <View ref={commentsRef}>
       <Comments key={current} id={current} profileName={session.profileName} />

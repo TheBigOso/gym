@@ -9,6 +9,7 @@ import { Text } from 'react-native';
 
 import { type } from '@/constants/theme';
 import { setSession, useSession } from '@/state/session';
+import { setAppTeamAdmin, useAppTeamAdmin } from '@/workout/app-team';
 
 import { Section, SwitchRow } from './parts';
 import { setOwnerView, useDeveloperPanel } from './store';
@@ -16,6 +17,7 @@ import { setOwnerView, useDeveloperPanel } from './store';
 export function StandInSwitches() {
   const session = useSession();
   const { ownerView } = useDeveloperPanel();
+  const appTeamAdmin = useAppTeamAdmin();
   return (
     <Section title="Stand-in switches" testID="dev-switches">
       <Text style={type.small}>
@@ -55,6 +57,13 @@ export function StandInSwitches() {
         on={ownerView}
         onChange={setOwnerView}
         testID="dev-switch-owner"
+      />
+      <SwitchRow
+        label="Admin: reply as the app team"
+        detail="Comments show Reply as app team, with the orange App team badge"
+        on={appTeamAdmin}
+        onChange={setAppTeamAdmin}
+        testID="dev-switch-app-team"
       />
     </Section>
   );

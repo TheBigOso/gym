@@ -32,6 +32,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { afterRefusedSignIn, messageAfterTyping, standInWrongLogin, type Refusal } from '@/auth/wrong-login';
 import {
   assignNumber,
   emailProblem,
@@ -39,6 +40,7 @@ import {
   passwordRuleProblem,
   profileNameProblem,
 } from '@/auth/rules';
+import { linkSecondsLeft, linkWaitLabel, linkWaits, noteLinkSent } from '@/auth/link-wait';
 import { Button, TextLink } from '@/components/button';
 import { CheckBox } from '@/components/check-box';
 import { TextField, type TextFieldHandle } from '@/components/text-field';
@@ -370,7 +372,7 @@ function useRunner(say: (text: string, problem?: boolean) => void) {
   const run = (
     work: () => Promise<import('@/auth/server').Outcome>,
     done?: () => void,
-    refused?: (answer: { message: string; code?: string }) => void,
+    refused?: (answer: { message: string; code?: string; retryAfter?: number }) => void,
   ) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -430,6 +432,19 @@ function SignInForm({
   const say = (text: string, problem = true) => setMessage({ text, problem });
   const { run } = useRunner(say);
 
+  // GYM-107: after a sign-in link, the button waits 20 seconds before it sends another to that email.
+  const [now, setNow] = useState(() => Date.now());
+  const linkWait = linkSecondsLeft(linkWaits, email, now);
+  useEffect(() => {
+    if (linkWait <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), 250);
+    return () => clearTimeout(timer);
+  }, [linkWait, now]);
+  const startLinkWait = (address: string, seconds?: number) => {
+    noteLinkSent(linkWaits, address, Date.now(), seconds);
+    setNow(Date.now());
+  };
+
   const focusBox = (ref: { current: TextFieldHandle | null }) => ref.current?.focus();
 
   /** Where a person goes after any successful sign in (GYM-97). */
@@ -453,14 +468,32 @@ function SignInForm({
     return true;
   };
 
+  // GYM-108: a wrong email or a wrong password shows one message; the email stays and the password box is cleared.
+  const refusedSignIn = (answer: Refusal) => {
+    const next = afterRefusedSignIn({ email, password }, answer);
+    say(next.message);
+    if (next.password !== password) {
+      setPassword(next.password);
+      focusBox(passwordRef);
+    }
+  };
+  // Typing again in either box clears that one message (GYM-108).
+  const typed = () => setMessage((m) => messageAfterTyping(m));
+
   const signIn = () => {
     if (!checkEmailAndPassword()) return;
     if (auth) {
       // The screen sends the person on once the server says they are through (see SignInScreen).
-      run(() => auth.signIn(email, password), () => setMessage(null));
+      run(() => auth.signIn(email, password), () => setMessage(null), refusedSignIn);
       return;
     }
     afterSignIn(); // Stand-in: the real check against the server comes with GYM-97.1.
+  };
+
+  // Test builds only: what a refused sign in looks like, without a server (GYM-108).
+  const testWrongPassword = () => {
+    if (!checkEmailAndPassword()) return;
+    refusedSignIn(standInWrongLogin);
   };
 
   const emailLink = () => {
@@ -470,10 +503,24 @@ function SignInForm({
       focusBox(emailRef);
       return;
     }
+    // During the wait nothing is sent and the "link sent" message stays (GYM-107).
+    if (linkSecondsLeft(linkWaits, email, Date.now()) > 0) return;
+    const address = email;
     if (auth) {
-      run(() => auth.sendSignInLink(email), () => say(messages.signInLinkSent, false));
+      run(
+        () => auth.sendSignInLink(address),
+        () => {
+          startLinkWait(address);
+          say(messages.signInLinkSent, false);
+        },
+        // The server's own wait (a second device, or a reloaded page): wait the seconds it gives.
+        (answer) => {
+          if (answer.retryAfter) startLinkWait(address, answer.retryAfter);
+        },
+      );
       return;
     }
+    startLinkWait(address);
     say(messages.signInLinkSent + messages.standInNote, false);
   };
 
@@ -514,7 +561,10 @@ function SignInForm({
         label="Email"
         testID="email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          typed();
+        }}
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -533,7 +583,10 @@ function SignInForm({
         label="Password"
         testID="password"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(text) => {
+          setPassword(text);
+          typed();
+        }}
         placeholder="Your password"
         secureTextEntry
         autoCapitalize="none"
@@ -554,10 +607,19 @@ function SignInForm({
       <View style={styles.linkRow}>
         {/* Opens its own step with the email carried over (GYM-227). */}
         <TextLink label="Create account" testID="create-account" onPress={onCreateAccount} />
-        <TextLink label="Email me a sign-in link" testID="email-link" onPress={emailLink} />
+        <TextLink
+          label={linkWait > 0 ? linkWaitLabel(linkWait) : 'Email me a sign-in link'}
+          testID="email-link"
+          disabled={linkWait > 0}
+          onPress={emailLink}
+        />
       </View>
       {TestBox && !auth ? (
-        <TestBox onNewSession={() => testSignIn(false)} onCurrentSession={() => testSignIn(true)} />
+        <TestBox
+          onNewSession={() => testSignIn(false)}
+          onCurrentSession={() => testSignIn(true)}
+          onWrongPassword={testWrongPassword}
+        />
       ) : null}
       {quickLogin && auth ? (
         <Button
