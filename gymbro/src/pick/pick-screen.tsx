@@ -18,6 +18,7 @@ import { getSession, setSession, useSession } from '@/state/session';
 import { ExerciseBar, ExerciseStep } from './exercise-step';
 import { GiveMeWorkoutCard } from './give-me-workout-card';
 import { useSaved } from './saved/saved-store';
+import { WorkoutIdeas } from './ideas/workout-ideas-list';
 import { SavedWorkouts } from './saved/saved-workouts';
 import { StepSwitch } from './step-switch';
 import { YourWorkoutBar, YourWorkoutStep } from './your-workout/your-workout-step';
@@ -55,6 +56,7 @@ export function PickScreen() {
               {size === 'phone' ? <SearchBox /> : null}
               <GiveMeWorkoutCard />
               <SavedWorkouts />
+              <WorkoutIdeas />
               <MuscleGroups maxColumns={wide ? 3 : 2} />
               {message ? (
                 <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message} testID="pick-message">
