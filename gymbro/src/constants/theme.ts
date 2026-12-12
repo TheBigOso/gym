@@ -20,6 +20,8 @@ export const colors = {
   accentLine: 'rgba(255,122,26,0.55)',
   onAccent: '#000000',
   scrim: 'rgba(0,0,0,0.6)',
+  /** A bar that floats over the content, such as Home's Next bar: the surface, nearly solid. */
+  surfaceFloating: 'rgba(18,18,18,0.96)',
 } as const;
 
 export const spacing = {
@@ -53,6 +55,8 @@ export const fonts = {
 } as const;
 
 export const type = {
+  /** The one biggest line on a screen, such as the heading of Home's main action (GYM-254). */
+  hero: { fontSize: 32, fontFamily: fonts.displayBold, color: colors.text },
   title: { fontSize: 26, fontFamily: fonts.displayBold, color: colors.text },
   heading: { fontSize: 21, fontFamily: fonts.displaySemiBold, color: colors.text },
   body: { fontSize: 16, fontFamily: fonts.body, color: colors.text },

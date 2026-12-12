@@ -1,6 +1,7 @@
 /**
- * Favorites and Recent workouts on Home (GYM-86, GYM-14, GYM-87, GYM-143, GYM-05).
+ * Favorites, Recent workouts and Saved workouts on Home (GYM-86, GYM-14, GYM-87, GYM-143, GYM-05, GYM-254).
  * A row opens that exercise on the Workout screen. The star on a row stars or unstars it and never opens it.
+ * A saved workout row opens the Saved workouts list on Pick exercises, where loading it asks first (GYM-125).
  */
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +13,10 @@ import { exerciseById } from '@/pick/library';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
+
+import { savedTitle, useSaved } from '@/pick/saved/saved-store';
+
+import { savedLine, savedOnHomeRows } from './home-layout';
 
 import { favoriteLine, setsText, standInNames, whenDone } from './history';
 
@@ -168,6 +173,63 @@ export function RecentWorkouts() {
   );
 }
 
+export function SavedOnHome() {
+  const session = useSession();
+  const store = useSaved();
+  const goTo = useGoTo();
+  const rows = savedOnHomeRows(store);
+  // The Saved workouts list sits at the top of the muscle groups step of Pick exercises, like the menu line.
+  const openList = () => {
+    if (session.pickStep !== 'groups') setSession({ pickStep: 'groups' });
+    goTo(screens.pickExercises.path);
+  };
+  return (
+    <View style={styles.section} testID="home-saved">
+      <View style={styles.headRow}>
+        <Text accessibilityRole="header" style={type.title}>
+          Saved workouts
+        </Text>
+        {rows.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="See all saved workouts"
+            testID="home-saved-all"
+            onPress={openList}
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <Text style={styles.linkText}>See all</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {rows.length === 0 ? (
+        <Text style={type.small} testID="home-saved-empty">
+          Finish a workout and tap Save as a workout to keep it here.
+        </Text>
+      ) : (
+        rows.map((workout) => {
+          const title = savedTitle(workout);
+          const line = savedLine(workout);
+          return (
+            <Pressable
+              key={workout.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${title}. ${line}. Opens Saved workouts`}
+              testID={`home-saved-${workout.id}`}
+              onPress={openList}
+              style={({ pressed }) => [styles.savedRow, pressed && styles.pressed]}>
+              <Text style={styles.rowName} numberOfLines={2}>
+                {title}
+              </Text>
+              <Text style={type.small} numberOfLines={2}>
+                {line}
+              </Text>
+            </Pressable>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -181,8 +243,19 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  rowMain: { flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', gap: 2, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  rowMain: { flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
   rowName: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
+  savedRow: {
+    minHeight: 64,
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
   rowInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   star: { width: touchTarget + 8, height: touchTarget + 8, alignItems: 'center', justifyContent: 'center' },

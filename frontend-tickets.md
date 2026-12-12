@@ -7290,6 +7290,38 @@ Ideas for later; explore before committing.
 
 ---
 
+## GYM-254 Home hierarchy: one main action, then the tiles, then your workouts, then a small stats glance
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 3 Home
+**Build**
+- Asked for by Ryan on 2026-12-09 (flow and design batch, "the app flow should be number one and app design should be number one"): Home reads top to bottom in order of importance: one obvious main action (Start workout, or Resume and Stop workout when one is in progress, per GYM-92), then the muscle group tiles with their pictures (GYM-236), then recent and saved workouts, then a small stats glance. Clear type sizes, spacing on a 4 point grid, orange only on things you can tap, black and white elsewhere. A brand new person (no history) gets a helpful message instead of empty boxes. Tablet and desktop use the width. Every existing Home behavior and link keeps working.
+- Order on every size: search box (phone; in the top bar on tablet and computer), the Today card, the muscle group tiles with the banner ad straight after them (GYM-42), Recent workouts, Saved workouts, Favorites, then Last session and the Pro ends card.
+- The Today card heading is the biggest line on Home (a new `type.hero` token, 32). Section headings stay at `type.title`; Last session is a step smaller (`type.heading`) because it is the glance.
+- Orange only on tappable things: the goal tag becomes white on black (Change stays orange), the card frame, the Today message, the Next bar count and the Next bar frame become white and grey. The Last session Go Pro becomes a plain (secondary) button so Home has one orange main button at the top.
+- Saved workouts on Home (new): up to three rows (the AI coach workout first), each with its exercise count and groups, and See all. A row or See all opens the Saved workouts list on Pick exercises, where loading asks first (GYM-125). With nothing saved, one line says how to save one.
+- Brand new person (no history): one "Your first workout" card with the three steps in order replaces Recent workouts, Favorites and Last session. Favorites and Saved workouts still show if the person has starred or saved something.
+- Wider screens: from 640 wide the Today card puts its buttons beside its words, the tiles take up to five per row and the lists sit in two columns. From 1100 wide (computer) Recent workouts sits beside the tiles and Saved workouts, Favorites and Last session share one row under them.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- `gymbro/scripts/check-home.py` (updated): order of the sections, Recent workouts beside the tiles on a computer, the first workout card, Saved workouts on Home and its links, no orange on the goal tag or the Next bar count, five tiles a row on tablet and computer.
+**Function review** (each is checked before release, per GYM-80)
+- With nothing picked, picks, a workout in progress and an unfinished workout, the one main action is the first thing under the search box.
+- Every Home link still goes where it went before.
+- A brand new person sees the first workout card and no empty boxes.
+**Acceptance**
+- [ ] Home reads: main action, tiles, recent and saved workouts, stats glance. Right?
+- [ ] Orange shows only on things that can be tapped.
+- [ ] A brand new person sees a helpful card, not empty boxes.
+- [ ] Tablet and computer use the width (more tile columns, lists beside the tiles on a computer).
+- [ ] It holds on phone, tablet and web.
+- [ ] Nothing in this ticket ships to production until GYM-254.1 has passed.
+**Skill tasks**
+- [x] GYM-254.0 skill:expo-app: Built on branch flow-home (change note `docs/changes/GYM-254-home.md`).
+- [ ] GYM-254.1 skill:qa: Follow-up validation, run separately with fresh context, against the testing list above.
+- [ ] GYM-254.2 Function review: go through each function review line and record the result.
+
+---
+
 ## GYM-251 Coach and Stats open as a sheet over your workout
 **Layer:** 2 (Train and track)
 **Skills:** `skill:expo-app`, `skill:design`, `skill:qa`
@@ -7320,6 +7352,9 @@ Ideas for later; explore before committing.
 **Skill tasks**
 - [ ] GYM-251.1 skill:qa: Follow-up validation against the testing list above (scripts/check-flow-sheets.py covers the browser part).
 - [ ] GYM-251.2 Function review: go through each function review line and record the result.
+
+---
+
 ## GYM-248 Back goes where you came from, everywhere
 **Layer:** 2 (Train and track)
 **Skills:** `skill:expo-app`, `skill:qa`

@@ -1,44 +1,154 @@
 /**
- * Screen 3, Home (GYM-05). Slices 1 to 3B: the search box (in the top bar on tablet and computer), the goal tag,
- * the Today card (with the Unfinished workout card), the nine muscle group tiles, the banner ad,
- * Favorites, Recent workouts, Last session and the Pro ends card.
- * GYM-280 (Ryan, 2026-12-11): the order is the week calendar (with the last two days), the muscle groups, then the
- * picked day's workout ("Friday, December 11 · Shoulders, Chest"), then favorites and recents.
+ * Screen 3, Home (GYM-05, GYM-280, GYM-254).
+ * GYM-280 (Ryan, 2026-12-11) sets the order: the week calendar (with the last two days under it), the muscle groups,
+ * then the picked day's workout ("Friday, December 11 · Shoulders, Chest"), then the Today card, favorites and
+ * recents. The search box sits above everything on a phone (in the top bar on tablet and computer).
+ *
+ * GYM-254 works inside that order: the Today card carries the one main action (Start workout, or Resume and Stop
+ * workout, GYM-92), sections are spaced by one bigger step so each reads as its own block, the banner ad comes after
+ * the Today card, then Not trained lately (GYM-906), Favorites, Recent workouts and Saved workouts, then the small
+ * Last session glance and the Pro ends card. A brand new person (no history) gets the first workout card in place of
+ * the empty Recent list.
+ *
+ * Wider screens use the width (GYM-254): from 640 wide the Today card puts its buttons beside its words, the tiles
+ * take more columns and the lists sit in two columns; from 1100 wide the Today card sits beside the calendar, tiles
+ * and day, and Favorites, Recent workouts and the rest share one row under them.
  */
 
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/constants/theme';
 import { MuscleGroups } from '@/home/muscle-groups';
 import { BannerAd } from '@/home/banner-ad';
-import { Favorites, RecentWorkouts } from '@/home/exercise-lists';
+import { Favorites, RecentWorkouts, SavedOnHome } from '@/home/exercise-lists';
 import { LastSession } from '@/home/last-session';
 import { NextBar } from '@/home/next-bar';
 import { NotTrainedCard } from '@/home/not-trained-card';
 import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
+import { WelcomeCard } from '@/home/welcome-card';
 import { PickedDay, useWeek, WeekStrip } from '@/home/week-strip';
+import { hasSavedWorkouts, homeLayout, homeSections } from '@/home/home-layout';
+import { useSaved } from '@/pick/saved/saved-store';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { setSession, useSession } from '@/state/session';
 import { screens } from '@/shell/routes';
 
-/** Side by side (tiles left, Today card right) only when the screen is wide enough for both. */
-const sideBySideFrom = 760;
+/** Room under the content for the Next bar that floats over the bottom of Home. */
+const nextBarRoom = 192;
+/** The right column beside the calendar and tiles on a computer. */
+const sideWidth = 400;
 
 export default function Screen() {
   const size = useScreenSize();
   const session = useSession();
+  const saved = useSaved();
   // Leaving Home empties the search box, so coming back shows the normal Home.
   useFocusEffect(
     useCallback(() => () => setSession({ searchText: '' }), [])
   );
-  const wide = size !== 'phone';
   const [width, setWidth] = useState(0);
-  const sideBySide = wide && width >= sideBySideFrom;
+  const wide = size !== 'phone';
+  const { twoColumns, besideTiles, tileColumns } = homeLayout(size, width);
   const week = useWeek();
+
+  // A brand new person: no history, so no recent workouts, no last session and (usually) nothing starred or saved.
+  const { isNew, showFavorites, showSaved } = homeSections(
+    session.history.length,
+    session.starredExercises.length,
+    hasSavedWorkouts(saved)
+  );
+
+  // Ryan's order (GYM-280): calendar with the last two days, muscle groups, then the picked day's workout.
+  const top = (
+    <>
+      <WeekStrip week={week} />
+      <MuscleGroups maxColumns={tileColumns} />
+      <PickedDay week={week} />
+    </>
+  );
+  const recent = isNew ? <WelcomeCard /> : <RecentWorkouts />;
+  const saves = showSaved ? <SavedOnHome /> : null;
+  const favorites = showFavorites ? <Favorites /> : null;
+  const glance = (
+    <>
+      <LastSession />
+      <ProEndsCard />
+    </>
+  );
+
+  let body: ReactNode;
+  if (besideTiles) {
+    body = (
+      <>
+        <View style={styles.row}>
+          <View style={[styles.main, styles.section]}>{top}</View>
+          <View style={[styles.side, styles.section]}>
+            <TodayCard />
+            <BannerAd />
+            <NotTrainedCard />
+          </View>
+        </View>
+        <View style={styles.row}>
+          {favorites ? <View style={styles.third}>{favorites}</View> : null}
+          <View style={styles.third}>{recent}</View>
+          <View style={styles.third}>
+            {saves}
+            {glance}
+          </View>
+        </View>
+      </>
+    );
+  } else if (twoColumns && isNew) {
+    // A new person: the first workout card takes the full width, so no half-empty row.
+    body = (
+      <>
+        {top}
+        <TodayCard wide />
+        <BannerAd />
+        <NotTrainedCard />
+        {favorites}
+        {recent}
+        {saves}
+        {glance}
+      </>
+    );
+  } else if (twoColumns) {
+    body = (
+      <>
+        {top}
+        <TodayCard wide />
+        <BannerAd />
+        <NotTrainedCard />
+        <View style={styles.row}>
+          <View style={styles.half}>
+            {favorites ?? recent}
+            {saves}
+          </View>
+          <View style={styles.half}>
+            {favorites ? recent : null}
+            {glance}
+          </View>
+        </View>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {top}
+        <TodayCard />
+        <BannerAd />
+        <NotTrainedCard />
+        {favorites}
+        {recent}
+        {saves}
+        {glance}
+      </>
+    );
+  }
 
   return (
     <View
@@ -46,30 +156,10 @@ export default function Screen() {
       testID={`screen-${screens.home.number}`}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide]}>
-        {sideBySide ? (
-          <View style={styles.columns}>
-            <View style={styles.main}>
-              <WeekStrip week={week} style={styles.stripAbove} />
-              <MuscleGroups maxColumns={3} />
-              <View style={styles.dayBelow}>
-                <PickedDay week={week} />
-              </View>
-              <Lists />
-            </View>
-            <View style={[styles.side, { width: width < 1000 ? 320 : 360 }]}>
-              <TodayCard />
-            </View>
-          </View>
-        ) : (
-          <View style={styles.stack}>
-            {size === 'phone' ? <SearchBox /> : null}
-            <WeekStrip week={week} />
-            <MuscleGroups maxColumns={wide ? 3 : 2} />
-            <PickedDay week={week} />
-            <TodayCard />
-            <Lists />
-          </View>
-        )}
+        <View style={styles.stack}>
+          {size === 'phone' ? <SearchBox /> : null}
+          {body}
+        </View>
       </ScrollView>
       <View style={[styles.barSlot, wide && styles.barSlotWide]} pointerEvents="box-none">
         {/* While something is typed in the search box, its results use the space the bar takes. */}
@@ -79,31 +169,18 @@ export default function Screen() {
   );
 }
 
-/** Under the tiles: the banner ad, Not trained lately (GYM-906), Favorites, Recent workouts, Last session and the Pro ends card. */
-function Lists() {
-  return (
-    <View style={styles.lists}>
-      <BannerAd />
-      <NotTrainedCard />
-      <Favorites />
-      <RecentWorkouts />
-      <LastSession />
-      <ProEndsCard />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  lists: { gap: spacing.xl, marginTop: spacing.xl },
   root: { flex: 1 },
-  body: { padding: spacing.lg, paddingBottom: 190 },
-  bodyWide: { padding: spacing.xl, paddingBottom: 190 },
-  stack: { gap: spacing.xl },
-  columns: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
+  body: { padding: spacing.lg, paddingBottom: nextBarRoom },
+  bodyWide: { padding: spacing.xl, paddingBottom: nextBarRoom },
+  // Sections are spaced by one step (32); things inside a section by smaller ones.
+  stack: { gap: spacing.xxl },
+  section: { gap: spacing.xxl },
+  row: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
-  stripAbove: { marginBottom: spacing.xl },
-  dayBelow: { marginTop: spacing.xl },
-  side: { flexShrink: 0 },
-  barSlot: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md },
+  side: { width: sideWidth, flexShrink: 0 },
+  half: { flex: 1, minWidth: 0, gap: spacing.xxl },
+  third: { flex: 1, minWidth: 0, gap: spacing.xl },
+  barSlot: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   barSlotWide: { left: spacing.xl, right: spacing.xl, bottom: spacing.xl },
 });

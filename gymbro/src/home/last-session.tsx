@@ -2,7 +2,9 @@
  * The Last session card on Home (GYM-121, GYM-05, GYM-94, GYM-10).
  * Pro: the last finished workout's numbers and the change from last time, with See stats.
  * Free: a locked card in the same place with no numbers and a Go Pro button.
- * A new person with no history sees nothing here; what belongs in this place for them is not decided yet.
+ * A new person with no history sees nothing here; Home shows its first workout card instead (GYM-254).
+ * It is Home's small stats glance, last on the page, so its heading is a step smaller than the sections above
+ * and its Go Pro is a plain button: Home keeps one orange main button at the top (GYM-254).
  */
 
 import { StyleSheet, Text, View } from 'react-native';
@@ -46,24 +48,24 @@ export function LastSession() {
   if (session.plan !== 'pro') {
     return (
       <View style={styles.card} testID="last-session-locked">
-        <Text accessibilityRole="header" style={type.title}>
+        <Text accessibilityRole="header" style={type.heading}>
           Last session
         </Text>
         <Text style={type.small}>Go Pro to see the numbers from your last workout and how they changed.</Text>
-        <Button label="Go Pro" variant="primary" testID="last-session-go-pro" onPress={openGoPro} />
+        <Button label="Go Pro" variant="secondary" testID="last-session-go-pro" onPress={openGoPro} />
       </View>
     );
   }
   return (
     <View style={styles.card} testID="last-session">
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={type.title}>
+        <Text accessibilityRole="header" style={type.heading}>
           Last session
         </Text>
         <TextLink label="See stats" testID="see-stats" onPress={() => goTo(screens.stats.path)} />
       </View>
       <Text style={type.small}>{whenDone(numbers.daysAgo)}</Text>
-      <Text style={type.heading} testID="last-session-numbers">
+      <Text style={type.bodyBold} testID="last-session-numbers">
         {numbers.sets} sets, {kgText(numbers.kg)} moved
       </Text>
       {numbers.change !== null ? (
