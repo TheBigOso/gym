@@ -258,8 +258,11 @@ function SetRow({
     <View style={[styles.row, row.done && styles.rowDone, upNext && styles.rowNext, open && styles.rowOpen]} testID={`set-row-${index + 1}`}>
       <View style={styles.rowHead}>
         {row.done ? (
-          <View style={[styles.check, styles.checkOn]} testID={`set-checked-${index + 1}`}>
-            <Text style={styles.checkMark}>{'✓'}</Text>
+          // The same 44 px box as the tick, so done and not done line up.
+          <View style={styles.tick} testID={`set-checked-${index + 1}`}>
+            <View style={[styles.check, styles.checkOn]}>
+              <Text style={styles.checkMark}>{'✓'}</Text>
+            </View>
           </View>
         ) : (
           // One tap logs the set at the numbers shown (GYM-916).
