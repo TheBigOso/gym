@@ -1,5 +1,5 @@
 /**
- * The 18 screens of the app (wire diagram), written once.
+ * The screens of the app (the 18 of the wire diagram, plus 4b and 4c from GYM-249), written once.
  * The frame, the Menu and the placeholders all read from this list, so they cannot drift apart.
  */
 
@@ -26,8 +26,13 @@ export type ScreenInfo = {
   frame: FrameMode;
   /** Which of the five main buttons is highlighted on this screen, if any. */
   place?: MainPlace;
-  /** The back button: what it says and where it goes. */
+  /**
+   * The back button's fixed place: where it goes, and what it says, when the person did not come from another screen
+   * (a fresh load or a link). Otherwise the back button goes to the screen they came from (src/shell/trail.ts, GYM-248).
+   */
   back?: { label: string; path: string };
+  /** The back button always goes to `back`, wherever the person came from (a ticket fixes it, such as GYM-113 for Go Pro). */
+  fixedBack?: boolean;
 };
 
 export const screens = {
@@ -39,8 +44,18 @@ export const screens = {
     path: '/go-pro',
     frame: 'full',
     back: { label: 'Home', path: '/' },
+    // Stay on Free and Back open Home whichever way the person came in (GYM-113).
+    fixedBack: true,
   },
   home: { number: '3', name: 'Home', path: '/', frame: 'full', place: 'home' },
+  history: {
+    number: '3a',
+    name: 'Workout history',
+    path: '/history',
+    frame: 'full',
+    place: 'home',
+    back: { label: 'Home', path: '/' },
+  },
   pickExercises: {
     number: '4',
     name: 'Pick exercises',
@@ -55,6 +70,25 @@ export const screens = {
     frame: 'sheet',
     place: 'workout',
     back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  // Saved workout detail and its Edit page (GYM-249). Not on the wire diagram yet: 4b and 4c are new numbers.
+  // The workout shown is the one last opened (setViewing in src/pick/saved/saved-store.ts), so a back button that
+  // drops the ?id= still lands on it.
+  savedWorkout: {
+    number: '4b',
+    name: 'Saved workout',
+    path: '/saved-workout',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  savedWorkoutEdit: {
+    number: '4c',
+    name: 'Edit workout',
+    path: '/saved-workout-edit',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Saved workout', path: '/saved-workout' },
   },
   workout: {
     number: '5',
@@ -181,15 +215,16 @@ export type MenuLine = {
   path: string;
   /** Shown only to developer accounts (GYM-43, GYM-77). */
   developerOnly?: boolean;
-  /** Left out of the computer side menu, where the same place is already a main button. */
-  hideInSideMenu?: boolean;
   /** Signs the person out before going to its place. */
   signsOut?: boolean;
   /** The Go Pro line for Free, or the plan line for Pro (GYM-187, GYM-188). */
   planLine?: boolean;
 };
 
-/** The Menu lines, in the decided order (GYM-95, GYM-188, GYM-190). */
+/**
+ * The Menu lines, in the decided order (GYM-95, GYM-188, GYM-190). The phone Menu, the tablet Menu and the
+ * computer side menu all draw this one list, every line, in this order (GYM-02, GYM-252).
+ */
 export const menuLines: MenuLine[] = [
   { key: 'plan', label: 'Go Pro', icon: 'star', path: screens.goPro.path, planLine: true },
   { key: 'exercises', label: 'Exercises', icon: 'list', path: screens.pickExercises.path },
@@ -201,11 +236,11 @@ export const menuLines: MenuLine[] = [
     path: screens.workoutSettings.path,
   },
   { key: 'saved-workouts', label: 'Saved workouts', icon: 'save', path: screens.pickExercises.path },
-  { key: 'coach', label: 'AI coach', icon: 'coach', path: screens.coach.path, hideInSideMenu: true },
+  { key: 'coach', label: 'AI coach', icon: 'coach', path: screens.coach.path },
   { key: 'friends', label: 'Friends', icon: 'social', path: screens.social.path },
   { key: 'stats', label: 'Stats', icon: 'chart', path: screens.stats.path },
-  { key: 'settings', label: 'Settings', icon: 'gear', path: screens.profile.path },
-  // Opens the privacy part of Profile (wire diagram).
+  // Settings and Privacy live in Profile (GYM-95): each opens at its own part, not the top of Profile (GYM-252).
+  { key: 'settings', label: 'Settings', icon: 'gear', path: `${screens.profile.path}?part=settings` },
   { key: 'privacy', label: 'Privacy', icon: 'shield', path: `${screens.profile.path}?part=privacy` },
   {
     key: 'developer',
@@ -221,4 +256,34 @@ export const menuLines: MenuLine[] = [
 /** Free sees Go Pro; Pro sees its plan, "Pro, monthly" or "Pro, yearly" (Ryan, 2026-12-07). */
 export function planLineLabel(plan: 'free' | 'pro', period: 'monthly' | 'yearly' = 'monthly'): string {
   return plan === 'pro' ? `Pro, ${period}` : 'Go Pro';
+}
+
+/** The part of a screen a path opens at, such as "privacy" in /profile?part=privacy. */
+export function partOf(path: string): string | undefined {
+  const query = path.split('?')[1];
+  if (!query) return undefined;
+  return new URLSearchParams(query).get('part') ?? undefined;
+}
+
+/** A menu line is for the screen showing when its screen and its part are both the same. */
+function lineIsFor(line: MenuLine, screenPath: string, part: string | undefined): boolean {
+  return line.path.split('?')[0] === screenPath && partOf(line.path) === part;
+}
+
+/**
+ * The one control lit for the screen showing (GYM-252), so two never light up together.
+ * With the main buttons in view (the computer side menu), a screen in one of the five main places lights
+ * its main button and no menu line. Otherwise the first menu line for that screen and part is lit.
+ * Phone and tablet Menu: the main buttons are in the bar or the rail, so the Menu lights its own line.
+ */
+export function activeNavKey(
+  screen: ScreenInfo | undefined,
+  part: string | undefined,
+  lines: MenuLine[],
+  withMainButtons: boolean
+): { main?: MainPlace; line?: string } {
+  if (!screen) return {};
+  if (withMainButtons && screen.place) return { main: screen.place };
+  const line = lines.find((candidate) => !candidate.signsOut && lineIsFor(candidate, screen.path, part));
+  return line ? { line: line.key } : {};
 }

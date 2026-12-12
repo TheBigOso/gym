@@ -1,0 +1,101 @@
+{
+  "shots": [
+    {
+      "name": "menu-open",
+      "path": "/social",
+      "sizes": [
+        "phone",
+        "tablet"
+      ],
+      "steps": [
+        {
+          "click": "menu-button"
+        },
+        {
+          "waitFor": "screen-13"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "record": true
+    },
+    {
+      "name": "side-menu",
+      "path": "/social",
+      "sizes": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "waitFor": "side-menu"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "menu-on-stats",
+      "path": "/stats",
+      "sizes": [
+        "phone",
+        "tablet"
+      ],
+      "steps": [
+        {
+          "click": "menu-button"
+        },
+        {
+          "waitFor": "screen-13"
+        },
+        {
+          "wait": 700
+        }
+      ]
+    },
+    {
+      "name": "side-menu-on-stats",
+      "path": "/stats",
+      "sizes": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "waitFor": "side-menu"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "settings-part",
+      "path": "/profile?part=settings",
+      "steps": [
+        {
+          "waitFor": "profile-settings-part"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "privacy-part",
+      "path": "/profile?part=privacy",
+      "steps": [
+        {
+          "waitFor": "profile-privacy-part"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "python3 scripts/check-menu.py 1",
+    "python3 scripts/check-shell.py desktop 1"
+  ]
+}

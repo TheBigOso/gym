@@ -23,6 +23,7 @@ import { PhotosCard } from './photos-card';
 import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
 import { DeleteAccountCard } from './delete-account-card';
+import { SecurityCard } from './security-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
 import { refreshProfile } from './store';
 
@@ -35,9 +36,14 @@ export function ProfileScreen() {
   // While the QR sheet is open the page behind it cannot be reached by Tab, taps or screen readers.
   const behind = useInert(qr);
   // /profile?part=privacy (the Menu's Privacy line, Social's "Choose what to share") opens at the privacy part,
-  // which starts with "What friends can see". On the web the card is scrolled to the top of the page.
+  // which starts with "What friends can see". /profile?part=settings (the Menu's Settings line) opens at Settings
+  // (GYM-95, GYM-252). /profile?part=suggestions (the suggestion box's "See My suggestions", GYM-16.2) opens at My
+  // suggestions the same way. The part is scrolled to the top of the page.
   const { part } = useLocalSearchParams<{ part?: string }>();
   const privacyRef = useRef<ComponentRef<typeof View>>(null);
+  const settingsRef = useRef<ComponentRef<typeof View>>(null);
+  const suggestionsRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Server on: the profile comes from the server each time the screen opens (no-op with the stand-in).
   useFocusEffect(
     useCallback(() => {
@@ -46,9 +52,18 @@ export function ProfileScreen() {
   );
   useFocusEffect(
     useCallback(() => {
-      if (part !== 'privacy' || Platform.OS !== 'web') return;
+      const target = part === 'privacy' ? privacyRef : part === 'settings' ? settingsRef : part === 'suggestions' ? suggestionsRef : null;
+      if (!target) return;
       const timer = setTimeout(() => {
-        (privacyRef.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'start' });
+        if (Platform.OS === 'web') {
+          (target.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'start' });
+          return;
+        }
+        // Phone and tablet apps: the part's place inside the scrolling page, then scroll there.
+        const scroller = scrollRef.current?.getInnerViewNode?.();
+        if (target.current && scroller) {
+          target.current.measureLayout(scroller, (_x, y) => scrollRef.current?.scrollTo({ y, animated: false }));
+        }
       }, 200);
       return () => clearTimeout(timer);
     }, [part])
@@ -69,10 +84,15 @@ export function ProfileScreen() {
         <WorldCard />
         <ContactsCard />
       </View>
-      <SettingsCard />
+      <View ref={settingsRef} testID="profile-settings-part">
+        <SettingsCard />
+      </View>
       <NoticesCard />
       <SignInCard />
-      <SuggestionsCard />
+      <SecurityCard />
+      <View ref={suggestionsRef} testID="profile-suggestions-part">
+        <SuggestionsCard />
+      </View>
       <DeleteAccountCard />
     </>
   );
@@ -81,6 +101,7 @@ export function ProfileScreen() {
     <View style={styles.root} testID={`screen-${screens.profile.number}`}>
       <View ref={behind} style={styles.scroll}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={[styles.body, size !== 'phone' && styles.bodyWide]}
         aria-hidden={qr}

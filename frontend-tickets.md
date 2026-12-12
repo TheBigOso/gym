@@ -7262,3 +7262,85 @@ Ideas for later; explore before committing.
 **Skill tasks** (kept inside this ticket: on 2026-12-05 Ryan chose one GitHub issue per ticket for these)
 - [ ] GYM-156.1 skill:qa: Follow-up validation: confirm the Free or Pro question for challenges is listed as open in the Layer 5 challenge ticket, and that the Go Pro screen, the locked cards and the plan tables say nothing about challenges.
 - [ ] GYM-156.2 Function review: go through each function review line above and record the result.
+
+---
+
+## GYM-252 Menu: the same menu on phone, tablet and computer
+**Layer:** 1 (Browse and play)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 13 Menu, the tablet rail and the computer side menu
+**Build**
+- Asked for by Ryan on 2026-12-09: "the app flow should be number one and app design should be number one." He picked this item from the ranked flow and design list (docs/reviews/2026-11-30-flow-review.md, finding 5 and the coder's notes): the three-bar Menu (phone), the tablet Menu and the computer side menu offer the same places in the same order.
+- Order, from GYM-188, GYM-190 and GYM-02: identity header, Go Pro (or the plan line), Exercises, Profile, Workout settings, Saved workouts, AI coach, Friends, Stats, Settings, Privacy, Developer panel (developers only), Sign out. The computer side menu used to leave out the AI coach line because AI coach is also a main button; it now lists every line, as GYM-02 says ("the computer side menu lists the same lines in the same order"). The five main buttons stay in the bottom bar (phone), the rail (tablet) and under Go Pro in the side menu (computer).
+- Stats: on the computer it is a side menu line; on tablet it is in the Menu opened from the rail's menu button. GYM-95 fixes the rail as the five main buttons, the menu button and the profile button, so Stats is not added to the rail itself.
+- Settings and Privacy: GYM-95 decided both live in Profile. Settings now opens Profile at its Settings card, and Privacy at its privacy part ("What friends can see"), instead of Settings opening the top of Profile. Help and Safety have no menu line in any ticket, so none is added (the flow review's doctor note is open for Ryan).
+- One lit row: exactly one control is lit for the screen showing. On the computer a screen in one of the five main places lights its main button and no menu line (Social used to light Social and Friends); other screens light their own line. In the phone and tablet Menu the line for the screen under the Menu is lit; Home and Leaderboard have no menu line, so none is.
+- Every line is at least 44 px tall at all three sizes.
+- One list in src/shell/routes.ts is drawn by all three, and one rule (activeNavKey) picks the lit row.
+**Testing**
+- scripts/check-menu.py opens the menu at phone (390x844), tablet (820x1180) and computer (1440x900), reads the lines in the order drawn, taps every line and records where it lands, and compares the three: same lines, same words, same order, same places. It also checks the lit row on 12 screens, the 44 px heights, Stats, and that Settings and Privacy open at their parts.
+**Acceptance**
+- [ ] The phone Menu, the tablet Menu and the computer side menu list the same lines in the same order and each line goes to the same place.
+- [ ] Stats is reachable on tablet and computer; Settings and Privacy open their own parts of Profile.
+- [ ] Exactly one row is lit for the screen showing; every line is at least 44 px tall.
+- [ ] It holds on phone, tablet and web.
+**Skill tasks**
+- [x] GYM-252.1 `skill:expo-app` One menu list and one lit-row rule for all three sizes; Settings opens the Settings part of Profile.
+- [x] GYM-252.2 `skill:qa` scripts/check-menu.py comparing the three menus; proof pictures at three sizes with the menu open.
+- [ ] GYM-252.3 `skill:qa` Follow-up validation, separate run: open the menu 10 times at each size and confirm the order, places and lit row.
+## GYM-248 Back goes where you came from, everywhere
+**Layer:** 2 (Train and track)
+**Skills:** `skill:expo-app`, `skill:qa`
+**Storyboard step:** every screen
+**Build**
+- Asked for by Ryan on 2026-12-09: picked from the ranked flow and design top 20 ("the app flow should be number one"). Every back arrow returns to the screen the person actually came from, not a fixed screen, and names it. The app tester found that Back from the "How to" page (the Workout screen opened from "How to do it" on the exercise list) landed on step 1 of Pick exercises. Builds on GYM-48 (labelled back buttons) and the trail Back from the joining pass (PR 833).
+- The trail: the shell keeps the screens on the way to the one showing, each once. Going forward to a screen moves it to the end, so Back names the screen the person was really on just before (Leaderboard, Profile, Stats, Profile says "Stats"). Going back (the back button, a sheet's Close, an in-screen Back, the browser or phone back) cuts the trail back, so Back never loops between two screens.
+- Pick exercises is one screen with three steps. It still goes back to Muscle groups when it is left any other way, but Back from a screen it opened returns to the step it was left on and names that step: "Exercises" from How to do it (GYM-83 keeps that word), "Your workout" after Start workout. Closing Search all exercises or the Menu lands on the same step.
+- Fresh load or a link with no history: the screen's own parent, named (Workout: Exercises; Stats, Profile, Developer panel, Go Pro: Home; Progress photos and Workout settings: Profile). Main places (Home, Pick exercises, Leaderboard, Social, AI coach) have no back button.
+- Go Pro always goes back Home whichever way the person came in (GYM-113 wins over this ticket).
+- Sheets: consent goes back to where it was opened (Profile's Contacts switch or Social); Weight class to the Leaderboard; Search all to the exercise list.
+- In-screen backs (Leaderboard "Back to Stats", Stats "Back to the workout", Workout settings Save) count as going back, so the next back button still names the right screen.
+**Acceptance**
+- [ ] Back from How to do it lands on the exercise list and reads "Exercises", with the button and with the browser back.
+- [ ] Back from a workout started on Your workout lands on Your workout and reads "Your workout".
+- [ ] Every back button names the screen the person came from and lands there, on phone, tablet and desktop.
+- [ ] A fresh load of each address shows a sensible parent, named.
+- [ ] Consent opened from Profile goes back to Profile.
+- [ ] scripts/check-back.py passes at phone, tablet and desktop.
+**Skill tasks**
+- [x] GYM-248.1 `skill:expo-app` Trail moves forward and cuts back; Pick exercises remembers the step it was left on; sheets and in-screen backs go back through the trail.
+- [x] GYM-248.2 `skill:qa` scripts/check-back.py walks every screen and sheet and asserts each Back target and label.
+- [ ] GYM-248.3 `skill:qa` Follow-up validation on a phone build: the Android back button and the iOS back swipe do the same as the back button (built from the same trail; only checked on the web so far).
+
+---
+
+## GYM-249 Saved workout detail screen: Start, Edit and Share
+**Layer:** 2 (Train and track)
+**Skills:** `skill:design`, `skill:expo-app`, `skill:qa`
+**Storyboard step:** 4 Pick exercises (Saved workouts), new screens 4b Saved workout and 4c Edit workout
+**Build**
+- Asked for by Ryan on 2026-12-09: from the ranked top 20 of the flow review (docs/reviews/2026-11-30-flow-review.md, item 10) he picked the saved workout detail screen for the first flow and design batch. "The app flow should be number one and app design should be number one."
+- Tapping a saved workout on Pick exercises opens its detail screen (4b) instead of loading it at once. This changes GYM-125, where the row tap loaded the workout: the load now sits behind Start, with the same rules.
+- The detail screen shows the name (or its muscle groups and date when unnamed, GYM-51), the muscle groups, the number of exercises, when it was last done ("Last done 5 Dec" or "Not done yet"), the day it was saved, and every exercise in order with its sets, reps and weights in today's unit ("4 sets of 8 at 155 lb", "3 sets of 8, bodyweight", or each row when the rows differ). The AI coach workout carries its "From your AI coach" tag.
+- Start loads it as today's workout exactly as the row tap did (GYM-125, GYM-126): blocked with "Finish or stop your workout first." while a workout is in progress, asks "Replace today's picks?" when exercises are already picked, else opens Your workout on Pick exercises. Start marks the workout as done today.
+- Edit opens 4c: rename, move exercises up and down, remove them, and add exercises from the library search. Save keeps the changes and returns to the detail screen; Cancel and the back button drop them and return to it. Exercises already in the workout keep their sets; an added one starts with the standard sets and reps from Workout settings at weight 0. The muscle groups follow the exercises. Save with no exercises left is refused with a message.
+- Share sends the workout as text (name, groups, each exercise with sets and reps, no weights, as GYM-25 asks), through the share sheet on a phone, or copied in a browser without one. STAND-IN until the GYM-25 share link and QR code exist.
+- Back on 4b goes to the screen the person came from (the trail, GYM-48), Pick exercises when opened straight from its address. Back on 4c goes to 4b.
+- Empty and missing state: a workout that is not in the list (removed, an old address, nothing saved) shows "This workout is not in your saved workouts" with a button to the Saved workouts list. The server build shows "Loading your saved workout." until the list has been read.
+- Switch off: the stand-in list. Switch on: the server list through saved-store.ts; Edit writes the same row again through the sync engine (saveSavedWorkout keeps the new order as positions and marks dropped exercises deleted).
+- Open point: "Last done" is kept on the device only. saved_workouts has no column for it; a server column (or reading it from finished workouts) needs Ryan's go-ahead and a migration.
+- Open point: Start marks the day it was started, not finished. When the finish flow (GYM-253) lands it can mark the day on Finish instead.
+**Testing** (per GYM-100: every function is tested 10 times, and the formatting is checked 10 times at phone, tablet and desktop)
+- scripts/check-saved-detail.py: opening from the list, every line of the detail screen, Back, the unnamed and coach workouts, Edit (rename, reorder, remove, add, Save, Cancel, back, empty save), Share text without weights, Start and last done, the missing and empty states, tap target sizes and no sideways scroll from 320 to 1440 wide.
+- scripts/check-saved-search.py: the old load checks now go row, detail screen, Start.
+**Function review** (each is checked before release, per GYM-80)
+- Every saved workout row opens its detail screen; Start, Edit and Share do what they say; Back always returns to where the person came from.
+**Acceptance**
+- [ ] Tapping a saved workout opens its detail screen with name, muscle groups, exercises with sets and reps or weights, and last done.
+- [ ] Start loads it as today's workout with the GYM-125 and GYM-126 rules; Edit renames, reorders, removes and adds and returns to the detail screen; Share shares it without weights.
+- [ ] A missing or removed workout shows the missing state, never a blank page.
+- [ ] It holds on phone, tablet and web, switch off and switch on.
+**Skill tasks** (kept inside this ticket)
+- [x] GYM-249.1 skill:expo-app: detail screen 4b, Edit 4c, routes, store functions (updateSaved, markStarted, setViewing, findSaved).
+- [x] GYM-249.2 skill:qa: scripts/check-saved-detail.py at phone, tablet and desktop; check-saved-search.py updated.
+- [ ] GYM-249.3 skill:postgres: a last done column on saved_workouts (waits on Ryan).

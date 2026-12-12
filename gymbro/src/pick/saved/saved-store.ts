@@ -63,6 +63,15 @@ export type SavedStore = {
    * Recently removed workouts lists them and restores them with `restoreSaved`.
    */
   removed: RemovedSaved[];
+  /**
+   * The day each workout was last started from its detail screen, as YYYY-MM-DD, by store id (GYM-249).
+   * STAND-IN in both builds: saved_workouts has no last done column yet, so this lives on the device only.
+   */
+  lastDone: Record<string, string>;
+  /** The list has been read (always true with the switch off). False while the server build loads it. */
+  loaded: boolean;
+  /** The workout the detail screen shows: the one last opened, so a back button without ?id= lands on it. */
+  viewing: string;
 };
 
 function sets(count: number, reps: number, weight: number): PlannedSet[] {
@@ -141,9 +150,20 @@ export function daysLeft(entry: RemovedSaved, now = Date.now()): number {
   return Math.max(0, keptDays - Math.floor((now - entry.removedAt) / dayMs));
 }
 
+/** STAND-IN: Push day was last done on 5 Dec; the unnamed one has not been done since it was saved. */
+const standInLastDone: Record<string, string> = { 'saved-push-day': '2026-12-05' };
+
 function starting(): SavedStore {
-  if (live?.serverOn()) return { saved: [], coachWorkout: null, asking: false, removed: [] };
-  const store: SavedStore = { saved: standInSaved, coachWorkout: null, asking: false, removed: standInRemoved() };
+  if (live?.serverOn()) return { saved: [], coachWorkout: null, asking: false, removed: [], lastDone: {}, loaded: false, viewing: '' };
+  const store: SavedStore = {
+    saved: standInSaved,
+    coachWorkout: null,
+    asking: false,
+    removed: standInRemoved(),
+    lastDone: { ...standInLastDone },
+    loaded: true,
+    viewing: '',
+  };
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const query = new URLSearchParams(window.location.search);
     if (query.get('saved') === '0') store.saved = [];
@@ -184,7 +204,7 @@ export function refreshSaved(userId: string, force = false): Promise<void> {
   if (refreshedFor && refreshedFor !== userId) {
     refreshedFor = '';
     coachServerId = null;
-    update({ saved: [], coachWorkout: null, removed: [] });
+    update({ saved: [], coachWorkout: null, removed: [], lastDone: {}, loaded: false, viewing: '' });
   }
   const server = live;
   refreshing = (async () => {
@@ -199,6 +219,8 @@ export function refreshSaved(userId: string, force = false): Promise<void> {
       console.warn('Saved workouts could not be read from the server', error);
     } finally {
       refreshing = null;
+      // The detail screen stops showing "Loading" and shows the workout, or that it is not there.
+      if (!current.loaded) update({ loaded: true });
     }
   })();
   return refreshing;
@@ -327,6 +349,49 @@ export function restoreSaved(id: string) {
   }
   const workout = entry.workout.id === 'coach' ? { ...entry.workout, id: `saved-${Date.now()}` } : entry.workout;
   update({ removed, saved: [workout, ...current.saved.filter((item) => item.id !== workout.id)] });
+}
+
+/** The detail screen opened this workout (GYM-249). */
+export function setViewing(id: string) {
+  if (current.viewing !== id) update({ viewing: id });
+}
+
+/** A saved workout or the coach row by its store id, or null when it is not in the list (removed, or never was). */
+export function findSaved(id: string, store: SavedStore = current): SavedWorkout | null {
+  if (!id) return null;
+  if (id === 'coach') return store.coachWorkout;
+  return store.saved.find((item) => item.id === id) ?? null;
+}
+
+/** Start on the detail screen loaded it as today's workout: remembered as its last done day (GYM-249, stand-in). */
+export function markStarted(id: string, day = dayKeyOf()) {
+  update({ lastDone: { ...current.lastDone, [id]: day } });
+}
+
+/**
+ * Edit on the detail screen (GYM-249): a new name and exercise list, in their new order. Keeps its id, saved day
+ * and unit. With the switch on the same row is written again through the sync engine (saveSavedWorkout keeps
+ * the order as positions and marks dropped exercises deleted). Returns the changed workout, or null when gone.
+ */
+export function updateSaved(id: string, change: { name: string; groups: string[]; exercises: SavedExercise[] }): SavedWorkout | null {
+  const before = findSaved(id);
+  if (!before) return null;
+  const workout: SavedWorkout = {
+    ...before,
+    name: change.name.trim().slice(0, 80),
+    groups: change.groups,
+    exercises: change.exercises.map((exercise) => ({ id: exercise.id, sets: exercise.sets.map((set) => ({ ...set, done: false })) })),
+  };
+  if (id === 'coach') update({ coachWorkout: workout });
+  else update({ saved: current.saved.map((item) => (item.id === id ? workout : item)) });
+  if (live?.serverOn()) {
+    if (id === 'coach') {
+      if (coachServerId) void live.writeSaved(workout, { isCoach: true, serverId: coachServerId });
+    } else {
+      void live.writeSaved(workout);
+    }
+  }
+  return workout;
 }
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
