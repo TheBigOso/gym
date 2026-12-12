@@ -15,8 +15,13 @@ import { setSession, useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 import { allWorkouts, type StatsWorkout } from '@/stats/data';
 
-import { addDays, byDay, dayKeyAt, daysFrom, longDay, movedBy, movedText, setsLine, todayKey } from './calendar';
-import { joinGroups } from './groups';
+import { Chip } from '@/workout/ui';
+
+import { addDays, byDay, dayKeyAt, daysFrom, fullDay, longDay, movedBy, movedText, setsLine, todayKey } from './calendar';
+import { comingSoonGroups, joinGroups, muscleGroups } from './groups';
+
+/** The groups a day can be planned with: the nine on Home, less the ones still coming soon. */
+const plannable = muscleGroups.filter((group) => !comingSoonGroups.includes(group));
 
 export type DayWorkout = StatsWorkout & { day: string };
 
@@ -57,23 +62,60 @@ export function ForwardIcon({ size = 20, color = colors.textMuted }: { size?: nu
   );
 }
 
-/** One day: its exercises, sets and weight moved, or Rest day. Tapping an exercise opens its Exercise page. */
-export function DayDetail({ day, today, workouts, units }: { day: string; today: string; workouts: DayWorkout[]; units: 'lb' | 'kg' }) {
+/**
+ * One day: its exercises, sets and weight moved, or Rest day. Tapping an exercise opens its Exercise page.
+ * On Home (GYM-280) the title is the full day ("Friday, December 11 · Shoulders, Chest"), and today or a day still
+ * to come with no workout yet shows chips to plan its muscle groups.
+ */
+export function DayDetail({
+  day,
+  today,
+  workouts,
+  units,
+  fullTitle = false,
+  plan,
+}: {
+  day: string;
+  today: string;
+  workouts: DayWorkout[];
+  units: 'lb' | 'kg';
+  fullTitle?: boolean;
+  plan?: { groups: string[]; toggle: (group: string) => void };
+}) {
   const goTo = useGoTo();
   const open = (id: string) => {
     setSession({ openedExercise: id });
     goTo(screens.workout.path);
   };
-  const groups = dayGroups(workouts);
+  const planning = plan !== undefined && workouts.length === 0;
+  const groups = planning ? joinGroups(plan.groups) : dayGroups(workouts);
   const future = daysFrom(day, today) < 0;
   const empty = future ? 'Still to come.' : day === today ? 'No workout yet today.' : 'Rest day';
   return (
     <View style={styles.card} testID="day-detail" accessibilityLiveRegion="polite">
       <Text accessibilityRole="header" style={styles.title} testID="day-detail-title">
-        {longDay(day, today)}
+        {fullTitle ? fullDay(day, today) : longDay(day, today)}
         {groups ? ` · ${groups}` : ''}
       </Text>
-      {workouts.length === 0 ? (
+      {planning ? (
+        <View style={styles.plan} testID="day-plan">
+          <Text style={type.small}>
+            {plan.groups.length > 0 ? 'Planned. Tap a muscle group to add it or take it off.' : future ? 'Plan this day: pick the muscle groups.' : 'No workout yet today. Plan it: pick the muscle groups.'}
+          </Text>
+          <View style={styles.chips}>
+            {plannable.map((group) => (
+              <Chip
+                key={group}
+                label={group}
+                selected={plan.groups.includes(group)}
+                testID={`plan-group-${group.toLowerCase()}`}
+                accessibilityLabel={`Plan ${group} on ${fullDay(day, today)}`}
+                onPress={() => plan.toggle(group)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : workouts.length === 0 ? (
         <Text style={type.small} testID="day-rest">
           {empty}
         </Text>
@@ -133,6 +175,8 @@ const styles = StyleSheet.create({
   card: { ...cardStyle, gap: spacing.md },
   title: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   workout: { gap: spacing.xs },
+  plan: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget + 8, paddingVertical: spacing.xs },
   pressed: { opacity: 0.7 },
   mark: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
