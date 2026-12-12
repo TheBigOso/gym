@@ -42,20 +42,25 @@ export function TextLink({
   label,
   onPress,
   testID,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   testID?: string;
+  /** Greyed out and not pressable (for example while the sign-in link waits, GYM-107). */
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={disabled ? { disabled: true } : undefined}
       testID={testID}
       onPress={onPress}
+      disabled={disabled}
       hitSlop={6}
-      style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-      <Text style={styles.linkText}>{label}</Text>
+      style={({ pressed }) => [styles.link, pressed && !disabled && styles.pressed]}>
+      <Text style={[styles.linkText, disabled && styles.linkTextDisabled]}>{label}</Text>
     </Pressable>
   );
 }
@@ -77,4 +82,5 @@ const styles = StyleSheet.create({
   testLabel: { fontFamily: fonts.bodySemiBold, fontSize: 15, letterSpacing: 0, textAlign: 'center' },
   link: { minHeight: touchTarget, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.accent },
+  linkTextDisabled: { color: colors.textMuted },
 });

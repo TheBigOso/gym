@@ -22,6 +22,7 @@
 
 import type { AuthState } from '../server/auth';
 import type { Session as AppSession } from '../state/session';
+import { linkWaitMessage, serverWaitSeconds } from './link-wait';
 
 export type Provider = 'apple' | 'google' | 'facebook';
 export type Stage = 'loading' | 'signed-out' | 'needs-profile' | 'needs-two-factor' | 'ready';
@@ -40,7 +41,10 @@ export type AuthSnapshot = {
   recovering: boolean;
 };
 
-export type Outcome = { ok: true; note?: string } | { ok: false; message: string; code?: string };
+export type Outcome =
+  | { ok: true; note?: string }
+  /** retryAfter: seconds the server says to wait before asking again (the sign-in link, GYM-107). */
+  | { ok: false; message: string; code?: string; retryAfter?: number };
 
 export type TwoFactorStart =
   | { ok: true; kind: 'challenge'; factorId: string }
@@ -413,7 +417,12 @@ export function createAuthServer(parts: AuthParts) {
           email: email.trim(),
           options: { emailRedirectTo: parts.redirectUrl(), shouldCreateUser: true },
         });
-        if (error) return fail(authErrorMessage(error, true), error.code);
+        if (error) {
+          // The 20 second wait between links to one address (GYM-107): a plain message with the seconds left.
+          const wait = serverWaitSeconds(error.message);
+          if (wait !== null) return { ok: false, message: linkWaitMessage(wait), code: error.code, retryAfter: wait };
+          return fail(authErrorMessage(error, true), error.code);
+        }
         return { ok: true };
       }),
 
