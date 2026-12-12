@@ -14,6 +14,7 @@ import { BannerAd } from '@/home/banner-ad';
 import { Favorites, RecentWorkouts } from '@/home/exercise-lists';
 import { LastSession } from '@/home/last-session';
 import { NextBar } from '@/home/next-bar';
+import { NotTrainedCard } from '@/home/not-trained-card';
 import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
@@ -71,11 +72,12 @@ export default function Screen() {
   );
 }
 
-/** Under the tiles: the banner ad, Favorites, Recent workouts, Last session and the Pro ends card. */
+/** Under the tiles: the banner ad, Not trained lately (GYM-906), Favorites, Recent workouts, Last session and the Pro ends card. */
 function Lists() {
   return (
     <View style={styles.lists}>
       <BannerAd />
+      <NotTrainedCard />
       <Favorites />
       <RecentWorkouts />
       <LastSession />
