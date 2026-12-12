@@ -80,6 +80,8 @@ export type Session = {
   /** Set by Home's Give me a workout button; Pick exercises makes the workout as it opens, then clears it (GYM-905). */
   giveMeAsk: boolean;
   trail: string[];
+  /** Workout settings: show Push, Pull, Legs tags on workouts (GYM-933). Off by default; kept on sign out. */
+  showPplTags: boolean;
   /** Muscle groups planned on today or days still to come, by local day ("2026-12-12": ['Legs']) (GYM-280). */
   plannedDays: Record<string, string[]>;
 };
@@ -137,6 +139,7 @@ function startingSession(): Session {
     coachOpened: false,
     giveMeAsk: false,
     trail: [],
+    showPplTags: false,
     plannedDays: {},
   };
   if (fromServer) {
@@ -172,6 +175,8 @@ function startingSession(): Session {
       session.starredExercises = [];
     }
     if (query.get('unfinished') === '1') session.unfinishedEarlier = true;
+    // ?ppl=1 turns the Push, Pull, Legs tags on (proof pictures, GYM-933).
+    if (query.get('ppl') === '1') session.showPplTags = true;
     if (query.get('noAds') === '1' && !fromServer) session.noAdsToday = true;
     // Test builds also take 0, the last day ("Pro ends today").
     const proEndsText = query.get('proEnds');
