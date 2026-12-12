@@ -5,8 +5,10 @@
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BodyPicture } from '@/body/body-picture-view';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
+import { exerciseById } from '@/pick/library';
 import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
@@ -30,10 +32,13 @@ function Row({
   starTestID,
   onOpen,
   onStar,
+  groups,
 }: {
   testID: string;
   name: string;
   line: string;
+  /** Recent workouts (GYM-929): the groups the row trains, drawn as a small body picture. */
+  groups?: string[];
   starred: boolean;
   starLabel: string;
   starTestID: string;
@@ -48,12 +53,17 @@ function Row({
         testID={testID}
         onPress={onOpen}
         style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
-        <Text style={styles.rowName} numberOfLines={2}>
-          {name}
-        </Text>
-        <Text style={type.small} numberOfLines={2}>
-          {line}
-        </Text>
+        <View style={styles.rowInner}>
+          <View style={styles.rowText}>
+            <Text style={styles.rowName} numberOfLines={2}>
+              {name}
+            </Text>
+            <Text style={type.small} numberOfLines={2}>
+              {line}
+            </Text>
+          </View>
+          {groups && groups.length > 0 ? <BodyPicture groups={groups} height={44} testID={`${testID}-body`} /> : null}
+        </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -106,6 +116,12 @@ export function Favorites() {
   );
 }
 
+/** The muscle group of a recent exercise, for its body picture (GYM-929); none when the library doesn't know it. */
+function groupsOf(id: string): string[] {
+  const group = exerciseById(id)?.group;
+  return group ? [group] : [];
+}
+
 export function RecentWorkouts() {
   const session = useSession();
   const open = useOpenExercise();
@@ -141,6 +157,7 @@ export function RecentWorkouts() {
               starred={starred}
               starLabel={starred ? `Remove ${entry.name} from Favorites` : `Add ${entry.name} to Favorites`}
               starTestID={`recent-star-${entry.id}`}
+              groups={groupsOf(entry.id)}
               onOpen={() => open(entry.id)}
               onStar={() => setSession({ starredExercises: toggleStar(session.starredExercises, entry.id) })}
             />
@@ -166,6 +183,8 @@ const styles = StyleSheet.create({
   },
   rowMain: { flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', gap: 2, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   rowName: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
+  rowInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
   star: { width: touchTarget + 8, height: touchTarget + 8, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
 });
