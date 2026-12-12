@@ -25,7 +25,6 @@ Prints the number of checks, every failure and a line per exercise.
 """
 import asyncio, io, json, os, sys
 from playwright.async_api import async_playwright
-from PIL import Image, ImageChops
 from tile_pictures import check_tile_pictures
 
 BASE = os.environ.get('GYM_BASE', 'http://localhost:8291')
@@ -53,6 +52,7 @@ def ok(cond, msg):
 
 def changed_share(a, b):
     """The share of pixels that differ clearly between two screenshots of the same size."""
+    from PIL import Image, ImageChops  # loaded here, so `check-top50.py <size> tiles` runs without Pillow
     ia, ib = Image.open(io.BytesIO(a)).convert('RGB'), Image.open(io.BytesIO(b)).convert('RGB')
     if ia.size != ib.size:
         return 1.0
@@ -62,6 +62,7 @@ def changed_share(a, b):
 
 def drawn_share(png):
     """The share of pixels that are not the scene background, so a blank or black canvas scores near 0."""
+    from PIL import Image, ImageChops
     im = Image.open(io.BytesIO(png)).convert('RGB')
     bg = Image.new('RGB', im.size, BACKGROUND)
     diff = ImageChops.difference(im, bg).convert('L').point(lambda v: 255 if v > 24 else 0)
