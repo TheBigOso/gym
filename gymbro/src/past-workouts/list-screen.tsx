@@ -109,7 +109,7 @@ export function PastWorkoutsScreen() {
                             <Text style={type.small} numberOfLines={1}>
                               {first ? `${first.name}: ${setsLine(first.sets, units)}${more > 0 ? ` and ${more} more` : ''}` : 'No exercises'}
                             </Text>
-                            <Text style={styles.moved} numberOfLines={1}>
+                            <Text style={styles.moved} numberOfLines={2}>
                               {countText(workout)} · {movedText(workoutMoved(workout), units)}
                             </Text>
                           </View>
