@@ -12,6 +12,7 @@ import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { openPickExercises } from '@/pick/enter';
 import { setSession, useSession } from '@/state/session';
+import { stopWorkout } from '@/workout/store';
 
 /** On Home the bar opens Pick exercises. On Pick exercises (`onPick`) it moves to the exercise step instead. */
 export function NextBar({ onPick }: { onPick?: () => void }) {
@@ -73,7 +74,8 @@ export function NextBar({ onPick }: { onPick?: () => void }) {
             testID="ask-stop"
             style={styles.stop}
             onPress={() => {
-              setSession({ resumeOrStopAsk: false, workoutInProgress: false });
+              // The checked sets are saved to Stats before the workout ends (GYM-92.2).
+              stopWorkout(session);
               openPickExercises(session.selectedGroups);
               goTo(screens.pickExercises.path);
             }}

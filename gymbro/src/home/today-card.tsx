@@ -13,6 +13,7 @@ import { useGoTo } from '@/shell/navigate';
 import { screens } from '@/shell/routes';
 import { openPickExercises } from '@/pick/enter';
 import { setSession, useSession } from '@/state/session';
+import { stopWorkout } from '@/workout/store';
 
 import { comingSoonGroups, groupsWithoutPicks, joinGroups, pickedCount, planSummary } from './groups';
 
@@ -43,10 +44,8 @@ export function TodayCard({ wide = false }: { wide?: boolean }) {
     startNow(onlyComingSoon ? 'Cardio and Stretching are coming soon.' : '');
   };
 
-  const stop = () => {
-    // Saving the checked sets is GYM-92. Here the workout just ends.
-    setSession({ workoutInProgress: false, todayMessage: 'Workout stopped.' });
-  };
+  // The sets already checked off are saved to Stats, then the workout ends (GYM-92.2).
+  const stop = () => stopWorkout(session);
 
   return (
     <View style={styles.card} testID="today-card">
@@ -77,12 +76,12 @@ export function TodayCard({ wide = false }: { wide?: boolean }) {
                 goTo(screens.workout.path);
               }}
             />
-            {/* Saving the checked sets is GYM-92. Here the workout just ends. */}
+            {/* Saves the sets already checked off, then closes the old workout (GYM-92.2). */}
             <Button
               label="Finish it now"
               variant="secondary"
               testID="unfinished-finish"
-              onPress={() => setSession({ unfinishedEarlier: false, todayMessage: 'Workout finished.' })}
+              onPress={() => stopWorkout(session, { how: 'finished' })}
             />
           </View>
         </View>

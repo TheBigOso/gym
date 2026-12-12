@@ -189,7 +189,7 @@ async def run(size, reps):
             ok(await text(pg, 'today-sub') == 'Chest and Back: 3 exercises', f'{size} card summary {await text(pg,"today-sub")!r}')
             # 8e a stopped message does not stay under the next workout card
             await home(pg, '?workout=1')
-            await click(pg, 'stop-workout'); ok(await text(pg, 'today-message') == 'Workout stopped.', f'{size} stop line')
+            await click(pg, 'stop-workout'); ok((await text(pg, 'today-message') or '').startswith('Workout stopped.'), f'{size} stop line')
             await click(pg, 'group-Chest')
             ok(not (await text(pg, 'today-message')), f'{size} stop line stayed after the next tap: {await text(pg,"today-message")!r}')
             # 9 workout in progress: Resume, Stop with its message, Next question
@@ -201,7 +201,7 @@ async def run(size, reps):
             await home(pg, '?workout=1')
             await click(pg, 'stop-workout')
             ok(not await shown(pg, 'workout-in-progress', 300), f'{size} Stop left the in-progress card')
-            ok(await text(pg, 'today-message') == 'Workout stopped.', f'{size} stop message {await text(pg,"today-message")!r}')
+            ok(await text(pg, 'today-message') == 'Workout stopped. No sets were checked off, so nothing was saved.', f'{size} stop message {await text(pg,"today-message")!r}')
             ok(await path(pg) == '/', f'{size} Stop moved to {await path(pg)}')
             await home(pg, '?workout=1&selected=Back')
             await click(pg, 'next-pick')
@@ -218,6 +218,23 @@ async def run(size, reps):
             await pg.go_back(); await pg.wait_for_timeout(700)
             ok(not await shown(pg, 'workout-in-progress', 400), f'{size} workout still going after Stop it')
             ok(await checked(pg, 'Back') == 'true', f'{size} selection lost after Stop it')
+            # 9b GYM-92.2: Stop workout saves the sets already checked off to Stats (and only those)
+            await pg.goto(BASE + '/pick-exercises?selected=Chest&step=exercises&noAds=1&plan=pro', wait_until='networkidle'); await pg.wait_for_timeout(700)
+            await click(pg, 'ex-pick-barbell-bench-press'); await click(pg, 'step-workout'); await click(pg, 'open-5')
+            ok(await on(pg, '/workout'), f'{size} 9b did not reach the Workout screen: {await path(pg)}')
+            await click(pg, 'workout-start')
+            await click(pg, 'set-1'); await click(pg, 'set-done-1'); await click(pg, 'set-2'); await click(pg, 'set-done-2')
+            await click(pg, 'main-home'); ok(await on(pg, '/'), f'{size} 9b Home button went to {await path(pg)}')
+            ok(await shown(pg, 'workout-in-progress'), f'{size} 9b no in-progress card after checking sets')
+            ok(await checked(pg, 'Chest') == 'true', f'{size} 9b Chest not selected during the workout')
+            await click(pg, 'stop-workout')
+            ok(await text(pg, 'today-message') == 'Workout stopped. 2 checked sets saved to Stats.', f'{size} 9b stop message {await text(pg,"today-message")!r}')
+            ok(not await shown(pg, 'workout-in-progress', 300) and not await shown(pg, 'resume-bar', 300), f'{size} 9b workout still going after Stop')
+            ok(await checked(pg, 'Chest') == 'true', f'{size} 9b Chest not kept selected after Stop')
+            await click(pg, 'see-stats'); ok(await on(pg, '/stats'), f'{size} 9b See stats went to {await path(pg)}')
+            row = await pg.get_attribute('[data-testid="stats-row-barbell-bench-press"]', 'aria-label') or ''
+            ok(row.startswith('Barbell Bench Press. 2 sets.'), f'{size} 9b Stats row after Stop {row!r}')
+            ok('Exercises today' in (await text(pg, 'stats-table') or ''), f'{size} 9b Stats is not showing today\'s stopped workout')
             # 11 search (slice 2): results as you type, groups first, then exercises
             await home(pg)
             box = '[data-testid="home-search"]'
