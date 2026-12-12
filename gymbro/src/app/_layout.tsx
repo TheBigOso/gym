@@ -68,6 +68,7 @@ export default function RootLayout() {
             <Stack.Screen name="ad" />
             <Stack.Screen name="go-pro" />
             <Stack.Screen name="stats" />
+            <Stack.Screen name="history" />
             <Stack.Screen name="profile" />
             <Stack.Screen name="progress-photos" />
             <Stack.Screen name="workout-settings" />

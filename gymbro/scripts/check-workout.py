@@ -344,7 +344,12 @@ async def run(size, reps):
             ok('already' in (await text(pg, 'related-message') or ''), f'{size} adding twice: {await text(pg,"related-message")!r}')
             await tap(pg, f'related-{fresh[1]}'); await tap(pg, 'related-swap')
             ok(await text(pg, 'strip-count') == 'Exercise 1 of 4' and await attr(pg, f'tile-{fresh[1]}', 'aria-current') == 'true' and not await q(pg, f'tile-{ids[0]}'), f'{size} Swap it in did not replace in place')
-            await tap(pg, 'video-a'); ok('Playing' in (await text(pg, 'video-a') or ''), f'{size} video did not play')
+            # Watch it done (GYM-56): the first video card plays YouTube's embedded player; an exercise with no video says so.
+            first = await pg.evaluate("""()=>{const e=document.querySelector('[data-testid="screen-5"] [data-testid="videos-list"] [role="button"][data-testid^="video-"]');return e?e.dataset.testid:null}""")
+            if first:
+                await tap(pg, first); ok(await shown(pg, 'video-player-' + first[len('video-'):]), f'{size} video did not play')
+            else:
+                ok(await shown(pg, 'videos-none'), f'{size} no video cards and no "No video" line')
             await tap(pg, 'video-add'); ok(await text(pg, 'video-message') == 'Paste a YouTube link first.', f'{size} empty link')
             await typein(pg, 'video-link', 'https://example.com/x'); await tap(pg, 'video-add'); ok(await text(pg, 'video-message') == 'That is not a YouTube link.', f'{size} wrong link')
             await typein(pg, 'video-link', 'https://youtu.be/dQw4w9WgXcQ'); await tap(pg, 'video-add'); ok(await shown(pg, 'video-waiting'), f'{size} link not waiting')
@@ -375,6 +380,16 @@ async def run(size, reps):
                 ok('Changed it' in (await text(pg, f'comment-{mine[0]}') or ''), f'{size} edit not saved')
                 await tap(pg, f'comment-delete-{mine[0]}'); ok(not await shown(pg, f'comment-{mine[0]}', 300), f'{size} delete did not remove')
             ok(not await q(pg, 'comment-edit-c1'), f'{size} Edit on someone else comment')
+            # 13b GYM-15.4: the App team badge, and the admin's App team reply (stand-in admin mode, test builds)
+            ok((await text(pg, 'comment-badge-team-1') or '') == 'App team', f'{size} no App team badge on the stand-in App team reply')
+            ok(await tap(pg, 'comment-team-reply-c1'), f'{size} no Reply as app team on a comment')
+            ok(((await (await q(pg, 'comment-text')).input_value()) or '').startswith('@LiftLarry#1024'), f'{size} Reply as app team did not fill the box')
+            ok(await shown(pg, 'comment-team-replying'), f'{size} no Replying to line for an App team reply')
+            await typein(pg, 'comment-text', '@LiftLarry#1024 Thanks, we changed it.'); await tap(pg, 'comment-post')
+            ok('LiftLarry#1024 gets a notice' in (await text(pg, 'comment-message') or ''), f'{size} App team reply message {await text(pg, "comment-message")!r}')
+            badges = await pg.evaluate("""()=>[...document.querySelectorAll('[data-testid="screen-5"] [data-testid^="comment-badge-mine"]')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.dataset.testid)""")
+            ok(len(badges) == 1, f'{size} posted App team reply has no badge: {badges}')
+            ok(not await q(pg, 'comment-team-reply-team-1'), f'{size} Reply as app team on an App team reply')
             # 14 links out of the screen
             await tap(pg, 'ask-coach'); ok(await on(pg, '/ai-coach'), f'{size} Ask the coach went to {await path(pg)}')
             await pg.wait_for_timeout(300)
@@ -422,7 +437,11 @@ async def run(size, reps):
             hid = await pg.evaluate("""()=>{const e=document.querySelector('[data-testid="screen-4"] [data-testid^="ex-how-"]');return e&&e.dataset.testid.slice(7)}""")
             el = await pg.query_selector(f'[data-testid="screen-4"] [data-testid="ex-how-{hid}"]'); await el.click(); await on(pg, '/workout')
             ok(await shown(pg, 'stats-numbers') and not await shown(pg, 'stats-locked', 200), f'{size} Pro stats')
+            # GYM-61, GYM-65.5: the shared eleven-stop slider opens on 90 days; a tap moves it
+            ok(await attr(pg, 'range-slider', 'aria-valuetext') == 'Last 90 days', f'{size} Your stats does not open on 90 days')
+            ok(len(await pg.query_selector_all(f'{ROOT} [data-testid="your-stats"] [data-testid^="range-"][aria-pressed]')) == 11, f'{size} Your stats slider does not have eleven stops')
             await tap(pg, 'range-1y'); ok(await attr(pg, 'range-1y', 'aria-pressed') == 'true' and await attr(pg, 'range-90d', 'aria-pressed') == 'false', f'{size} range button')
+            ok(await attr(pg, 'range-slider', 'aria-valuenow') == '6', f'{size} 1y stop did not move the slider')
             ok(not await shown(pg, 'banner-ad', 300), f'{size} banner on Pro')
             await tap(pg, 'all-stats'); ok(await on(pg, '/stats'), f'{size} All your stats went to {await path(pg)}')
         for rw in (320, 360, 480, 600, 768, 1024, 1280, 1440):

@@ -29,7 +29,7 @@ import { ResumeBar } from '@/workout/resume-bar';
 import { useFrameCovered } from './frame-cover';
 import { MenuOverlay } from './menu-overlay';
 import { Divider, MainNavButtons, MenuLines } from './nav-buttons';
-import { open, useGoTo } from './navigate';
+import { open, useGoBack, useGoTo } from './navigate';
 import { href, screenForPath, screens, type ScreenInfo } from './routes';
 import { useBackTarget, useTrailKeeper } from './trail';
 
@@ -221,7 +221,7 @@ function TopBar({ screen, size, covered }: FrameProps) {
   const insets = useSafeAreaInsets();
   // The screen the person came from, or the fixed back place on a fresh load.
   const back = useBackTarget(screen);
-  const goTo = useGoTo();
+  const goBack = useGoBack();
   return (
     <Coverable covered={covered} style={styles.topBarLayer}>
       <View
@@ -233,7 +233,7 @@ function TopBar({ screen, size, covered }: FrameProps) {
             accessibilityRole="button"
             accessibilityLabel={`Back to ${back.label}`}
             testID="back-button"
-            onPress={() => goTo(back.path)}
+            onPress={() => goBack(back.path)}
             style={({ pressed }) => [styles.backChip, pressed && styles.pressed]}>
             <Icon name="back" size={20} />
             <Text numberOfLines={1} style={type.bodyBold}>

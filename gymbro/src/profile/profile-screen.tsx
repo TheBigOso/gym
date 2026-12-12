@@ -23,6 +23,7 @@ import { PhotosCard } from './photos-card';
 import { QrSheet } from './qr-sheet';
 import { NoticesCard, SettingsCard, SignInCard, SuggestionsCard } from './settings-card';
 import { DeleteAccountCard } from './delete-account-card';
+import { SecurityCard } from './security-card';
 import { ContactsCard, FriendsCard, WorldCard } from './sharing-cards';
 import { refreshProfile } from './store';
 
@@ -36,10 +37,12 @@ export function ProfileScreen() {
   const behind = useInert(qr);
   // /profile?part=privacy (the Menu's Privacy line, Social's "Choose what to share") opens at the privacy part,
   // which starts with "What friends can see". /profile?part=settings (the Menu's Settings line) opens at Settings
-  // (GYM-95, GYM-252). The part is scrolled to the top of the page.
+  // (GYM-95, GYM-252). /profile?part=suggestions (the suggestion box's "See My suggestions", GYM-16.2) opens at My
+  // suggestions the same way. The part is scrolled to the top of the page.
   const { part } = useLocalSearchParams<{ part?: string }>();
   const privacyRef = useRef<ComponentRef<typeof View>>(null);
   const settingsRef = useRef<ComponentRef<typeof View>>(null);
+  const suggestionsRef = useRef<ComponentRef<typeof View>>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Server on: the profile comes from the server each time the screen opens (no-op with the stand-in).
   useFocusEffect(
@@ -49,7 +52,7 @@ export function ProfileScreen() {
   );
   useFocusEffect(
     useCallback(() => {
-      const target = part === 'privacy' ? privacyRef : part === 'settings' ? settingsRef : null;
+      const target = part === 'privacy' ? privacyRef : part === 'settings' ? settingsRef : part === 'suggestions' ? suggestionsRef : null;
       if (!target) return;
       const timer = setTimeout(() => {
         if (Platform.OS === 'web') {
@@ -86,7 +89,10 @@ export function ProfileScreen() {
       </View>
       <NoticesCard />
       <SignInCard />
-      <SuggestionsCard />
+      <SecurityCard />
+      <View ref={suggestionsRef} testID="profile-suggestions-part">
+        <SuggestionsCard />
+      </View>
       <DeleteAccountCard />
     </>
   );

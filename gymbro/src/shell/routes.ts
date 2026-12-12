@@ -1,5 +1,5 @@
 /**
- * The 18 screens of the app (wire diagram), written once.
+ * The screens of the app (the 18 of the wire diagram, plus 4b and 4c from GYM-249), written once.
  * The frame, the Menu and the placeholders all read from this list, so they cannot drift apart.
  */
 
@@ -26,8 +26,13 @@ export type ScreenInfo = {
   frame: FrameMode;
   /** Which of the five main buttons is highlighted on this screen, if any. */
   place?: MainPlace;
-  /** The back button: what it says and where it goes. */
+  /**
+   * The back button's fixed place: where it goes, and what it says, when the person did not come from another screen
+   * (a fresh load or a link). Otherwise the back button goes to the screen they came from (src/shell/trail.ts, GYM-248).
+   */
   back?: { label: string; path: string };
+  /** The back button always goes to `back`, wherever the person came from (a ticket fixes it, such as GYM-113 for Go Pro). */
+  fixedBack?: boolean;
 };
 
 export const screens = {
@@ -39,8 +44,18 @@ export const screens = {
     path: '/go-pro',
     frame: 'full',
     back: { label: 'Home', path: '/' },
+    // Stay on Free and Back open Home whichever way the person came in (GYM-113).
+    fixedBack: true,
   },
   home: { number: '3', name: 'Home', path: '/', frame: 'full', place: 'home' },
+  history: {
+    number: '3a',
+    name: 'Workout history',
+    path: '/history',
+    frame: 'full',
+    place: 'home',
+    back: { label: 'Home', path: '/' },
+  },
   pickExercises: {
     number: '4',
     name: 'Pick exercises',
@@ -55,6 +70,25 @@ export const screens = {
     frame: 'sheet',
     place: 'workout',
     back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  // Saved workout detail and its Edit page (GYM-249). Not on the wire diagram yet: 4b and 4c are new numbers.
+  // The workout shown is the one last opened (setViewing in src/pick/saved/saved-store.ts), so a back button that
+  // drops the ?id= still lands on it.
+  savedWorkout: {
+    number: '4b',
+    name: 'Saved workout',
+    path: '/saved-workout',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Pick exercises', path: '/pick-exercises' },
+  },
+  savedWorkoutEdit: {
+    number: '4c',
+    name: 'Edit workout',
+    path: '/saved-workout-edit',
+    frame: 'full',
+    place: 'workout',
+    back: { label: 'Saved workout', path: '/saved-workout' },
   },
   workout: {
     number: '5',
