@@ -19,7 +19,8 @@
      - size:     a sentence under 15 px or a short label under 12 px
      - scroll:   the screen scrolls sideways
      - bar:      a bottom bar label that is cut off (phone sizes)
-   Text over a picture is listed as skipped, not failed (the colour behind it is a photo).
+   Text over a picture is counted as skipped, not failed (the colour behind it is a photo), and anything
+   drawn under another screen (Home under a stack screen) is left out.
    Prints a summary and every failure; exits 1 on any failure. GYM_BASE sets the server (default
    http://localhost:8082). --out writes the full report to a file as well.
 """
@@ -53,7 +54,7 @@ SCREENS = [
     ('Progress photos', '/progress-photos'),
     ('Saved workout', '/saved-workout?id=saved-push-day'),
     ('Edit saved workout', '/saved-workout-edit?id=saved-push-day'),
-    ('Ad', '/ad'),
+    ('Ad', '/ad?plan=free'),
 ]
 
 
@@ -138,6 +139,15 @@ AUDIT = r"""
     }
     return true;
   };
+  // Under another screen (a stack screen over Home, for example): its middle is on screen but something
+  // that is not part of it is drawn there. Only knowable for elements inside the window.
+  const covered = (el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return false;
+    const top = document.elementFromPoint(x, y);
+    return !!top && top !== el && !el.contains(top) && !top.contains(el);
+  };
   const opacityOf = (el) => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= parseFloat(css(e).opacity); return o; };
   const disabled = (el) => !!el.closest('[aria-disabled="true"],[disabled]');
   const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -183,13 +193,16 @@ AUDIT = r"""
     let own = '';
     for (const n of el.childNodes) if (n.nodeType === 3) own += n.textContent;
     own = own.trim().replace(/\s+/g, ' ');
-    if (!own || !visible(el)) continue;
+    if (!own || !visible(el) || covered(el)) continue;
     const s = css(el);
     const px = parseFloat(s.fontSize);
     const weight = parseInt(s.fontWeight, 10) || 400;
     const bold = weight >= 700 || /Bold/i.test(s.fontFamily);
     const words = own.split(' ').length;
-    const sentence = words >= 4 && own.length >= 20;
+    // A sentence is running text in the regular face (type.body, type.small), or any long text. Short
+    // semibold or bold text is a label, field name, tag or button (type.label, type.tag): 12 px floor.
+    const heavy = weight >= 600 || /SemiBold|Bold|_[6-9]00/i.test(s.fontFamily);
+    const sentence = (!heavy && words >= 4 && own.length >= 20) || words >= 10;
     const fg = rgba(s.color);
     const bg = behind(el);
     let cr = null;
@@ -204,7 +217,7 @@ AUDIT = r"""
   for (const img of document.querySelectorAll('img')) {
     const f = css(img).filter || '';
     const m = /url\("?#([^")]+)"?\)/.exec(f);
-    if (!m || !visible(img)) continue;
+    if (!m || !visible(img) || covered(img)) continue;
     const flood = document.querySelector('#' + CSS.escape(m[1]) + ' feFlood');
     if (!flood) continue;
     const c = rgba(css(flood).floodColor) || rgba(flood.getAttribute('flood-color'));
@@ -222,7 +235,7 @@ AUDIT = r"""
     const tab = el.getAttribute('tabindex');
     const native = NATIVE.includes(el.tagName) && !(el.tagName === 'INPUT' && el.type === 'hidden') && !(el.tagName === 'A' && !el.hasAttribute('href'));
     const interactive = native || ROLES.includes(role) || (tab !== null && +tab >= 0);
-    if (!interactive || !visible(el)) continue;
+    if (!interactive || !visible(el) || covered(el)) continue;
     if (role === 'presentation' || role === 'none') continue;
     const s = css(el);
     if (s.display === 'inline' && el.parentElement && /\S/.test(el.parentElement.textContent.replace(el.textContent, ''))) continue; // a link inside a sentence
@@ -273,6 +286,7 @@ async def audit(sizes, out_file):
     issues = {}   # (kind, screen, who) -> {detail, sizes}
     checks = 0
     skipped = 0
+    seen = {'text': 0, 'icons': 0, 'controls': 0}
     seen_screens = []
 
     def add(kind, screen, who_, detail, size):
@@ -303,6 +317,7 @@ async def audit(sizes, out_file):
                     seen_screens.append(screen)
                 r = await page.evaluate(AUDIT, LABEL_FLOOR)
                 skipped += r['skipped']
+                seen['text'] += len(r['text']); seen['icons'] += len(r['icons']); seen['controls'] += len(r['taps'])
                 for t in r['text']:
                     checks += 2
                     floor = 15 if t['sentence'] else LABEL_FLOOR
@@ -345,7 +360,8 @@ async def audit(sizes, out_file):
         lines.append(f'== {k}: {len(rows)}')
         for (kind, screen, who_), v in rows:
             lines.append(f"FAIL {kind} | {screen} | {who_} | {v['detail']} | {','.join(v['sizes'])}")
-    summary = {'checks': checks, 'screens': len(seen_screens), 'sizes': sizes, 'text_over_pictures_skipped': skipped,
+    summary = {'checks': checks, 'screens': len(seen_screens), 'sizes': sizes, 'texts_seen': seen['text'],
+               'icons_seen': seen['icons'], 'controls_seen': seen['controls'], 'text_over_pictures_skipped': skipped,
                **counts, 'failed': sum(counts.values())}
     report = '\n'.join(lines + [json.dumps(summary)])
     if out_file:
