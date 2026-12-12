@@ -31,7 +31,8 @@ def compile_to(out):
             'target': 'es2022', 'module': 'nodenext', 'moduleResolution': 'nodenext', 'rootDir': SRC, 'outDir': out,
             'noCheck': True, 'isolatedModules': True, 'skipLibCheck': True, 'esModuleInterop': True,
         },
-        'files': [os.path.join(SRC, 'auth', 'auth.test.ts')],
+        # Every unit test in src/auth (auth.test.ts, and the small ones for the screen's own rules).
+        'files': sorted(os.path.join(SRC, 'auth', f) for f in os.listdir(os.path.join(SRC, 'auth')) if f.endswith('.test.ts')),
     }
     path = os.path.join(out, 'tsconfig.json')
     with open(path, 'w') as f:
@@ -43,11 +44,12 @@ def compile_to(out):
 
 
 def unit_tests(out, times):
-    test_file = os.path.join(out, 'auth', 'auth.test.js')
+    folder = os.path.join(out, 'auth')
+    test_files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith('.test.js'))
     passed_total = 0
     global checks
     for i in range(times):
-        r = subprocess.run(['node', '--test', '--test-reporter=tap', test_file], capture_output=True, text=True, cwd=out)
+        r = subprocess.run(['node', '--test', '--test-reporter=tap', *test_files], capture_output=True, text=True, cwd=out)
         passed = int((re.search(r'^# pass (\d+)', r.stdout, re.M) or [0, 0])[1])
         failed = int((re.search(r'^# fail (\d+)', r.stdout, re.M) or [0, 0])[1])
         passed_total += passed
