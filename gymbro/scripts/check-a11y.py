@@ -273,7 +273,7 @@ AUDIT = r"""
       if (!own.trim()) continue;
       const cut = t.scrollWidth > t.clientWidth + 1;
       const lines = Math.round(t.getBoundingClientRect().height / (parseFloat(css(t).lineHeight) || parseFloat(css(t).fontSize) * 1.2));
-      res.bar.push({ who: b.getAttribute('data-testid'), text: own.trim(), cut, lines, w: Math.round(t.clientWidth) });
+      res.bar.push({ who: b.getAttribute('data-testid'), text: own.trim(), cut, lines, w: Math.round(t.clientWidth), need: t.scrollWidth });
     }
   }
   return res;
@@ -344,7 +344,7 @@ async def audit(sizes, out_file):
                     for b in r['bar']:
                         checks += 1
                         if b['cut'] or b['lines'] > 1:
-                            add('bar', screen, b['who'], f"bottom bar label {b['text']!r} is cut off or wraps ({b['w']} px wide)", size)
+                            add('bar', screen, b['who'], f"bottom bar label {b['text']!r} is cut off or wraps ({b['w']} px wide, needs {b['need']} px)", size)
                 if landed.rstrip('/') != path.split('?')[0].rstrip('/') and path.split('?')[0] != '/':
                     add('load', screen, path, f'opened {landed} instead', size)
             await ctx.close()

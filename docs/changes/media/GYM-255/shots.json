@@ -75,6 +75,16 @@
   ],
   "checks": [
     "python3 scripts/check-a11y.py units 10",
-    "python3 scripts/check-a11y.py phone tablet desktop narrow small --out ../docs/changes/media/GYM-255/a11y-after.txt"
+    "python3 scripts/check-a11y.py phone tablet desktop narrow small --out ../docs/changes/media/GYM-255/a11y-after.txt",
+    "python3 scripts/check-shell.py phone 1",
+    "python3 scripts/check-home.py phone 1",
+    "python3 scripts/check-stats.py phone 1",
+    "python3 scripts/check-profile.py phone 1",
+    "python3 scripts/check-sign-in.py phone 1",
+    "python3 scripts/check-pick.py phone 1",
+    "python3 scripts/check-coach.py phone 1",
+    "python3 scripts/check-leaderboard.py phone 1",
+    "python3 scripts/check-social.py phone 1",
+    "python3 scripts/check-workout-settings.py phone 1"
   ]
 }
