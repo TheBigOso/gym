@@ -11,6 +11,12 @@ scripts/check-sync.py does (TypeScript, no type check: `npx tsc --noEmit` does t
 - src/workout-settings/adapter.test.ts: goal and style keys, save_workout_settings, the offline outbox path, load.
 - src/workout/records-text.test.ts: the Workout screen's record message words and order (GYM-226).
 - src/stats/finish.test.ts: the finish path's records, the sets left out on the Undo bar and the empty workout (GYM-253).
+- src/workout/comment-threads.test.ts: App team replies under the comment they answer, admin only (GYM-15.4).
+- src/workout/suggestion-limit.test.ts: the suggestion box's one per kind per exercise per day rule (GYM-16.2).
+- src/workout/stop.test.ts: Stop workout keeps only the checked sets for Stats, and its message (GYM-92.2).
+- src/workout/your-stats.test.ts: the Exercise page's Your stats for one exercise and one slider stop: bars per
+  part, today's bar, the three numbers, the comparison line, not enough history (GYM-61, GYM-84.2).
+- src/stats/bar-tone.test.ts: the newest bar orange, the older bars grey, and the spoken "newest" (GYM-33.2).
 
 Run from gymbro/:
     python3 scripts/check-stats-server.py [times]
@@ -20,7 +26,7 @@ import json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts', 'stats/finish.test.ts']
+TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts', 'workout/your-stats.test.ts', 'stats/bar-tone.test.ts', 'workout/stop.test.ts', 'workout/suggestion-limit.test.ts', 'workout/comment-threads.test.ts', 'stats/finish.test.ts']
 checks = 0
 fails = []
 

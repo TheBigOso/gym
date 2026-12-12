@@ -19,7 +19,7 @@ import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { Favorites } from '@/home/exercise-lists';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
-import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { open, useGoBack, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { href, screens } from '@/shell/routes';
 import { getSession, setSession, useSession } from '@/state/session';
@@ -61,6 +61,7 @@ export function StatsScreen() {
   const today = useTodayWorkout();
   const state = useStats();
   const goTo = useGoTo();
+  const goBack = useGoBack();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const units = today.units;
 
@@ -130,7 +131,8 @@ export function StatsScreen() {
   const back = () => {
     if (!shown?.today) return;
     reopenWorkout(shown.today, session.pickedExercises);
-    goTo(screens.workout.path);
+    // "Back to the workout" is a step back (GYM-248): the Workout screen's own back button then names where it came from.
+    goBack(screens.workout.path);
   };
   const done = () => {
     if (!shown) return;
@@ -313,6 +315,7 @@ export function StatsScreen() {
               title={`Reps in the top set, ${exercise.name} (bodyweight)`}
               testID="stats-chart"
               barLegend="Bars: reps (bodyweight)"
+              latestLegend="Orange: newest session"
               summary={`Reps in the top set of ${exercise.name}, bodyweight, by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${numberText(bar.reps)} reps`).join('; ')}`}
               bars={stats.bars.map((bar) => ({
                 key: bar.key,
@@ -328,6 +331,7 @@ export function StatsScreen() {
               testID="stats-chart"
               barLegend={`Bars: top weight (${units})`}
               lineLegend="Line: reps in the top set"
+              latestLegend="Orange: newest session"
               summary={`Top weight of ${exercise.name} by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${weightText(bar.top, units)}`).join('; ')}`}
               bars={stats.bars.map((bar) => ({
                 key: bar.key,

@@ -13,7 +13,7 @@ import { NextBar } from '@/home/next-bar';
 import { MuscleGroups } from '@/home/muscle-groups';
 import { SearchBox } from '@/home/search-box';
 import { screens } from '@/shell/routes';
-import { setSession, useSession } from '@/state/session';
+import { getSession, setSession, useSession } from '@/state/session';
 
 import { ExerciseBar, ExerciseStep } from './exercise-step';
 import { useSaved } from './saved/saved-store';
@@ -29,8 +29,11 @@ export function PickScreen() {
   // The "pick a group first" message shows only while the picks are still the empty set it was raised for.
   const [asked, setAsked] = useState(false);
   const message = asked && session.selectedGroups.length === 0 ? 'Pick a muscle group first.' : '';
-  // Leaving Pick exercises puts it back on the first step and empties the search box for the next visit.
-  useFocusEffect(useCallback(() => () => setSession({ pickStep: 'groups', searchText: '' }), []));
+  // Leaving Pick exercises puts it back on the first step and empties the search box for the next visit. The step it was
+  // left on is kept, so Back from the screen it opened (How to do it, Start workout, Search all) returns there (GYM-248).
+  useFocusEffect(
+    useCallback(() => () => setSession({ pickStepLeft: getSession().pickStep, pickStep: 'groups', searchText: '' }), [])
+  );
 
   const next = () => {
     if (session.selectedGroups.length === 0) {
