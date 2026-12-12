@@ -13,6 +13,7 @@
  * local sync store.
  */
 
+import { planFor } from '@/plan/everyone-pro';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
@@ -104,7 +105,8 @@ const SIGNED_OUT_FACTS = {
 function startingSession(): Session {
   const session: Session = {
     signedIn: true,
-    plan: 'free',
+    // Everyone gets Pro for now (GYM-94, GYM-278); the Free plan stays in the code for #936.
+    plan: planFor('free'),
     proPeriod: 'monthly',
     // Developer status comes from the server (GYM-77.1). Until then only test builds have it.
     isDeveloper: testBuild,
@@ -140,6 +142,8 @@ function startingSession(): Session {
     // With the server on, these facts belong to the server and the address cannot change them.
     if (!fromServer) {
       if (query.get('plan') === 'pro') session.plan = 'pro';
+      // Free stays testable while everyone is Pro (#936).
+      if (query.get('plan') === 'free') session.plan = 'free';
       if (query.get('proPlan') === 'yearly') session.proPeriod = 'yearly';
       if (query.get('developer') === '0') session.isDeveloper = false;
       if (query.get('signedOut') === '1') session.signedIn = false;
