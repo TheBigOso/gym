@@ -335,7 +335,8 @@ async def run(size, reps):
             ok(cnt == 'rgb(255, 255, 255)', f'{size} groups count colour {cnt}')
             ok(not await pg.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{size} sideways scroll with lists')
             # 13 slice 3B: banner ad, Last session, Pro ends card, Unfinished workout card
-            await home(pg)
+            # Everyone reads as Pro for now (GYM-94, #936), so the Free checks ask for Free.
+            await home(pg, '?plan=free')
             ok(await shown(pg, 'banner-ad') and 'Ad' in (await text(pg, 'banner-ad') or ''), f'{size} no banner ad on Free')
             await click(pg, 'remove-ads')
             ok(await on(pg, '/go-pro'), f'{size} Remove ads went to {await path(pg)}')
@@ -343,7 +344,7 @@ async def run(size, reps):
             ok(not await shown(pg, 'banner-ad', 300), f'{size} banner ad shown to Pro')
             await home(pg, '?noAds=1')
             ok(not await shown(pg, 'banner-ad', 300), f'{size} banner ad on the first day')
-            await home(pg)
+            await home(pg, '?plan=free')
             ok(await shown(pg, 'last-session-locked') and not await shown(pg, 'last-session-numbers', 200) and not await shown(pg, 'see-stats', 200), f'{size} Free Last session not locked')
             ok(not any(ch.isdigit() for ch in (await text(pg, 'last-session-locked') or '')), f'{size} locked card shows numbers')
             await click(pg, 'last-session-go-pro')
