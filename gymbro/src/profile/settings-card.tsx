@@ -19,6 +19,7 @@ import { menuLines } from '@/shell/routes';
 import { useSession } from '@/state/session';
 
 import { DownloadsLine } from './downloads-line';
+import { showsSecurityCard } from './security-card';
 import { setNotices, setProfile, useProfile, type NoticeKind, type Suggestion } from './store';
 import { dayText } from './units';
 import { Card, Choice, Message, SmallButton, SwitchRow, shared } from './ui';
@@ -148,6 +149,7 @@ export function NoticesCard() {
 }
 
 export function SignInCard() {
+  const session = useSession();
   const profile = useProfile();
   const openLine = useOpenMenuLine();
   const [form, setForm] = useState(false);
@@ -186,7 +188,7 @@ export function SignInCard() {
         Signed in as {profile.email}
       </Text>
       <Text style={type.small} testID="sign-in-ways">
-        You sign in with {ways}. Two-factor sign-in is not on this page yet.
+        You sign in with {ways}.{showsSecurityCard(session) ? ' Two-factor sign-in is under Security.' : ' Two-factor sign-in is not on this page yet.'}
       </Text>
       {hasFacebook ? <SmallButton label="Disconnect Facebook" testID="disconnect-facebook" onPress={disconnect} /> : null}
       {form ? (
