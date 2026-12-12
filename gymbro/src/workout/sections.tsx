@@ -11,6 +11,8 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import type { Exercise } from '@/pick/library';
+import { open } from '@/shell/navigate';
+import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 import { useTodayWorkout, type PlannedSet } from '@/state/today-workout';
 import { BarChart } from '@/stats/bar-chart';
@@ -18,8 +20,12 @@ import { allWorkouts, rangeStops } from '@/stats/data';
 import { RangeSlider, rangeIds } from '@/stats/range-slider';
 
 import { formatNumber } from './sets';
+import { useAppTeamAdmin } from './app-team';
+import { appTeamDraft, appTeamPostedText, appTeamReply, canReplyAsAppTeam, commentThreads } from './comment-threads';
 import { addWaiting, commentsFor, newCommentId, setComments, toggleLike, useCommunity } from './community';
 import { standInVideos, timeText, youTubeId, type Comment } from './stand-in';
+import { suggestionKinds } from './suggestion-limit';
+import { saveSuggestion } from './suggestions';
 import { Chip, LinkButton, Note, Section, styles as ui } from './ui';
 import { openingStop, rangeStats, sessionsFor } from './your-stats';
 
@@ -280,16 +286,18 @@ export function Videos({ id, name, onLayout, children }: { id: string; name: str
   );
 }
 
-const suggestionTypes = ['Wrong name', 'Wrong movement', 'Wrong muscles', 'Animation glitch', 'Other'] as const;
-
-export function SuggestionBox({ at }: { at: number }) {
+/** GYM-16.2: Send saves the suggestion (see suggestions.ts); one per kind per exercise per day (suggestion-limit.ts). */
+export function SuggestionBox({ id, name, at }: { id: string; name: string; at: number }) {
   const [kind, setKind] = useState<string>('');
   const [textValue, setText] = useState('');
   const [moment, setMoment] = useState<number | null>(null);
   const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
   const send = () => {
-    if (!textValue.trim()) return setMessage('Say what should change first.');
-    setMessage('Thanks. The app team reads every suggestion. The reply shows in Profile under My suggestions.');
+    const answer = saveSuggestion({ exerciseId: id, exerciseName: name, kind, details: textValue, momentSeconds: moment });
+    setMessage(answer.message);
+    if (answer.ok) setSent(true);
+    if (!answer.ok) return;
     setText('');
     setKind('');
     setMoment(null);
@@ -298,8 +306,8 @@ export function SuggestionBox({ at }: { at: number }) {
     <Section title="Something wrong with this exercise?" testID="suggestion-box">
       <Text style={type.small}>Private to the app team.</Text>
       <View style={ui.row}>
-        {suggestionTypes.map((name) => (
-          <Chip key={name} label={name} selected={kind === name} testID={`suggest-type-${name.replace(/ /g, '-')}`} onPress={() => setKind(kind === name ? '' : name)} />
+        {suggestionKinds.map(({ label }) => (
+          <Chip key={label} label={label} selected={kind === label} testID={`suggest-type-${label.replace(/ /g, '-')}`} onPress={() => setKind(kind === label ? '' : label)} />
         ))}
       </View>
       <TextInput
@@ -324,6 +332,7 @@ export function SuggestionBox({ at }: { at: number }) {
       </View>
       <Button label="Send suggestion" variant="primary" testID="suggest-send" onPress={send} />
       <Note text={message} testID="suggest-message" />
+      {sent ? <LinkButton label="See My suggestions" testID="suggest-see-mine" onPress={() => open(`${screens.profile.path}?part=suggestions`)} /> : null}
     </Section>
   );
 }
@@ -336,13 +345,22 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
   const [editing, setEditing] = useState('');
   const [shown, setShown] = useState(pageSize);
   const [message, setMessage] = useState('');
+  // GYM-15.4: the comment the admin is answering as the App team, if any.
+  const [teamReplyTo, setTeamReplyTo] = useState('');
+  const isAdmin = useAppTeamAdmin();
   const community = useCommunity();
   const list = commentsFor(community, id);
-  const sorted = [...list].sort((a, b) => (sort === 'newest' ? a.minutesAgo - b.minutesAgo : b.likes - a.likes));
+  const sorted = commentThreads(list, sort);
+  const teamParent = isAdmin ? list.find((c) => c.id === teamReplyTo) : undefined;
   const update = (next: Comment[]) => setComments(id, next);
   const post = () => {
     if (!draft.trim()) return setMessage('Write something first.');
-    if (editing) {
+    if (teamParent && !editing) {
+      const reply = appTeamReply(teamParent, draft, profileName, newCommentId());
+      if (reply) update([reply, ...list.map((c) => ({ ...c, minutesAgo: c.minutesAgo + 1 }))]);
+      setTeamReplyTo('');
+      setMessage(appTeamPostedText(teamParent));
+    } else if (editing) {
       update(list.map((c) => (c.id === editing ? { ...c, text: draft.trim() } : c)));
       setEditing('');
       setMessage('Comment changed.');
@@ -369,15 +387,22 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
         multiline
         style={[styles.input, styles.multi]}
       />
+      {teamParent && !editing ? (
+        <View style={styles.teamNote} testID="comment-team-replying">
+          <AppTeamBadge />
+          <Text style={[type.small, styles.grow]}>Replying to {teamParent.author}. They get a notice.</Text>
+        </View>
+      ) : null}
       <View style={ui.row}>
-        <Button label={editing ? 'Save comment' : 'Post comment'} variant="primary" testID="comment-post" onPress={post} style={styles.grow} />
-        {editing ? (
+        <Button label={editing ? 'Save comment' : teamParent ? 'Post as app team' : 'Post comment'} variant="primary" testID="comment-post" onPress={post} style={styles.grow} />
+        {editing || teamParent ? (
           <Button
             label="Cancel"
             variant="quiet"
             testID="comment-cancel"
             onPress={() => {
               setEditing('');
+              setTeamReplyTo('');
               setDraft('');
             }}
           />
@@ -386,11 +411,16 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
       <Text style={type.small}>Comments are public.</Text>
       <Note text={message} testID="comment-message" />
       <View style={styles.comments} testID="comment-list">
-        {sorted.slice(0, shown).map((c) => {
+        {sorted.slice(0, shown).flatMap((thread) => [thread.comment, ...thread.replies]).map((c) => {
           const isLiked = community.liked.includes(`${id}:${c.id}`);
+          const parent = c.replyTo ? list.find((x) => x.id === c.replyTo) : undefined;
           return (
-            <View key={c.id} style={styles.comment} testID={`comment-${c.id}`}>
-              <Text style={type.bodyBold}>{c.author}</Text>
+            <View key={c.id} style={[styles.comment, parent && styles.reply]} testID={`comment-${c.id}`}>
+              <View style={styles.author}>
+                <Text style={type.bodyBold}>{c.author}</Text>
+                {c.appTeam ? <AppTeamBadge testID={`comment-badge-${c.id}`} /> : null}
+              </View>
+              {parent ? <Text style={type.small}>Reply to {parent.author}</Text> : null}
               <Text style={type.body}>{c.text}</Text>
               <View style={styles.commentActions}>
                 <Chip
@@ -407,6 +437,7 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
                       testID={`comment-edit-${c.id}`}
                       onPress={() => {
                         setEditing(c.id);
+                        setTeamReplyTo('');
                         setDraft(c.text);
                       }}
                     />
@@ -421,7 +452,20 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
                   </>
                 ) : (
                   <>
-                    <Chip label="Reply" accessibilityLabel={`Reply to ${c.author}`} testID={`comment-reply-${c.id}`} onPress={() => setDraft(`@${c.author} `)} />
+                    <Chip label="Reply" accessibilityLabel={`Reply to ${c.author}`} testID={`comment-reply-${c.id}`} onPress={() => { setTeamReplyTo(''); setDraft(`@${c.author} `); }} />
+                    {canReplyAsAppTeam(isAdmin, c) ? (
+                      <Chip
+                        label="Reply as app team"
+                        accessibilityLabel={`Reply to ${c.author} as the app team`}
+                        testID={`comment-team-reply-${c.id}`}
+                        onPress={() => {
+                          setEditing('');
+                          setTeamReplyTo(c.id);
+                          setDraft(appTeamDraft(c));
+                          setMessage('');
+                        }}
+                      />
+                    ) : null}
                     <Chip label="Report" accessibilityLabel={`Report the comment by ${c.author}`} testID={`comment-report-${c.id}`} onPress={() => setMessage('Sent to the app team. Nothing is hidden.')} />
                   </>
                 )}
@@ -432,6 +476,15 @@ export function Comments({ id, profileName, onLayout }: { id: string; profileNam
       </View>
       {sorted.length > shown ? <Button label="Show more" variant="secondary" testID="comments-more" onPress={() => setShown(shown + pageSize)} /> : null}
     </Section>
+  );
+}
+
+/** The orange App team badge on replies from Ryan's admin account (GYM-15.4). */
+function AppTeamBadge({ testID }: { testID?: string }) {
+  return (
+    <View style={styles.badge} testID={testID} accessibilityLabel="App team">
+      <Text style={styles.badgeText}>App team</Text>
+    </View>
   );
 }
 
@@ -465,4 +518,9 @@ const styles = StyleSheet.create({
   comments: { gap: spacing.sm },
   comment: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
   commentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  reply: { marginLeft: spacing.lg, borderLeftWidth: 3, borderLeftColor: colors.accent },
+  author: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  badge: { backgroundColor: colors.accent, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.onAccent },
+  teamNote: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.accentSoft },
 });

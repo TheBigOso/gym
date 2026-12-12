@@ -52,6 +52,8 @@ jobs:
           git worktree add ../base origin/${{ github.base_ref }}
           cd ../base/gymbro && npm ci && EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web --output-dir "$GITHUB_WORKSPACE/.proof/before-dist"
       - name: Pictures, marked changes, videos and checks
+        # The web export uses web.output "server" (client/ and server/ folders, no index.html), so a plain static
+        # server answers 404 for every page; `expo serve` runs the exported app the way the check scripts do.
         run: |
           # The app exports with web output "server" (client/ and server/ folders, no index.html), which a plain static
           # server cannot show; Expo's own server hosts it (it needs a package.json in the folder). A static export

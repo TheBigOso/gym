@@ -34,6 +34,7 @@ The pictures are taken by the App proof check on GitHub and committed to this br
 [media/GYM-84.2/after-your-stats-90d-phone.mp4](media/GYM-84.2/after-your-stats-90d-phone.mp4): opening bench press, adding it, checking off two sets and scrolling to the chart.
 
 ## How it was tested
+- [x] Looked at the App proof pictures: the chart shows yesterday 155 lb with 8 reps and today 165 lb with 6 reps at 90 days, and Set 1 and Set 2 at 1 day, with the reps line and both legend entries, at all three sizes.
 - [x] `python3 scripts/check-stats-server.py 10`: {"checks": 371, "unit_tests_passed": 320, "runs": 10, "failed": 0} (includes the 8 new tests in src/workout/your-stats.test.ts, run 10 times)
 - [x] `npx tsc --noEmit`: no errors. `npx eslint` on the touched files: no problems.
 - [x] `EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web`: builds.
@@ -52,6 +53,7 @@ A small new file works out the chart's points from today's checked sets and last
 - `gymbro/src/stats/bar-chart.tsx`: optional `framed` prop (default true, so the Stats page is unchanged).
 - `gymbro/scripts/check-stats-server.py`: runs the new test file too.
 - `docs/changes/media/GYM-84.2/shots.json`: the screens for the App proof check.
+- `.github/workflows/app-proof.yml`: the App proof check hosts the web build with Expo's own server (`expo serve`). The app exports with web output "server" (client/ and server/, no index.html), so the plain file server showed a folder list in every picture. Checked locally that `expo serve` needs a package.json in the folder.
 
 ## Not done / follow-ups
 - The reps line colour is the shared chart's (white), not the teal named in GYM-84; that belongs to the chart sub-task GYM-84.1.
