@@ -16,6 +16,7 @@ import { screens } from '@/shell/routes';
 import { getSession, setSession, useSession } from '@/state/session';
 
 import { ExerciseBar, ExerciseStep } from './exercise-step';
+import { GiveMeWorkoutCard } from './give-me-workout-card';
 import { useSaved } from './saved/saved-store';
 import { SavedWorkouts } from './saved/saved-workouts';
 import { StepSwitch } from './step-switch';
@@ -52,6 +53,7 @@ export function PickScreen() {
           {session.pickStep === 'groups' ? (
             <>
               {size === 'phone' ? <SearchBox /> : null}
+              <GiveMeWorkoutCard />
               <SavedWorkouts />
               <MuscleGroups maxColumns={wide ? 3 : 2} />
               {message ? (
