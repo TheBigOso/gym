@@ -11,9 +11,12 @@ import { radius, spacing, type } from '@/constants/theme';
 export function TestBox({
   onNewSession,
   onCurrentSession,
+  onWrongPassword,
 }: {
   onNewSession: () => void;
   onCurrentSession: () => void;
+  /** Shows what a wrong email or password looks like, with the email and password typed above (GYM-108). */
+  onWrongPassword?: () => void;
 }) {
   return (
     <View style={styles.box} testID="test-box">
@@ -22,6 +25,12 @@ export function TestBox({
       <Button label="Sign in, new session (test only)" variant="test" testID="test-new-session" onPress={onNewSession} />
       <Button label="Sign in, current session (test only)" variant="test" testID="test-current-session" onPress={onCurrentSession} />
       <Text style={type.small}>New session: no workout in progress. Current session: back in your workout.</Text>
+      {onWrongPassword ? (
+        <>
+          <Button label="Sign in with a wrong password (test only)" variant="test" testID="test-wrong-password" onPress={onWrongPassword} />
+          <Text style={type.small}>Wrong password: shows the message for a wrong email or password, as the server would.</Text>
+        </>
+      ) : null}
     </View>
   );
 }
