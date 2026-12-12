@@ -25,7 +25,7 @@ import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
-import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
+import { setsFor, setTodayWorkout, startingSets, useTodayWorkout } from '@/state/today-workout';
 
 import { clipLength, hasModel, ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
@@ -33,8 +33,11 @@ import { RecordMessageBox } from './record-message';
 import { SaveOffline } from './save-offline';
 import { noteSetChecked } from './records';
 import { SetsCard } from './sets-card';
+import { suggestedSets } from './suggested';
 import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
+import { TodayPlan } from './today-plan';
+import { todayPlanLine } from './today-plan-line';
 import { TodayTiles, HowTo } from './today-tiles';
 import { Chip, Note, Section } from './ui';
 import { opensAsSheet } from './sheet-rules';
@@ -44,8 +47,8 @@ const showTestButtons = __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 type Jump = 'how' | 'sets' | 'why' | 'stats' | 'related' | 'videos' | 'comments';
 const jumps: { key: Jump; label: string }[] = [
-  { key: 'how', label: 'How to' },
   { key: 'sets', label: 'Log sets' },
+  { key: 'how', label: 'How to' },
   { key: 'why', label: 'Why it works' },
   { key: 'stats', label: 'Your stats' },
   { key: 'related', label: 'Easier, harder, similar' },
@@ -120,6 +123,8 @@ export function WorkoutScreen() {
   const name = current ? exerciseName(current) : '';
   const last = current ? lastTime(session, current, today.units) : undefined;
   const rows = current ? setsFor(current, last, today) : [];
+  // Suggested weight (last time's) beside the suggested reps (today's plan) for each set (GYM-282).
+  const suggested = current ? suggestedSets(startingSets(last, today), rows.length, last) : [];
   const starred = session.starredExercises.includes(current);
 
   const show = (id: string) => {
@@ -294,6 +299,11 @@ export function WorkoutScreen() {
     </Section>
   ) : null;
 
+  // Today's groups and Back to muscle groups at the top of the page in a workout (Ryan, 2026-12-11, GYM-281 #971).
+  const todayPlan = !viewing && picks.length > 0 ? (
+    <TodayPlan line={todayPlanLine(session.selectedGroups, picks.map((id) => exerciseById(id)?.group))} onBack={() => toPick('groups')} />
+  ) : null;
+
   const modelBox = (
     <ModelBox
       slug={current}
@@ -344,6 +354,7 @@ export function WorkoutScreen() {
             setSheet('coach');
           }}
           onChecked={(setNumber) => noteSetChecked(current, setNumber)}
+          suggested={suggested}
         />
       )}
     </View>
@@ -390,26 +401,30 @@ export function WorkoutScreen() {
     </View>
   );
 
+  // Order from a workout (Ryan, 2026-12-11, GYM-283 #973): sets and reps first, then Picked for today, the 3D model,
+  // How to, Why it works and Your stats. The jump buttons come after those, then the rest of the page.
   let page: ReactNode;
   if (wide) {
+    // Two columns read left then right: sets and reps, Picked for today | 3D model, How to, Why it works, Your stats.
     page = (
       <>
         <View style={styles.columns}>
-          <View style={styles.column}>
-            {modelBox}
-            {why}
-            {videos}
-          </View>
-          <View style={styles.column}>
+          <View style={styles.column} testID="workout-column-first">
+            {sets}
             {startCard}
             {tiles}
             {saveOffline}
+          </View>
+          <View style={styles.column} testID="workout-column-second">
+            {modelBox}
             {howTo}
-            {sets}
+            {why}
             {stats}
           </View>
         </View>
+        {chips}
         {related}
+        {videos}
         {suggestion}
         {comments}
       </>
@@ -417,14 +432,15 @@ export function WorkoutScreen() {
   } else {
     page = (
       <>
+        {sets}
         {startCard}
-        {modelBox}
         {tiles}
         {saveOffline}
+        {modelBox}
         {howTo}
-        {sets}
         {why}
         {stats}
+        {chips}
         {related}
         {videos}
         {suggestion}
@@ -437,9 +453,9 @@ export function WorkoutScreen() {
     <View style={styles.root} testID={`screen-${screens.workout.number}`}>
       <ScrollView ref={scroll} contentContainerStyle={[styles.body, wide && styles.bodyWide, inProgress && styles.bodyWithFinish]}>
         <View ref={content} style={styles.stack}>
+          {todayPlan}
           {strip}
           {heading}
-          {chips}
           <Note text={message} testID="workout-message" onPress={() => setMessage('')} />
           {page}
           <TestButtons />

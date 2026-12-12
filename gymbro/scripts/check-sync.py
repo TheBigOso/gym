@@ -64,7 +64,9 @@ def unit_tests(out, times):
     return passed_total
 
 
-ALLOWED = {'@/server/gate', '@/server/auth'}
+# @/sync/network is only the device's online flag (NetInfo, plus the browser's own flag); screens may read it, as the
+# Exercise page's video section does (GYM-56.1).
+ALLOWED = {'@/server/gate', '@/server/auth', '@/sync/network'}
 # from '...' after an import or export (type-only ones are skipped below), and require('...').
 SPEC = re.compile(r"""(?:^|[\s;])(import|export)\s+(type\s+)?[^'";]*?from\s+['"]([^'"]+)['"]|(?:^|[\s;])import\s+['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)""", re.M)
 
@@ -112,7 +114,7 @@ def no_imports_outside():
                     target = resolve(spec, p)
                     if type_only or not into_server_layer(target):
                         continue
-                    ok(target in ALLOWED, f'{os.path.relpath(p, ROOT)} imports {spec}: only @/server/gate and @/server/auth may be imported outside server.ts files')
+                    ok(target in ALLOWED, f'{os.path.relpath(p, ROOT)} imports {spec}: only @/server/gate, @/server/auth and @/sync/network may be imported outside server.ts files')
     # The two modules screens may import must not pull server code in by a static import.
     for name in ('gate.ts', 'auth.ts'):
         p = os.path.join(SRC, 'server', name)

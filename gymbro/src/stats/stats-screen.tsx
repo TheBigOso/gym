@@ -23,6 +23,7 @@ import { useSession } from '@/state/session';
 import { getTodayWorkout, useTodayWorkout } from '@/state/today-workout';
 import { statsFocusKey } from '@/workout/sheet-rules';
 import { clearFinishUndo, getFinishUndo, undoMs } from '@/workout/store';
+import { NotTrainedCard } from '@/home/not-trained-card';
 
 import { finishUp, reopenWorkout, saveAsWorkout, undoFinish } from './actions';
 import { BarChart } from './bar-chart';
@@ -364,6 +365,8 @@ export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: bool
               </View>
             ) : null}
             {body}
+            {/* Not trained lately (GYM-906): which muscle groups have waited longest. */}
+            <NotTrainedCard />
             {testBuild && !inSheet ? (
               <PlaceholderButton
                 label={`Open ${screens.leaderboard.number} ${screens.leaderboard.name}`}

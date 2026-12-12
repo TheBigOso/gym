@@ -20,6 +20,7 @@
  * emails have accounts (GYM-97).
  */
 
+import { planFor } from '../plan/everyone-pro';
 import type { AuthState } from '../server/auth';
 import type { Session as AppSession } from '../state/session';
 import { linkWaitMessage, serverWaitSeconds } from './link-wait';
@@ -209,7 +210,8 @@ export function factsFrom(
   aal: 'aal1' | 'aal2',
   now: number,
 ): AccountFacts {
-  const plan = entitlement?.plan === 'pro' ? 'pro' : 'free';
+  // Everyone gets Pro for now (GYM-94, GYM-278); the entitlements row still decides once #936 turns Free back on.
+  const plan = planFor(entitlement?.plan === 'pro' ? 'pro' : 'free');
   return {
     profileName: `${String(profile.profile_name)}#${String(profile.tag_number)}`,
     plan,

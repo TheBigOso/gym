@@ -57,7 +57,7 @@ export function ModelBox({
   const still = later && slug ? pictureFor(slug) : undefined;
   const length = real ? real.frame.clipSeconds : clipLength;
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} testID="model-box">
       {real && slug ? (
         <Suspense
           fallback={
