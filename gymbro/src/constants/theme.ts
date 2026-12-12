@@ -14,6 +14,10 @@ export const colors = {
   textMuted: '#A6A6A6',
   accent: '#FF7A1A',
   accentSoft: 'rgba(255,122,26,0.12)',
+  /** Orange text for a message on accentSoft (not tappable): lighter, so it reads on the dark tint. */
+  accentText: '#FFA35C',
+  /** The border of a card that came from the AI coach. */
+  accentLine: 'rgba(255,122,26,0.55)',
   onAccent: '#000000',
   scrim: 'rgba(0,0,0,0.6)',
 } as const;

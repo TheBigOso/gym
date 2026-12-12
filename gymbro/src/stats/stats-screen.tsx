@@ -16,7 +16,7 @@ import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { Favorites } from '@/home/exercise-lists';
 import { useScreenSize } from '@/hooks/use-screen-size';
 import { openLeaderboardAfterWorkout } from '@/leaderboard/leaderboard-screen';
-import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { open, useGoBack, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
@@ -63,6 +63,7 @@ export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: bool
   const today = useTodayWorkout();
   const state = useStats();
   const goTo = useGoTo();
+  const goBack = useGoBack();
   const params = useLocalSearchParams<{ from?: string }>();
   const from = inSheet ? undefined : params.from;
   const units = today.units;
@@ -81,7 +82,8 @@ export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: bool
   const back = () => {
     if (!shown?.today) return;
     reopenWorkout(shown.today, session.pickedExercises);
-    goTo(screens.workout.path);
+    // "Back to the workout" is a step back (GYM-248): the Workout screen's own back button then names where it came from.
+    goBack(screens.workout.path);
   };
   const done = () => {
     if (!shown) return;
@@ -262,6 +264,7 @@ export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: bool
               title={`Reps in the top set, ${exercise.name} (bodyweight)`}
               testID="stats-chart"
               barLegend="Bars: reps (bodyweight)"
+              latestLegend="Orange: newest session"
               summary={`Reps in the top set of ${exercise.name}, bodyweight, by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${numberText(bar.reps)} reps`).join('; ')}`}
               bars={stats.bars.map((bar) => ({
                 key: bar.key,
@@ -277,6 +280,7 @@ export function StatsScreen({ inSheet = false, focusExercise }: { inSheet?: bool
               testID="stats-chart"
               barLegend={`Bars: top weight (${units})`}
               lineLegend="Line: reps in the top set"
+              latestLegend="Orange: newest session"
               summary={`Top weight of ${exercise.name} by session, ${rangeWord}: ${stats.bars.map((bar) => `${bar.label} ${weightText(bar.top, units)}`).join('; ')}`}
               bars={stats.bars.map((bar) => ({
                 key: bar.key,

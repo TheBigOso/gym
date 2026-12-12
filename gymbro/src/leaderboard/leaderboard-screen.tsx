@@ -15,7 +15,7 @@ import { standInNames } from '@/home/history';
 import { exerciseById } from '@/pick/library';
 import { Dropdown } from '@/pick/dropdown';
 import { href, screens } from '@/shell/routes';
-import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
+import { open, useGoBack, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { useSession } from '@/state/session';
 import { useTodayWorkout } from '@/state/today-workout';
 
@@ -43,6 +43,7 @@ export function LeaderboardScreen() {
   const state = useLeaderboard();
   const size = useScreenSize();
   const goTo = useGoTo();
+  const goBack = useGoBack();
   const openGoPro = useOpenGoPro();
   const params = useLocalSearchParams<{ after?: string }>();
   const [picking, setPicking] = useState(false);
@@ -63,9 +64,10 @@ export function LeaderboardScreen() {
   );
 
   const after = state.afterWorkout;
-  const leave = (path: string) => {
+  const leave = (path: string, back = false) => {
     setLeaderboard({ afterWorkout: false });
-    goTo(path);
+    if (back) goBack(path);
+    else goTo(path);
   };
 
   if (session.plan !== 'pro') {
@@ -93,7 +95,7 @@ function ProBoard({
   picking: boolean;
   setPicking: (open: boolean) => void;
   onOpenSheet: () => void;
-  leave: (path: string) => void;
+  leave: (path: string, back?: boolean) => void;
 }) {
   const session = useSession();
   const { units } = useTodayWorkout();
@@ -272,7 +274,7 @@ function ProBoard({
   );
 
   const back = after ? (
-    <LinkButton label="‹ Back to Stats" testID="back-to-stats" onPress={() => leave(screens.stats.path)} />
+    <LinkButton label="‹ Back to Stats" testID="back-to-stats" onPress={() => leave(screens.stats.path, true)} />
   ) : null;
 
   const picker = (
