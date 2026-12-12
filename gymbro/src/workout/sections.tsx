@@ -11,12 +11,16 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/constants/theme';
 import type { Exercise } from '@/pick/library';
+import { open } from '@/shell/navigate';
+import { screens } from '@/shell/routes';
 import type { PlannedSet } from '@/state/today-workout';
 import { BarChart } from '@/stats/bar-chart';
 
 import { formatNumber, oneRepMax } from './sets';
 import { addWaiting, commentsFor, newCommentId, setComments, toggleLike, useCommunity } from './community';
 import { rangeDays, standInVideos, statsRanges, timeText, youTubeId, type Comment } from './stand-in';
+import { suggestionKinds } from './suggestion-limit';
+import { saveSuggestion } from './suggestions';
 import { Chip, LinkButton, Note, Section, styles as ui } from './ui';
 import { chartPoints, isBodyweight, sessionCount, topSet } from './your-stats';
 
@@ -263,16 +267,18 @@ export function Videos({ id, name, onLayout, children }: { id: string; name: str
   );
 }
 
-const suggestionTypes = ['Wrong name', 'Wrong movement', 'Wrong muscles', 'Animation glitch', 'Other'] as const;
-
-export function SuggestionBox({ at }: { at: number }) {
+/** GYM-16.2: Send saves the suggestion (see suggestions.ts); one per kind per exercise per day (suggestion-limit.ts). */
+export function SuggestionBox({ id, name, at }: { id: string; name: string; at: number }) {
   const [kind, setKind] = useState<string>('');
   const [textValue, setText] = useState('');
   const [moment, setMoment] = useState<number | null>(null);
   const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
   const send = () => {
-    if (!textValue.trim()) return setMessage('Say what should change first.');
-    setMessage('Thanks. The app team reads every suggestion. The reply shows in Profile under My suggestions.');
+    const answer = saveSuggestion({ exerciseId: id, exerciseName: name, kind, details: textValue, momentSeconds: moment });
+    setMessage(answer.message);
+    if (answer.ok) setSent(true);
+    if (!answer.ok) return;
     setText('');
     setKind('');
     setMoment(null);
@@ -281,8 +287,8 @@ export function SuggestionBox({ at }: { at: number }) {
     <Section title="Something wrong with this exercise?" testID="suggestion-box">
       <Text style={type.small}>Private to the app team.</Text>
       <View style={ui.row}>
-        {suggestionTypes.map((name) => (
-          <Chip key={name} label={name} selected={kind === name} testID={`suggest-type-${name.replace(/ /g, '-')}`} onPress={() => setKind(kind === name ? '' : name)} />
+        {suggestionKinds.map(({ label }) => (
+          <Chip key={label} label={label} selected={kind === label} testID={`suggest-type-${label.replace(/ /g, '-')}`} onPress={() => setKind(kind === label ? '' : label)} />
         ))}
       </View>
       <TextInput
@@ -307,6 +313,7 @@ export function SuggestionBox({ at }: { at: number }) {
       </View>
       <Button label="Send suggestion" variant="primary" testID="suggest-send" onPress={send} />
       <Note text={message} testID="suggest-message" />
+      {sent ? <LinkButton label="See My suggestions" testID="suggest-see-mine" onPress={() => open(`${screens.profile.path}?part=suggestions`)} /> : null}
     </Section>
   );
 }

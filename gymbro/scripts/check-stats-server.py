@@ -10,6 +10,7 @@ scripts/check-sync.py does (TypeScript, no type check: `npx tsc --noEmit` does t
   weight_moved_by_range and the newest body weight, mapped to what the screen shows.
 - src/workout-settings/adapter.test.ts: goal and style keys, save_workout_settings, the offline outbox path, load.
 - src/workout/records-text.test.ts: the Workout screen's record message words and order (GYM-226).
+- src/workout/suggestion-limit.test.ts: the suggestion box's one per kind per exercise per day rule (GYM-16.2).
 - src/workout/stop.test.ts: Stop workout keeps only the checked sets for Stats, and its message (GYM-92.2).
 - src/workout/your-stats.test.ts: the points of the Exercise page's Your stats chart (GYM-84.2, GYM-61).
 - src/stats/bar-tone.test.ts: the newest bar orange, the older bars grey, and the spoken "newest" (GYM-33.2).
@@ -22,7 +23,7 @@ import json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts', 'workout/your-stats.test.ts', 'stats/bar-tone.test.ts', 'workout/stop.test.ts']
+TESTS = ['sync/domain-saved.test.ts', 'stats/adapter.test.ts', 'workout-settings/adapter.test.ts', 'workout/records-text.test.ts', 'workout/your-stats.test.ts', 'stats/bar-tone.test.ts', 'workout/stop.test.ts', 'workout/suggestion-limit.test.ts']
 checks = 0
 fails = []
 
