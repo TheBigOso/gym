@@ -5,7 +5,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -28,17 +28,8 @@ import { chartPoints, isBodyweight, sessionCount, topSet } from './your-stats';
 
 type Layout = (event: LayoutChangeEvent) => void;
 
-export function WhyItWorks({ onLayout }: { onLayout?: Layout }) {
-  return (
-    <Section title="Why it works" testID="why-it-works" onLayout={onLayout}>
-      <Text style={type.body}>
-        The reviewed summary for this exercise is not written yet. It comes with the exercise guide (GYM-35), backed by checked research and reviewed by a physical therapist.
-      </Text>
-      <Text style={type.small}>Sources are listed here once the summary is written. American College of Sports Medicine first:</Text>
-      <LinkButton label="American College of Sports Medicine (acsm.org)" testID="source-link" onPress={() => Linking.openURL('https://acsm.org/')} />
-    </Section>
-  );
-}
+// Why it works (GYM-58.4, GYM-39.6) lives in its own file.
+export { WhyItWorks } from './why-it-works-section';
 
 export function YourStats({
   plan,
