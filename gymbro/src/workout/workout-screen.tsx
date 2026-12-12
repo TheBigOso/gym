@@ -25,7 +25,7 @@ import { open, useGoTo, useOpenGoPro } from '@/shell/navigate';
 import { PlaceholderButton } from '@/shell/placeholder';
 import { screens } from '@/shell/routes';
 import { setSession, useSession } from '@/state/session';
-import { setsFor, setTodayWorkout, useTodayWorkout } from '@/state/today-workout';
+import { setsFor, setTodayWorkout, startingSets, useTodayWorkout } from '@/state/today-workout';
 
 import { clipLength, hasModel, ModelBox, startingModel, type ModelState } from './model-box';
 import { Comments, Related, SuggestionBox, Videos, WhyItWorks, YourStats } from './sections';
@@ -33,6 +33,7 @@ import { RecordMessageBox } from './record-message';
 import { SaveOffline } from './save-offline';
 import { noteSetChecked } from './records';
 import { SetsCard } from './sets-card';
+import { suggestedSets } from './suggested';
 import { relatedExercises } from './stand-in';
 import { exerciseName, finishWorkout, lastTime, markSwappedOut, startWorkout } from './store';
 import { TodayTiles, HowTo } from './today-tiles';
@@ -115,6 +116,8 @@ export function WorkoutScreen() {
   const name = current ? exerciseName(current) : '';
   const last = current ? lastTime(session, current, today.units) : undefined;
   const rows = current ? setsFor(current, last, today) : [];
+  // Suggested weight (last time's) beside the suggested reps (today's plan) for each set (GYM-282).
+  const suggested = current ? suggestedSets(startingSets(last, today), rows.length, last) : [];
   const starred = session.starredExercises.includes(current);
 
   const show = (id: string) => {
@@ -334,6 +337,7 @@ export function WorkoutScreen() {
           // The coach's message box starts with "About (exercise name): " (GYM-133).
           onAskCoach={() => openCoach({ about: name })}
           onChecked={(setNumber) => noteSetChecked(current, setNumber)}
+          suggested={suggested}
         />
       )}
     </View>
