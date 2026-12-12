@@ -16,7 +16,9 @@ import { screens } from '@/shell/routes';
 import { useSession } from '@/state/session';
 import { useTodayWorkout, type PlannedSet } from '@/state/today-workout';
 import { BarChart } from '@/stats/bar-chart';
-import { allWorkouts, rangeStops } from '@/stats/data';
+import { todayKey } from '@/home/calendar';
+import { correctedWorkouts, usePastLog } from '@/past-workouts/store';
+import { rangeStops } from '@/stats/data';
 import { RangeSlider, rangeIds } from '@/stats/range-slider';
 
 import { formatNumber } from './sets';
@@ -64,6 +66,7 @@ export function YourStats({
 }) {
   const session = useSession();
   const today = useTodayWorkout();
+  const pastLog = usePastLog();
   const [stop, setStopState] = useState(yourStatsStop);
   if (plan === 'free') {
     return (
@@ -82,7 +85,7 @@ export function YourStats({
     setStopState(next);
   };
   const { days, spoken: rangeWord } = rangeStops[stop];
-  const stats = rangeStats(sessionsFor(allWorkouts(today.finished, session.history, units), id, rows), days, units);
+  const stats = rangeStats(sessionsFor(correctedWorkouts(today.finished, session.history, units, pastLog, todayKey()), id, rows), days, units);
   const { bars, best, bodyweight } = stats;
   const spokenSet = (weight: number, reps: number) => (weight > 0 ? `${formatNumber(weight)} ${units} for ${formatNumber(reps)} reps` : `bodyweight for ${formatNumber(reps)} reps`);
   const what = bodyweight ? 'Reps in the top set' : 'Top set';
