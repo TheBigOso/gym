@@ -1,13 +1,17 @@
 /**
- * Screen 3, Home (GYM-05, GYM-254). Top to bottom in order of importance: the search box (in the top bar on tablet
- * and computer), the Today card with the one main action (Start workout, or Resume and Stop workout, GYM-92),
- * the nine muscle group tiles and the banner ad, then Recent workouts, Saved workouts and Favorites, then the small
- * Last session glance and the Pro ends card. A brand new person (no history) gets the first workout card in place
- * of the empty lists.
+ * Screen 3, Home (GYM-05, GYM-280, GYM-254).
+ * GYM-280 (Ryan, 2026-12-11) sets the order: the week calendar (with the last two days under it), the muscle groups,
+ * then the picked day's workout ("Friday, December 11 · Shoulders, Chest"), then the Today card, favorites and
+ * recents. The search box sits above everything on a phone (in the top bar on tablet and computer).
+ *
+ * GYM-254 works inside that order: the Today card carries the one main action (Start workout, or Resume and Stop
+ * workout, GYM-92), sections are spaced by one bigger step so each reads as its own block, the banner ad comes after
+ * the Today card, then Favorites, Recent workouts and Saved workouts, then the small Last session glance and the
+ * Pro ends card. A brand new person (no history) gets the first workout card in place of the empty Recent list.
  *
  * Wider screens use the width (GYM-254): from 640 wide the Today card puts its buttons beside its words, the tiles
- * take more columns and the lists sit in two columns; from 1100 wide Recent workouts sits beside the tiles and
- * Saved workouts, Favorites and Last session share one row under them.
+ * take more columns and the lists sit in two columns; from 1100 wide the Today card sits beside the calendar, tiles
+ * and day, and Favorites, Recent workouts and the rest share one row under them.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -24,6 +28,7 @@ import { ProEndsCard } from '@/home/pro-ends-card';
 import { SearchBox } from '@/home/search-box';
 import { TodayCard } from '@/home/today-card';
 import { WelcomeCard } from '@/home/welcome-card';
+import { PickedDay, useWeek, WeekStrip } from '@/home/week-strip';
 import { hasSavedWorkouts, homeLayout, homeSections } from '@/home/home-layout';
 import { useSaved } from '@/pick/saved/saved-store';
 import { useScreenSize } from '@/hooks/use-screen-size';
@@ -32,7 +37,7 @@ import { screens } from '@/shell/routes';
 
 /** Room under the content for the Next bar that floats over the bottom of Home. */
 const nextBarRoom = 192;
-/** The right column beside the tiles on a computer. */
+/** The right column beside the calendar and tiles on a computer. */
 const sideWidth = 400;
 
 export default function Screen() {
@@ -46,6 +51,7 @@ export default function Screen() {
   const [width, setWidth] = useState(0);
   const wide = size !== 'phone';
   const { twoColumns, besideTiles, tileColumns } = homeLayout(size, width);
+  const week = useWeek();
 
   // A brand new person: no history, so no recent workouts, no last session and (usually) nothing starred or saved.
   const { isNew, showFavorites, showSaved } = homeSections(
@@ -54,12 +60,13 @@ export default function Screen() {
     hasSavedWorkouts(saved)
   );
 
-  const tiles = (
-    <View style={styles.tiles}>
+  // Ryan's order (GYM-280): calendar with the last two days, muscle groups, then the picked day's workout.
+  const top = (
+    <>
+      <WeekStrip week={week} />
       <MuscleGroups maxColumns={tileColumns} />
-      {/* The banner's place is straight after the muscle groups (GYM-42). */}
-      <BannerAd />
-    </View>
+      <PickedDay week={week} />
+    </>
   );
   const recent = isNew ? <WelcomeCard /> : <RecentWorkouts />;
   const saves = showSaved ? <SavedOnHome /> : null;
@@ -76,13 +83,19 @@ export default function Screen() {
     body = (
       <>
         <View style={styles.row}>
-          <View style={styles.main}>{tiles}</View>
-          <View style={styles.side}>{recent}</View>
+          <View style={[styles.main, styles.section]}>{top}</View>
+          <View style={[styles.side, styles.section]}>
+            <TodayCard />
+            <BannerAd />
+          </View>
         </View>
         <View style={styles.row}>
-          {saves ? <View style={styles.third}>{saves}</View> : null}
           {favorites ? <View style={styles.third}>{favorites}</View> : null}
-          <View style={styles.third}>{glance}</View>
+          <View style={styles.third}>{recent}</View>
+          <View style={styles.third}>
+            {saves}
+            {glance}
+          </View>
         </View>
       </>
     );
@@ -90,26 +103,28 @@ export default function Screen() {
     // A new person: the first workout card takes the full width, so no half-empty row.
     body = (
       <>
-        {tiles}
+        {top}
+        <TodayCard wide />
+        <BannerAd />
+        {favorites}
         {recent}
-        {saves || favorites ? (
-          <View style={styles.row}>
-            {saves ? <View style={styles.half}>{saves}</View> : null}
-            {favorites ? <View style={styles.half}>{favorites}</View> : null}
-          </View>
-        ) : null}
+        {saves}
         {glance}
       </>
     );
   } else if (twoColumns) {
     body = (
       <>
-        {tiles}
+        {top}
+        <TodayCard wide />
+        <BannerAd />
         <View style={styles.row}>
-          <View style={styles.half}>{recent}</View>
           <View style={styles.half}>
+            {favorites ?? recent}
             {saves}
-            {favorites}
+          </View>
+          <View style={styles.half}>
+            {favorites ? recent : null}
             {glance}
           </View>
         </View>
@@ -118,10 +133,12 @@ export default function Screen() {
   } else {
     body = (
       <>
-        {tiles}
+        {top}
+        <TodayCard />
+        <BannerAd />
+        {favorites}
         {recent}
         {saves}
-        {favorites}
         {glance}
       </>
     );
@@ -135,8 +152,6 @@ export default function Screen() {
       <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide]}>
         <View style={styles.stack}>
           {size === 'phone' ? <SearchBox /> : null}
-          <TodayCard wide={twoColumns} />
-          {/* Anything that belongs between the main action and the tiles on every size (such as the GYM-272 week strip) goes on its own line here. */}
           {body}
         </View>
       </ScrollView>
@@ -154,7 +169,7 @@ const styles = StyleSheet.create({
   bodyWide: { padding: spacing.xl, paddingBottom: nextBarRoom },
   // Sections are spaced by one step (32); things inside a section by smaller ones.
   stack: { gap: spacing.xxl },
-  tiles: { gap: spacing.xl },
+  section: { gap: spacing.xxl },
   row: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
   side: { width: sideWidth, flexShrink: 0 },

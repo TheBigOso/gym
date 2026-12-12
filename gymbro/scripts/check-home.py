@@ -1,4 +1,4 @@
-"""Checks Home slices 1 to 3B (GYM-05) and the Home order (GYM-254) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites, Recent workouts, the banner ad, Last session, the Pro ends card and the Unfinished workout card.
+"""Checks Home slices 1 to 3B (GYM-05) and the Home order (GYM-280, GYM-254) in a real browser: the goal tag, the Today card, the nine muscle group tiles, the search box, Favorites, Recent workouts, the banner ad, Last session, the Pro ends card and the Unfinished workout card.
 
 Build a TEST build and serve it first:
     EXPO_PUBLIC_TEST_BUILD=1 npx expo export -p web && node node_modules/expo/bin/cli serve --port 8082
@@ -311,17 +311,24 @@ async def run(size, reps):
             ok(await on(pg, '/pick-exercises') and await shown(pg, 'saved-workouts'), f'{size} See all went to {await path(pg)}')
             await home(pg, '?saved=0')
             ok(await shown(pg, 'home-saved-empty') and not await shown(pg, 'home-saved-all', 200), f'{size} no empty Saved line')
-            # GYM-254: the order of importance, and orange only on what can be tapped
+            # GYM-280 order (Ryan, 2026-12-11) with GYM-254 inside it: calendar, tiles, the picked day, Today card,
+            # then Favorites before Recent workouts, then the Last session glance. Orange only on what can be tapped.
             await home(pg, '?plan=pro')
             box_of = "(t)=>{const e=[...document.querySelectorAll('[data-testid=\"'+t+'\"]')].find(x=>x.offsetParent);if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}"
-            tc = await pg.evaluate(box_of, 'today-card'); mg = await pg.evaluate(box_of, 'muscle-groups')
+            ws = await pg.evaluate(box_of, 'week-strip'); mg = await pg.evaluate(box_of, 'muscle-groups')
+            dd = await pg.evaluate(box_of, 'day-detail'); tc = await pg.evaluate(box_of, 'today-card')
+            fv = await pg.evaluate(box_of, 'favorites')
             rw_ = await pg.evaluate(box_of, 'recent-workouts'); ls_ = await pg.evaluate(box_of, 'last-session')
-            ok(tc and mg and tc[1] < mg[1], f'{size} Today card not above the tiles {tc} {mg}')
+            ok(ws and mg and ws[1] < mg[1], f'{size} calendar not above the tiles {ws} {mg}')
+            ok(mg and dd and mg[1] < dd[1], f'{size} picked day not under the tiles {mg} {dd}')
             if size == 'desktop':
-                ok(rw_ and mg and rw_[0] > mg[0] + mg[2] - 1 and abs(rw_[1] - mg[1]) < 40, f'{size} Recent workouts not beside the tiles {rw_} {mg}')
+                ok(tc and mg and tc[0] > mg[0] + mg[2] - 1, f'{size} Today card not beside the calendar and tiles {tc} {mg}')
             else:
-                ok(rw_ and mg and rw_[1] > mg[1], f'{size} Recent workouts not under the tiles {rw_} {mg}')
-            ok(ls_ and rw_ and ls_[1] > (rw_[1] if size != 'desktop' else mg[1]), f'{size} Last session not after the lists {ls_}')
+                ok(tc and dd and tc[1] > dd[1], f'{size} Today card not under the picked day {tc} {dd}')
+            ok(rw_ and dd and rw_[1] > dd[1], f'{size} Recent workouts not under the picked day {rw_} {dd}')
+            if fv and rw_:
+                ok(fv[1] < rw_[1] or (fv[0] < rw_[0] and abs(fv[1] - rw_[1]) < 40), f'{size} Favorites not before Recent workouts {fv} {rw_}')
+            ok(ls_ and rw_ and ls_[1] >= rw_[1], f'{size} Last session not after the lists {ls_} {rw_}')
             bg = await pg.evaluate("()=>getComputedStyle(document.querySelector('[data-testid=\"goal-tag\"]').parentElement).backgroundColor")
             ok(bg in ('rgba(0, 0, 0, 0)', 'transparent'), f'{size} goal tag is coloured {bg}')
             cnt = await pg.evaluate("()=>getComputedStyle(document.querySelector('[data-testid=\"groups-count\"]')).color")

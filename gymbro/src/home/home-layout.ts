@@ -8,7 +8,7 @@ import type { SavedStore, SavedWorkout } from '@/pick/saved/saved-store';
 
 /** From this content width the Today card lays out in a row, the tiles take five a row and the lists two columns. */
 export const twoColumnsFrom = 640;
-/** From this content width (the computer) Recent workouts sits beside the tiles. */
+/** From this content width (the computer) the Today card sits beside the calendar, tiles and picked day. */
 export const besideTilesFrom = 1100;
 /** How many saved workouts Home lists; See all opens the full list. */
 export const savedOnHomeLimit = 3;

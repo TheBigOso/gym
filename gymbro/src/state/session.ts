@@ -77,6 +77,8 @@ export type Session = {
   /** True once the person has opened the AI coach screen; clears the Menu's "New" tag (GYM-186). */
   coachOpened: boolean;
   trail: string[];
+  /** Muscle groups planned on today or days still to come, by local day ("2026-12-12": ['Legs']) (GYM-280). */
+  plannedDays: Record<string, string[]>;
 };
 
 /** Test and development builds only: the address switches below and the stand-in developer status never reach a release build. */
@@ -130,6 +132,7 @@ function startingSession(): Session {
     lastScreen: '',
     coachOpened: false,
     trail: [],
+    plannedDays: {},
   };
   if (fromServer) {
     // Signed out until the stored sign-in has been read (the root layout waits for that before drawing).
@@ -239,6 +242,7 @@ if (fromServer && live) {
         unfinishedEarlier: false,
         lastScreen: '',
         trail: [],
+        plannedDays: {},
       });
     }
     if (snap.facts && (snap.facts !== lastFacts || userId !== lastUser)) Object.assign(change, snap.facts);
